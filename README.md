@@ -57,14 +57,6 @@
 - **Architecture**: Microservices-based
 - **Containerization**: Docker
 
-## 🎓 Project Information
-
-**Academic Session**: FALL 2025  
-**Institution**: FAST National University, Karachi Campus  
-**Department**: Computer Science  
-**Degree**: BSc. (Hons.) BS in Computer Science  
-**Industry Collaboration**: Design Henge Software House
-
 ### 👥 Development Team
 
 Hashir ,Raahim , Muneeb
