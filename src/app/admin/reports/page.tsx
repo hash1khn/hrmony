@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useState } from 'react';
-import { BarChart3, TrendingUp, Download, FileText, Users, DollarSign, Calendar, AlertCircle, Building2, Clock, PieChart } from "lucide-react";
+import { BarChart3, TrendingUp, Download, Users, DollarSign, Calendar, AlertCircle, Building2, Clock, PieChart } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+// Badge and Table components removed as they're not used
 
 export default function Reports() {
   const [selectedPeriod, setSelectedPeriod] = useState('monthly');

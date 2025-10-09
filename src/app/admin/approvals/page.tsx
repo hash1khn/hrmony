@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { CheckCircle, XCircle, Clock, Users, DollarSign, Calendar, Eye, Check, X, AlertCircle } from 'lucide-react';
+import { CheckCircle, Users, DollarSign, Eye, Check, X, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -143,7 +143,7 @@ export default function OversightApprovals() {
   ];
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, { variant: any; className: string }> = {
+    const variants: Record<string, { variant: string; className: string }> = {
       'Pending': { variant: 'secondary', className: 'bg-yellow-500/20 text-yellow-700' },
       'Approved': { variant: 'default', className: 'bg-green-500/20 text-green-700' },
       'Rejected': { variant: 'destructive', className: 'bg-red-500/20 text-red-700' },

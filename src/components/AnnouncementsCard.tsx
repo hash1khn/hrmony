@@ -200,7 +200,7 @@ export default function AnnouncementsCard({
             {(["All", "HR", "Benefits", "Policy", "Events"] as const).map((k) => (
               <button
                 key={k}
-                onClick={() => setFilter(k as any)}
+                onClick={() => setFilter(k as 'all' | 'urgent' | 'general' | 'policy')}
                 className={`h-8 rounded-full border px-3 text-sm transition-colors ${
                   filter === k
                     ? "bg-primary text-primary-foreground border-primary"

@@ -45,7 +45,7 @@ const KPICard: React.FC<KPICardProps> = ({
   showModernBar = false,
   showQualifiedCandidates = false,
   qualifiedData,
-  donutData,
+  // donutData, // Removed as unused
   barLabel = "Satisfied",
   size = 'default',
   className = '',

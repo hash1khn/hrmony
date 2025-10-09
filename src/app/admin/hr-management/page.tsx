@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Eye, EyeOff, Mail, Phone, Calendar } from 'lucide-react';
+import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Mail, Phone, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,7 +55,7 @@ export default function HRManagement() {
     permissions: [] as string[]
   });
 
-  const [selectedManager, setSelectedManager] = useState<any>(null);
+  const [selectedManager, setSelectedManager] = useState<{ id: number; name: string; email: string; status: string; modules: string[] } | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
 
   const availablePermissions = [

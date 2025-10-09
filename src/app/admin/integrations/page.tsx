@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Calendar, Mail, Settings, CheckCircle, XCircle, ExternalLink, Plus, Edit, Trash2, RefreshCw } from 'lucide-react';
+import { Calendar, Mail, Settings, CheckCircle, XCircle, Plus, Edit, Trash2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -92,18 +92,18 @@ export default function Integrations() {
     }
   ];
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'Connected':
-        return <CheckCircle className="w-4 h-4 text-green-600" />;
-      case 'Disconnected':
-        return <XCircle className="w-4 h-4 text-red-600" />;
-      case 'Pending':
-        return <RefreshCw className="w-4 h-4 text-yellow-600" />;
-      default:
-        return <XCircle className="w-4 h-4 text-gray-600" />;
-    }
-  };
+  // const getStatusIcon = (status: string) => { // Removed as unused
+  //   switch (status) {
+  //     case 'Connected':
+  //       return <CheckCircle className="w-4 h-4 text-green-600" />;
+  //     case 'Disconnected':
+  //       return <XCircle className="w-4 h-4 text-red-600" />;
+  //     case 'Pending':
+  //       return <RefreshCw className="w-4 h-4 text-yellow-600" />;
+  //     default:
+  //       return <XCircle className="w-4 h-4 text-gray-600" />;
+  //   }
+  // };
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, string> = {

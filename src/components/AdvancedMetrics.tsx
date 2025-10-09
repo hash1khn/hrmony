@@ -88,7 +88,7 @@ const AdvancedMetrics: React.FC = () => {
         {/* Mini Line Chart */}
         <div className="h-32 bg-gradient-to-br from-muted to-muted/50 rounded-xl border border-border p-4">
           <div className="flex items-end justify-between h-full">
-            {['Jun', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
+            {['Jun', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month) => (
               <div key={month} className="flex flex-col items-center">
                 <div 
                   className="w-2 bg-secondary rounded-t-sm transition-all duration-300 hover:bg-secondary/80"

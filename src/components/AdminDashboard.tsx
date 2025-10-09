@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import CalendarCard from './CalendarCard';
-import { Users, BarChart3, Rocket, Sparkles, UserPlus, ShieldPlus, BadgeDollarSign, Megaphone, LineChart, Settings } from 'lucide-react';
+import { Users, BarChart3, Sparkles, UserPlus, ShieldPlus, BadgeDollarSign, LineChart, Settings } from 'lucide-react';
 
 const AdminDashboard = () => {
   const mainKpiData = [
@@ -186,7 +186,7 @@ const AdminDashboard = () => {
                 </div>
                 <div className="h-24 sm:h-32 glass-soft rounded-2xl p-3 sm:p-4">
                   <div className="flex items-end justify-between h-full">
-                    {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
+                    {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month) => (
                       <div key={month} className="flex flex-col items-center">
                         <div 
                           className="w-2 bg-secondary/80 rounded-t-sm transition-all duration-300 hover:bg-secondary"

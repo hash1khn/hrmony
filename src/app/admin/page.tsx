@@ -2,8 +2,7 @@ import React from "react";
 import KPIGrid from "@/components/KPIGrid";
 import CalendarCard from "@/components/CalendarCard";
 import WelcomeBanner from "@/components/WelcomeBanner";
-import ProfileCard from "@/components/ProfileCard";
-import KPICard from "@/components/KPICard";
+// ProfileCard and KPICard removed as they're not used
 import AnnouncementsCard from "@/components/AnnouncementsCard";
 
 export default function AdminDashboard() {

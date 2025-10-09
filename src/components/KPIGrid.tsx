@@ -3,7 +3,7 @@
 // components/KPIGrid.tsx
 import React from 'react';
 import KPICard from './KPICard';
-import ProfileCard from './ProfileCard';
+// ProfileCard removed as it's not used
 
 const KPIGrid: React.FC = () => {
   return (

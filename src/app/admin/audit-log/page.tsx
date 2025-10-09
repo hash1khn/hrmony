@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Shield, Filter, Download, Calendar, Search, Eye, AlertTriangle, CheckCircle, XCircle, Clock, User, Activity } from "lucide-react";
+import { Download, Calendar, Search, Eye, AlertTriangle, CheckCircle, XCircle, Clock, User, Activity } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+// Tabs components removed as they're not used
 
 export default function AuditLog() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -118,7 +118,7 @@ export default function AuditLog() {
 
   const modules = ['All', 'Leave Management', 'Employee Management', 'Payroll', 'Organization Setup', 'Authentication', 'Profile Management', 'System'];
   const statuses = ['All', 'Success', 'Failed', 'Warning'];
-  const userRoles = ['All', 'Admin', 'HR Manager', 'Employee', 'System'];
+  // const userRoles = ['All', 'Admin', 'HR Manager', 'Employee', 'System']; // Removed as unused
 
   const filteredLogs = auditLogs.filter(log => {
     const matchesSearch = log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||

@@ -1,20 +1,13 @@
 "use client";
 
 import React, { useState } from 'react';
-import { UserPlus, Upload, Search, Filter, Download, Edit, Trash2, Eye, MoreHorizontal, Users, Building2, DollarSign, Calendar } from "lucide-react";
+import { UserPlus, Upload, Search, Download, Edit, Trash2, Eye, MoreHorizontal, Users, Building2, DollarSign, Calendar } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+// Dialog components removed as they're not used
 import {
   Table,
   TableBody,
