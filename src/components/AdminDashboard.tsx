@@ -1,15 +1,16 @@
 "use client";
 
 import React from 'react';
+import Link from 'next/link';
 import CalendarCard from './CalendarCard';
 import { Users, BarChart3, Rocket, Sparkles, UserPlus, ShieldPlus, BadgeDollarSign, Megaphone, LineChart, Settings } from 'lucide-react';
 
 const AdminDashboard = () => {
   const mainKpiData = [
     { title: 'Total Employees', value: '534', trend: '+5%', icon: Users },
-    { title: 'Attendance Overview', value: '89%', trend: '+2%', icon: BarChart3 },
-    { title: 'Ongoing Projects', value: '34', trend: '-3', icon: Rocket },
-    { title: 'New Joiners', value: '12', trend: '+4', icon: Sparkles }
+    { title: 'HR Managers', value: '8', trend: '+1', icon: ShieldPlus },
+    { title: 'Pending Approvals', value: '23', trend: '+7', icon: BarChart3 },
+    { title: 'Active Departments', value: '12', trend: '+2', icon: Sparkles }
   ];
 
   const attendanceBreakdown = [
@@ -25,12 +26,12 @@ const AdminDashboard = () => {
   ];
 
   const quickActions = [
-    { name: 'Add Employee', icon: UserPlus, color: 'bg-primary/15' },
-    { name: 'Create HR Manager', icon: ShieldPlus, color: 'bg-secondary/15' },
-    { name: 'Generate Payroll', icon: BadgeDollarSign, color: 'bg-chart-1/15' },
-    { name: 'Post Announcement', icon: Megaphone, color: 'bg-primary/15' },
-    { name: 'View Reports', icon: LineChart, color: 'bg-chart-3/15' },
-    { name: 'Company Settings', icon: Settings, color: 'bg-muted/15' }
+    { name: 'Add Employee', icon: UserPlus, color: 'bg-primary/15', href: '/admin/employees' },
+    { name: 'Create HR Manager', icon: ShieldPlus, color: 'bg-secondary/15', href: '/admin/hr-management' },
+    { name: 'Approve Payroll', icon: BadgeDollarSign, color: 'bg-chart-1/15', href: '/admin/approvals' },
+    { name: 'Org Setup', icon: Settings, color: 'bg-muted/15', href: '/admin/organization' },
+    { name: 'View Reports', icon: LineChart, color: 'bg-chart-3/15', href: '/admin/reports' },
+    { name: 'Audit Log', icon: BarChart3, color: 'bg-chart-2/15', href: '/admin/audit-log' }
   ];
 
   const announcements = [
@@ -46,9 +47,10 @@ const AdminDashboard = () => {
   ];
 
   const pendingApprovals = [
-    { type: 'Payroll Approval', count: 3 },
+    { type: 'Payroll Cycles', count: 3 },
     { type: 'Leave Escalations', count: 7 },
-    { type: 'HR Account Requests', count: 2 }
+    { type: 'HR Manager Requests', count: 2 },
+    { type: 'Department Changes', count: 4 }
   ];
 
   return (
@@ -63,33 +65,33 @@ const AdminDashboard = () => {
       }} />
       
       {/* Main content with solid white background for cards */}
-      <div className="relative z-10">
+      <div className="relative z-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         {/* KPI Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
           {mainKpiData.map((kpi, index) => (
             <div
               key={index}
-              className="group relative frosted-glass rounded-3xl p-6 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl"
+              className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl"
             >
               <div className="relative z-10">
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 glass-soft rounded-2xl flex items-center justify-center border border-white/40 shadow-inner">
-                      {kpi.icon && <kpi.icon className="w-6 h-6" />}
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 glass-soft rounded-2xl flex items-center justify-center border border-white/40 shadow-inner">
+                      {kpi.icon && <kpi.icon className="w-5 h-5 sm:w-6 sm:h-6" />}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-foreground/80 tracking-wide">{kpi.title}</p>
-                      <h3 className="text-2xl font-bold text-foreground tracking-tight">
+                      <p className="text-xs sm:text-sm font-medium text-foreground/80 tracking-wide">{kpi.title}</p>
+                      <h3 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
                         {kpi.value}
                       </h3>
                     </div>
                   </div>
                   <span
-                    className={`text-xs px-3 py-1 rounded-full font-semibold border backdrop-blur-sm transition-all duration-300 ${
+                    className={`text-xs px-2 sm:px-3 py-1 rounded-full font-semibold border backdrop-blur-sm transition-all duration-300 ${
                       kpi.trend.startsWith('+')
                         ? 'bg-green-500/20 text-green-700 border-green-500/30'
                         : 'bg-red-500/20 text-red-700 border-red-500/30'
-                    } group-hover:scale-110`}
+                    } group-hover:scale-110 self-start sm:self-auto`}
                   >
                     {kpi.trend}
                   </span>
@@ -113,24 +115,24 @@ const AdminDashboard = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 sm:gap-8 mb-6 sm:mb-8">
           {/* Left Column */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className="xl:col-span-2 space-y-6 sm:space-y-8">
             {/* Charts and Metrics Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               {/* Attendance Rate Card */}
-              <div className="frosted-glass rounded-3xl p-6">
+              <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6">
                 <div className="flex justify-between items-start mb-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-foreground">Attendance Rate</h3>
-                    <p className="text-sm text-foreground/70">Total attendance rate of employees this month.</p>
+                    <h3 className="text-base sm:text-lg font-semibold text-foreground">Attendance Rate</h3>
+                    <p className="text-xs sm:text-sm text-foreground/70">Total attendance rate of employees this month.</p>
                   </div>
                 </div>
-                <div className="relative w-32 h-32 mx-auto mb-6">
+                <div className="relative w-24 h-24 sm:w-32 sm:h-32 mx-auto mb-4 sm:mb-6">
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-3xl font-bold text-foreground">65%</span>
+                    <span className="text-2xl sm:text-3xl font-bold text-foreground">65%</span>
                   </div>
-                  <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 100 100">
+                  <svg className="w-24 h-24 sm:w-32 sm:h-32 transform -rotate-90" viewBox="0 0 100 100">
                     <circle
                       cx="50"
                       cy="50"
@@ -169,20 +171,20 @@ const AdminDashboard = () => {
               </div>
 
               {/* Average KPI Score Card */}
-              <div className="frosted-glass rounded-3xl p-6">
-                <div className="flex justify-between items-start mb-6">
+              <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row sm:justify-between items-start mb-4 sm:mb-6 gap-3">
                   <div>
-                    <h3 className="text-lg font-semibold text-foreground">Average KPI Score</h3>
-                    <p className="text-2xl font-bold text-foreground mt-2">70.67%</p>
+                    <h3 className="text-base sm:text-lg font-semibold text-foreground">Average KPI Score</h3>
+                    <p className="text-xl sm:text-2xl font-bold text-foreground mt-1 sm:mt-2">70.67%</p>
                   </div>
-                  <div className="text-right">
-                    <span className="text-sm text-foreground/70">August 2004</span>
+                  <div className="text-left sm:text-right">
+                    <span className="text-xs sm:text-sm text-foreground/70">August 2004</span>
                     <div className="text-xs px-2 py-1 bg-chart-1/30 text-foreground rounded-full mt-1 backdrop-blur-sm">
                       +5.2%
                     </div>
                   </div>
                 </div>
-                <div className="h-32 glass-soft rounded-2xl p-4">
+                <div className="h-24 sm:h-32 glass-soft rounded-2xl p-3 sm:p-4">
                   <div className="flex items-end justify-between h-full">
                     {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
                       <div key={month} className="flex flex-col items-center">
@@ -199,13 +201,13 @@ const AdminDashboard = () => {
             </div>
 
             {/* Employment Levels Card */}
-            <div className="frosted-glass rounded-3xl p-6">
-              <div className="flex justify-between items-start mb-6">
+            <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:justify-between items-start mb-4 sm:mb-6 gap-3">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground">Employment Levels</h3>
-                  <p className="text-sm text-foreground/70">534 Total employer and staff</p>
+                  <h3 className="text-base sm:text-lg font-semibold text-foreground">Employment Levels</h3>
+                  <p className="text-xs sm:text-sm text-foreground/70">534 Total employer and staff</p>
                 </div>
-                <div className="text-right">
+                <div className="text-left sm:text-right">
                   <span className="text-sm font-medium text-foreground">10 people</span>
                   <p className="text-xs text-foreground/70">Interviews</p>
                 </div>
@@ -229,51 +231,52 @@ const AdminDashboard = () => {
             </div>
 
             {/* Quick Actions */}
-            <div className="frosted-glass rounded-3xl p-6">
-              <h3 className="text-lg font-semibold mb-6 text-foreground">Quick Actions</h3>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+              <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-6 text-foreground">Quick Actions</h3>
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {quickActions.map((action, index) => (
-                  <button
+                  <Link
                     key={index}
-                    className="group relative glass-ultra rounded-2xl p-4 text-center transition-all duration-500 hover:scale-105 hover:shadow-xl overflow-hidden"
+                    href={action.href}
+                    className="group relative glass-ultra rounded-2xl p-4 text-center transition-all duration-500 hover:scale-105 hover:shadow-xl overflow-hidden block"
                   >
                     <div className={`absolute inset-0 ${action.color} opacity-80 group-hover:opacity-100 transition-opacity duration-500`} />
                     <div className="relative z-10">
-                      <div className="mb-3 transform group-hover:scale-110 transition-transform duration-300 flex items-center justify-center">
-                        {action.icon && <action.icon className="w-6 h-6" />}
+                      <div className="mb-2 sm:mb-3 transform group-hover:scale-110 transition-transform duration-300 flex items-center justify-center">
+                        {action.icon && <action.icon className="w-5 h-5 sm:w-6 sm:h-6" />}
                       </div>
-                      <span className="text-sm font-semibold text-primary-foreground drop-shadow-md">{action.name}</span>
+                      <span className="text-xs sm:text-sm font-semibold text-primary-foreground drop-shadow-md">{action.name}</span>
                     </div>
-                  </button>
+                  </Link>
                 ))}
               </div>
             </div>
 
             {/* Department Overview */}
-            <div className="frosted-glass rounded-3xl p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-foreground">Department Overview</h3>
-                <button className="text-sm text-secondary hover:text-secondary/80 transition-colors backdrop-blur-sm">
+            <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:justify-between items-start sm:items-center mb-4 gap-3">
+                <h3 className="text-base sm:text-lg font-semibold text-foreground">Department Overview</h3>
+                <button className="text-xs sm:text-sm text-secondary hover:text-secondary/80 transition-colors backdrop-blur-sm">
                   View All →
                 </button>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="w-full min-w-[400px]">
                   <thead>
                     <tr className="border-b border-white/20">
-                      <th className="text-left py-3 text-sm font-medium text-foreground/70">Department</th>
-                      <th className="text-left py-3 text-sm font-medium text-foreground/70">Employees</th>
-                      <th className="text-left py-3 text-sm font-medium text-foreground/70">Active Leaves</th>
-                      <th className="text-left py-3 text-sm font-medium text-foreground/70">Avg Attendance</th>
+                      <th className="text-left py-2 sm:py-3 text-xs sm:text-sm font-medium text-foreground/70">Department</th>
+                      <th className="text-left py-2 sm:py-3 text-xs sm:text-sm font-medium text-foreground/70">Employees</th>
+                      <th className="text-left py-2 sm:py-3 text-xs sm:text-sm font-medium text-foreground/70">Active Leaves</th>
+                      <th className="text-left py-2 sm:py-3 text-xs sm:text-sm font-medium text-foreground/70">Avg Attendance</th>
                     </tr>
                   </thead>
                   <tbody>
                     {['Engineering', 'Marketing', 'Sales', 'HR', 'Finance'].map((dept, index) => (
                       <tr key={index} className="border-b border-white/10">
-                        <td className="py-3 text-sm text-foreground">{dept}</td>
-                        <td className="py-3 text-sm text-foreground">{Math.floor(Math.random() * 50) + 20}</td>
-                        <td className="py-3 text-sm text-foreground">{Math.floor(Math.random() * 10)}</td>
-                        <td className="py-3 text-sm text-foreground">{Math.floor(Math.random() * 20) + 80}%</td>
+                        <td className="py-2 sm:py-3 text-xs sm:text-sm text-foreground">{dept}</td>
+                        <td className="py-2 sm:py-3 text-xs sm:text-sm text-foreground">{Math.floor(Math.random() * 50) + 20}</td>
+                        <td className="py-2 sm:py-3 text-xs sm:text-sm text-foreground">{Math.floor(Math.random() * 10)}</td>
+                        <td className="py-2 sm:py-3 text-xs sm:text-sm text-foreground">{Math.floor(Math.random() * 20) + 80}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -283,22 +286,22 @@ const AdminDashboard = () => {
           </div>
 
           {/* Right Column */}
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8">
             {/* Calendar Card */}
             <CalendarCard />
             
             {/* Announcements */}
-            <div className="frosted-glass rounded-3xl p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-foreground">Announcements</h3>
-                <button className="text-sm text-secondary hover:text-secondary/80 transition-colors">
+            <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:justify-between items-start sm:items-center mb-4 gap-3">
+                <h3 className="text-base sm:text-lg font-semibold text-foreground">Announcements</h3>
+                <button className="text-xs sm:text-sm text-secondary hover:text-secondary/80 transition-colors">
                   View All →
                 </button>
               </div>
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 {announcements.map((announcement, index) => (
-                  <div key={index} className="pb-4 border-b border-white/20 last:border-b-0 last:pb-0">
-                    <h4 className="font-medium text-foreground text-sm mb-1">{announcement.title}</h4>
+                  <div key={index} className="pb-3 sm:pb-4 border-b border-white/20 last:border-b-0 last:pb-0">
+                    <h4 className="font-medium text-foreground text-xs sm:text-sm mb-1">{announcement.title}</h4>
                     <p className="text-xs text-foreground/70 mb-2">{announcement.excerpt}</p>
                     <span className="text-xs text-foreground/60">{announcement.date}</span>
                   </div>
@@ -307,13 +310,13 @@ const AdminDashboard = () => {
             </div>
 
             {/* Pending Approvals */}
-            <div className="frosted-glass rounded-3xl p-6">
-              <h3 className="text-lg font-semibold mb-4 text-foreground">Pending Approvals</h3>
-              <div className="space-y-3">
+            <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+              <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4 text-foreground">Pending Approvals</h3>
+              <div className="space-y-2 sm:space-y-3">
                 {pendingApprovals.map((approval, index) => (
                   <div key={index} className="flex justify-between items-center py-2 border-b border-white/20 last:border-b-0">
-                    <span className="text-sm text-foreground">{approval.type}</span>
-                    <span className="bg-secondary/30 text-foreground px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm border border-white/20">
+                    <span className="text-xs sm:text-sm text-foreground">{approval.type}</span>
+                    <span className="bg-secondary/30 text-foreground px-2 sm:px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm border border-white/20">
                       {approval.count}
                     </span>
                   </div>
@@ -322,16 +325,16 @@ const AdminDashboard = () => {
             </div>
 
             {/* Recent Activities */}
-            <div className="frosted-glass rounded-3xl p-6">
-              <h3 className="text-lg font-semibold mb-4 text-foreground">Recent Activities</h3>
-              <div className="space-y-4">
+            <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+              <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4 text-foreground">Recent Activities</h3>
+              <div className="space-y-3 sm:space-y-4">
                 {recentActivities.map((activity, index) => (
                   <div key={index} className="flex items-start space-x-3">
-                    <div className="w-8 h-8 bg-secondary/30 rounded-full flex items-center justify-center text-xs font-medium text-foreground flex-shrink-0 backdrop-blur-sm border border-white/20">
+                    <div className="w-6 h-6 sm:w-8 sm:h-8 bg-secondary/30 rounded-full flex items-center justify-center text-xs font-medium text-foreground flex-shrink-0 backdrop-blur-sm border border-white/20">
                       {activity.user}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-foreground mb-1">{activity.action}</p>
+                      <p className="text-xs sm:text-sm text-foreground mb-1">{activity.action}</p>
                       <span className="text-xs text-foreground/70">{activity.time}</span>
                     </div>
                   </div>
@@ -342,8 +345,8 @@ const AdminDashboard = () => {
         </div>
 
         {/* Footer */}
-        <div className="frosted-glass rounded-3xl p-6 text-center">
-          <p className="text-sm text-foreground/70">
+        <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-center">
+          <p className="text-xs sm:text-sm text-foreground/70">
             HRMony v1.0 • © 2024 HRMony. All rights reserved.
           </p>
         </div>
