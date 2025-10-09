@@ -4,8 +4,8 @@ import { Users, UserPlus, Briefcase } from "lucide-react";
 
 const WelcomeBanner = () => {
   return (
-    <div className="space-y-4 sm:space-y-6 pt-4 sm:pt-8 pb-4 text-center">
-      <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal animate-fade-in-up">Welcome in, Khanzai</h2>
+    <div className="space-y-4 sm:space-y-6 pt-4 sm:pt-8 pb-4">
+      <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal animate-fade-in-up text-center lg:text-left">Welcome in, Khanzai</h2>
       
       {/* Mobile Layout */}
       <div className="block lg:hidden space-y-4">
@@ -76,7 +76,7 @@ const WelcomeBanner = () => {
       </div>
 
       {/* Desktop Layout */}
-      <div className="hidden lg:flex items-center justify-center gap-4">
+      <div className="hidden lg:flex items-center gap-4">
         <div className="flex items-center gap-3 group cursor-pointer">
           <div className="bg-primary text-primary-foreground px-6 py-3 rounded-full transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-primary/20">
             <span className="text-sm">15%</span>
@@ -112,7 +112,7 @@ const WelcomeBanner = () => {
           <span className="text-foreground/70">Output</span>
         </div>
 
-        <div className="ml-8 flex items-center gap-12">
+        <div className="ml-auto flex items-center gap-12">
           <div className="flex items-center gap-3">
             <Users className="h-6 w-6 text-muted-foreground" />
             <div>

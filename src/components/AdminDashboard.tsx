@@ -65,7 +65,7 @@ const AdminDashboard = () => {
       }} />
       
       {/* Main content with solid white background for cards */}
-      <div className="relative z-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <div className="relative z-10">
         {/* KPI Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
           {mainKpiData.map((kpi, index) => (
