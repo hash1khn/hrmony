@@ -55,7 +55,17 @@ export default function HRManagement() {
     permissions: [] as string[]
   });
 
-  const [selectedManager, setSelectedManager] = useState<{ id: number; name: string; email: string; status: string; modules: string[] } | null>(null);
+  const [selectedManager, setSelectedManager] = useState<{ 
+    id: number; 
+    name: string; 
+    email: string; 
+    phone: string; 
+    department: string; 
+    status: string; 
+    permissions: string[]; 
+    lastActive: string; 
+    createdBy: string; 
+  } | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
 
   const availablePermissions = [
