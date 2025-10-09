@@ -196,22 +196,23 @@ export default function AnnouncementsCard({
           </div>
 
           {/* Filter chips */}
-          <nav aria-label="Announcement filters" className="hidden md:flex gap-2">
-            {(["All", "HR", "Benefits", "Policy", "Events"] as const).map((k) => (
-              <button
-                key={k}
-                onClick={() => setFilter(k as 'all' | 'urgent' | 'general' | 'policy')}
-                className={`h-8 rounded-full border px-3 text-sm transition-colors ${
-                  filter === k
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background text-foreground/70 border-border hover:bg-muted"
-                }`}
-                aria-pressed={filter === k}
-              >
-                {k}
-              </button>
-            ))}
-          </nav>
+<nav aria-label="Announcement filters" className="hidden md:flex gap-2">
+  {(["All", "HR", "Benefits", "Policy", "Events"] as const).map((k) => (
+    <button
+      key={k}
+      onClick={() => setFilter(k)} // ✅ Fixed — no wrong union or cast
+      className={`h-8 rounded-full border px-3 text-sm transition-colors ${
+        filter === k
+          ? "bg-primary text-primary-foreground border-primary"
+          : "bg-background text-foreground/70 border-border hover:bg-muted"
+      }`}
+      aria-pressed={filter === k}
+    >
+      {k}
+    </button>
+  ))}
+</nav>
+
 
           <button
             onClick={() => setUnreadOnly((v) => !v)}
