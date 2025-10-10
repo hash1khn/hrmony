@@ -36,10 +36,10 @@ const KPIGrid: React.FC = () => {
         {/* User Survey Results (bar with hatch lines + frosted pill) */}
         <KPICard
           title="User Survey Results"
-          value="78%"
+          value="67%"
           description="Connect with Real Users"
           showModernBar={true}
-          progressValue={78}
+          progressValue={67}
           barLabel="Satisfied"
           animate={true}
           animationDelay={400}

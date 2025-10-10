@@ -214,64 +214,60 @@ const KPICard: React.FC<KPICardProps> = ({
     );
   };
 
-  // Animated modern bar
+  // Animated modern bar - User Survey Results style
   const renderModernBar = () => (
-    <div className="flex items-center justify-between">
+    <div className="flex items-start justify-between">
+      {/* Left side content */}
       <div className="flex-1">
-        <div className="mb-2">
-          <h3 className="text-sm font-medium text-foreground/60">{title}</h3>
-          {description && <div className="text-xs text-foreground/50 mt-1">{description}</div>}
-        </div>
-        <div className={`font-bold text-foreground ${getValueSize()} tracking-tight transition-all duration-1000`}>
-          {getAnimatedValue()}
-        </div>
+        <h3 className="text-lg font-semibold text-foreground mb-1">{title}</h3>
+        {description && <div className="text-sm text-foreground/60 mb-4">{description}</div>}
+        <div className="text-4xl font-bold text-foreground">{getAnimatedValue()}</div>
       </div>
 
-      <div className="relative w-16 md:w-20 h-44 md:h-52 ml-4">
-        <div className="absolute inset-0 rounded-2xl border border-foreground/10 bg-foreground/[0.03] overflow-hidden">
-          <div
-            className="absolute top-0 left-0 right-0 transition-all duration-1000 ease-out"
-            style={{
-              height: isVisible ? `${Math.max(0, 100 - animatedProgress)}%` : '100%',
-            }}
-          />
-          
-          {/* Animated filled area */}
-          <div
-            className="absolute bottom-0 left-0 right-0 transition-all duration-1000 ease-out rounded-t-2xl"
-            style={{
-              height: isVisible ? `${animatedProgress}%` : '0%',
-              background: "hsl(var(--primary))",
-            }}
-          />
-          
-          <div
-            className="absolute left-0 right-0 pointer-events-none transition-all duration-1000 ease-out"
-            style={{
-              bottom: isVisible ? `calc(${animatedProgress}% - 2px)` : '-2px',
-              height: "28px",
-              background: "linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0.25) 60%, rgba(255,255,255,0) 100%)",
-            }}
-          />
-
-          <div className="absolute bottom-2 left-0 right-0 text-center text-white/95 text-xs font-medium">
-            {barLabel}
+      {/* Right side progress bar */}
+      <div className="flex flex-col items-center ml-6">
+        {/* Progress bar container */}
+        <div className="relative w-20 h-48 bg-white/20 rounded-2xl border-2 border-white/40 overflow-hidden">
+          {/* Filled section */}
+          <div 
+            className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-primary via-primary/90 to-primary/80 rounded-b-2xl transition-all duration-1000 ease-out"
+            style={{ height: isVisible ? `${animatedProgress}%` : '0%' }}
+          >
+            {/* Label at bottom of filled section */}
+            <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 text-white text-xs font-medium text-center">
+              {barLabel}
+            </div>
           </div>
 
-          <div
-            className="absolute left-1/2 -translate-x-1/2 transition-all duration-1000 ease-out"
-            style={{ bottom: isVisible ? `calc(${animatedProgress}% - 16px)` : '-16px' }}
+          {/* Unfilled section with diagonal pattern */}
+          <div 
+            className="absolute top-0 left-0 right-0 bg-white/40 rounded-t-2xl"
+            style={{ height: isVisible ? `${Math.max(0, 100 - animatedProgress)}%` : '100%' }}
           >
-            <div
-              className="px-3 py-1 rounded-xl text-xs font-medium text-foreground transition-all duration-500"
+            {/* Diagonal lines pattern */}
+            <div className="w-full h-full opacity-60" 
               style={{
-                background: "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.9) 65%, rgba(255,255,255,0.82) 100%)",
-                boxShadow: "0 10px 22px rgba(0,0,0,0.10)",
-                backdropFilter: "blur(3px)",
-                opacity: isVisible ? 1 : 0
+                backgroundImage: `repeating-linear-gradient(
+                  45deg,
+                  transparent,
+                  transparent 1px,
+                  rgba(0,0,0,0.2) 1px,
+                  rgba(0,0,0,0.2) 3px
+                )`
               }}
-            >
-              {getAnimatedValue()}
+            />
+          </div>
+
+          {/* Percentage overlay */}
+          <div 
+            className="absolute left-1/2 transform -translate-x-1/2 transition-all duration-1000 ease-out"
+            style={{ 
+              bottom: isVisible ? `calc(${animatedProgress}% - 16px)` : '-16px',
+              opacity: isVisible ? 1 : 0
+            }}
+          >
+            <div className="bg-white/40 backdrop-blur-lg rounded-full px-6 py-2 shadow-xl border border-white/20 min-w-[90px] flex items-center justify-center">
+              <span className="text-sm font-semibold text-foreground/90 text-center">{getAnimatedValue()}</span>
             </div>
           </div>
         </div>
@@ -484,7 +480,7 @@ const KPICard: React.FC<KPICardProps> = ({
     >
       {/* Content */}
       <div className="relative z-10">
-        {!showQualifiedCandidates && (
+        {!showQualifiedCandidates && !showModernBar && (
           <div className="flex justify-between items-start mb-4">
             <h3 className={`font-semibold text-foreground/80 ${size === 'small' ? 'text-sm' : 'text-base'} tracking-wide transition-all duration-300 group-hover:text-foreground`}>
               {title}
