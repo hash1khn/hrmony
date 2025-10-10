@@ -7,8 +7,7 @@ import AnnouncementsCard from "@/components/AnnouncementsCard";
 
 export default function AdminDashboard() {
   return (
-    <div className="min-h-screen p-0">
-      <div className="space-y-8">
+    <div className="space-y-8">
         {/* Welcome and KPI Summary */}
         <div className="mb-8">
           <WelcomeBanner />
@@ -33,7 +32,6 @@ export default function AdminDashboard() {
         <div className="frosted-glass rounded-3xl p-6 text-center">
           <p className="text-sm text-foreground/70">HRMony v1.0 • © 2024 HRMony. All rights reserved.</p>
         </div>
-      </div>
     </div>
   );
 }

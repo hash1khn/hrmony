@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HRMony - HR Management System",
-  description: "Modern HR management system for efficient workforce management",
+  title: "HRMony - AI Powered HR Management System",
+  description: "AI Based HR management system for efficient workforce management",
 };
 
 export default function RootLayout({

@@ -9,7 +9,7 @@ export default function AdminLayout({
   return (
     <div className="min-h-screen">
       <DashboardHeader />
-      <main className="pb-10 px-4 lg:px-6 xl:px-8">
+      <main className="pb-10 px-4 lg:px-6 xl:px-8 pt-6">
         {children}
       </main>
     </div>

@@ -44,7 +44,11 @@
   }
 
   body {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(250, 250, 250, 0.98) 50%, rgba(248, 248, 248, 0.96) 100%);
+    background: linear-gradient(135deg, 
+      rgba(255, 255, 255, 1) 0%, 
+      rgba(248, 252, 255, 0.95) 30%, 
+      rgba(240, 248, 255, 0.9) 60%, 
+      rgba(248, 252, 255, 0.95) 100%);
     background-attachment: fixed;
     position: relative;
   }
@@ -138,11 +142,12 @@
   /* Sophisticated Gray Glassmorphism background */
   .bg-gradient-smooth {
     background:
-      /* very light diagonal gradient */
+      /* light diagonal gradient */
       linear-gradient(135deg,
-        rgba(255, 255, 255, 1) 0%, /* White */
-        rgba(250, 250, 250, 0.98) 50%, /* Very light gray */
-        rgba(248, 248, 248, 0.96) 100% /* Light gray */
+        rgba(255, 255, 255, 1) 0%, 
+        rgba(248, 252, 255, 0.95) 30%, 
+        rgba(240, 248, 255, 0.9) 60%, 
+        rgba(248, 252, 255, 0.95) 100%
       );
     background-attachment: fixed;
     position: relative;
@@ -243,7 +248,11 @@
   }
 
   body {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(250, 250, 250, 0.98) 50%, rgba(248, 248, 248, 0.96) 100%);
+    background: linear-gradient(135deg, 
+      rgba(255, 255, 255, 1) 0%, 
+      rgba(248, 252, 255, 0.95) 30%, 
+      rgba(240, 248, 255, 0.9) 60%, 
+      rgba(248, 252, 255, 0.95) 100%);
     background-attachment: fixed;
     color: hsl(var(--foreground));
     /* Ensure body acts as proper background container */
