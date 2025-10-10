@@ -2,6 +2,7 @@
 
 // components/KPICard.tsx
 import React, { useEffect, useRef, useState } from 'react';
+import { motion, useInView, useAnimation } from 'framer-motion';
 
 interface KPICardProps {
   title: string;
@@ -56,68 +57,70 @@ const KPICard: React.FC<KPICardProps> = ({
   const [animatedQualified, setAnimatedQualified] = useState({ applied: 0, qualified: 0 });
   const [isVisible, setIsVisible] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(cardRef, { once: true, margin: "-100px" });
+  const controls = useAnimation();
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && animate) {
-          setIsVisible(true);
-          // Start progress animation after delay
-          setTimeout(() => {
-            const targetProgress = getProgressValue();
-            let start = 0;
-            const duration = 1500;
-            const increment = targetProgress / (duration / 16);
-
-            const timer = setInterval(() => {
-              start += increment;
-              if (start >= targetProgress) {
-                setAnimatedProgress(targetProgress);
-                clearInterval(timer);
-              } else {
-                setAnimatedProgress(Math.floor(start));
-              }
-            }, 16);
-          }, animationDelay);
-
-          // Animate qualified candidates data
-          if (showQualifiedCandidates && qualifiedData) {
-            setTimeout(() => {
-              let appliedStart = 0;
-              let qualifiedStart = 0;
-              const appliedEnd = qualifiedData.applied;
-              const qualifiedEnd = qualifiedData.qualified;
-              const duration = 2000;
-              const appliedIncrement = appliedEnd / (duration / 16);
-              const qualifiedIncrement = qualifiedEnd / (duration / 16);
-
-              const timer = setInterval(() => {
-                appliedStart += appliedIncrement;
-                qualifiedStart += qualifiedIncrement;
-                
-                if (appliedStart >= appliedEnd && qualifiedStart >= qualifiedEnd) {
-                  setAnimatedQualified({ applied: appliedEnd, qualified: qualifiedEnd });
-                  clearInterval(timer);
-                } else {
-                  setAnimatedQualified({
-                    applied: Math.floor(appliedStart),
-                    qualified: Math.floor(qualifiedStart)
-                  });
-                }
-              }, 16);
-            }, animationDelay);
-          }
+    if (isInView && animate) {
+      setIsVisible(true);
+      
+      // Animate card entrance
+      controls.start({
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        transition: {
+          duration: 0.6,
+          delay: animationDelay / 1000,
+          ease: [0.25, 0.46, 0.45, 0.94] // easeOut
         }
-      },
-      { threshold: 0.1 }
-    );
+      });
 
-    if (cardRef.current) {
-      observer.observe(cardRef.current);
+      // Animate progress values
+      const targetProgress = getProgressValue();
+      let start = 0;
+      const duration = 1500;
+      const increment = targetProgress / (duration / 16);
+
+      const timer = setInterval(() => {
+        start += increment;
+        if (start >= targetProgress) {
+          setAnimatedProgress(targetProgress);
+          clearInterval(timer);
+        } else {
+          setAnimatedProgress(Math.floor(start));
+        }
+      }, 16);
+
+      // Animate qualified candidates data
+      if (showQualifiedCandidates && qualifiedData) {
+        setTimeout(() => {
+          let appliedStart = 0;
+          let qualifiedStart = 0;
+          const appliedEnd = qualifiedData.applied;
+          const qualifiedEnd = qualifiedData.qualified;
+          const duration = 2000;
+          const appliedIncrement = appliedEnd / (duration / 16);
+          const qualifiedIncrement = qualifiedEnd / (duration / 16);
+
+          const qualifiedTimer = setInterval(() => {
+            appliedStart += appliedIncrement;
+            qualifiedStart += qualifiedIncrement;
+            
+            if (appliedStart >= appliedEnd && qualifiedStart >= qualifiedEnd) {
+              setAnimatedQualified({ applied: appliedEnd, qualified: qualifiedEnd });
+              clearInterval(qualifiedTimer);
+            } else {
+              setAnimatedQualified({
+                applied: Math.floor(appliedStart),
+                qualified: Math.floor(qualifiedStart)
+              });
+            }
+          }, 16);
+        }, animationDelay);
+      }
     }
-
-    return () => observer.disconnect();
-  }, [animate, animationDelay, showQualifiedCandidates, qualifiedData]);
+  }, [isInView, animate, animationDelay, showQualifiedCandidates, qualifiedData, controls]);
 
   const getTrendColor = (trend: string) => {
     if (trend?.startsWith('+') || trend === 'On track') return 'text-chart-1';
@@ -469,14 +472,21 @@ const KPICard: React.FC<KPICardProps> = ({
   );
 
   return (
-    <div 
+    <motion.div 
       ref={cardRef}
+      initial={{ opacity: 0, y: 20, scale: 0.95 }}
+      animate={controls}
       className={`
         frosted-glass rounded-2xl p-6 relative overflow-hidden 
         transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl
         group cursor-pointer
         ${className}
       `}
+      whileHover={{ 
+        scale: 1.02,
+        transition: { duration: 0.2, ease: "easeOut" }
+      }}
+      whileTap={{ scale: 0.98 }}
     >
       {/* Content */}
       <div className="relative z-10">
@@ -501,34 +511,75 @@ const KPICard: React.FC<KPICardProps> = ({
          showDonut ? renderDonut() :
          (
           <div>
-            <div className={`font-light text-foreground ${getValueSize()} tracking-tight transition-all duration-500 group-hover:scale-105`}>
+            <motion.div 
+              className={`font-light text-foreground ${getValueSize()} tracking-tight transition-all duration-500 group-hover:scale-105`}
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={isInView ? { scale: 1, opacity: 1 } : { scale: 0.8, opacity: 0 }}
+              transition={{ 
+                duration: 0.6, 
+                delay: (animationDelay / 1000) + 0.3,
+                ease: "easeOut"
+              }}
+            >
               {getAnimatedValue()}
-            </div>
-            {description && <p className="text-sm text-foreground/70 mt-2">{description}</p>}
+            </motion.div>
+            {description && (
+              <motion.p 
+                className="text-sm text-foreground/70 mt-2"
+                initial={{ opacity: 0, y: 10 }}
+                animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+                transition={{ 
+                  duration: 0.5, 
+                  delay: (animationDelay / 1000) + 0.5,
+                  ease: "easeOut"
+                }}
+              >
+                {description}
+              </motion.p>
+            )}
 
             {showProgressBar && renderAnimatedProgressBar()}
           </div>
         )}
 
-        <div className="flex gap-1 mt-6 h-8 items-end">
+        <motion.div 
+          className="flex gap-1 mt-6 h-8 items-end"
+          initial={{ opacity: 0, y: 20 }}
+          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
+          transition={{ 
+            duration: 0.6, 
+            delay: (animationDelay / 1000) + 0.7,
+            ease: "easeOut"
+          }}
+        >
           {Array.from({ length: 8 }).map((_, i) => {
             // Use a seeded approach to ensure consistent values between server and client
             const seed = i * 0.1 + 0.5; // Create a pseudo-random but deterministic value
             const height = Math.sin(seed) * 30 + 50; // Generate height between 20-80%
             return (
-              <div
+              <motion.div
                 key={i}
                 className="flex-1 bg-secondary/30 rounded-sm transition-all duration-500 hover:bg-secondary/60 hover:scale-110 group-hover:bg-secondary/50"
                 style={{
                   height: `${height}%`,
-                  animationDelay: `${i * 100}ms`,
+                }}
+                initial={{ scaleY: 0, opacity: 0 }}
+                animate={isInView ? { scaleY: 1, opacity: 1 } : { scaleY: 0, opacity: 0 }}
+                transition={{ 
+                  duration: 0.4, 
+                  delay: (animationDelay / 1000) + 0.8 + (i * 0.1),
+                  ease: "easeOut"
+                }}
+                whileHover={{ 
+                  scaleY: 1.1,
+                  transition: { duration: 0.2 }
                 }}
               />
             );
           })}
-        </div>
+        </motion.div>
       </div>
-    </div>
+    </motion.div>
   );
 };
 
