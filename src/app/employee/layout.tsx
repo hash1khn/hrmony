@@ -1,0 +1,17 @@
+import React from "react";
+import DashboardHeader from "@/components/DashboardHeader";
+
+export default function EmployeeLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-screen bg-gradient-employee">
+      <DashboardHeader />
+      <main className="pb-10 px-4 lg:px-6 xl:px-8 pt-6">
+        {children}
+      </main>
+    </div>
+  );
+}

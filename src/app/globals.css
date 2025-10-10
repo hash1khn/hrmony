@@ -41,6 +41,39 @@
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 200 10% 88%;
     --sidebar-ring: 200 25% 45%;
+    
+    /* Role-specific color themes */
+    /* Superadmin Role - Red Theme */
+    --superadmin-primary: 0 25% 45%;
+    --superadmin-primary-foreground: 0 0% 100%;
+    --superadmin-secondary: 0 15% 25%;
+    --superadmin-secondary-foreground: 0 0% 100%;
+    --superadmin-accent: 0 30% 55%;
+    --superadmin-accent-foreground: 0 0% 100%;
+    
+    /* Admin Role - Slate Gray Theme (existing) */
+    --admin-primary: 200 25% 45%;
+    --admin-primary-foreground: 0 0% 100%;
+    --admin-secondary: 200 15% 25%;
+    --admin-secondary-foreground: 0 0% 100%;
+    --admin-accent: 200 30% 55%;
+    --admin-accent-foreground: 0 0% 100%;
+    
+    /* HR Manager Role - Purple Theme */
+    --hr-manager-primary: 280 25% 45%;
+    --hr-manager-primary-foreground: 0 0% 100%;
+    --hr-manager-secondary: 280 15% 25%;
+    --hr-manager-secondary-foreground: 0 0% 100%;
+    --hr-manager-accent: 280 30% 55%;
+    --hr-manager-accent-foreground: 0 0% 100%;
+    
+    /* Employee Role - Green Theme */
+    --employee-primary: 142 25% 45%;
+    --employee-primary-foreground: 0 0% 100%;
+    --employee-secondary: 142 15% 25%;
+    --employee-secondary-foreground: 0 0% 100%;
+    --employee-accent: 142 30% 55%;
+    --employee-accent-foreground: 0 0% 100%;
   }
 
   body {
@@ -149,6 +182,47 @@
         rgba(240, 248, 255, 0.9) 60%, 
         rgba(248, 252, 255, 0.95) 100%
       );
+    background-attachment: fixed;
+    position: relative;
+  }
+
+  /* Role-specific background gradients */
+  .bg-gradient-superadmin {
+    background: linear-gradient(135deg, 
+      rgba(255, 255, 255, 1) 0%, 
+      rgba(255, 248, 248, 0.95) 30%, 
+      rgba(255, 240, 240, 0.9) 60%, 
+      rgba(255, 248, 248, 0.95) 100%);
+    background-attachment: fixed;
+    position: relative;
+  }
+
+  .bg-gradient-admin {
+    background: linear-gradient(135deg, 
+      rgba(255, 255, 255, 1) 0%, 
+      rgba(248, 252, 255, 0.95) 30%, 
+      rgba(240, 248, 255, 0.9) 60%, 
+      rgba(248, 252, 255, 0.95) 100%);
+    background-attachment: fixed;
+    position: relative;
+  }
+
+  .bg-gradient-hr-manager {
+    background: linear-gradient(135deg, 
+      rgba(255, 255, 255, 1) 0%, 
+      rgba(252, 248, 255, 0.95) 30%, 
+      rgba(248, 240, 255, 0.9) 60%, 
+      rgba(252, 248, 255, 0.95) 100%);
+    background-attachment: fixed;
+    position: relative;
+  }
+
+  .bg-gradient-employee {
+    background: linear-gradient(135deg, 
+      rgba(255, 255, 255, 1) 0%, 
+      rgba(248, 255, 248, 0.95) 30%, 
+      rgba(240, 255, 240, 0.9) 60%, 
+      rgba(248, 255, 248, 0.95) 100%);
     background-attachment: fixed;
     position: relative;
   }
