@@ -25,11 +25,11 @@
     --input: 0 0% 94%;
     --ring: 200 25% 45%;
     --radius: 1rem;
-    --chart-1: 200 25% 45%; /* Slate Gray */
-    --chart-2: 200 15% 25%; /* Dark Slate Gray */
-    --chart-3: 200 30% 55%; /* Light Slate Gray */
-    --chart-4: 0 0% 50%; /* Gray */
-    --chart-5: 200 20% 40%; /* Dim Gray */
+    --chart-1: 220 70% 50%; /* Blue */
+    --chart-2: 142 70% 50%; /* Green */
+    --chart-3: 280 70% 50%; /* Purple */
+    --chart-4: 0 70% 50%; /* Red */
+    --chart-5: 38 70% 50%; /* Orange */
     --glass-bg: 0 0% 100% / 0.7;
     --glass-border: 200 10% 88% / 0.6;
     --glass-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.15);

@@ -3,57 +3,71 @@
 // components/KPIGrid.tsx
 import React from 'react';
 import KPICard from './KPICard';
-// ProfileCard removed as it's not used
+import { Users, Building2, Shield, DollarSign, TrendingUp } from 'lucide-react';
 
 const KPIGrid: React.FC = () => {
   return (
     <div className="w-full mx-auto">
-      {/* Modern KPI Row - HR Management metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Qualified Candidates */}
+      {/* Admin Dashboard KPI Row */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+        {/* Total Employees - Simple display with progress bar */}
         <KPICard
-          title="Qualified Candidates"
-          value="15"
-          showQualifiedCandidates={true}
-          qualifiedData={{
-            applied: 45,
-            qualified: 15,
-          }}
+          title="Total Employees"
+          value="534"
+          description="Active workforce"
+          trend="+5%"
+          showProgressBar={true}
+          progressValue={85}
           animate={true}
           animationDelay={0}
         />
 
-        {/* Segmented Circle (match 78% example) */}
-        <KPICard 
-          title="Onboarding Success Rate" 
-          value="78%" 
-          showSegmentedCircle={true} 
-          progressValue={78}
+        {/* Departments - Simple display with progress bar */}
+        <KPICard
+          title="Departments"
+          value="12"
+          description="Active departments"
+          trend="+2"
+          showProgressBar={true}
+          progressValue={75}
           animate={true}
           animationDelay={200}
         />
 
-        {/* User Survey Results (bar with hatch lines + frosted pill) */}
+        {/* Active HR Managers - Simple display with progress bar */}
         <KPICard
-          title="User Survey Results"
-          value="67%"
-          description="Connect with Real Users"
-          showModernBar={true}
-          progressValue={67}
-          barLabel="Satisfied"
+          title="Active HR Managers"
+          value="8"
+          description="Managing teams"
+          trend="+1"
+          showProgressBar={true}
+          progressValue={80}
           animate={true}
           animationDelay={400}
         />
 
-        {/* Performance Review Completion */}
+        {/* Current Payroll Cycle - Simple display with progress bar */}
         <KPICard
-          title="Performance Reviews"
-          value="78%"
-          description="Completed this quarter"
+          title="Current Payroll Cycle"
+          value="Q4 2024"
+          description="In progress"
+          trend="On track"
           showProgressBar={true}
-          progressValue={78}
+          progressValue={65}
           animate={true}
           animationDelay={600}
+        />
+
+        {/* Attendance Rate - Donut chart for percentage */}
+        <KPICard
+          title="Attendance Rate"
+          value="89%"
+          description="Present today"
+          trend="+3%"
+          showDonut={true}
+          progressValue={89}
+          animate={true}
+          animationDelay={800}
         />
       </div>
     </div>

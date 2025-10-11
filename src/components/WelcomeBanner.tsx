@@ -97,24 +97,24 @@ const WelcomeBanner = () => {
           <div className="flex flex-col items-center gap-2">
             <Users className="h-5 w-5 text-muted-foreground" />
             <div className="text-center">
-              <div className="text-2xl font-light">78</div>
-              <div className="text-xs text-muted-foreground">Employees</div>
+              <div className="text-2xl font-light">24</div>
+              <div className="text-xs text-muted-foreground">Open Jobs</div>
             </div>
           </div>
 
           <div className="flex flex-col items-center gap-2">
             <UserPlus className="h-5 w-5 text-muted-foreground" />
             <div className="text-center">
-              <div className="text-2xl font-light">56</div>
-              <div className="text-xs text-muted-foreground">Hirings</div>
+              <div className="text-2xl font-light">15</div>
+              <div className="text-xs text-muted-foreground">New Hires</div>
             </div>
           </div>
 
           <div className="flex flex-col items-center gap-2">
             <Briefcase className="h-5 w-5 text-muted-foreground" />
             <div className="text-center">
-              <div className="text-2xl font-light">203</div>
-              <div className="text-xs text-muted-foreground">Projects</div>
+              <div className="text-2xl font-light">7</div>
+              <div className="text-xs text-muted-foreground">On Leave</div>
             </div>
           </div>
         </div>
@@ -161,24 +161,24 @@ const WelcomeBanner = () => {
           <div className="flex items-center gap-3">
             <Users className="h-6 w-6 text-muted-foreground" />
             <div>
-              <div className="text-4xl font-light">78</div>
-              <div className="text-sm text-muted-foreground">Employees</div>
+              <div className="text-4xl font-light">24</div>
+              <div className="text-sm text-muted-foreground">Open Jobs</div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <UserPlus className="h-6 w-6 text-muted-foreground" />
             <div>
-              <div className="text-4xl font-light">56</div>
-              <div className="text-sm text-muted-foreground">Hirings</div>
+              <div className="text-4xl font-light">15</div>
+              <div className="text-sm text-muted-foreground">New Hires</div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <Briefcase className="h-6 w-6 text-muted-foreground" />
             <div>
-              <div className="text-4xl font-light">203</div>
-              <div className="text-sm text-muted-foreground">Projects</div>
+              <div className="text-4xl font-light">7</div>
+              <div className="text-sm text-muted-foreground">On Leave</div>
             </div>
           </div>
         </div>

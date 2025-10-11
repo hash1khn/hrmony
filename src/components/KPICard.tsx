@@ -542,42 +542,6 @@ const KPICard: React.FC<KPICardProps> = ({
           </div>
         )}
 
-        <motion.div 
-          className="flex gap-1 mt-6 h-8 items-end"
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-          transition={{ 
-            duration: 0.6, 
-            delay: (animationDelay / 1000) + 0.7,
-            ease: "easeOut"
-          }}
-        >
-          {Array.from({ length: 8 }).map((_, i) => {
-            // Use a seeded approach to ensure consistent values between server and client
-            const seed = i * 0.1 + 0.5; // Create a pseudo-random but deterministic value
-            const height = Math.sin(seed) * 30 + 50; // Generate height between 20-80%
-            return (
-              <motion.div
-                key={i}
-                className="flex-1 bg-secondary/30 rounded-sm transition-all duration-500 hover:bg-secondary/60 hover:scale-110 group-hover:bg-secondary/50"
-                style={{
-                  height: `${height}%`,
-                }}
-                initial={{ scaleY: 0, opacity: 0 }}
-                animate={isInView ? { scaleY: 1, opacity: 1 } : { scaleY: 0, opacity: 0 }}
-                transition={{ 
-                  duration: 0.4, 
-                  delay: (animationDelay / 1000) + 0.8 + (i * 0.1),
-                  ease: "easeOut"
-                }}
-                whileHover={{ 
-                  scaleY: 1.1,
-                  transition: { duration: 0.2 }
-                }}
-              />
-            );
-          })}
-        </motion.div>
       </div>
     </motion.div>
   );
