@@ -84,11 +84,31 @@
   }
 
   body {
-    background: linear-gradient(135deg, 
-      rgba(248, 252, 255, 1) 0%, 
-      rgba(235, 245, 255, 0.95) 30%, 
-      rgba(225, 240, 255, 0.9) 60%, 
-      rgba(235, 245, 255, 0.95) 100%);
+    background: 
+      /* 3D Light highlights (top/left) - MORE VISIBLE */
+      radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 40%),
+      radial-gradient(ellipse at 45% 35%, rgba(255, 255, 255, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 75% 25%, rgba(255, 255, 255, 0.13) 0%, transparent 38%),
+      /* 3D Dark shadows (bottom/right) - MORE VISIBLE */
+      radial-gradient(ellipse at 85% 70%, rgba(60, 80, 110, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 30% 85%, rgba(60, 80, 110, 0.10) 0%, transparent 33%),
+      radial-gradient(ellipse at 60% 75%, rgba(60, 80, 110, 0.11) 0%, transparent 36%),
+      /* Mid-tones for depth */
+      radial-gradient(ellipse at 50% 50%, rgba(100, 120, 150, 0.08) 0%, transparent 45%),
+      /* Visible diagonal texture */
+      repeating-linear-gradient(45deg, 
+        transparent, transparent 60px,
+        rgba(100, 120, 150, 0.05) 60px, rgba(100, 120, 150, 0.05) 62px,
+        transparent 62px, transparent 120px
+      ),
+      /* Main gradient */
+      linear-gradient(135deg, 
+        rgba(248, 252, 255, 1) 0%, 
+        rgba(235, 245, 255, 0.95) 30%, 
+        rgba(225, 240, 255, 0.9) 60%, 
+        rgba(235, 245, 255, 0.95) 100%);
+    background-size: 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
+    background-position: 0 0, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
     background-attachment: fixed;
     position: relative;
   }
@@ -182,6 +202,21 @@
   /* Sophisticated Gray Glassmorphism background */
   .bg-gradient-smooth {
     background:
+      /* 3D Light highlights - MORE VISIBLE */
+      radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 40%),
+      radial-gradient(ellipse at 45% 35%, rgba(255, 255, 255, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 75% 25%, rgba(255, 255, 255, 0.13) 0%, transparent 38%),
+      /* 3D Dark shadows - MORE VISIBLE */
+      radial-gradient(ellipse at 85% 70%, rgba(60, 80, 110, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 30% 85%, rgba(60, 80, 110, 0.10) 0%, transparent 33%),
+      radial-gradient(ellipse at 60% 75%, rgba(60, 80, 110, 0.11) 0%, transparent 36%),
+      /* Mid-tones */
+      radial-gradient(ellipse at 50% 50%, rgba(100, 120, 150, 0.08) 0%, transparent 45%),
+      repeating-linear-gradient(45deg, 
+        transparent, transparent 60px,
+        rgba(100, 120, 150, 0.05) 60px, rgba(100, 120, 150, 0.05) 62px,
+        transparent 62px, transparent 120px
+      ),
       /* light diagonal gradient */
       linear-gradient(135deg,
         rgba(255, 255, 255, 1) 0%, 
@@ -189,47 +224,121 @@
         rgba(240, 248, 255, 0.9) 60%, 
         rgba(248, 252, 255, 0.95) 100%
       );
+    background-size: 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
+    background-position: 0 0, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
     background-attachment: fixed;
     position: relative;
   }
 
   /* Role-specific background gradients */
   .bg-gradient-superadmin {
-    background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 1) 0%, 
-      rgba(255, 248, 248, 0.95) 30%, 
-      rgba(255, 240, 240, 0.9) 60%, 
-      rgba(255, 248, 248, 0.95) 100%);
+    background:
+      /* Red-tinted 3D - Light highlights */
+      radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 40%),
+      radial-gradient(ellipse at 45% 35%, rgba(255, 255, 255, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 75% 25%, rgba(255, 255, 255, 0.13) 0%, transparent 38%),
+      /* Dark shadows */
+      radial-gradient(ellipse at 85% 70%, rgba(110, 60, 60, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 30% 85%, rgba(110, 60, 60, 0.10) 0%, transparent 33%),
+      radial-gradient(ellipse at 60% 75%, rgba(110, 60, 60, 0.11) 0%, transparent 36%),
+      /* Mid-tones */
+      radial-gradient(ellipse at 50% 50%, rgba(150, 100, 100, 0.08) 0%, transparent 45%),
+      repeating-linear-gradient(45deg, 
+        transparent, transparent 60px,
+        rgba(150, 100, 100, 0.05) 60px, rgba(150, 100, 100, 0.05) 62px,
+        transparent 62px, transparent 120px
+      ),
+      linear-gradient(135deg, 
+        rgba(255, 255, 255, 1) 0%, 
+        rgba(255, 248, 248, 0.95) 30%, 
+        rgba(255, 240, 240, 0.9) 60%, 
+        rgba(255, 248, 248, 0.95) 100%);
+    background-size: 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
+    background-position: 0 0, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
     background-attachment: fixed;
     position: relative;
   }
 
   .bg-gradient-admin {
-    background: linear-gradient(135deg, 
-      rgba(248, 252, 255, 1) 0%, 
-      rgba(235, 245, 255, 0.95) 30%, 
-      rgba(225, 240, 255, 0.9) 60%, 
-      rgba(235, 245, 255, 0.95) 100%);
+    background:
+      /* Blue-tinted 3D - Light highlights */
+      radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 40%),
+      radial-gradient(ellipse at 45% 35%, rgba(255, 255, 255, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 75% 25%, rgba(255, 255, 255, 0.13) 0%, transparent 38%),
+      /* Dark shadows */
+      radial-gradient(ellipse at 85% 70%, rgba(60, 80, 110, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 30% 85%, rgba(60, 80, 110, 0.10) 0%, transparent 33%),
+      radial-gradient(ellipse at 60% 75%, rgba(60, 80, 110, 0.11) 0%, transparent 36%),
+      /* Mid-tones */
+      radial-gradient(ellipse at 50% 50%, rgba(100, 120, 150, 0.08) 0%, transparent 45%),
+      repeating-linear-gradient(45deg, 
+        transparent, transparent 60px,
+        rgba(100, 120, 150, 0.05) 60px, rgba(100, 120, 150, 0.05) 62px,
+        transparent 62px, transparent 120px
+      ),
+      linear-gradient(135deg, 
+        rgba(248, 252, 255, 1) 0%, 
+        rgba(235, 245, 255, 0.95) 30%, 
+        rgba(225, 240, 255, 0.9) 60%, 
+        rgba(235, 245, 255, 0.95) 100%);
+    background-size: 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
+    background-position: 0 0, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
     background-attachment: fixed;
     position: relative;
   }
 
   .bg-gradient-hr-manager {
-    background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 1) 0%, 
-      rgba(252, 248, 255, 0.95) 30%, 
-      rgba(248, 240, 255, 0.9) 60%, 
-      rgba(252, 248, 255, 0.95) 100%);
+    background:
+      /* Purple-tinted 3D - Light highlights */
+      radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 40%),
+      radial-gradient(ellipse at 45% 35%, rgba(255, 255, 255, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 75% 25%, rgba(255, 255, 255, 0.13) 0%, transparent 38%),
+      /* Dark shadows */
+      radial-gradient(ellipse at 85% 70%, rgba(90, 60, 110, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 30% 85%, rgba(90, 60, 110, 0.10) 0%, transparent 33%),
+      radial-gradient(ellipse at 60% 75%, rgba(90, 60, 110, 0.11) 0%, transparent 36%),
+      /* Mid-tones */
+      radial-gradient(ellipse at 50% 50%, rgba(130, 100, 150, 0.08) 0%, transparent 45%),
+      repeating-linear-gradient(45deg, 
+        transparent, transparent 60px,
+        rgba(130, 100, 150, 0.05) 60px, rgba(130, 100, 150, 0.05) 62px,
+        transparent 62px, transparent 120px
+      ),
+      linear-gradient(135deg, 
+        rgba(255, 255, 255, 1) 0%, 
+        rgba(252, 248, 255, 0.95) 30%, 
+        rgba(248, 240, 255, 0.9) 60%, 
+        rgba(252, 248, 255, 0.95) 100%);
+    background-size: 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
+    background-position: 0 0, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
     background-attachment: fixed;
     position: relative;
   }
 
   .bg-gradient-employee {
-    background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 1) 0%, 
-      rgba(248, 255, 248, 0.95) 30%, 
-      rgba(240, 255, 240, 0.9) 60%, 
-      rgba(248, 255, 248, 0.95) 100%);
+    background:
+      /* Green-tinted 3D - Light highlights */
+      radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 40%),
+      radial-gradient(ellipse at 45% 35%, rgba(255, 255, 255, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 75% 25%, rgba(255, 255, 255, 0.13) 0%, transparent 38%),
+      /* Dark shadows */
+      radial-gradient(ellipse at 85% 70%, rgba(60, 110, 80, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 30% 85%, rgba(60, 110, 80, 0.10) 0%, transparent 33%),
+      radial-gradient(ellipse at 60% 75%, rgba(60, 110, 80, 0.11) 0%, transparent 36%),
+      /* Mid-tones */
+      radial-gradient(ellipse at 50% 50%, rgba(100, 150, 120, 0.08) 0%, transparent 45%),
+      repeating-linear-gradient(45deg, 
+        transparent, transparent 60px,
+        rgba(100, 150, 120, 0.05) 60px, rgba(100, 150, 120, 0.05) 62px,
+        transparent 62px, transparent 120px
+      ),
+      linear-gradient(135deg, 
+        rgba(255, 255, 255, 1) 0%, 
+        rgba(248, 255, 248, 0.95) 30%, 
+        rgba(240, 255, 240, 0.9) 60%, 
+        rgba(248, 255, 248, 0.95) 100%);
+    background-size: 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
+    background-position: 0 0, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
     background-attachment: fixed;
     position: relative;
   }
@@ -240,12 +349,21 @@
   .glass-ultra {
     /* Very transparent glassmorphism background */
     background: rgba(255, 255, 255, 0.1) !important;
-    /* Glassmorphism depth layers */
+    /* Glassmorphism depth layers with integrated pattern */
     background-image:
+      /* Subtle organic noise pattern */
+      radial-gradient(ellipse at 20% 30%, rgba(255, 255, 255, 0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 70%, rgba(255, 255, 255, 0.04) 0%, transparent 50%),
+      radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.08) 0.5px, transparent 0.5px),
+      /* Elegant diagonal texture */
+      repeating-linear-gradient(45deg, transparent, transparent 35px, rgba(255, 255, 255, 0.04) 35px, rgba(255, 255, 255, 0.04) 36px),
+      repeating-linear-gradient(-45deg, transparent, transparent 35px, rgba(255, 255, 255, 0.03) 35px, rgba(255, 255, 255, 0.03) 36px),
       linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05)),
       linear-gradient(45deg, rgba(168, 85, 247, 0.05), rgba(236, 72, 153, 0.02));
+    background-size: 200px 200px, 250px 250px, 20px 20px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    background-position: 0 0, 50px 50px, 0 0, 0 0, 0 0, 0 0, 0 0;
     background-origin: border-box;
-    background-clip: padding-box, border-box;
+    background-clip: padding-box, padding-box, padding-box, padding-box, padding-box, border-box, border-box;
     isolation: isolate;
     position: relative;
     z-index: 1;
@@ -265,6 +383,17 @@
   /* Transparent glassmorphism for primary frosted cards */
   .frosted-glass {
     background: rgba(255, 255, 255, 0.15) !important;
+    background-image:
+      /* Frosted glass texture - organic noise */
+      radial-gradient(ellipse at 15% 25%, rgba(255, 255, 255, 0.08) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 75%, rgba(255, 255, 255, 0.06) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.02) 0%, transparent 50%),
+      radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.1) 0.8px, transparent 0.8px),
+      /* Elegant weave pattern */
+      repeating-linear-gradient(45deg, transparent, transparent 30px, rgba(255, 255, 255, 0.05) 30px, rgba(255, 255, 255, 0.05) 32px),
+      repeating-linear-gradient(-45deg, transparent, transparent 30px, rgba(255, 255, 255, 0.04) 30px, rgba(255, 255, 255, 0.04) 32px);
+    background-size: 180px 180px, 220px 220px, 260px 260px, 18px 18px, 100% 100%, 100% 100%;
+    background-position: 0 0, 40px 40px, 80px 80px, 0 0, 0 0, 0 0;
     backdrop-filter: blur(24px) saturate(200%);
     -webkit-backdrop-filter: blur(24px) saturate(200%);
     border-radius: var(--radius);
@@ -299,6 +428,16 @@
 
   .glass-soft {
     background: hsla(0,0%,100%,0.5) !important;
+    background-image:
+      /* Soft noise texture */
+      radial-gradient(ellipse at 30% 40%, rgba(255, 255, 255, 0.07) 0%, transparent 50%),
+      radial-gradient(ellipse at 70% 60%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+      /* Subtle grid */
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255, 255, 255, 0.04) 40px, rgba(255, 255, 255, 0.04) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255, 255, 255, 0.04) 40px, rgba(255, 255, 255, 0.04) 41px);
+    background-size: 160px 160px, 200px 200px, 22px 22px, 100% 100%, 100% 100%;
+    background-position: 0 0, 30px 30px, 0 0, 0 0, 0 0;
     backdrop-filter: blur(24px) saturate(200%);
     -webkit-backdrop-filter: blur(24px) saturate(200%);
     box-shadow:
@@ -309,6 +448,17 @@
 
   .glass-ultra {
     background: hsla(0,0%,100%,0.7) !important;
+    background-image:
+      /* Rich frosted texture */
+      radial-gradient(ellipse at 25% 35%, rgba(255, 255, 255, 0.09) 0%, transparent 50%),
+      radial-gradient(ellipse at 75% 65%, rgba(255, 255, 255, 0.07) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 80%, rgba(0, 0, 0, 0.02) 0%, transparent 45%),
+      radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+      /* Professional grid pattern */
+      repeating-linear-gradient(0deg, transparent, transparent 35px, rgba(255, 255, 255, 0.06) 35px, rgba(255, 255, 255, 0.06) 36px),
+      repeating-linear-gradient(90deg, transparent, transparent 35px, rgba(255, 255, 255, 0.06) 35px, rgba(255, 255, 255, 0.06) 36px);
+    background-size: 140px 140px, 180px 180px, 240px 240px, 20px 20px, 100% 100%, 100% 100%;
+    background-position: 0 0, 25px 25px, 60px 60px, 0 0, 0 0, 0 0;
     backdrop-filter: blur(36px) saturate(260%);
     -webkit-backdrop-filter: blur(36px) saturate(260%);
     box-shadow:
@@ -335,11 +485,29 @@
   }
 
   body {
-    background: linear-gradient(135deg, 
-      rgba(248, 252, 255, 1) 0%, 
-      rgba(235, 245, 255, 0.95) 30%, 
-      rgba(225, 240, 255, 0.9) 60%, 
-      rgba(235, 245, 255, 0.95) 100%);
+    background:
+      /* 3D Light highlights - MORE VISIBLE */
+      radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 40%),
+      radial-gradient(ellipse at 45% 35%, rgba(255, 255, 255, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 75% 25%, rgba(255, 255, 255, 0.13) 0%, transparent 38%),
+      /* 3D Dark shadows - MORE VISIBLE */
+      radial-gradient(ellipse at 85% 70%, rgba(60, 80, 110, 0.12) 0%, transparent 35%),
+      radial-gradient(ellipse at 30% 85%, rgba(60, 80, 110, 0.10) 0%, transparent 33%),
+      radial-gradient(ellipse at 60% 75%, rgba(60, 80, 110, 0.11) 0%, transparent 36%),
+      /* Mid-tones */
+      radial-gradient(ellipse at 50% 50%, rgba(100, 120, 150, 0.08) 0%, transparent 45%),
+      repeating-linear-gradient(45deg, 
+        transparent, transparent 60px,
+        rgba(100, 120, 150, 0.05) 60px, rgba(100, 120, 150, 0.05) 62px,
+        transparent 62px, transparent 120px
+      ),
+      linear-gradient(135deg, 
+        rgba(248, 252, 255, 1) 0%, 
+        rgba(235, 245, 255, 0.95) 30%, 
+        rgba(225, 240, 255, 0.9) 60%, 
+        rgba(235, 245, 255, 0.95) 100%);
+    background-size: 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
+    background-position: 0 0, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
     background-attachment: fixed;
     color: hsl(var(--foreground));
     /* Ensure body acts as proper background container */
