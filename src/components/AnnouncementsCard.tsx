@@ -1,19 +1,34 @@
-"use client"
+"use client";
 
-import Image from "next/image"
-import { Megaphone, Bookmark, BookmarkCheck, Calendar, Eye, ChevronDown, ChevronUp } from "lucide-react"
-import { useState } from "react"
+import Image from "next/image";
+import {
+  Megaphone,
+  Bookmark,
+  BookmarkCheck,
+  Calendar,
+  Eye,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  User,
+  AlertCircle,
+  Info,
+  CheckCircle,
+} from "lucide-react";
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Card } from "@/components/ui/card";
 
 interface Announcement {
-  id: number
-  title: string
-  content: string
-  author: string
-  authorImage: string
-  department: string
-  date: string
-  views: number
-  priority: "high" | "medium" | "low"
+  id: number;
+  title: string;
+  content: string;
+  author: string;
+  authorImage: string;
+  department: string;
+  date: string;
+  views: number;
+  priority: "high" | "medium" | "low";
 }
 
 const announcements: Announcement[] = [
@@ -32,7 +47,8 @@ const announcements: Announcement[] = [
   {
     id: 2,
     title: "Office Renovation Schedule",
-    content: "The 2nd floor meeting rooms will be unavailable from Oct 12–20 due to maintenance and interior updates.",
+    content:
+      "The 2nd floor meeting rooms will be unavailable from Oct 12–20 due to maintenance and interior updates.",
     author: "Ali Raza",
     authorImage: "https://i.pravatar.cc/100?img=7",
     department: "Admin Team",
@@ -76,133 +92,192 @@ const announcements: Announcement[] = [
     views: 178,
     priority: "medium",
   },
-]
+];
 
 export default function AnnouncementsSection() {
+  const [filter, setFilter] = useState<"all" | "high" | "medium" | "low">("all");
+  
+  const filteredAnnouncements = announcements.filter(
+    announcement => filter === "all" || announcement.priority === filter
+  );
+
   return (
     <section className="space-y-6">
-      {/* Container with attractive theme background */}
-      <div className="rounded-3xl p-6 border bg-card/70 glass-soft shadow-xl border-[hsl(var(--border))] text-foreground">
+      <Card className="frosted-glass p-6 h-full flex flex-col">
         {/* Header */}
-        <div className="mb-6">
-          <h2 className="text-2xl font-semibold text-foreground flex items-center gap-2">
-            <Megaphone className="w-6 h-6 text-[hsl(var(--primary))]" />
-            Latest Announcements
-            <span className="text-sm font-normal text-foreground/60">({announcements.length})</span>
-          </h2>
+        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-admin-primary/10 flex items-center justify-center">
+            <Megaphone className="w-5 h-5 text-admin-primary" />
+          </div>
+            <div>
+              <h2 className="text-xl font-semibold text-foreground">
+                Latest Announcements
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {filteredAnnouncements.length} of {announcements.length} announcements
+              </p>
+            </div>
+          </div>
+
+          {/* Filter Buttons */}
+          <div className="flex gap-2">
+            {[
+              { key: "all", label: "All", icon: Info },
+              { key: "high", label: "High", icon: AlertCircle },
+              { key: "medium", label: "Medium", icon: Clock },
+              { key: "low", label: "Low", icon: CheckCircle },
+            ].map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                onClick={() => setFilter(key as any)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  filter === key
+                    ? "bg-admin-primary text-admin-primary-foreground shadow-sm"
+                    : "bg-muted/50 text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <Icon className="w-3 h-3 mr-1.5 inline" />
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Announcements Grid */}
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {announcements.map((a) => (
-            <AnnouncementCard key={a.id} {...a} />
+        {/* Announcements List */}
+        <div className="space-y-4 flex-1">
+          {filteredAnnouncements.slice(0, 3).map((announcement, i) => (
+            <motion.div
+              key={announcement.id}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: i * 0.1 }}
+            >
+              <AnnouncementCard {...announcement} />
+            </motion.div>
           ))}
         </div>
-      </div>
+
+        {/* Show More Button */}
+        {filteredAnnouncements.length > 3 && (
+          <div className="mt-4 text-center">
+            <button className="text-sm text-admin-primary hover:underline font-medium">
+              View all {filteredAnnouncements.length} announcements →
+            </button>
+          </div>
+        )}
+      </Card>
     </section>
-  )
+  );
 }
 
-function AnnouncementCard({ title, content, author, authorImage, department, date, views, priority }: Announcement) {
-  const [bookmarked, setBookmarked] = useState(false)
-  const [isExpanded, setIsExpanded] = useState(false)
-  const [isHovered, setIsHovered] = useState(false)
+function AnnouncementCard({
+  title,
+  content,
+  author,
+  authorImage,
+  department,
+  date,
+  views,
+  priority,
+}: Announcement) {
+  const [bookmarked, setBookmarked] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
 
-  const priorityColors = {
-    high: "from-red-500/85 to-rose-400/65",
-    medium: "from-amber-500/85 to-yellow-400/65",
-    low: "from-emerald-500/85 to-green-400/65",
-  }
+  const priorityConfig = {
+    high: { 
+      color: "text-red-600", 
+      bg: "bg-red-50", 
+      border: "border-red-200",
+      icon: AlertCircle,
+      label: "High Priority"
+    },
+    medium: { 
+      color: "text-amber-600", 
+      bg: "bg-amber-50", 
+      border: "border-amber-200",
+      icon: Clock,
+      label: "Medium Priority"
+    },
+    low: { 
+      color: "text-green-600", 
+      bg: "bg-green-50", 
+      border: "border-green-200",
+      icon: CheckCircle,
+      label: "Low Priority"
+    },
+  };
+
+  const config = priorityConfig[priority];
 
   return (
-    <article
-      className={`relative rounded-2xl p-5 bg-primary/10 border border-[hsl(var(--border))]
-        shadow-sm hover:shadow-lg transition-all duration-300
-        hover:-translate-y-1.5 group text-foreground animate-fade-in-up ${isHovered ? "scale-[1.01]" : ""}`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      role="article"
-      aria-label={`${title} by ${author}`}
-    >
-      {/* Priority gradient strip */}
-      <div
-        className={`absolute left-0 top-0 h-full w-1.5 rounded-l-2xl bg-gradient-to-b ${priorityColors[priority]}`}
-        aria-hidden="true"
-      />
-
-      {/* Top-right bookmark (fixed placement) */}
-      <button
-        type="button"
-        aria-pressed={bookmarked}
-        aria-label={bookmarked ? "Remove bookmark" : "Add bookmark"}
-        onClick={(e) => {
-          e.stopPropagation()
-          setBookmarked((v) => !v)
-        }}
-        className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center
-                   rounded-full border border-[hsl(var(--border))] bg-card/70 backdrop-blur
-                   hover:bg-[hsl(var(--input))] transition-colors shadow-sm"
-      >
-        {bookmarked ? (
-          <BookmarkCheck className="h-4 w-4 text-amber-500" />
-        ) : (
-          <Bookmark className="h-4 w-4 text-foreground/65" />
-        )}
-      </button>
-
+    <Card className="p-4 hover:shadow-md transition-all duration-200 border-l-3 border-l-admin-primary/30 hover:border-l-admin-primary/50">
       {/* Header */}
-      <div className="flex items-start gap-3 mb-4 pr-10">
-        <div className="h-10 w-10 rounded-full overflow-hidden ring-2 ring-[hsl(var(--border))] shadow-sm border border-white/30 flex-shrink-0">
+      <div className="flex items-start justify-between mb-3">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
           <Image
-            src={authorImage || "/placeholder.svg"}
+            src={authorImage}
             alt={author}
-            width={40}
-            height={40}
-            className="object-cover w-full h-full"
+            width={32}
+            height={32}
+            className="rounded-full border border-border/50"
           />
+          <div className="flex-1 min-w-0">
+            <h4 className="font-semibold text-foreground text-sm leading-tight">
+              {title}
+            </h4>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-xs text-muted-foreground">{author}</span>
+              <span className="text-xs text-muted-foreground">•</span>
+              <span className="text-xs text-muted-foreground">{date}</span>
+            </div>
+          </div>
         </div>
-        <div className="min-w-0">
-          <h4 className="text-base font-semibold text-foreground group-hover:text-[hsl(var(--primary))] transition-colors">
-            {title}
-          </h4>
-          <p className="text-xs text-foreground/70 flex items-center gap-2 mt-1">
-            <span className="px-2 py-1 rounded-lg bg-[hsl(var(--input))] text-foreground/80 text-xs font-medium border border-[hsl(var(--border))]">
-              {department}
-            </span>
-            <span className="flex items-center gap-1 text-foreground/60">
-              <Calendar className="h-3 w-3" /> {date}
-            </span>
-          </p>
+
+        <div className="flex items-center gap-2">
+          {/* Priority Badge */}
+          <div className={`px-2 py-1 rounded-md text-xs font-medium ${config.bg} ${config.color} ${config.border} border`}>
+            <config.icon className="w-3 h-3 inline mr-1" />
+            {priority}
+          </div>
+
+          {/* Bookmark */}
+          <button
+            onClick={() => setBookmarked((v) => !v)}
+            className="p-1.5 rounded-md hover:bg-muted transition-colors"
+          >
+            {bookmarked ? (
+              <BookmarkCheck className="w-4 h-4 text-amber-500" />
+            ) : (
+              <Bookmark className="w-4 h-4 text-muted-foreground" />
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Body */}
-      <div className="mb-4">
+      {/* Content */}
+      <div className="mb-3">
         <p
-          className={`text-sm text-foreground/80 leading-relaxed transition-all duration-300 ${
+          className={`text-sm text-muted-foreground leading-relaxed ${
             isExpanded ? "" : "line-clamp-2"
           }`}
         >
           {content}
         </p>
+
         {content.length > 100 && (
           <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              setIsExpanded((v) => !v)
-            }}
-            className="mt-2 text-xs font-medium inline-flex items-center gap-1
-                       text-[hsl(var(--primary))] underline-offset-4 hover:underline"
+            onClick={() => setIsExpanded((v) => !v)}
+            className="mt-2 text-xs text-admin-primary font-medium flex items-center gap-1 hover:underline"
           >
             {isExpanded ? (
               <>
-                <ChevronUp className="h-3 w-3" />
+                <ChevronUp className="w-3 h-3" />
                 Show less
               </>
             ) : (
               <>
-                <ChevronDown className="h-3 w-3" />
+                <ChevronDown className="w-3 h-3" />
                 Read more
               </>
             )}
@@ -211,42 +286,18 @@ function AnnouncementCard({ title, content, author, authorImage, department, dat
       </div>
 
       {/* Footer */}
-      <footer className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className="inline-flex items-center gap-1 rounded-lg bg-card/70 px-2 py-1 
-            border border-[hsl(var(--border))] text-foreground/70 backdrop-blur-sm"
-          >
-            <Eye className="h-3 w-3" /> {views} views
-          </span>
-          <span
-            className={`px-2 py-1 rounded-lg text-xs font-medium border ${
-              priority === "high"
-                ? "bg-red-500/10 text-red-600 border-red-500/20"
-                : priority === "medium"
-                  ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                  : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-            }`}
-          >
-            {priority.toUpperCase()}
-          </span>
+      <div className="flex items-center justify-between pt-2 border-t border-border/30">
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <Eye className="w-3 h-3" />
+            {views} views
+          </div>
+          <div className="flex items-center gap-1">
+            <User className="w-3 h-3" />
+            {department}
+          </div>
         </div>
-
-        {/* Consistent secondary action; no duplicate 'Read more' styles */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            setIsExpanded((v) => !v)
-          }}
-          className="px-3 py-1.5 rounded-lg border border-[hsl(var(--border))]
-                     bg-card/70 text-foreground/80 hover:bg-[hsl(var(--input))]
-                     hover:translate-x-0.5 transition-all duration-200
-                     font-medium shadow-sm hover:shadow-md"
-        >
-          {isExpanded ? "Collapse" : "Expand"}
-        </button>
-      </footer>
-    </article>
-  )
+      </div>
+    </Card>
+  );
 }

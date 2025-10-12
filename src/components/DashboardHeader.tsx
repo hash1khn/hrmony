@@ -85,10 +85,10 @@ const DashboardHeader = () => {
             <Link href="/admin/settings">
               <Button
                 variant="ghost"
-                className="bg-white/90 backdrop-blur-sm border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-full px-6 py-4 h-14 shadow-md text-base font-normal transition-all duration-300 hover:scale-105"
+                size="icon"
+                className="bg-white/90 backdrop-blur-sm border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-gray-700 rounded-full w-14 h-14 shadow-md transition-all duration-300 hover:scale-110"
               >
-                <Settings className="h-5 w-5 mr-3" />
-                <span>Setting</span>
+                <Settings className="h-6 w-6" />
               </Button>
             </Link>
 
@@ -96,7 +96,7 @@ const DashboardHeader = () => {
               <Button
                 variant="ghost"
                 size="icon"
-                className="bg-white/90 backdrop-blur-sm border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-full w-14 h-14 shadow-md transition-all duration-300 hover:scale-110"
+                className="bg-white/90 backdrop-blur-sm border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-gray-700 rounded-full w-14 h-14 shadow-md transition-all duration-300 hover:scale-110"
               >
                 <Bell className="h-6 w-6" />
               </Button>
@@ -106,7 +106,7 @@ const DashboardHeader = () => {
             <Button
               variant="ghost"
               size="icon"
-              className="bg-white/90 backdrop-blur-sm border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-full w-14 h-14 shadow-md"
+              className="bg-white/90 backdrop-blur-sm border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-gray-700 rounded-full w-14 h-14 shadow-md transition-all duration-300 hover:scale-110"
             >
               <User className="h-6 w-6" />
             </Button>

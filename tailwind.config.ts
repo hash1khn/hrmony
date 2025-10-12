@@ -64,6 +64,11 @@ export default {
           4: "hsl(var(--chart-4))",
           5: "hsl(var(--chart-5))",
         },
+        status: {
+          present: "hsl(var(--status-present))",
+          absent: "hsl(var(--status-absent))",
+          leave: "hsl(var(--status-leave))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

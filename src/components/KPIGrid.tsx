@@ -1,73 +1,48 @@
 "use client";
 
-// components/KPIGrid.tsx
-import React from 'react';
-import KPICard from './KPICard';
-import { Users, Building2, Shield, DollarSign, TrendingUp } from 'lucide-react';
+import React from "react";
+import KPICard from "./KPICard";
+import { Users, Shield, DollarSign } from "lucide-react";
 
 const KPIGrid: React.FC = () => {
+  const handleHRFilter = (status: string) => {
+    console.log("Filter by:", status);
+  };
+
   return (
-    <div className="w-full mx-auto">
-      {/* Admin Dashboard KPI Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-        {/* Total Employees - Simple display with progress bar */}
+    <div className="w-full mx-auto space-y-8">
+
+      {/* KPI Cards Row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        {/* Total Employees */}
         <KPICard
           title="Total Employees"
           value="534"
           description="Active workforce"
-          trend="+5%"
-          showProgressBar={true}
-          progressValue={85}
-          animate={true}
+          trend="+5% since last month"
+          interactiveElement="sparkline"
           animationDelay={0}
         />
 
-        {/* Departments - Simple display with progress bar */}
+        {/* HR Managers */}
         <KPICard
-          title="Departments"
-          value="12"
-          description="Active departments"
-          trend="+2"
-          showProgressBar={true}
-          progressValue={75}
-          animate={true}
+          title="HR Managers"
+          value="10"
+          description="8 Active • 2 Inactive"
+          trend="+1 this month"
+          interactiveElement="donut"
+          onSegmentClick={handleHRFilter}
           animationDelay={200}
         />
 
-        {/* Active HR Managers - Simple display with progress bar */}
-        <KPICard
-          title="Active HR Managers"
-          value="8"
-          description="Managing teams"
-          trend="+1"
-          showProgressBar={true}
-          progressValue={80}
-          animate={true}
-          animationDelay={400}
-        />
-
-        {/* Current Payroll Cycle - Simple display with progress bar */}
+        {/* Current Payroll Cycle */}
         <KPICard
           title="Current Payroll Cycle"
           value="Q4 2024"
           description="In progress"
           trend="On track"
-          showProgressBar={true}
-          progressValue={65}
-          animate={true}
-          animationDelay={600}
-        />
-
-        {/* Attendance Rate - Donut chart for percentage */}
-        <KPICard
-          title="Attendance Rate"
-          value="89%"
-          description="Present today"
-          trend="+3%"
-          showDonut={true}
-          progressValue={89}
-          animate={true}
-          animationDelay={800}
+          interactiveElement="modal"
+          animationDelay={400}
         />
       </div>
     </div>

@@ -30,6 +30,13 @@
     --chart-3: 280 70% 50%; /* Purple */
     --chart-4: 0 70% 50%; /* Red */
     --chart-5: 38 70% 50%; /* Orange */
+    
+    /* Attendance status colors - matching admin theme palette */
+    --status-present: 142 30% 60%; /* Very Soft Green - gentle and pleasant */
+    --status-absent: 0 40% 60%; /* Soft Red - gentle and pleasant */
+    --status-leave: 200 25% 45%; /* Slate Gray - matching admin-primary */
+    --chart-background: 200 10% 88% / 0.3;
+    --chart-grid: 200 10% 88% / 0.5;
     --glass-bg: 0 0% 100% / 0.7;
     --glass-border: 200 10% 88% / 0.6;
     --glass-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.15);
@@ -321,6 +328,12 @@
     border-color: hsl(var(--border));
   }
 
+  /* Global scaling to make interface more compact at 100% browser zoom */
+  html {
+    font-size: 14px; /* Reduce base font size from 16px to 14px */
+    zoom: 0.9; /* Apply 90% scaling (equivalent to 80% visual size) */
+  }
+
   body {
     background: linear-gradient(135deg, 
       rgba(255, 255, 255, 1) 0%, 
@@ -332,4 +345,13 @@
     /* Ensure body acts as proper background container */
     min-height: 100vh;
   }
+
+  /* Adjust Tailwind's base font size to work with our scaling */
+  .text-xs { font-size: 0.65rem; line-height: 0.9rem; }
+  .text-sm { font-size: 0.75rem; line-height: 1rem; }
+  .text-base { font-size: 0.875rem; line-height: 1.25rem; }
+  .text-lg { font-size: 1rem; line-height: 1.375rem; }
+  .text-xl { font-size: 1.125rem; line-height: 1.5rem; }
+  .text-2xl { font-size: 1.25rem; line-height: 1.75rem; }
+  .text-3xl { font-size: 1.5rem; line-height: 2rem; }
 }

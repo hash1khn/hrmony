@@ -1,5 +1,8 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
+import { Calendar, ChevronLeft, ChevronRight, Plus, Clock } from "lucide-react";
+
 const CalendarCard = () => {
   const currentWeek = [
     { day: 'Mon', date: 22, events: 2 },
@@ -38,23 +41,31 @@ const CalendarCard = () => {
   ];
 
   return (
-    <div className="frosted-glass rounded-2xl p-6 relative overflow-hidden transition-all duration-300 hover:scale-[1.02]">
+    <Card className="frosted-glass p-6 h-full flex flex-col">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <button className="p-2 hover:bg-white/10 rounded-lg transition-colors">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <div className="text-center">
-          <h3 className="text-lg font-semibold text-foreground/80 tracking-wide">September 2024</h3>
-          <p className="text-sm text-foreground/70">Today, September 24</p>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-admin-primary/10 flex items-center justify-center">
+            <Calendar className="w-5 h-5 text-admin-primary" />
+          </div>
+          <div>
+            <h2 className="text-xl font-semibold text-foreground">
+              Calendar
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              September 2024 • Today, September 24
+            </p>
+          </div>
         </div>
-        <button className="p-2 hover:bg-white/10 rounded-lg transition-colors">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
+
+        <div className="flex items-center gap-2">
+          <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+            <ChevronLeft className="w-4 h-4 text-muted-foreground" />
+          </button>
+          <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </button>
+        </div>
       </div>
 
       {/* Week Grid */}
@@ -92,63 +103,62 @@ const CalendarCard = () => {
       </div>
 
       {/* Upcoming Events */}
-      <div className="space-y-4">
+      <div className="space-y-4 flex-1">
         <div className="flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-foreground/80 tracking-wide">Upcoming Events</h4>
-          <button className="text-xs text-secondary hover:text-secondary/80 transition-colors">
+          <h4 className="text-sm font-semibold text-foreground">Upcoming Events</h4>
+          <button className="text-xs text-admin-primary hover:underline font-medium">
             View All →
           </button>
         </div>
 
         <div className="space-y-3">
-          {upcomingEvents.map((event, index) => (
-            <div
+          {upcomingEvents.slice(0, 3).map((event, index) => (
+            <Card
               key={index}
-              className="group frosted-glass rounded-xl p-4 cursor-pointer hover:scale-[1.02] transition-all duration-300 border-l-4 border-l-secondary"
+              className="p-3 hover:shadow-sm transition-all duration-200 border-l-3 border-l-admin-primary/30 hover:border-l-admin-primary/50"
             >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
-                    <div className={`w-3 h-3 ${event.color} rounded-full`} />
-                    <span className="text-xs font-medium text-muted-foreground">{event.time}</span>
+                    <div className={`w-2 h-2 ${event.color} rounded-full`} />
+                    <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {event.time}
+                    </span>
                   </div>
                   <h5 className="text-sm font-semibold text-foreground mb-1">{event.title}</h5>
                   <p className="text-xs text-muted-foreground">{event.description}</p>
                 </div>
-                <div className="flex -space-x-2">
+                <div className="flex -space-x-1">
                   {[...Array(event.participants)].map((_, i) => (
                     <div
                       key={i}
-                      className="w-6 h-6 bg-primary rounded-full border-2 border-background flex items-center justify-center text-xs text-primary-foreground"
+                      className="w-5 h-5 bg-primary rounded-full border border-background flex items-center justify-center text-xs text-primary-foreground"
                     >
                       {i + 1}
                     </div>
                   ))}
                 </div>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       </div>
 
       {/* Quick Actions */}
-      <div className="mt-6 pt-4 border-t border-white/20">
+      <div className="mt-4 pt-3 border-t border-border/30">
         <div className="flex gap-2">
-          <button className="flex-1 frosted-glass rounded-lg py-2 px-3 text-xs font-medium text-foreground hover:scale-[1.02] transition-all duration-200 flex items-center justify-center gap-1">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
+          <button className="flex-1 bg-admin-primary/10 hover:bg-admin-primary/20 text-admin-primary rounded-lg py-2 px-3 text-xs font-medium transition-all duration-200 flex items-center justify-center gap-1">
+            <Plus className="w-3 h-3" />
             Add Event
           </button>
-          <button className="flex-1 frosted-glass rounded-lg py-2 px-3 text-xs font-medium text-foreground hover:scale-[1.02] transition-all duration-200 flex items-center justify-center gap-1">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
+          <button className="flex-1 bg-muted/50 hover:bg-muted text-foreground rounded-lg py-2 px-3 text-xs font-medium transition-all duration-200 flex items-center justify-center gap-1">
+            <Calendar className="w-3 h-3" />
             Schedule
           </button>
         </div>
       </div>
-    </div>
+    </Card>
   );
 };
 
