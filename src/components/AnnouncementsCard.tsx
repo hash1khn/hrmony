@@ -102,7 +102,15 @@ export default function AnnouncementsSection() {
 
   return (
     <section className="space-y-6">
-      <Card className="frosted-glass p-6 h-full flex flex-col">
+      <Card className="frosted-glass p-6 h-full flex flex-col shadow-xl" 
+            style={{
+              boxShadow: `
+                0 10px 15px -3px rgba(0, 0, 0, 0.1),
+                0 4px 6px -2px rgba(0, 0, 0, 0.05),
+                0 0 0 1px rgba(59, 130, 246, 0.08),
+                0 20px 25px -5px rgba(0, 0, 0, 0.1)
+              `
+            }}>
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -130,10 +138,10 @@ export default function AnnouncementsSection() {
               <button
                 key={key}
                 onClick={() => setFilter(key as "all" | "high" | "medium" | "low")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                   filter === key
-                    ? "bg-admin-primary text-admin-primary-foreground shadow-sm"
-                    : "bg-muted/50 text-muted-foreground hover:bg-muted"
+                    ? "bg-admin-primary text-admin-primary-foreground shadow-lg hover:shadow-xl"
+                    : "bg-muted/50 text-muted-foreground hover:bg-muted hover:shadow-md"
                 }`}
               >
                 <Icon className="w-3 h-3 mr-1.5 inline" />
@@ -160,7 +168,7 @@ export default function AnnouncementsSection() {
         {/* Show More Button */}
         {filteredAnnouncements.length > 3 && (
           <div className="mt-4 text-center">
-            <button className="text-sm text-admin-primary hover:underline font-medium">
+            <button className="text-sm text-admin-primary hover:underline font-medium px-3 py-2 rounded-lg hover:bg-admin-primary/10 hover:shadow-md transition-all duration-200">
               View all {filteredAnnouncements.length} announcements →
             </button>
           </div>
@@ -210,7 +218,16 @@ function AnnouncementCard({
   const config = priorityConfig[priority];
 
   return (
-    <Card className="p-4 hover:shadow-md transition-all duration-200 border-l-3 border-l-admin-primary/30 hover:border-l-admin-primary/50">
+    <Card className="p-4 hover:shadow-xl transition-all duration-300 border-l-3 border-l-admin-primary/30 hover:border-l-admin-primary/50 hover:scale-[1.02] shadow-lg hover:shadow-2xl" 
+          style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.3)',
+            backdropFilter: 'blur(20px)',
+            boxShadow: `
+              0 4px 6px -1px rgba(0, 0, 0, 0.1),
+              0 2px 4px -1px rgba(0, 0, 0, 0.06),
+              0 0 0 1px rgba(59, 130, 246, 0.05)
+            `
+          }}>
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -222,20 +239,20 @@ function AnnouncementCard({
             className="rounded-full border border-border/50"
           />
           <div className="flex-1 min-w-0">
-            <h4 className="font-semibold text-foreground text-sm leading-tight">
+            <h4 className="font-semibold text-foreground text-sm leading-tight" style={{ opacity: 0.95 }}>
               {title}
             </h4>
             <div className="flex items-center gap-2 mt-1">
-              <span className="text-xs text-muted-foreground">{author}</span>
-              <span className="text-xs text-muted-foreground">•</span>
-              <span className="text-xs text-muted-foreground">{date}</span>
+              <span className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>{author}</span>
+              <span className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>•</span>
+              <span className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>{date}</span>
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Priority Badge */}
-          <div className={`px-2 py-1 rounded-md text-xs font-medium ${config.bg} ${config.color} ${config.border} border`}>
+          <div className={`px-2 py-1 rounded-md text-xs font-medium ${config.bg} ${config.color} ${config.border} border shadow-sm`}>
             <config.icon className="w-3 h-3 inline mr-1" />
             {priority}
           </div>
@@ -243,7 +260,7 @@ function AnnouncementCard({
           {/* Bookmark */}
           <button
             onClick={() => setBookmarked((v) => !v)}
-            className="p-1.5 rounded-md hover:bg-muted transition-colors"
+            className="p-1.5 rounded-md hover:bg-muted transition-all duration-200 hover:shadow-md"
           >
             {bookmarked ? (
               <BookmarkCheck className="w-4 h-4 text-amber-500" />
@@ -260,6 +277,7 @@ function AnnouncementCard({
           className={`text-sm text-muted-foreground leading-relaxed ${
             isExpanded ? "" : "line-clamp-2"
           }`}
+          style={{ opacity: 0.9 }}
         >
           {content}
         </p>
@@ -267,7 +285,7 @@ function AnnouncementCard({
         {content.length > 100 && (
           <button
             onClick={() => setIsExpanded((v) => !v)}
-            className="mt-2 text-xs text-admin-primary font-medium flex items-center gap-1 hover:underline"
+            className="mt-2 text-xs text-admin-primary font-medium flex items-center gap-1 hover:underline hover:shadow-sm px-2 py-1 rounded-md transition-all duration-200"
           >
             {isExpanded ? (
               <>
@@ -286,7 +304,7 @@ function AnnouncementCard({
 
       {/* Footer */}
       <div className="flex items-center justify-between pt-2 border-t border-border/30">
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+        <div className="flex items-center gap-4 text-xs text-muted-foreground" style={{ opacity: 0.9 }}>
           <div className="flex items-center gap-1">
             <Eye className="w-3 h-3" />
             {views} views

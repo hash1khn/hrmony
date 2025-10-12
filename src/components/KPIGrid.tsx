@@ -20,7 +20,7 @@ const KPIGrid: React.FC = () => {
           value="534"
           description="Active workforce"
           trend="+5% since last month"
-          interactiveElement="sparkline"
+          interactiveImage="users"
           animationDelay={0}
         />
 
@@ -30,8 +30,7 @@ const KPIGrid: React.FC = () => {
           value="10"
           description="8 Active • 2 Inactive"
           trend="+1 this month"
-          interactiveElement="donut"
-          onSegmentClick={handleHRFilter}
+          interactiveImage="managers"
           animationDelay={200}
         />
 
@@ -41,7 +40,7 @@ const KPIGrid: React.FC = () => {
           value="Q4 2024"
           description="In progress"
           trend="On track"
-          interactiveElement="modal"
+          interactiveImage="calendar"
           animationDelay={400}
         />
 
@@ -51,7 +50,7 @@ const KPIGrid: React.FC = () => {
           value="23"
           description="Pending approval"
           trend="+3 this week"
-          interactiveElement="sparkline"
+          interactiveImage="requests"
           animationDelay={600}
         />
       </div>

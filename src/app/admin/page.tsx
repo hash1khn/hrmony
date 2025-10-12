@@ -20,14 +20,14 @@ export default function AdminDashboard() {
       </div>
 
       {/* Chart and Quick Action Row - Zoom Stable Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-start lg:items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-stretch">
         {/* Daily Attendance Chart */}
         <div className="lg:col-span-3 w-full">
           <DailyAttendanceBarChart />
         </div>
 
         {/* Quick Action Bar - Desktop Layout */}
-        <div className="hidden lg:block w-full">
+        <div className="hidden lg:block w-full h-full">
           <QuickActionBar />
         </div>
       </div>

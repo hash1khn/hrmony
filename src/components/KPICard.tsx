@@ -1,141 +1,155 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
-import { Info } from "lucide-react";
-import {
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-} from "recharts";
+import { Users, UserCheck, Calendar, FileText, TrendingUp, TrendingDown } from "lucide-react";
+import CountUp from "react-countup";
 
 interface KPICardProps {
   title: string;
-  value: string;
+  value: string | number;
   description: string;
   trend?: string;
-  progressValue?: number;
-  interactiveElement?: "sparkline" | "donut" | "modal";
-  onSegmentClick?: (status: string) => void;
+  interactiveImage?: "users" | "managers" | "calendar" | "requests" | "custom";
+  customImage?: React.ReactNode;
   onClick?: () => void;
   animate?: boolean;
   animationDelay?: number;
 }
-
-const COLORS = ["hsl(var(--admin-primary))", "hsl(var(--admin-accent))"];
 
 const KPICard: React.FC<KPICardProps> = ({
   title,
   value,
   description,
   trend,
-  progressValue = 0,
-  interactiveElement,
-  onSegmentClick,
+  interactiveImage,
+  customImage,
   onClick,
   animate = true,
   animationDelay = 0,
 }) => {
-  const [showModal, setShowModal] = useState(false);
 
-  // Dummy data for sparkline and donut
-  const sparklineData = [
-    { name: "Jan", value: 30 },
-    { name: "Feb", value: 50 },
-    { name: "Mar", value: 70 },
-    { name: "Apr", value: 80 },
-    { name: "May", value: 90 },
-    { name: "Jun", value: 100 },
-  ];
+  const renderInteractiveImage = () => {
+    if (customImage) {
+      return customImage;
+    }
 
-  const donutData = [
-    { name: "Active", value: 80 },
-    { name: "Inactive", value: 20 },
-  ];
+    const iconProps = {
+      className: "w-10 h-10 text-white",
+    };
 
-  const renderInteractiveElement = () => {
-    switch (interactiveElement) {
-      case "sparkline":
+    switch (interactiveImage) {
+      case "users":
         return (
-          <div className="w-full h-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={sparklineData}>
-                <Line
-                  type="monotone"
-                  dataKey="value"
-                  stroke="hsl(var(--admin-primary))"
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        );
-
-      case "donut":
-        return (
-          <div className="w-full h-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={donutData}
-                  innerRadius={20}
-                  outerRadius={35}
-                  dataKey="value"
-                  onClick={(data) => {
-                    if (onSegmentClick) onSegmentClick(data.name);
-                  }}
-                >
-                  {donutData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={COLORS[index % COLORS.length]}
-                      className="cursor-pointer transition-transform hover:scale-105"
-                    />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        );
-
-      case "modal":
-        return (
-          <>
-            <button
-              onClick={() => setShowModal(true)}
-              className="px-4 py-2 text-sm bg-admin-primary text-admin-primary-foreground rounded-xl hover:bg-admin-primary/90 transition"
+          <motion.div 
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{
+              background: `linear-gradient(135deg, hsl(var(--theme-primary)), hsl(var(--theme-accent)))`
+            }}
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <Users {...iconProps} />
+            <motion.div 
+              className="absolute -top-2 -right-2 w-5 h-5 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-accent))' }}
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            />
+            <motion.div 
+              className="absolute -bottom-1 -left-1 w-5 h-5 bg-white rounded-full flex items-center justify-center shadow-sm"
+              animate={{ y: [0, -2, 0] }}
+              transition={{ duration: 1.5, repeat: Infinity }}
             >
-              View Details
-            </button>
-
-            {showModal && (
-              <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-                <div className="bg-white p-6 rounded-2xl shadow-xl w-80 text-center">
-                  <h3 className="text-lg font-semibold mb-2">Payroll Cycle Q4</h3>
-                  <p className="text-gray-600 text-sm mb-4">
-                    65% of payments processed. 3 pending verifications.
-                  </p>
-                  <button
-                    onClick={() => setShowModal(false)}
-                    className="px-3 py-1 text-sm bg-gray-800 text-white rounded-xl hover:bg-gray-900"
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
+              <div 
+                className="w-3 h-3 rounded-full"
+                style={{ backgroundColor: 'hsl(var(--theme-primary))' }}
+              ></div>
+            </motion.div>
+          </motion.div>
         );
-
+      case "managers":
+        return (
+          <motion.div 
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{
+              background: `linear-gradient(135deg, hsl(var(--theme-accent)), hsl(var(--theme-primary)))`
+            }}
+            whileHover={{ scale: 1.1, rotate: -5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <UserCheck {...iconProps} />
+            <motion.div 
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-accent))' }}
+              animate={{ opacity: [1, 0.5, 1] }}
+              transition={{ duration: 1.5, repeat: Infinity }}
+            />
+          </motion.div>
+        );
+      case "calendar":
+        return (
+          <motion.div 
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{
+              background: `linear-gradient(135deg, hsl(var(--theme-primary)), hsl(var(--theme-secondary)))`
+            }}
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <Calendar {...iconProps} />
+            <motion.div 
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-accent))' }}
+              animate={{ scale: [1, 1.3, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            />
+          </motion.div>
+        );
+      case "requests":
+        return (
+          <motion.div 
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{
+              background: `linear-gradient(135deg, hsl(var(--theme-accent)), hsl(var(--theme-primary)))`
+            }}
+            whileHover={{ scale: 1.1, rotate: -5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <FileText {...iconProps} />
+            <motion.div 
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--admin-primary))' }}
+              animate={{ 
+                scale: [1, 1.2, 1],
+                rotate: [0, 180, 360]
+              }}
+              transition={{ duration: 3, repeat: Infinity }}
+            />
+          </motion.div>
+        );
       default:
-        return null;
+        return (
+          <motion.div 
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{
+              background: `linear-gradient(135deg, hsl(var(--theme-secondary)), hsl(var(--theme-primary)))`
+            }}
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <Users {...iconProps} />
+          </motion.div>
+        );
     }
   };
+
 
   return (
     <motion.div
@@ -145,26 +159,51 @@ const KPICard: React.FC<KPICardProps> = ({
       onClick={onClick}
       className="h-full"
     >
-      <Card className="h-full p-5 hover:shadow-lg transition rounded-2xl bg-white/40 backdrop-blur-sm border border-gray-200 cursor-default flex flex-col">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="font-semibold text-gray-800">{title}</h3>
-          <Info className="w-4 h-4 text-gray-400" />
+      <Card className="h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass cursor-default flex flex-col relative overflow-hidden">
+        {/* Background Pattern */}
+        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-green-50 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
+        
+        {/* Main Content */}
+        <div className="flex items-start mb-4 relative z-10">
+          {/* Interactive Image - Left Side */}
+          {interactiveImage && (
+            <div className="mr-4 flex-shrink-0">
+              {renderInteractiveImage()}
+            </div>
+          )}
+          
+          <div className="flex-1">
+            {/* Title */}
+            <h3 className="text-lg font-semibold text-gray-700 mb-3">{title}</h3>
+            
+            {/* Value */}
+            <div className="text-5xl font-bold text-gray-900 mb-3">
+              <CountUp end={Number(value)} duration={1.5} separator="," />
+            </div>
+            
+            {/* Description */}
+            <p className="text-base text-gray-600 mb-4 font-medium">{description}</p>
+            
+            {/* Trend */}
+            {trend && (
+              <div className="flex items-center gap-2">
+                {trend.includes('+') ? (
+                  <TrendingUp className="w-5 h-5 text-green-500" />
+                ) : trend.includes('-') ? (
+                  <TrendingDown className="w-5 h-5 text-red-500" />
+                ) : null}
+                <span className={`text-base font-semibold ${
+                  trend.includes('+') ? "text-green-600" : 
+                  trend.includes('-') ? "text-red-600" : 
+                  "text-gray-600"
+                }`}>
+                  {trend}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
-        
-        {/* Main Value */}
-        <div className="text-3xl font-bold text-gray-900 mb-2">{value}</div>
-        
-        {/* Description */}
-        <p className="text-sm text-gray-500 mb-2 flex-grow">{description}</p>
-        
-        {/* Trend */}
-        {trend && <p className="text-sm mb-3 text-admin-primary">{trend}</p>}
 
-        {/* Interactive Element - Fixed Height Container */}
-        <div className="h-24 flex items-center justify-center">
-          {renderInteractiveElement()}
-        </div>
       </Card>
     </motion.div>
   );

@@ -129,8 +129,8 @@ const DailyAttendanceBarChart = () => {
           <h2 className="text-xl font-semibold text-foreground">
             Daily Attendance Bar Chart
           </h2>
-          <Button variant="ghost" size="icon" className="h-5 w-5 hover:bg-admin-primary/10">
-            <Info className="h-4 w-4 text-admin-primary" />
+          <Button variant="ghost" size="icon" className="h-5 w-5 hover-theme-primary">
+            <Info className="h-4 w-4 text-icon-primary hover-icon-accent transition-colors duration-200" />
           </Button>
         </div>
 
@@ -168,13 +168,13 @@ const DailyAttendanceBarChart = () => {
 
           {/* Period Selector */}
           <Select defaultValue="daily">
-            <SelectTrigger className="w-[120px] bg-background border border-admin-primary rounded-lg shadow-sm hover:shadow-md hover:border-admin-primary/80 transition-all duration-200 text-foreground">
+            <SelectTrigger className="w-[120px] bg-background border border-theme-primary rounded-lg shadow-sm hover:shadow-md hover:border-theme-secondary transition-all duration-200 text-foreground">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-lg border border-border bg-background shadow-lg">
-              <SelectItem value="daily" className="hover:bg-muted focus:bg-muted text-foreground">Daily</SelectItem>
-              <SelectItem value="weekly" className="hover:bg-muted focus:bg-muted text-foreground">Weekly</SelectItem>
-              <SelectItem value="monthly" className="hover:bg-muted focus:bg-muted text-foreground">Monthly</SelectItem>
+              <SelectItem value="daily" className="hover-theme-primary text-foreground">Daily</SelectItem>
+              <SelectItem value="weekly" className="hover-theme-primary text-foreground">Weekly</SelectItem>
+              <SelectItem value="monthly" className="hover-theme-primary text-foreground">Monthly</SelectItem>
             </SelectContent>
           </Select>
         </div>

@@ -37,6 +37,25 @@
     --status-leave: 200 30% 50%; /* Medium blue-gray for leave - good contrast */
     --chart-background: 200 10% 88% / 0.3;
     --chart-grid: 200 10% 88% / 0.5;
+    
+    /* Enhanced theme colors for better visual hierarchy */
+    --theme-primary: 200 25% 45%; /* Main theme color */
+    --theme-primary-light: 200 40% 65%; /* Lighter shade */
+    --theme-primary-dark: 200 15% 25%; /* Darker shade */
+    --theme-secondary: 200 30% 55%; /* Secondary theme color */
+    --theme-accent: 200 50% 75%; /* Accent color */
+    --theme-muted: 200 10% 88%; /* Muted background */
+    
+    /* Icon colors matching theme */
+    --icon-primary: 200 25% 45%;
+    --icon-secondary: 200 30% 55%;
+    --icon-accent: 200 50% 75%;
+    --icon-muted: 200 10% 45%;
+    
+    /* Button hover states */
+    --button-hover-primary: 200 30% 55%;
+    --button-hover-secondary: 200 40% 65%;
+    --button-hover-accent: 200 60% 80%;
     --glass-bg: 0 0% 100% / 0.7;
     --glass-border: 200 10% 88% / 0.6;
     --glass-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.15);
@@ -85,6 +104,10 @@
 
   body {
     background: 
+      /* Enhanced bluish tint overlays */
+      radial-gradient(ellipse at 20% 30%, rgba(200, 220, 255, 0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 70% 20%, rgba(180, 200, 255, 0.06) 0%, transparent 45%),
+      radial-gradient(ellipse at 40% 70%, rgba(190, 210, 255, 0.07) 0%, transparent 48%),
       /* 3D Light highlights (top/left) - MORE VISIBLE */
       radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 40%),
       radial-gradient(ellipse at 45% 35%, rgba(255, 255, 255, 0.12) 0%, transparent 35%),
@@ -93,22 +116,24 @@
       radial-gradient(ellipse at 85% 70%, rgba(60, 80, 110, 0.12) 0%, transparent 35%),
       radial-gradient(ellipse at 30% 85%, rgba(60, 80, 110, 0.10) 0%, transparent 33%),
       radial-gradient(ellipse at 60% 75%, rgba(60, 80, 110, 0.11) 0%, transparent 36%),
-      /* Mid-tones for depth */
+      /* Mid-tones for depth with blue tint */
       radial-gradient(ellipse at 50% 50%, rgba(100, 120, 150, 0.08) 0%, transparent 45%),
-      /* Visible diagonal texture */
+      /* Visible diagonal texture with blue tint */
       repeating-linear-gradient(45deg, 
         transparent, transparent 60px,
         rgba(100, 120, 150, 0.05) 60px, rgba(100, 120, 150, 0.05) 62px,
         transparent 62px, transparent 120px
       ),
-      /* Main gradient */
+      /* Enhanced main gradient with stronger blue tint */
       linear-gradient(135deg, 
-        rgba(248, 252, 255, 1) 0%, 
-        rgba(235, 245, 255, 0.95) 30%, 
-        rgba(225, 240, 255, 0.9) 60%, 
-        rgba(235, 245, 255, 0.95) 100%);
-    background-size: 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
-    background-position: 0 0, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
+        rgba(240, 248, 255, 1) 0%, 
+        rgba(230, 240, 255, 0.98) 20%,
+        rgba(220, 235, 255, 0.95) 40%, 
+        rgba(210, 230, 255, 0.92) 60%,
+        rgba(220, 235, 255, 0.95) 80%,
+        rgba(230, 240, 255, 0.98) 100%);
+    background-size: 400px 400px, 350px 350px, 380px 380px, 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
+    background-position: 0 0, 100px 80px, 200px 40px, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
     background-attachment: fixed;
     position: relative;
   }
@@ -189,6 +214,45 @@
     animation: shimmer 1.5s infinite;
   }
 
+  /* Theme color utilities */
+  .text-theme-primary { color: hsl(var(--theme-primary)); }
+  .text-theme-secondary { color: hsl(var(--theme-secondary)); }
+  .text-theme-accent { color: hsl(var(--theme-accent)); }
+  .text-icon-primary { color: hsl(var(--icon-primary)); }
+  .text-icon-secondary { color: hsl(var(--icon-secondary)); }
+  .text-icon-accent { color: hsl(var(--icon-accent)); }
+  
+  .bg-theme-primary { background-color: hsl(var(--theme-primary)); }
+  .bg-theme-secondary { background-color: hsl(var(--theme-secondary)); }
+  .bg-theme-accent { background-color: hsl(var(--theme-accent)); }
+  
+  /* Enhanced hover effects */
+  .hover-theme-primary:hover { 
+    background-color: hsl(var(--button-hover-primary) / 0.25) !important;
+    border-color: hsl(var(--button-hover-primary) / 0.5) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px hsl(var(--button-hover-primary) / 0.15);
+  }
+  
+  .hover-theme-secondary:hover { 
+    background-color: hsl(var(--button-hover-secondary) / 0.25) !important;
+    border-color: hsl(var(--button-hover-secondary) / 0.5) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px hsl(var(--button-hover-secondary) / 0.15);
+  }
+  
+  .hover-theme-accent:hover { 
+    background-color: hsl(var(--button-hover-accent) / 0.25) !important;
+    border-color: hsl(var(--button-hover-accent) / 0.5) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px hsl(var(--button-hover-accent) / 0.15);
+  }
+  
+  /* Icon hover effects */
+  .hover-icon-primary:hover { color: hsl(var(--icon-primary)); }
+  .hover-icon-secondary:hover { color: hsl(var(--icon-secondary)); }
+  .hover-icon-accent:hover { color: hsl(var(--icon-accent)); }
+
   .skeleton {
     background: linear-gradient(90deg, 
       rgba(255, 255, 255, 0.1) 25%, 
@@ -261,6 +325,10 @@
 
   .bg-gradient-admin {
     background:
+      /* Enhanced bluish tint overlays */
+      radial-gradient(ellipse at 20% 30%, rgba(200, 220, 255, 0.10) 0%, transparent 50%),
+      radial-gradient(ellipse at 70% 20%, rgba(180, 200, 255, 0.08) 0%, transparent 45%),
+      radial-gradient(ellipse at 40% 70%, rgba(190, 210, 255, 0.09) 0%, transparent 48%),
       /* Blue-tinted 3D - Light highlights */
       radial-gradient(ellipse at 15% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 40%),
       radial-gradient(ellipse at 45% 35%, rgba(255, 255, 255, 0.12) 0%, transparent 35%),
@@ -276,13 +344,16 @@
         rgba(100, 120, 150, 0.05) 60px, rgba(100, 120, 150, 0.05) 62px,
         transparent 62px, transparent 120px
       ),
+      /* Enhanced main gradient with stronger blue tint */
       linear-gradient(135deg, 
-        rgba(248, 252, 255, 1) 0%, 
-        rgba(235, 245, 255, 0.95) 30%, 
-        rgba(225, 240, 255, 0.9) 60%, 
-        rgba(235, 245, 255, 0.95) 100%);
-    background-size: 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
-    background-position: 0 0, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
+        rgba(240, 248, 255, 1) 0%, 
+        rgba(230, 240, 255, 0.98) 20%,
+        rgba(220, 235, 255, 0.95) 40%, 
+        rgba(210, 230, 255, 0.92) 60%,
+        rgba(220, 235, 255, 0.95) 80%,
+        rgba(230, 240, 255, 0.98) 100%);
+    background-size: 400px 400px, 350px 350px, 380px 380px, 300px 300px, 350px 350px, 320px 320px, 380px 380px, 400px 400px, 390px 390px, 450px 450px, 100% 100%, 100% 100%;
+    background-position: 0 0, 100px 80px, 200px 40px, 80px 60px, 160px 30px, 220px 180px, 50px 200px, 180px 240px, 100px 100px, 0 0, 0 0;
     background-attachment: fixed;
     position: relative;
   }

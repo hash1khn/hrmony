@@ -11,36 +11,36 @@ const QuickActionBar: React.FC = () => {
       description: "Add new HR manager accounts",
       icon: UserPlus,
       href: "/admin/hr-management",
-      color: "bg-status-present/20",
-      iconColor: "text-status-present",
-      hoverColor: "hover:bg-status-present/30"
+      color: "theme-primary",
+      iconColor: "text-icon-primary",
+      hoverColor: "hover-theme-primary"
     },
     {
       title: "Add Employee",
       description: "Create new employee profiles",
       icon: Users,
       href: "/admin/employees",
-      color: "bg-status-absent/20",
-      iconColor: "text-status-absent",
-      hoverColor: "hover:bg-status-absent/30"
+      color: "theme-secondary",
+      iconColor: "text-icon-secondary",
+      hoverColor: "hover-theme-secondary"
     },
     {
       title: "Configure Policy",
       description: "Manage leave rules and policies",
       icon: Settings,
       href: "/admin/settings",
-      color: "bg-status-leave/20",
-      iconColor: "text-status-leave",
-      hoverColor: "hover:bg-status-leave/30"
+      color: "theme-primary-dark",
+      iconColor: "text-icon-primary",
+      hoverColor: "hover-theme-primary"
     },
     {
       title: "View Reports",
       description: "Access analytics and reports",
       icon: BarChart3,
       href: "/admin/reports",
-      color: "bg-status-present/20",
-      iconColor: "text-status-present",
-      hoverColor: "hover:bg-status-present/30"
+      color: "theme-primary",
+      iconColor: "text-icon-primary",
+      hoverColor: "hover-theme-primary"
     }
   ];
 
@@ -59,43 +59,42 @@ const QuickActionBar: React.FC = () => {
             className="group block flex-1"
           >
             <div 
-              className="frosted-glass rounded-xl p-4 h-full transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer flex flex-col justify-center group"
+              className={`frosted-glass rounded-xl p-4 h-full transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer flex flex-col justify-center group ${action.hoverColor}`}
               style={{
-                backgroundColor: `hsl(var(--${action.color.replace('bg-', '').replace('/20', '')}) / 0.15)`,
-                borderColor: `hsl(var(--${action.color.replace('bg-', '').replace('/20', '')}) / 0.3)`,
-                border: '1px solid'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = `hsl(var(--${action.color.replace('bg-', '').replace('/20', '')}) / 0.25)`;
-                e.currentTarget.style.borderColor = `hsl(var(--${action.color.replace('bg-', '').replace('/20', '')}) / 0.5)`;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = `hsl(var(--${action.color.replace('bg-', '').replace('/20', '')}) / 0.15)`;
-                e.currentTarget.style.borderColor = `hsl(var(--${action.color.replace('bg-', '').replace('/20', '')}) / 0.3)`;
+                backgroundColor: `rgba(255, 255, 255, 0.3)`,
+                backdropFilter: 'blur(20px)',
+                boxShadow: `
+                  0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                  0 2px 4px -1px rgba(0, 0, 0, 0.06),
+                  0 0 0 1px rgba(59, 130, 246, 0.05)
+                `
               }}
             >
               <div className="flex items-center gap-4">
                 <div 
                   className="w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 group-hover:scale-110"
                   style={{
-                    backgroundColor: `hsl(var(--${action.color.replace('bg-', '').replace('/20', '')}) / 0.3)`,
-                    border: `1px solid hsl(var(--${action.color.replace('bg-', '').replace('/20', '')}) / 0.5)`
+                    backgroundColor: `hsl(var(--${action.color}) / 0.3)`,
+                    boxShadow: `
+                      0 2px 4px -1px rgba(0, 0, 0, 0.1),
+                      0 1px 2px -1px rgba(0, 0, 0, 0.06)
+                    `
                   }}
                 >
-                  <action.icon className={`w-6 h-6 ${action.iconColor}`} />
+                  <action.icon className={`w-6 h-6 ${action.iconColor} transition-colors duration-200`} />
                 </div>
                 
                 <div className="flex-1">
-                  <h4 className={`text-base font-semibold text-foreground group-hover:${action.iconColor} transition-colors`}>
+                  <h4 className="text-base font-semibold text-foreground transition-colors duration-200" style={{ opacity: 0.95 }}>
                     {action.title}
                   </h4>
-                  <p className="text-sm text-foreground/70 mt-1">
+                  <p className="text-sm text-foreground/70 mt-1" style={{ opacity: 0.9 }}>
                     {action.description}
                   </p>
                 </div>
 
                 <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <ArrowRight className={`w-5 h-5 ${action.iconColor}`} />
+                  <ArrowRight className={`w-5 h-5 ${action.iconColor} transition-colors duration-200`} />
                 </div>
               </div>
             </div>

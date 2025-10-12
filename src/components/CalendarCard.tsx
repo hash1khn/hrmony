@@ -37,6 +37,14 @@ const CalendarCard = () => {
       participants: 1,
       type: 'review',
       color: 'bg-green-400'
+    },
+    {
+      time: '4:30 PM',
+      title: 'Client Meeting',
+      description: 'Project status update with stakeholders',
+      participants: 4,
+      type: 'client',
+      color: 'bg-blue-500'
     }
   ];
 
@@ -112,22 +120,26 @@ const CalendarCard = () => {
         </div>
 
         <div className="space-y-3">
-          {upcomingEvents.slice(0, 3).map((event, index) => (
+          {upcomingEvents.slice(0, 4).map((event, index) => (
             <Card
               key={index}
               className="p-3 hover:shadow-sm transition-all duration-200 border-l-3 border-l-admin-primary/30 hover:border-l-admin-primary/50"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.3)',
+                backdropFilter: 'blur(20px)'
+              }}
             >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
                     <div className={`w-2 h-2 ${event.color} rounded-full`} />
-                    <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                    <span className="text-xs font-medium text-muted-foreground flex items-center gap-1" style={{ opacity: 0.9 }}>
                       <Clock className="w-3 h-3" />
                       {event.time}
                     </span>
                   </div>
-                  <h5 className="text-sm font-semibold text-foreground mb-1">{event.title}</h5>
-                  <p className="text-xs text-muted-foreground">{event.description}</p>
+                  <h5 className="text-sm font-semibold text-foreground mb-1" style={{ opacity: 0.95 }}>{event.title}</h5>
+                  <p className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>{event.description}</p>
                 </div>
                 <div className="flex -space-x-1">
                   {[...Array(event.participants)].map((_, i) => (
