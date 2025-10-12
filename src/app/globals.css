@@ -32,9 +32,9 @@
     --chart-5: 38 70% 50%; /* Orange */
     
     /* Attendance status colors - matching admin theme palette */
-    --status-present: 142 30% 60%; /* Very Soft Green - gentle and pleasant */
-    --status-absent: 0 40% 60%; /* Soft Red - gentle and pleasant */
-    --status-leave: 200 25% 45%; /* Slate Gray - matching admin-primary */
+    --status-present: 200 50% 75%; /* Much lighter blue-gray for present - highly distinguishable */
+    --status-absent: 200 15% 25%; /* Admin secondary color - darker slate gray */
+    --status-leave: 200 30% 50%; /* Medium blue-gray for leave - good contrast */
     --chart-background: 200 10% 88% / 0.3;
     --chart-grid: 200 10% 88% / 0.5;
     --glass-bg: 0 0% 100% / 0.7;
@@ -85,10 +85,10 @@
 
   body {
     background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 1) 0%, 
-      rgba(248, 252, 255, 0.95) 30%, 
-      rgba(240, 248, 255, 0.9) 60%, 
-      rgba(248, 252, 255, 0.95) 100%);
+      rgba(248, 252, 255, 1) 0%, 
+      rgba(235, 245, 255, 0.95) 30%, 
+      rgba(225, 240, 255, 0.9) 60%, 
+      rgba(235, 245, 255, 0.95) 100%);
     background-attachment: fixed;
     position: relative;
   }
@@ -206,10 +206,10 @@
 
   .bg-gradient-admin {
     background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 1) 0%, 
-      rgba(248, 252, 255, 0.95) 30%, 
-      rgba(240, 248, 255, 0.9) 60%, 
-      rgba(248, 252, 255, 0.95) 100%);
+      rgba(248, 252, 255, 1) 0%, 
+      rgba(235, 245, 255, 0.95) 30%, 
+      rgba(225, 240, 255, 0.9) 60%, 
+      rgba(235, 245, 255, 0.95) 100%);
     background-attachment: fixed;
     position: relative;
   }
@@ -336,10 +336,10 @@
 
   body {
     background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 1) 0%, 
-      rgba(248, 252, 255, 0.95) 30%, 
-      rgba(240, 248, 255, 0.9) 60%, 
-      rgba(248, 252, 255, 0.95) 100%);
+      rgba(248, 252, 255, 1) 0%, 
+      rgba(235, 245, 255, 0.95) 30%, 
+      rgba(225, 240, 255, 0.9) 60%, 
+      rgba(235, 245, 255, 0.95) 100%);
     background-attachment: fixed;
     color: hsl(var(--foreground));
     /* Ensure body acts as proper background container */

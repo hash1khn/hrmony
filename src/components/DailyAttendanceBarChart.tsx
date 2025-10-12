@@ -129,8 +129,8 @@ const DailyAttendanceBarChart = () => {
           <h2 className="text-xl font-semibold text-foreground">
             Daily Attendance Bar Chart
           </h2>
-          <Button variant="ghost" size="icon" className="h-5 w-5">
-            <Info className="h-4 w-4 text-muted-foreground" />
+          <Button variant="ghost" size="icon" className="h-5 w-5 hover:bg-admin-primary/10">
+            <Info className="h-4 w-4 text-admin-primary" />
           </Button>
         </div>
 
