@@ -35,34 +35,16 @@ const Footer = () => {
   };
 
   return (
-    <footer className="w-full mt-20 mb-8 px-4 lg:px-8">
+    <footer className="w-full mt-20 mb-8 px-4 lg:px-6 xl:px-8">
       <div className="max-w-[1800px] mx-auto">
         {/* Main Footer Content */}
         <div 
-          className="bg-white/10 backdrop-blur-md border border-white/10 rounded-3xl p-8 lg:p-12"
-          style={{
-            boxShadow: `
-              0 0 0 1px rgba(59, 130, 246, 0.08),
-              0 2px 8px -2px rgba(59, 130, 246, 0.2),
-              0 8px 16px -4px rgba(59, 130, 246, 0.15),
-              0 16px 32px -8px rgba(59, 130, 246, 0.12),
-              0 32px 64px -16px rgba(59, 130, 246, 0.1)
-            `
-          }}
+          className="frosted-glass rounded-3xl p-8 lg:p-12 relative"
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8 lg:gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8 lg:gap-12 relative z-10">
             {/* Brand Section */}
             <div className="lg:col-span-2 space-y-4">
-              <div 
-                className="inline-block px-6 py-3 bg-white/10 backdrop-blur-md border border-white/10 rounded-full"
-                style={{
-                  boxShadow: `
-                    0 0 0 1px rgba(59, 130, 246, 0.08),
-                    0 2px 8px -2px rgba(59, 130, 246, 0.2),
-                    0 8px 16px -4px rgba(59, 130, 246, 0.15)
-                  `
-                }}
-              >
+              <div className="inline-block px-6 py-3 bg-white/20 backdrop-blur-sm border border-white/20 rounded-full shadow-lg">
                 <h2 className="text-2xl font-semibold text-gray-800">HRMony</h2>
               </div>
               <p className="text-sm text-gray-600 max-w-xs leading-relaxed">
@@ -80,10 +62,7 @@ const Footer = () => {
                   <Link
                     key={idx}
                     href={social.href}
-                    className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 flex items-center justify-center transition-all duration-300 hover:scale-110"
-                    style={{
-                      boxShadow: `0 2px 8px -2px rgba(59, 130, 246, 0.15)`
-                    }}
+                    className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm border border-white/20 hover:bg-white/30 flex items-center justify-center transition-all duration-300 hover:scale-110 shadow-md hover:shadow-lg"
                   >
                     <social.icon className="h-4 w-4 text-gray-700" />
                   </Link>
@@ -161,10 +140,10 @@ const Footer = () => {
           </div>
 
           {/* Divider */}
-          <div className="my-8 h-px bg-gradient-to-r from-transparent via-gray-300/50 to-transparent"></div>
+          <div className="my-8 h-px bg-gradient-to-r from-transparent via-gray-300/50 to-transparent relative z-10"></div>
 
           {/* Bottom Bar */}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 relative z-10">
             {/* Contact Info */}
             <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
               <div className="flex items-center gap-2">
@@ -184,7 +163,7 @@ const Footer = () => {
             {/* Copyright */}
             <div className="flex items-center gap-2 text-sm text-gray-600">
               <span>© {currentYear} HRMony. Made with</span>
-              <Heart className="h-4 w-4 text-red-400 fill-red-400" />
+              <Heart className="h-4 w-4 text-red-400 fill-red-400" />By Hashir & Muneeb
               <span>All rights reserved.</span>
             </div>
           </div>
