@@ -12,7 +12,7 @@ export default function Home() {
       icon: Shield,
       color: 'hsl(var(--superadmin-primary))',
       colorForeground: 'hsl(var(--superadmin-primary-foreground))',
-      theme: 'Dark Gray'
+      theme: 'Red'
     },
     {
       name: 'Admin',
@@ -21,7 +21,7 @@ export default function Home() {
       icon: Settings,
       color: 'hsl(var(--admin-primary))',
       colorForeground: 'hsl(var(--admin-primary-foreground))',
-      theme: 'Medium Gray'
+      theme: 'Slate Gray'
     },
     {
       name: 'HR Manager',
@@ -30,7 +30,7 @@ export default function Home() {
       icon: UserPlus,
       color: 'hsl(var(--hr-manager-primary))',
       colorForeground: 'hsl(var(--hr-manager-primary-foreground))',
-      theme: 'Cool Gray'
+      theme: 'Purple'
     },
     {
       name: 'Employee',
@@ -39,17 +39,17 @@ export default function Home() {
       icon: UserCheck,
       color: 'hsl(var(--employee-primary))',
       colorForeground: 'hsl(var(--employee-primary-foreground))',
-      theme: 'Warm Gray'
+      theme: 'Green'
     }
   ];
 
   return (
-    <div className="min-h-screen p-8 bg-gradient-professional">
+    <div className="min-h-screen p-8">
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="text-center space-y-4">
-          <h1 className="text-4xl font-normal text-gray-900">HRMony</h1>
-          <p className="text-xl text-gray-700">AI Powered HR Management System</p>
-          <p className="text-gray-600">Choose your role to access the appropriate dashboard</p>
+          <h1 className="text-4xl font-normal text-foreground">HRMony</h1>
+          <p className="text-xl text-muted-foreground">AI Powered HR Management System</p>
+          <p className="text-muted-foreground">Choose your role to access the appropriate dashboard</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -57,27 +57,23 @@ export default function Home() {
             const Icon = role.icon;
             return (
               <Link key={role.name} href={role.href}>
-                <Card className="frosted-glass hover:scale-105 hover:shadow-2xl transition-all duration-300 cursor-pointer group border-gray-300/60 hover:border-gray-400/80 hover:bg-white/30">
+                <Card className="frosted-glass hover:scale-105 transition-all duration-300 cursor-pointer group">
                   <CardHeader className="text-center">
                     <div 
-                      className="w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 shadow-xl"
-                      style={{ 
-                        backgroundColor: role.color,
-                        boxShadow: '0 8px 25px hsla(0, 0%, 0%, 0.15), 0 4px 10px hsla(0, 0%, 0%, 0.1)'
-                      }}
+                      className="w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300"
+                      style={{ backgroundColor: role.color }}
                     >
                       <Icon className="h-8 w-8" style={{ color: role.colorForeground }} />
                     </div>
-                    <CardTitle className="text-xl font-normal text-gray-900">{role.name}</CardTitle>
-                    <CardDescription className="text-sm text-gray-700">{role.description}</CardDescription>
+                    <CardTitle className="text-xl font-normal">{role.name}</CardTitle>
+                    <CardDescription className="text-sm">{role.description}</CardDescription>
                   </CardHeader>
                   <CardContent className="text-center">
                     <Badge 
-                      className="px-4 py-2 text-xs font-medium shadow-md hover:shadow-lg transition-shadow duration-300"
+                      className="px-3 py-1 text-xs font-medium"
                       style={{
                         backgroundColor: role.color,
-                        color: role.colorForeground,
-                        boxShadow: '0 4px 12px hsla(0, 0%, 0%, 0.15)'
+                        color: role.colorForeground
                       }}
                     >
                       {role.theme} Theme
