@@ -8,7 +8,7 @@ import AnnouncementsCard from "@/components/AnnouncementsCard";
 
 export default function AdminDashboard() {
   return (
-    <div className="bg-gradient-admin space-y-6 sm:space-y-8 px-4 sm:px-6 lg:px-8 min-h-screen min-w-0">
+    <div className="bg-gradient-admin space-y-6 sm:space-y-8 min-h-screen min-w-0">
       {/* Welcome Banner */}
       <div className="mb-6 sm:mb-8">
         <WelcomeBanner />
