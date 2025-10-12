@@ -186,7 +186,6 @@ const DailyAttendanceBarChart = () => {
           <BarChart
             data={chartData}
             margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-            cursor={false}
           >
             <CartesianGrid
               strokeDasharray="3 3"
@@ -195,7 +194,7 @@ const DailyAttendanceBarChart = () => {
               strokeWidth={1}
             />
             <Tooltip
-              cursor={false}
+              cursor={{ fill: 'transparent' }}
               content={({ active, payload, label }) => {
                 if (active && payload && payload.length) {
                   const data = payload[0].payload;
