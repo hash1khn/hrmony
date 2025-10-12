@@ -10,10 +10,10 @@ const KPIGrid: React.FC = () => {
   };
 
   return (
-    <div className="w-full mx-auto space-y-8">
+    <div className="w-full mx-auto space-y-6 sm:space-y-8">
 
-      {/* KPI Cards Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+      {/* KPI Cards Row - Zoom Stable Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-start lg:items-stretch">
         {/* Total Employees */}
         <KPICard
           title="Total Employees"
@@ -43,6 +43,16 @@ const KPIGrid: React.FC = () => {
           trend="On track"
           interactiveElement="modal"
           animationDelay={400}
+        />
+
+        {/* Leave Requests */}
+        <KPICard
+          title="Leave Requests"
+          value="23"
+          description="Pending approval"
+          trend="+3 this week"
+          interactiveElement="sparkline"
+          animationDelay={600}
         />
       </div>
     </div>

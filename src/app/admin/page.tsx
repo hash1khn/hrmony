@@ -8,38 +8,44 @@ import AnnouncementsCard from "@/components/AnnouncementsCard";
 
 export default function AdminDashboard() {
   return (
-    <div className="bg-gradient-admin space-y-8 px-4 lg:px-8 min-h-screen">
+    <div className="bg-gradient-admin space-y-6 sm:space-y-8 px-4 sm:px-6 lg:px-8 min-h-screen min-w-0">
       {/* Welcome Banner */}
-      <div className="mb-8">
+      <div className="mb-6 sm:mb-8">
         <WelcomeBanner />
       </div>
 
-      {/* Main Content Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Left Side - KPI Cards and Chart */}
-        <div className="lg:col-span-3 space-y-8">
-          {/* KPI Grid */}
-          <KPIGrid />
-          
-          {/* Daily Attendance Chart */}
+      {/* KPI Cards - Responsive Grid */}
+      <div className="w-full">
+        <KPIGrid />
+      </div>
+
+      {/* Chart and Quick Action Row - Zoom Stable Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-start lg:items-stretch">
+        {/* Daily Attendance Chart */}
+        <div className="lg:col-span-3 w-full">
           <DailyAttendanceBarChart />
         </div>
 
-        {/* Quick Action Bar - Right Side */}
-        <div className="hidden lg:block">
+        {/* Quick Action Bar - Desktop Layout */}
+        <div className="hidden lg:block w-full">
           <QuickActionBar />
         </div>
       </div>
 
-      {/* Calendar and Announcements Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Announcements - Left Side */}
-        <div className="lg:col-span-2">
+      {/* Mobile/Tablet Quick Action Bar */}
+      <div className="block lg:hidden w-full">
+        <QuickActionBar />
+      </div>
+
+      {/* Calendar and Announcements Row - Aligned Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
+        {/* Announcements - Desktop Layout */}
+        <div className="lg:col-span-2 w-full">
           <AnnouncementsCard />
         </div>
 
-        {/* Calendar - Right Side */}
-        <div>
+        {/* Calendar - Desktop Layout */}
+        <div className="w-full">
           <CalendarCard />
         </div>
       </div>

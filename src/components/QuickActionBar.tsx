@@ -45,30 +45,30 @@ const QuickActionBar: React.FC = () => {
   ];
 
   return (
-    <div className="frosted-glass rounded-3xl p-6 h-full">
+    <div className="frosted-glass rounded-3xl p-4 h-full flex flex-col">
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-foreground tracking-wide mb-2">Quick Actions</h3>
         <p className="text-sm text-foreground/70">Essential admin tasks</p>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3 flex-1">
         {quickActions.map((action, index) => (
           <Link 
             key={index} 
             href={action.href}
-            className="group block"
+            className="group block flex-1"
           >
             <div className={`
-              frosted-glass rounded-2xl p-4 
+              frosted-glass rounded-xl p-4 h-full
               transition-all duration-300 
               hover:scale-105 hover:shadow-lg
               border border-white/20 hover:border-white/40
               ${action.hoverColor}
-              cursor-pointer
+              cursor-pointer flex flex-col justify-center
             `}>
               <div className="flex items-center gap-4">
                 <div className={`
-                  w-12 h-12 rounded-2xl flex items-center justify-center
+                  w-12 h-12 rounded-xl flex items-center justify-center
                   ${action.color}
                   transition-all duration-300 group-hover:scale-110
                 `}>
@@ -76,7 +76,7 @@ const QuickActionBar: React.FC = () => {
                 </div>
                 
                 <div className="flex-1">
-                  <h4 className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                  <h4 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
                     {action.title}
                   </h4>
                   <p className="text-sm text-foreground/70 mt-1">
@@ -93,14 +93,6 @@ const QuickActionBar: React.FC = () => {
         ))}
       </div>
 
-      {/* Footer */}
-      <div className="mt-8 pt-4 border-t border-white/20">
-        <div className="text-center">
-          <p className="text-xs text-foreground/60">
-            Need help? Contact support
-          </p>
-        </div>
-      </div>
     </div>
   );
 };
