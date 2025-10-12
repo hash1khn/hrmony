@@ -1,5 +1,6 @@
 import React from "react";
 import DashboardHeader from "@/components/DashboardHeader";
+import Footer from "@/components/Footer";
 
 export default function EmployeeLayout({
   children,
@@ -12,6 +13,7 @@ export default function EmployeeLayout({
       <main className="pb-10 px-4 lg:px-6 xl:px-8 pt-24">
         {children}
       </main>
+      <Footer />
     </div>
   );
 }
