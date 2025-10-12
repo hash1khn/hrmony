@@ -1,123 +1,74 @@
 "use client";
 
-import { Calendar, Settings, BarChart3, Bell } from "lucide-react";
+import { Users, UserPlus, Briefcase } from "lucide-react";
 import { motion } from "framer-motion";
 
 const WelcomeBanner = () => {
+  const metrics = [
+    { value: "15%", label: "Interviews", active: true },
+    { value: "15%", label: "Hired", active: true },
+    { value: "60%", label: "Project time", active: false },
+    { value: "10%", label: "Output", active: false }
+  ];
+
+  const stats = [
+    { icon: Users, value: "24", label: "Open Jobs" },
+    { icon: UserPlus, value: "15", label: "New Hires" },
+    { icon: Briefcase, value: "7", label: "On Leave" }
+  ];
+
   return (
-    <div className="space-y-4 sm:space-y-6 pt-4 sm:pt-8 pb-4">
-      
-      {/* Mobile Layout */}
-      <div className="block lg:hidden space-y-4">
-        {/* Status Indicators - Mobile */}
-        <div className="flex items-center justify-center gap-6">
-          <motion.div 
-            className="flex items-center gap-2"
-            initial={{ opacity: 0, y: 20 }}
+    <div className="py-6">
+      <div className="flex items-center justify-between">
+        {/* Left Section - Welcome Text and Metrics */}
+        <div>
+          <motion.h1 
+            className="text-5xl font-extralight text-gray-800 mb-6"
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
+            transition={{ duration: 0.5 }}
           >
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <div className="text-2xl">12</div>
-                <div className="text-xs text-muted-foreground">Pending Leaves</div>
-              </div>
-            </div>
-          </motion.div>
-
-          <motion.div 
-            className="flex items-center gap-2"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-          >
-            <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <div className="text-2xl">8</div>
-                <div className="text-xs text-muted-foreground">Open Tickets</div>
-              </div>
-            </div>
-          </motion.div>
-
-          <motion.div 
-            className="flex items-center gap-2"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-          >
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <div className="text-2xl">5</div>
-                <div className="text-xs text-muted-foreground">Payroll Approvals</div>
-              </div>
-            </div>
-          </motion.div>
+            Welcome in, <span className="font-bold">Khanzai</span>
+          </motion.h1>
+          
+          {/* Pill Metrics */}
+          <div className="flex items-center gap-3">
+            {metrics.map((metric, index) => (
+              <motion.div
+                key={index}
+                className={`px-5 py-2.5 rounded-full text-sm ${
+                  metric.active 
+                    ? 'bg-primary text-white' 
+                    : 'bg-gray-100 text-gray-600'
+                }`}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.4, delay: index * 0.1 }}
+              >
+                <span className="font-semibold">{metric.value}</span>
+                <span className="ml-2 font-normal">{metric.label}</span>
+              </motion.div>
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* Desktop Layout */}
-      <div className="hidden lg:flex items-center justify-between">
-        {/* Welcome Text - Desktop */}
-        <motion.div
-          className="text-center"
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-        >
-          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal">
-            Welcome In, <span className="text-black font-bold">Khanzai !</span>
-          </h2>
-        </motion.div>
-
-        {/* Status Indicators - Desktop */}
-        <div className="flex items-center gap-8">
-          <motion.div 
-            className="flex items-center gap-3"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-          >
-            <div className="flex items-center gap-3">
-              <Calendar className="h-5 w-5 text-muted-foreground" />
+        {/* Right Section - Stats */}
+        <div className="flex items-center gap-16">
+          {stats.map((stat, index) => (
+            <motion.div
+              key={index}
+              className="flex items-center gap-5"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 + index * 0.1 }}
+            >
+              <stat.icon className="w-8 h-8 text-gray-400" />
               <div>
-                <div className="text-3xl">12</div>
-                <div className="text-sm text-muted-foreground">Pending Leaves</div>
+                <div className="text-5xl font-light text-gray-800">{stat.value}</div>
+                <div className="text-lg text-gray-500">{stat.label}</div>
               </div>
-            </div>
-          </motion.div>
-
-          <motion.div 
-            className="flex items-center gap-3"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-          >
-            <div className="flex items-center gap-3">
-              <Bell className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <div className="text-3xl">8</div>
-                <div className="text-sm text-muted-foreground">Open Tickets</div>
-              </div>
-            </div>
-          </motion.div>
-
-          <motion.div 
-            className="flex items-center gap-3"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-          >
-            <div className="flex items-center gap-3">
-              <BarChart3 className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <div className="text-3xl">5</div>
-                <div className="text-sm text-muted-foreground">Payroll Approvals</div>
-              </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          ))}
         </div>
       </div>
     </div>
