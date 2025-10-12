@@ -3,7 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
-import { Users, UserCheck, Calendar, FileText, TrendingUp, TrendingDown } from "lucide-react";
+import { Users, UserCheck, Calendar, FileText, TrendingUp, TrendingDown, DollarSign } from "lucide-react";
 import CountUp from "react-countup";
 
 interface KPICardProps {
@@ -11,7 +11,7 @@ interface KPICardProps {
   value: string | number;
   description: string;
   trend?: string;
-  interactiveImage?: "users" | "managers" | "calendar" | "requests" | "custom";
+  interactiveImage?: "users" | "managers" | "calendar" | "requests" | "payroll" | "custom";
   customImage?: React.ReactNode;
   onClick?: () => void;
   animate?: boolean;
@@ -130,6 +130,26 @@ const KPICard: React.FC<KPICardProps> = ({
                 rotate: [0, 180, 360]
               }}
               transition={{ duration: 3, repeat: Infinity }}
+            />
+          </motion.div>
+        );
+      case "payroll":
+        return (
+          <motion.div 
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{
+              background: `linear-gradient(135deg, hsl(var(--theme-primary)), hsl(var(--theme-secondary)))`
+            }}
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <DollarSign {...iconProps} />
+            <motion.div 
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-accent))' }}
+              animate={{ scale: [1, 1.3, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
             />
           </motion.div>
         );

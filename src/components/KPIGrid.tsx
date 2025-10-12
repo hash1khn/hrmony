@@ -40,7 +40,7 @@ const KPIGrid: React.FC = () => {
           value="Q4 2024"
           description="In progress"
           trend="On track"
-          interactiveImage="calendar"
+          interactiveImage="payroll"
           animationDelay={400}
         />
 

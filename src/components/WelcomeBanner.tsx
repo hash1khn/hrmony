@@ -20,7 +20,7 @@ const WelcomeBanner = () => {
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-muted-foreground" />
               <div>
-                <div className="text-2xl font-bold">12</div>
+                <div className="text-2xl">12</div>
                 <div className="text-xs text-muted-foreground">Pending Leaves</div>
               </div>
             </div>
@@ -35,7 +35,7 @@ const WelcomeBanner = () => {
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-muted-foreground" />
               <div>
-                <div className="text-2xl font-bold">8</div>
+                <div className="text-2xl">8</div>
                 <div className="text-xs text-muted-foreground">Open Tickets</div>
               </div>
             </div>
@@ -50,7 +50,7 @@ const WelcomeBanner = () => {
             <div className="flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-muted-foreground" />
               <div>
-                <div className="text-2xl font-bold">5</div>
+                <div className="text-2xl">5</div>
                 <div className="text-xs text-muted-foreground">Payroll Approvals</div>
               </div>
             </div>
@@ -83,7 +83,7 @@ const WelcomeBanner = () => {
             <div className="flex items-center gap-3">
               <Calendar className="h-5 w-5 text-muted-foreground" />
               <div>
-                <div className="text-3xl font-bold">12</div>
+                <div className="text-3xl">12</div>
                 <div className="text-sm text-muted-foreground">Pending Leaves</div>
               </div>
             </div>
@@ -98,7 +98,7 @@ const WelcomeBanner = () => {
             <div className="flex items-center gap-3">
               <Bell className="h-5 w-5 text-muted-foreground" />
               <div>
-                <div className="text-3xl font-bold">8</div>
+                <div className="text-3xl">8</div>
                 <div className="text-sm text-muted-foreground">Open Tickets</div>
               </div>
             </div>
@@ -113,7 +113,7 @@ const WelcomeBanner = () => {
             <div className="flex items-center gap-3">
               <BarChart3 className="h-5 w-5 text-muted-foreground" />
               <div>
-                <div className="text-3xl font-bold">5</div>
+                <div className="text-3xl">5</div>
                 <div className="text-sm text-muted-foreground">Payroll Approvals</div>
               </div>
             </div>
