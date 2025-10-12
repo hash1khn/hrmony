@@ -76,7 +76,7 @@ const DashboardHeader = () => {
           width: '100%'
         }}
       >
-        <div className="flex items-center justify-between max-w-[1800px] mx-auto w-full">
+        <div className="flex items-center justify-between w-full px-4 lg:px-8">
           {/* Left Section - Logo - Visible only at top - Fixed width to prevent layout shift */}
           <div className="flex items-center flex-shrink-0" style={{ width: '180px' }}>
             <AnimatePresence mode="wait">
