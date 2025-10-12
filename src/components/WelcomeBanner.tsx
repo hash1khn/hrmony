@@ -25,7 +25,7 @@ const WelcomeBanner = () => {
           transition={{ duration: 0.5, delay: 0.2 }}
         >
            <p className="text-base text-muted-foreground text-left">
-             Today's agenda: <span className="text-blue-600 font-medium">3 meetings</span>, <span className="text-green-600 font-medium">5 deadlines</span>, <span className="text-purple-600 font-medium">2 high priorities</span>
+             Today&#39;s agenda: <span className="text-blue-600 font-medium">3 meetings</span>, <span className="text-green-600 font-medium">5 deadlines</span>, <span className="text-purple-600 font-medium">2 high priorities</span>
              <br />
              and <span className="text-amber-600 font-medium">7 completed tasks</span>.
            </p>
@@ -39,7 +39,7 @@ const WelcomeBanner = () => {
           transition={{ duration: 0.5, delay: 0.3 }}
         >
            <p className="text-sm text-muted-foreground">
-             Today's focus: <span className="text-blue-600 font-medium">3 meetings</span>, <span className="text-green-600 font-medium">5 deadlines</span>, and <span className="text-purple-600 font-medium">2 high priorities</span>.
+             Today&#39;s focus: <span className="text-blue-600 font-medium">3 meetings</span>, <span className="text-green-600 font-medium">5 deadlines</span>, and <span className="text-purple-600 font-medium">2 high priorities</span>.
            </p>
         </motion.div>
       </div>
@@ -54,7 +54,7 @@ const WelcomeBanner = () => {
           transition={{ duration: 0.6, delay: 0.2 }}
         >
            <p className="text-xl text-muted-foreground text-left">
-             Today's agenda: <span className="text-blue-600 font-medium">3 meetings</span>, <span className="text-green-600 font-medium">5 deadlines</span>, <span className="text-purple-600 font-medium">2 high priorities</span>
+             Today&#39;s agenda: <span className="text-blue-600 font-medium">3 meetings</span>, <span className="text-green-600 font-medium">5 deadlines</span>, <span className="text-purple-600 font-medium">2 high priorities</span>
              <br />
              and <span className="text-amber-600 font-medium">7 completed tasks</span>.
            </p>
