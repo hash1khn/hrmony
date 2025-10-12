@@ -4,32 +4,46 @@
 
 @layer base {
   :root {
-    /* Sophisticated Gray Glassmorphism Theme */
-    --background: 0 0% 100%; /* Clean white background */
-    --foreground: 200 15% 20%;
-    --card: 0 0% 100% / 0.08;
-    --card-foreground: 200 15% 20%;
-    --popover: 0 0% 100% / 0.08;
-    --popover-foreground: 200 15% 20%;
-    --primary: 200 25% 45%; /* Slate Gray */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 200 15% 25%; /* Dark Slate Gray */
-    --secondary-foreground: 0 0% 100%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 200 10% 45%;
-    --accent: 200 30% 55%; /* Light Slate Gray */
-    --accent-foreground: 0 0% 100%;
+    /* Rich Grayscale Palette with Visual Depth */
+    --background: 0 0% 96%; /* Warm off-white */
+    --foreground: 0 0% 20%; /* Rich charcoal */
+    --card: 0 0% 98% / 0.9;
+    --card-foreground: 0 0% 20%;
+    --popover: 0 0% 98% / 0.95;
+    --popover-foreground: 0 0% 20%;
+    --primary: 0 0% 25%; /* Deep charcoal */
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 40%; /* Medium charcoal */
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 88%; /* Light warm gray */
+    --muted-foreground: 0 0% 45%;
+    --accent: 0 0% 55%; /* Mid-tone gray */
+    --accent-foreground: 0 0% 98%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 200 10% 88% / 0.8;
-    --input: 0 0% 94%;
-    --ring: 200 25% 45%;
+    --border: 0 0% 82% / 0.8;
+    --input: 0 0% 92%;
+    --ring: 0 0% 25%;
     --radius: 1rem;
-    --chart-1: 220 70% 50%; /* Blue */
-    --chart-2: 142 70% 50%; /* Green */
-    --chart-3: 280 70% 50%; /* Purple */
-    --chart-4: 0 70% 50%; /* Red */
-    --chart-5: 38 70% 50%; /* Orange */
+    
+    /* Rich Grayscale Chart Colors */
+    --chart-1: 0 0% 30%; /* Dark charcoal */
+    --chart-2: 0 0% 45%; /* Medium charcoal */
+    --chart-3: 0 0% 60%; /* Mid-tone gray */
+    --chart-4: 0 0% 35%; /* Dark gray */
+    --chart-5: 0 0% 70%; /* Light gray */
+    
+    /* Grayscale Accent Variations */
+    --gray-50: 0 0% 98%; /* Warm white */
+    --gray-100: 0 0% 95%; /* Very light warm gray */
+    --gray-200: 0 0% 90%; /* Light warm gray */
+    --gray-300: 0 0% 85%; /* Light gray */
+    --gray-400: 0 0% 75%; /* Medium-light gray */
+    --gray-500: 0 0% 60%; /* Mid-tone gray */
+    --gray-600: 0 0% 45%; /* Medium charcoal */
+    --gray-700: 0 0% 35%; /* Dark charcoal */
+    --gray-800: 0 0% 25%; /* Very dark charcoal */
+    --gray-900: 0 0% 15%; /* Almost black */
     
     /* Attendance status colors - matching admin theme palette */
     --status-present: 142 30% 60%; /* Very Soft Green - gentle and pleasant */
@@ -49,48 +63,71 @@
     --sidebar-border: 200 10% 88%;
     --sidebar-ring: 200 25% 45%;
     
-    /* Role-specific color themes */
-    /* Superadmin Role - Red Theme */
-    --superadmin-primary: 0 25% 45%;
-    --superadmin-primary-foreground: 0 0% 100%;
-    --superadmin-secondary: 0 15% 25%;
-    --superadmin-secondary-foreground: 0 0% 100%;
-    --superadmin-accent: 0 30% 55%;
-    --superadmin-accent-foreground: 0 0% 100%;
+    /* Role-specific grayscale themes with subtle variations */
+    /* Superadmin Role - Rich Dark Grays */
+    --superadmin-primary: 0 0% 18%;
+    --superadmin-primary-foreground: 0 0% 98%;
+    --superadmin-secondary: 0 0% 30%;
+    --superadmin-secondary-foreground: 0 0% 98%;
+    --superadmin-accent: 0 0% 45%;
+    --superadmin-accent-foreground: 0 0% 98%;
     
-    /* Admin Role - Slate Gray Theme (existing) */
-    --admin-primary: 200 25% 45%;
-    --admin-primary-foreground: 0 0% 100%;
-    --admin-secondary: 200 15% 25%;
-    --admin-secondary-foreground: 0 0% 100%;
-    --admin-accent: 200 30% 55%;
-    --admin-accent-foreground: 0 0% 100%;
+    /* Admin Role - Grayscale with Blue Hues */
+    --admin-primary: 210 15% 25%;
+    --admin-primary-foreground: 0 0% 98%;
+    --admin-secondary: 210 12% 40%;
+    --admin-secondary-foreground: 0 0% 98%;
+    --admin-accent: 210 18% 55%;
+    --admin-accent-foreground: 0 0% 98%;
     
-    /* HR Manager Role - Purple Theme */
-    --hr-manager-primary: 280 25% 45%;
-    --hr-manager-primary-foreground: 0 0% 100%;
-    --hr-manager-secondary: 280 15% 25%;
-    --hr-manager-secondary-foreground: 0 0% 100%;
-    --hr-manager-accent: 280 30% 55%;
-    --hr-manager-accent-foreground: 0 0% 100%;
+    /* Admin-specific grayscale palette with blue hues */
+    --admin-bg-50: 210 8% 98%;   /* Light blue-gray */
+    --admin-bg-100: 210 10% 95%; /* Very light blue-gray */
+    --admin-bg-200: 210 12% 90%; /* Light blue-gray */
+    --admin-bg-300: 210 15% 85%; /* Medium-light blue-gray */
+    --admin-bg-400: 210 18% 75%; /* Medium blue-gray */
+    --admin-bg-500: 210 20% 60%; /* Mid-tone blue-gray */
+    --admin-bg-600: 210 18% 45%; /* Medium-dark blue-gray */
+    --admin-bg-700: 210 15% 35%; /* Dark blue-gray */
+    --admin-bg-800: 210 12% 25%; /* Very dark blue-gray */
+    --admin-bg-900: 210 10% 15%; /* Almost black blue-gray */
     
-    /* Employee Role - Green Theme */
-    --employee-primary: 142 25% 45%;
-    --employee-primary-foreground: 0 0% 100%;
-    --employee-secondary: 142 15% 25%;
-    --employee-secondary-foreground: 0 0% 100%;
-    --employee-accent: 142 30% 55%;
-    --employee-accent-foreground: 0 0% 100%;
+    /* HR Manager Role - Cool Grays */
+    --hr-manager-primary: 0 0% 22%;
+    --hr-manager-primary-foreground: 0 0% 98%;
+    --hr-manager-secondary: 0 0% 38%;
+    --hr-manager-secondary-foreground: 0 0% 98%;
+    --hr-manager-accent: 0 0% 52%;
+    --hr-manager-accent-foreground: 0 0% 98%;
+    
+    /* Employee Role - Warm Grays */
+    --employee-primary: 0 0% 28%;
+    --employee-primary-foreground: 0 0% 98%;
+    --employee-secondary: 0 0% 42%;
+    --employee-secondary-foreground: 0 0% 98%;
+    --employee-accent: 0 0% 58%;
+    --employee-accent-foreground: 0 0% 98%;
   }
 
   body {
-    background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 1) 0%, 
-      rgba(248, 252, 255, 0.95) 30%, 
-      rgba(240, 248, 255, 0.9) 60%, 
-      rgba(248, 252, 255, 0.95) 100%);
+    background: 
+      /* Base gradient with rich grayscale tones */
+      linear-gradient(135deg, 
+        hsl(0, 0%, 97%) 0%, 
+        hsl(0, 0%, 94%) 15%, 
+        hsl(0, 0%, 92%) 30%, 
+        hsl(0, 0%, 88%) 45%, 
+        hsl(0, 0%, 85%) 60%, 
+        hsl(0, 0%, 88%) 75%, 
+        hsl(0, 0%, 92%) 90%, 
+        hsl(0, 0%, 95%) 100%),
+      /* Subtle overlay pattern */
+      radial-gradient(circle at 20% 80%, hsl(0, 0%, 90%) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, hsl(0, 0%, 93%) 0%, transparent 50%),
+      radial-gradient(circle at 40% 40%, hsl(0, 0%, 96%) 0%, transparent 50%);
     background-attachment: fixed;
     position: relative;
+    min-height: 100vh;
   }
 }
 
@@ -179,6 +216,29 @@
     animation: shimmer 1.5s infinite;
   }
 
+  /* Rich Grayscale Background with Visual Depth */
+  .bg-gradient-professional {
+    background: 
+      /* Multi-layer grayscale gradient for depth */
+      linear-gradient(135deg,
+        hsl(0, 0%, 98%) 0%, 
+        hsl(0, 0%, 95%) 12%, 
+        hsl(0, 0%, 92%) 25%, 
+        hsl(0, 0%, 88%) 37%, 
+        hsl(0, 0%, 85%) 50%, 
+        hsl(0, 0%, 82%) 62%, 
+        hsl(0, 0%, 85%) 75%, 
+        hsl(0, 0%, 88%) 87%, 
+        hsl(0, 0%, 92%) 100%
+      ),
+      /* Subtle radial overlays for visual interest */
+      radial-gradient(ellipse at 25% 25%, hsl(0, 0%, 90%) 0%, transparent 60%),
+      radial-gradient(ellipse at 75% 75%, hsl(0, 0%, 87%) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 100%, hsl(0, 0%, 94%) 0%, transparent 70%);
+    background-attachment: fixed;
+    position: relative;
+  }
+
   /* Sophisticated Gray Glassmorphism background */
   .bg-gradient-smooth {
     background:
@@ -205,13 +265,50 @@
   }
 
   .bg-gradient-admin {
-    background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 1) 0%, 
-      rgba(248, 252, 255, 0.95) 30%, 
-      rgba(240, 248, 255, 0.9) 60%, 
-      rgba(248, 252, 255, 0.95) 100%);
+    background: 
+      /* Grayscale with blue hues gradient - more pronounced */
+      linear-gradient(135deg, 
+        hsl(210, 8%, 98%) 0%, 
+        hsl(210, 12%, 95%) 15%, 
+        hsl(210, 18%, 90%) 30%, 
+        hsl(210, 25%, 85%) 45%, 
+        hsl(210, 20%, 80%) 60%, 
+        hsl(210, 18%, 85%) 75%, 
+        hsl(210, 15%, 90%) 90%, 
+        hsl(210, 10%, 95%) 100%),
+      /* More visible blue-tinted radial overlays */
+      radial-gradient(ellipse at 25% 25%, hsl(210, 20%, 88%) 0%, transparent 60%),
+      radial-gradient(ellipse at 75% 75%, hsl(210, 25%, 85%) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 100%, hsl(210, 15%, 92%) 0%, transparent 70%);
     background-attachment: fixed;
     position: relative;
+  }
+
+  /* Admin-specific card styling with blue-gray hues */
+  .admin-card {
+    background: hsla(210, 15%, 96%, 0.8) !important;
+    border: 1px solid hsla(210, 18%, 88%, 0.8);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow:
+      0 8px 32px hsla(210, 20%, 20%, 0.1),
+      0 4px 16px hsla(210, 18%, 35%, 0.08),
+      0 2px 8px hsla(210, 15%, 50%, 0.06),
+      0 1px 0 hsla(210, 12%, 100%, 0.5) inset,
+      0 -1px 0 hsla(210, 20%, 15%, 0.04) inset;
+  }
+
+  /* Admin-specific text colors */
+  .admin-text-primary {
+    color: hsl(210, 10%, 20%);
+  }
+
+  .admin-text-secondary {
+    color: hsl(210, 12%, 35%);
+  }
+
+  .admin-text-muted {
+    color: hsl(210, 15%, 50%);
   }
 
   .bg-gradient-hr-manager {
@@ -234,53 +331,55 @@
     position: relative;
   }
 
-  /* Transparent Glassmorphism utilities */
+  /* Rich Grayscale Glassmorphism utilities */
   .frosted-glass,
   .glass-soft,
   .glass-ultra {
-    /* Very transparent glassmorphism background */
-    background: rgba(255, 255, 255, 0.1) !important;
-    /* Glassmorphism depth layers */
+    /* Rich grayscale glassmorphism background */
+    background: hsla(0, 0%, 100%, 0.2) !important;
+    /* Multi-layer grayscale depth */
     background-image:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05)),
-      linear-gradient(45deg, rgba(168, 85, 247, 0.05), rgba(236, 72, 153, 0.02));
+      linear-gradient(135deg, hsla(0, 0%, 100%, 0.3), hsla(0, 0%, 95%, 0.1)),
+      linear-gradient(45deg, hsla(0, 0%, 85%, 0.08), hsla(0, 0%, 90%, 0.05)),
+      linear-gradient(225deg, hsla(0, 0%, 92%, 0.06), transparent);
     background-origin: border-box;
     background-clip: padding-box, border-box;
     isolation: isolate;
     position: relative;
     z-index: 1;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    /* Sophisticated gray glassmorphism shadows */
+    border: 1px solid hsla(0, 0%, 100%, 0.4);
+    /* Rich grayscale shadows with depth */
     box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.08),
-      0 4px 16px rgba(112, 128, 144, 0.06),
-      0 2px 8px rgba(119, 136, 153, 0.03),
-      0 1px 0 rgba(255, 255, 255, 0.3) inset,
-      0 -1px 0 rgba(0, 0, 0, 0.03) inset;
+      0 8px 32px hsla(0, 0%, 20%, 0.1),
+      0 4px 16px hsla(0, 0%, 35%, 0.08),
+      0 2px 8px hsla(0, 0%, 50%, 0.06),
+      0 1px 0 hsla(0, 0%, 100%, 0.5) inset,
+      0 -1px 0 hsla(0, 0%, 15%, 0.04) inset;
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     overflow: hidden;
   }
 
-  /* Transparent glassmorphism for primary frosted cards */
+  /* Rich grayscale glassmorphism for primary frosted cards */
   .frosted-glass {
-    background: rgba(255, 255, 255, 0.15) !important;
+    background: hsla(0, 0%, 100%, 0.25) !important;
     backdrop-filter: blur(24px) saturate(200%);
     -webkit-backdrop-filter: blur(24px) saturate(200%);
     border-radius: var(--radius);
-    /* Transparent glassmorphism edge */
-    outline: 1px solid rgba(255, 255, 255, 0.25);
+    /* Rich grayscale edge */
+    outline: 1px solid hsla(0, 0%, 100%, 0.45);
   }
 
-  /* Inner gradient mask to blend edges and content */
+  /* Rich grayscale inner gradient mask */
   .frosted-glass::after {
     content: '';
     position: absolute;
     inset: 0;
-    /* soft inner vignette + edge blend */
+    /* rich grayscale vignette + edge blend */
     background:
-      radial-gradient(100% 120% at 50% 0%, rgba(255,255,255,0.25), transparent 60%),
-      linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.12) 30%, transparent 70%);
+      radial-gradient(100% 120% at 50% 0%, hsla(0, 0%, 100%, 0.4), transparent 60%),
+      linear-gradient(180deg, transparent 0%, hsla(0, 0%, 95%, 0.2) 30%, transparent 70%),
+      linear-gradient(90deg, hsla(0, 0%, 90%, 0.1) 0%, transparent 50%, hsla(0, 0%, 90%, 0.1) 100%);
     pointer-events: none;
     mix-blend-mode: soft-light;
   }
@@ -289,10 +388,11 @@
     content: '';
     position: absolute;
     inset: 0;
-    /* corner glow + top sheen */
+    /* rich grayscale corner glow + top sheen */
     background:
-      radial-gradient(700px 240px at 15% -10%, rgba(255,255,255,0.5), transparent 60%),
-      linear-gradient(180deg, rgba(255,255,255,0.28), transparent 55%);
+      radial-gradient(700px 240px at 15% -10%, hsla(0, 0%, 100%, 0.7), transparent 60%),
+      radial-gradient(500px 200px at 85% -5%, hsla(0, 0%, 95%, 0.4), transparent 50%),
+      linear-gradient(180deg, hsla(0, 0%, 98%, 0.4), transparent 55%);
     pointer-events: none;
     z-index: -1;
   }
@@ -335,11 +435,21 @@
   }
 
   body {
-    background: linear-gradient(135deg, 
-      rgba(255, 255, 255, 1) 0%, 
-      rgba(248, 252, 255, 0.95) 30%, 
-      rgba(240, 248, 255, 0.9) 60%, 
-      rgba(248, 252, 255, 0.95) 100%);
+    background: 
+      /* Rich grayscale base gradient */
+      linear-gradient(135deg, 
+        hsl(0, 0%, 97%) 0%, 
+        hsl(0, 0%, 94%) 15%, 
+        hsl(0, 0%, 92%) 30%, 
+        hsl(0, 0%, 88%) 45%, 
+        hsl(0, 0%, 85%) 60%, 
+        hsl(0, 0%, 88%) 75%, 
+        hsl(0, 0%, 92%) 90%, 
+        hsl(0, 0%, 95%) 100%),
+      /* Subtle overlay pattern */
+      radial-gradient(circle at 20% 80%, hsl(0, 0%, 90%) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, hsl(0, 0%, 93%) 0%, transparent 50%),
+      radial-gradient(circle at 40% 40%, hsl(0, 0%, 96%) 0%, transparent 50%);
     background-attachment: fixed;
     color: hsl(var(--foreground));
     /* Ensure body acts as proper background container */
