@@ -5,7 +5,6 @@ import {
   Megaphone,
   Bookmark,
   BookmarkCheck,
-  Calendar,
   Eye,
   ChevronDown,
   ChevronUp,
@@ -130,7 +129,7 @@ export default function AnnouncementsSection() {
             ].map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
-                onClick={() => setFilter(key as any)}
+                onClick={() => setFilter(key as "all" | "high" | "medium" | "low")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   filter === key
                     ? "bg-admin-primary text-admin-primary-foreground shadow-sm"

@@ -41,7 +41,15 @@ const attendanceData: AttendanceData[] = [
   { department: "Appa...", present: 75, absent: 10, leave: 5, total: 90 },
 ];
 
-const CustomBar = (props: any) => {
+interface CustomBarProps {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fill: string;
+}
+
+const CustomBar = (props: CustomBarProps) => {
   const { x, y, width, height, fill } = props;
   const maxHeight = 300; // Approximate max height for 120%
   const bgHeight = maxHeight;
