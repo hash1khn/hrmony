@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Shield, Settings, UserPlus, UserCheck } from 'lucide-react';
-import Footer from '@/components/Footer';
 
 export default function Home() {
   const roles = [
@@ -86,8 +85,6 @@ export default function Home() {
           })}
         </div>
       </div>
-      
-      {/* <Footer /> */}
     </div>
   );
 }
