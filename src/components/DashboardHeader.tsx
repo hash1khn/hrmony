@@ -94,13 +94,7 @@ const DashboardHeader = () => {
                   <div 
                     className="px-6 py-4 bg-white/10 backdrop-blur-md border border-white/10 rounded-full"
                     style={{
-                      boxShadow: `
-                        0 0 0 1px rgba(59, 130, 246, 0.08),
-                        0 2px 8px -2px rgba(59, 130, 246, 0.2),
-                        0 8px 16px -4px rgba(59, 130, 246, 0.15),
-                        0 16px 32px -8px rgba(59, 130, 246, 0.12),
-                        0 32px 64px -16px rgba(59, 130, 246, 0.1)
-                      `
+                      boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
                     }}
                   >
                     <h1 className="text-xl font-normal text-gray-800">HRMony</h1>
@@ -125,13 +119,7 @@ const DashboardHeader = () => {
                   }}
                   className="relative bg-white/10 backdrop-blur-md border border-white/10 rounded-full flex items-center overflow-hidden"
                   style={{
-                boxShadow: `
-                  0 0 0 1px rgba(59, 130, 246, 0.08),
-                  0 2px 8px -2px rgba(59, 130, 246, 0.2),
-                  0 8px 16px -4px rgba(59, 130, 246, 0.15),
-                  0 16px 32px -8px rgba(59, 130, 246, 0.12),
-                  0 32px 64px -16px rgba(59, 130, 246, 0.1)
-                `
+                    boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
                   }}
                 >
                 <div className="relative flex items-center">
@@ -198,13 +186,7 @@ const DashboardHeader = () => {
                 size="icon"
                 className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-16 h-16 transition-all duration-300 hover:scale-110"
                 style={{
-                  boxShadow: `
-                    0 0 0 1px rgba(59, 130, 246, 0.08),
-                    0 2px 8px -2px rgba(59, 130, 246, 0.2),
-                    0 8px 16px -4px rgba(59, 130, 246, 0.15),
-                    0 16px 32px -8px rgba(59, 130, 246, 0.12),
-                    0 32px 64px -16px rgba(59, 130, 246, 0.1)
-                  `
+                  boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
                 }}
               >
                 <Settings className="h-8 w-8 font-bold stroke-[2.5]" />
@@ -217,13 +199,7 @@ const DashboardHeader = () => {
                 size="icon"
                 className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-16 h-16 transition-all duration-300 hover:scale-110"
                 style={{
-                  boxShadow: `
-                    0 0 0 1px rgba(59, 130, 246, 0.08),
-                    0 2px 8px -2px rgba(59, 130, 246, 0.2),
-                    0 8px 16px -4px rgba(59, 130, 246, 0.15),
-                    0 16px 32px -8px rgba(59, 130, 246, 0.12),
-                    0 32px 64px -16px rgba(59, 130, 246, 0.1)
-                  `
+                  boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
                 }}
               >
                 <Bell className="h-8 w-8 font-bold stroke-[2.5]" />
@@ -237,13 +213,7 @@ const DashboardHeader = () => {
                 size="icon"
                 className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-16 h-16 transition-all duration-300 hover:scale-110"
                 style={{
-                  boxShadow: `
-                    0 0 0 1px rgba(59, 130, 246, 0.08),
-                    0 2px 8px -2px rgba(59, 130, 246, 0.2),
-                    0 8px 16px -4px rgba(59, 130, 246, 0.15),
-                    0 16px 32px -8px rgba(59, 130, 246, 0.12),
-                    0 32px 64px -16px rgba(59, 130, 246, 0.1)
-                  `
+                  boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
                 }}
               >
                 <User className="h-8 w-8 font-bold stroke-[2.5]" />
@@ -262,7 +232,7 @@ const DashboardHeader = () => {
               <Button
                 variant="ghost"
                 size="icon"
-                className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-12 h-12 shadow-lg"
+                className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-12 h-12 shadow-sm"
               >
                 <Settings className="h-5 w-5" />
               </Button>
@@ -272,7 +242,7 @@ const DashboardHeader = () => {
               <Button
                 variant="ghost"
                 size="icon"
-                className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-12 h-12 shadow-lg"
+                className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-12 h-12 shadow-sm"
               >
                 <Bell className="h-5 w-5" />
               </Button>
@@ -284,7 +254,7 @@ const DashboardHeader = () => {
             variant="ghost"
             size="icon"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-12 h-12 shadow-lg"
+            className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-12 h-12 shadow-sm"
           >
             {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
@@ -298,7 +268,7 @@ const DashboardHeader = () => {
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.3, ease: "easeInOut" }}
-          className="lg:hidden fixed top-20 left-0 right-0 z-40 bg-white/95 backdrop-blur-sm border-b border-gray-200/50 shadow-lg overflow-hidden"
+          className="lg:hidden fixed top-20 left-0 right-0 z-40 bg-white/95 backdrop-blur-sm border-b border-gray-200/50 shadow-sm overflow-hidden"
         >
           <div className="px-4 py-4 space-y-2">
             {navItems.map((item) => {
