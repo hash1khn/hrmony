@@ -67,24 +67,36 @@ const CustomBar = (props: CustomBarProps) => {
         rx={6}
         opacity={0.3}
       />
-      {/* Colored bar with gradient effect */}
+      {/* Colored bar with gradient effect and curved top */}
       <rect
         x={x}
         y={y}
         width={width}
         height={height}
         fill={fill}
-        rx={6}
+        rx={8}
+        ry={8}
         filter="drop-shadow(0 2px 4px rgba(0,0,0,0.1))"
       />
-      {/* Subtle highlight on top */}
+      {/* Curved top highlight with more pronounced curve */}
       <rect
         x={x}
         y={y}
         width={width}
-        height={Math.min(height * 0.1, 3)}
-        fill="rgba(255,255,255,0.3)"
+        height={Math.min(height * 0.15, 4)}
+        fill="rgba(255,255,255,0.4)"
+        rx={8}
+        ry={8}
+      />
+      {/* Additional curved accent on top */}
+      <rect
+        x={x + 1}
+        y={y + 1}
+        width={width - 2}
+        height={Math.min(height * 0.08, 2)}
+        fill="rgba(255,255,255,0.6)"
         rx={6}
+        ry={6}
       />
     </g>
   );
@@ -138,7 +150,7 @@ const DailyAttendanceBarChart = () => {
           {/* Legend */}
           <div className="flex items-center gap-6 text-sm">
             <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: 'hsl(var(--status-present))' }} />
+              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: 'hsl(var(--status-leave))' }} />
               <span className="text-muted-foreground">
                 Present{" "}
                 <span className="text-foreground font-semibold">
@@ -156,7 +168,7 @@ const DailyAttendanceBarChart = () => {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: 'hsl(var(--status-leave))' }} />
+              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: 'hsl(var(--status-present))' }} />
               <span className="text-muted-foreground">
                 Leave{" "}
                 <span className="text-foreground font-semibold">
@@ -203,7 +215,7 @@ const DailyAttendanceBarChart = () => {
                       <p className="font-semibold text-foreground mb-2">{label}</p>
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: 'hsl(var(--status-present))' }} />
+                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: 'hsl(var(--status-leave))' }} />
                           <span className="text-sm">Present: {data.present} ({data.presentPercentage}%)</span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -211,7 +223,7 @@ const DailyAttendanceBarChart = () => {
                           <span className="text-sm">Absent: {data.absent} ({data.absentPercentage}%)</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: 'hsl(var(--status-leave))' }} />
+                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: 'hsl(var(--status-present))' }} />
                           <span className="text-sm">Leave: {data.leave} ({data.leavePercentage}%)</span>
                         </div>
                         <div className="border-t border-border pt-1 mt-2">
@@ -234,9 +246,7 @@ const DailyAttendanceBarChart = () => {
                 fontWeight: 500
               }}
               interval={0}
-              angle={-45}
-              textAnchor="end"
-              height={80}
+              height={40}
             />
             <YAxis
               axisLine={false}
@@ -254,7 +264,7 @@ const DailyAttendanceBarChart = () => {
             <Bar
               dataKey="present"
               stackId="attendance"
-              fill="hsl(var(--status-present))"
+              fill="hsl(var(--status-leave))"
               radius={[0, 0, 0, 0]}
               maxBarSize={50}
             />
@@ -266,12 +276,12 @@ const DailyAttendanceBarChart = () => {
               radius={[0, 0, 0, 0]}
               maxBarSize={50}
             />
-            {/* Leave Bar */}
+            {/* Leave Bar - Top bar with curved top */}
             <Bar
               dataKey="leave"
               stackId="attendance"
-              fill="hsl(var(--status-leave))"
-              radius={[6, 6, 0, 0]}
+              fill="hsl(var(--status-present))"
+              radius={[8, 8, 0, 0]}
               maxBarSize={50}
             />
           </BarChart>

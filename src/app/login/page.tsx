@@ -27,8 +27,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-white">
-      <div className="min-h-screen flex items-center justify-center px-4 py-12">
+    <div className="fixed inset-0 w-full bg-gradient-admin">
+      <div className="h-full flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-2xl">
           {/* Login Form */}
           <div className="frosted-glass rounded-3xl p-10 shadow-2xl">

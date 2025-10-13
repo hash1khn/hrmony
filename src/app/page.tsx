@@ -45,8 +45,8 @@ export default function Home() {
   ];
 
   return (
-    <div className="min-h-screen p-8 bg-white">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="min-h-screen bg-white">
+      <div className="max-w-6xl mx-auto space-y-8 p-8">
         <div className="text-center space-y-4">
           <h1 className="text-4xl font-normal text-foreground">HRMony</h1>
           <p className="text-xl text-muted-foreground">AI Powered HR Management System</p>

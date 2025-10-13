@@ -8,7 +8,7 @@ export default function SuperAdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-gradient-superadmin">
       <DashboardHeader />
       <main className="pb-10 px-4 lg:px-6 xl:px-8 pt-24">
         {children}
