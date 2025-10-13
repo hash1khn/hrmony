@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowUpRight, Users } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 
 interface DepartmentData {
@@ -23,7 +22,7 @@ const departmentData: DepartmentData[] = [
 const TotalEmployeeCard = () => {
   const totalEmployees = departmentData.reduce((sum, dept) => sum + dept.value, 0);
 
-  const CustomTooltip = ({ active, payload }: any) => {
+  const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: any[] }) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
