@@ -35,11 +35,11 @@
 //   };
 
 //   return (
-//     <footer className="w-full mt-20 mb-8 px-4 lg:px-6 xl:px-8">
-//       <div className="max-w-[1800px] mx-auto">
+//     <footer className="w-full fixed bottom-0 left-0 right-0 z-40">
+//       <div className="w-full">
 //         {/* Main Footer Content */}
 //         <div 
-//           className="frosted-glass rounded-3xl p-8 lg:p-12 relative"
+//           className="frosted-glass p-8 lg:p-12 relative"
 //         >
 //           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8 lg:gap-12 relative z-10">
 //             {/* Brand Section */}
@@ -175,3 +175,6 @@
 
 // export default Footer;
 
+export default function Footer() {
+  return null;
+}
