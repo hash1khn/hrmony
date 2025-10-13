@@ -22,7 +22,7 @@ const departmentData: DepartmentData[] = [
 const TotalEmployeeCard = () => {
   const totalEmployees = departmentData.reduce((sum, dept) => sum + dept.value, 0);
 
-  const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: any[] }) => {
+  const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: Array<{ payload: DepartmentData }> }) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
