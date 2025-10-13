@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Settings() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-background p-4 lg:p-6 xl:p-8">
+    <div className="min-h-screen bg-white p-4 lg:p-6 xl:p-8">
       <div className="space-y-8">
         {/* Header */}
         <div>

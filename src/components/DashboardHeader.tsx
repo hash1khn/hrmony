@@ -231,22 +231,24 @@ const DashboardHeader = () => {
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white"></div>
             </div>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-16 h-16 transition-all duration-300 hover:scale-110"
-              style={{
-                boxShadow: `
-                  0 0 0 1px rgba(59, 130, 246, 0.08),
-                  0 2px 8px -2px rgba(59, 130, 246, 0.2),
-                  0 8px 16px -4px rgba(59, 130, 246, 0.15),
-                  0 16px 32px -8px rgba(59, 130, 246, 0.12),
-                  0 32px 64px -16px rgba(59, 130, 246, 0.1)
-                `
-              }}
-            >
-              <User className="h-8 w-8 font-bold stroke-[2.5]" />
-            </Button>
+            <Link href="/login">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-16 h-16 transition-all duration-300 hover:scale-110"
+                style={{
+                  boxShadow: `
+                    0 0 0 1px rgba(59, 130, 246, 0.08),
+                    0 2px 8px -2px rgba(59, 130, 246, 0.2),
+                    0 8px 16px -4px rgba(59, 130, 246, 0.15),
+                    0 16px 32px -8px rgba(59, 130, 246, 0.12),
+                    0 32px 64px -16px rgba(59, 130, 246, 0.1)
+                  `
+                }}
+              >
+                <User className="h-8 w-8 font-bold stroke-[2.5]" />
+              </Button>
+            </Link>
               </motion.div>
             )}
           </AnimatePresence>
