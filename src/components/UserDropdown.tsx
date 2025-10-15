@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheme } from "@/hooks/useTheme";
 import { motion } from "framer-motion";
 
 interface UserDropdownProps {
@@ -21,6 +22,7 @@ interface UserDropdownProps {
 
 const UserDropdown: React.FC<UserDropdownProps> = ({ className, style }) => {
   const { user, logout } = useAuth();
+  const { theme, cssVariables, role } = useTheme();
 
   const handleLogout = async () => {
     try {
@@ -65,10 +67,11 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ className, style }) => {
         className="w-64 bg-white/95 backdrop-blur-md border border-white/20 shadow-lg"
         align="end"
         sideOffset={8}
+        style={cssVariables}
       >
         <DropdownMenuLabel className="flex items-center gap-3 p-3">
-          <div className="flex items-center justify-center w-10 h-10 bg-primary/10 rounded-full">
-            <span className="text-sm font-semibold text-primary">
+          <div className={`flex items-center justify-center w-10 h-10 ${theme.primary}/10 rounded-full`}>
+            <span className={`text-sm font-semibold ${theme.primaryText}`}>
               {getUserInitials()}
             </span>
           </div>
@@ -79,7 +82,7 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ className, style }) => {
             <span className="text-xs text-gray-500">
               {user?.email}
             </span>
-            <span className="text-xs text-primary font-medium capitalize">
+            <span className={`text-xs ${theme.primaryText} font-medium capitalize`}>
               {user?.role?.replace('_', ' ')}
             </span>
           </div>
@@ -88,14 +91,14 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ className, style }) => {
         <DropdownMenuSeparator />
         
         <DropdownMenuItem className="flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-50">
-          <UserCircle className="h-4 w-4 text-gray-600" />
+          <UserCircle className={`h-4 w-4 ${theme.primaryText}`} />
           <span className="text-sm">Profile</span>
         </DropdownMenuItem>
         
         <DropdownMenuSeparator />
         
         <DropdownMenuItem 
-          className="flex items-center gap-3 p-3 cursor-pointer hover:bg-red-50 text-red-600 hover:text-red-700"
+          className={`flex items-center gap-3 p-3 cursor-pointer hover:bg-red-50 text-red-600 hover:text-red-700`}
           onClick={handleLogout}
         >
           <LogOut className="h-4 w-4" />

@@ -4,14 +4,14 @@ import React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Shield, Users, Settings, Database, BarChart3, AlertTriangle } from "lucide-react";
+import WelcomeBanner from "@/components/WelcomeBanner";
 
 const SuperAdminDashboard = () => {
   return (
     <div className="space-y-6">
-      {/* Welcome Section */}
-      <div className="space-y-2">
-        <h1 className="text-3xl font-normal text-foreground">Super Admin Dashboard</h1>
-        <p className="text-muted-foreground">Complete system control and oversight capabilities.</p>
+      {/* Welcome Banner */}
+      <div className="mb-6 sm:mb-8">
+        <WelcomeBanner />
       </div>
 
       {/* Role Badge */}

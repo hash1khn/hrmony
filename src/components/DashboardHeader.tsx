@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import UserDropdown from "@/components/UserDropdown";
+import { useTheme } from "@/hooks/useTheme";
 
 const DashboardHeader = () => {
   const pathname = usePathname();
@@ -14,26 +15,91 @@ const DashboardHeader = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [showNav, setShowNav] = useState(true);
+  const { theme, themeClasses, cssVariables, role } = useTheme();
 
-  const navItems = [
-    "Dashboard",
-    "Organization",
-    "HR Managers",
-    "Employees",
-    "Approvals",
-    "Reports",
-    "Audit Log",
-  ];
-
-  const routeMap: Record<string, string> = {
-    Dashboard: "/admin",
-    Organization: "/admin/organization",
-    "HR Managers": "/admin/hr-management",
-    Employees: "/admin/employees",
-    Approvals: "/admin/approvals",
-    Reports: "/admin/reports",
-    "Audit Log": "/admin/audit-log",
+  // Role-based navigation items
+  const getNavItems = () => {
+    switch (role) {
+      case 'admin':
+        return [
+          "Dashboard",
+          "Organization", 
+          "HR Managers",
+          "Employees",
+          "Approvals",
+          "Reports",
+          "Audit Log",
+        ];
+      case 'hr_manager':
+        return [
+          "Dashboard",
+          "Employees",
+          "Attendance",
+          "Leave Requests",
+          "Reports",
+        ];
+      case 'employee':
+        return [
+          "Dashboard",
+          "Attendance",
+          "Leave Requests",
+          "Profile",
+        ];
+      case 'super_admin':
+        return [
+          "Dashboard",
+          "Organizations",
+          "System Settings",
+          "Audit Log",
+          "Reports",
+        ];
+      default:
+        return ["Dashboard"];
+    }
   };
+
+  const getRouteMap = (): Record<string, string> => {
+    switch (role) {
+      case 'admin':
+        return {
+          Dashboard: "/admin",
+          Organization: "/admin/organization",
+          "HR Managers": "/admin/hr-management",
+          Employees: "/admin/employees",
+          Approvals: "/admin/approvals",
+          Reports: "/admin/reports",
+          "Audit Log": "/admin/audit-log",
+        };
+      case 'hr_manager':
+        return {
+          Dashboard: "/hr-manager",
+          Employees: "/hr-manager/employees",
+          Attendance: "/hr-manager/attendance",
+          "Leave Requests": "/hr-manager/leave-requests",
+          Reports: "/hr-manager/reports",
+        };
+      case 'employee':
+        return {
+          Dashboard: "/employee",
+          Attendance: "/employee/attendance",
+          "Leave Requests": "/employee/leave-requests",
+          Profile: "/employee/profile",
+        };
+      case 'super_admin':
+        return {
+          Dashboard: "/superadmin",
+          Organizations: "/superadmin/organizations",
+          "System Settings": "/superadmin/settings",
+          "Audit Log": "/superadmin/audit-log",
+          Reports: "/superadmin/reports",
+        };
+      default:
+        return { Dashboard: "/" };
+    }
+  };
+
+  const navItems = getNavItems();
+  const routeMap = getRouteMap();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -74,7 +140,8 @@ const DashboardHeader = () => {
           left: 0, 
           right: 0,
           zIndex: 9999,
-          width: '100%'
+          width: '100%',
+          ...cssVariables
         }}
       >
         <div className="flex items-center justify-between w-full px-4 lg:px-8">
@@ -138,7 +205,7 @@ const DashboardHeader = () => {
                         {isActive && (
                           <motion.span
                             layoutId="navHighlight"
-                            className="absolute inset-0 bg-primary rounded-full z-0"
+                            className={`absolute inset-0 ${theme.primary} rounded-full z-0`}
                             transition={{
                               type: "spring",
                               stiffness: 350,
@@ -147,13 +214,13 @@ const DashboardHeader = () => {
                           />
                         )}
                         {!isActive && (
-                          <span className="absolute inset-0 bg-primary/20 rounded-full z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
+                          <span className={`absolute inset-0 ${theme.primary}/20 rounded-full z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300`}></span>
                         )}
                         <span
                           className={`relative z-10 transition-colors duration-300 ${
                             isActive
-                              ? "text-primary-foreground"
-                              : "text-gray-700 group-hover:text-primary"
+                              ? "text-white"
+                              : `${theme.primaryText} group-hover:${theme.primaryText}`
                           }`}
                         >
                           {item}
@@ -205,7 +272,7 @@ const DashboardHeader = () => {
               >
                 <Bell className="h-8 w-8 font-bold stroke-[2.5]" />
               </Button>
-              <div className="absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white"></div>
+              <div className={`absolute -top-1 -right-1 w-3 h-3 ${theme.primary} rounded-full border-2 border-white`}></div>
             </div>
 
             <UserDropdown
@@ -240,7 +307,7 @@ const DashboardHeader = () => {
               >
                 <Bell className="h-5 w-5" />
               </Button>
-              <div className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full border-2 border-background"></div>
+              <div className={`absolute -top-1 -right-1 w-2 h-2 ${theme.primary} rounded-full border-2 border-background`}></div>
             </div>
           </div>
 
@@ -274,8 +341,8 @@ const DashboardHeader = () => {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={`block px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 ${
                     isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-foreground/70 hover:text-foreground hover:bg-muted/50"
+                      ? `${theme.primary} text-white`
+                      : `${theme.primaryText}/70 hover:${theme.primaryText} hover:bg-gray-100/50`
                   }`}
                 >
                   {item}

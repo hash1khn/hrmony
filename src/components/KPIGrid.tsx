@@ -18,13 +18,13 @@ const KPIGrid: React.FC = () => {
         {/* Total Employees - Donut Chart */}
         <TotalEmployeeCard />
 
-        {/* HR Managers */}
+        {/* Departments Count */}
         <KPICard
-          title="HR Managers"
-          value="10"
-          description="8 Active • 2 Inactive"
-          trend="+1 this month"
-          interactiveImage="managers"
+          title="Departments Count"
+          value="12"
+          description="8 Active • 4 Inactive"
+          trend="+2 this month"
+          interactiveImage="departments"
           animationDelay={200}
         />
 
@@ -41,10 +41,10 @@ const KPIGrid: React.FC = () => {
         {/* Leave Requests */}
         <KPICard
           title="Leave Requests"
-          value="23"
+          value="8"
           description="Pending approval"
-          trend="+3 this week"
-          interactiveImage="requests"
+          trend="+2 this week"
+          interactiveImage="leave-requests"
           animationDelay={600}
         />
       </div>

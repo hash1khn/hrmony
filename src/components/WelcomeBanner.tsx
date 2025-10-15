@@ -1,27 +1,18 @@
 "use client";
 
-import { Users, UserPlus, Briefcase } from "lucide-react";
+import { Users, UserPlus, Briefcase, Clock, CheckCircle, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheme } from "@/hooks/useTheme";
 
 const WelcomeBanner = () => {
   const { user } = useAuth();
-  console.log(user);
-  const metrics = [
-    { value: "15%", label: "Interviews", active: true },
-    { value: "15%", label: "Hired", active: true },
-    { value: "60%", label: "Project time", active: false },
-    { value: "10%", label: "Output", active: false }
-  ];
-
-  const stats = [
-    { icon: Users, value: "24", label: "Open Jobs" },
-    { icon: UserPlus, value: "15", label: "New Hires" },
-    { icon: Briefcase, value: "7", label: "On Leave" }
-  ];
+  const { theme, roleData, cssVariables } = useTheme();
+  
+  const { metrics, stats } = roleData;
 
   return (
-    <div className="py-6">
+    <div className="py-6" style={cssVariables}>
       <div className="flex items-center justify-between">
         {/* Left Section - Welcome Text and Metrics */}
         <div>
@@ -41,7 +32,7 @@ const WelcomeBanner = () => {
                 key={index}
                 className={`px-5 py-2.5 rounded-full text-sm ${
                   metric.active 
-                    ? 'bg-primary text-white' 
+                    ? `${theme.primary} text-white` 
                     : 'bg-gray-100 text-gray-600'
                 }`}
                 initial={{ opacity: 0, scale: 0.8 }}
@@ -57,21 +48,38 @@ const WelcomeBanner = () => {
 
         {/* Right Section - Stats */}
         <div className="flex items-center gap-16">
-          {stats.map((stat, index) => (
-            <motion.div
-              key={index}
-              className="flex items-center gap-5"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 + index * 0.1 }}
-            >
-              <stat.icon className="w-8 h-8 text-gray-400" />
-              <div>
-                <div className="text-5xl font-light text-gray-800">{stat.value}</div>
-                <div className="text-lg text-gray-500">{stat.label}</div>
-              </div>
-            </motion.div>
-          ))}
+          {stats.map((stat, index) => {
+            // Map string icon names to actual components
+            const getIconComponent = (iconName: string) => {
+              switch (iconName) {
+                case 'Users': return Users;
+                case 'UserPlus': return UserPlus;
+                case 'Briefcase': return Briefcase;
+                case 'Clock': return Clock;
+                case 'CheckCircle': return CheckCircle;
+                case 'Calendar': return Calendar;
+                default: return Users;
+              }
+            };
+
+            const IconComponent = getIconComponent(stat.icon);
+
+            return (
+              <motion.div
+                key={index}
+                className="flex items-center gap-5"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 + index * 0.1 }}
+              >
+                <IconComponent className={`w-8 h-8 ${theme.primaryText}`} />
+                <div>
+                  <div className="text-5xl font-light text-gray-800">{stat.value}</div>
+                  <div className="text-lg text-gray-500">{stat.label}</div>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </div>
