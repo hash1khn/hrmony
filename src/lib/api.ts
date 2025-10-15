@@ -1,0 +1,142 @@
+import {
+  ApiResponse,
+  AuthResponse,
+  LoginCredentials,
+  SignupCredentials,
+} from "@/types/auth.types";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+class ApiClient {
+  private baseURL: string;
+
+  constructor(baseURL: string) {
+    this.baseURL = baseURL;
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<ApiResponse<T>> {
+    const url = `${this.baseURL}${endpoint}`;
+
+    const defaultHeaders: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+
+    // Add authorization header if token exists
+    const token = this.getToken();
+    if (token) {
+      defaultHeaders["Authorization"] = `Bearer ${token}`;
+    }
+
+    const config: RequestInit = {
+      ...options,
+      headers: {
+        ...defaultHeaders,
+        ...options.headers,
+      },
+    };
+
+    try {
+      const response = await fetch(url, config);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || `HTTP error! status: ${response.status}`
+        );
+      }
+
+      return data;
+    } catch (error) {
+      console.error("API request failed:", error);
+      console.error("Request URL:", url);
+      console.error("Request config:", config);
+
+      // Provide more specific error messages
+      if (error instanceof TypeError && error.message === "Failed to fetch") {
+        throw new Error(
+          `Cannot connect to backend server. Please check if the backend is running on ${this.baseURL}`
+        );
+      }
+
+      throw error;
+    }
+  }
+
+  private getToken(): string | null {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("auth_token");
+    }
+    return null;
+  }
+
+  private setToken(token: string): void {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("auth_token", token);
+    }
+  }
+
+  private removeToken(): void {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("auth_token");
+    }
+  }
+
+  // Auth endpoints
+  async login(credentials: LoginCredentials): Promise<AuthResponse> {
+    const response = await this.request<AuthResponse["data"]>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(credentials),
+    });
+
+    if (response.success && response.data?.access_token) {
+      this.setToken(response.data.access_token);
+    }
+
+    return response as AuthResponse;
+  }
+
+  async signup(credentials: SignupCredentials): Promise<AuthResponse> {
+    const response = await this.request<AuthResponse["data"]>("/auth/signup", {
+      method: "POST",
+      body: JSON.stringify(credentials),
+    });
+
+    if (response.success && response.data?.access_token) {
+      this.setToken(response.data.access_token);
+    }
+
+    return response as AuthResponse;
+  }
+
+  async logout(): Promise<void> {
+    this.removeToken();
+  }
+
+  // Generic methods for other API calls
+  async get<T>(endpoint: string): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, { method: "GET" });
+  }
+
+  async post<T>(endpoint: string, data?: any): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, {
+      method: "POST",
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  }
+
+  async put<T>(endpoint: string, data?: any): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, {
+      method: "PUT",
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  }
+
+  async delete<T>(endpoint: string): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, { method: "DELETE" });
+  }
+}
+
+export const apiClient = new ApiClient(API_BASE_URL);

@@ -1,0 +1,63 @@
+export enum UserRole {
+  SUPER_ADMIN = "super_admin",
+  ADMIN = "admin",
+  HR_MANAGER = "hr_manager",
+  EMPLOYEE = "employee",
+}
+
+export enum AccountStatus {
+  ACTIVE = "active",
+  INACTIVE = "inactive",
+  SUSPENDED = "suspended",
+}
+
+export interface User {
+  id: string;
+  email: string;
+  phone?: string;
+  role: UserRole;
+  organization_id?: number;
+  account_status: AccountStatus;
+  first_name?: string;
+  last_name?: string;
+}
+
+export interface AuthResponse {
+  success: boolean;
+  message: string;
+  data: {
+    access_token: string;
+    user: User;
+  };
+}
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface SignupCredentials {
+  email: string;
+  password: string;
+  first_name: string;
+  last_name: string;
+  phone?: string;
+  organization_name?: string;
+  role?: UserRole;
+}
+
+export interface AuthContextType {
+  user: User | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  login: (credentials: LoginCredentials) => Promise<void>;
+  signup: (credentials: SignupCredentials) => Promise<void>;
+  logout: () => void;
+  updateUser: (user: User) => void;
+}
+
+export interface ApiResponse<T = any> {
+  success: boolean;
+  message: string;
+  data?: T;
+}
