@@ -51,3 +51,21 @@ export function useSignup() {
 
   return { signup: handleSignup, isLoading };
 }
+// ✅ Custom hook for logout with error handling
+export function useLogout() {
+  const { logout, isLoading } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : "Logout failed",
+      };
+    }
+  };
+
+  return { logout: handleLogout, isLoading };
+}

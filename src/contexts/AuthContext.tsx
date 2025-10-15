@@ -104,15 +104,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       // Call backend logout endpoint if user is authenticated
       if (user) {
-        await apiClient.post('/auth/logout');
+        await apiClient.logout();
       }
     } catch (error) {
       console.error('Logout error:', error);
       // Continue with logout even if backend call fails
     } finally {
-      // Clear local state and token
+      // Clear local state (token is removed by apiClient.logout())
       setUser(null);
-      localStorage.removeItem('auth_token');
       router.push('/login');
     }
   };

@@ -118,6 +118,9 @@ class ApiClient {
   }
 
   async logout(): Promise<void> {
+    console.log("Logging out...");
+
+    // Remove token after the request (whether successful or not)
     this.removeToken();
   }
 

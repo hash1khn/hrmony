@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Bell, Settings, User, Menu, X } from "lucide-react";
+import { Bell, Settings, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import UserDropdown from "@/components/UserDropdown";
 
 const DashboardHeader = () => {
   const pathname = usePathname();
@@ -207,18 +208,11 @@ const DashboardHeader = () => {
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white"></div>
             </div>
 
-            <Link href="/login">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-16 h-16 transition-all duration-300 hover:scale-110"
-                style={{
-                  boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
-                }}
-              >
-                <User className="h-8 w-8 font-bold stroke-[2.5]" />
-              </Button>
-            </Link>
+            <UserDropdown
+              style={{
+                boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
+              }}
+            />
               </motion.div>
             )}
           </AnimatePresence>
@@ -288,6 +282,15 @@ const DashboardHeader = () => {
                 </Link>
               );
             })}
+            
+            {/* Mobile User Section */}
+            <div className="pt-4 border-t border-gray-200/50">
+              <div className="flex items-center justify-center">
+                <UserDropdown 
+                  className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-12 h-12 shadow-sm"
+                />
+              </div>
+            </div>
           </div>
         </motion.div>
       )}
