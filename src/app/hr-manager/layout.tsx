@@ -13,7 +13,7 @@ export default function HRManagerLayout({
     <AuthGuard requiredRole={UserRole.HR_MANAGER}>
       <div className="min-h-screen bg-gradient-hr-manager">
         <DashboardHeader />
-        <main className="pb-10 px-4 lg:px-6 xl:px-8 pt-24">
+        <main className="pb-10 px-6 lg:px-8 xl:px-10 pt-24">
           {children}
         </main>
         {/* <Footer /> */}
