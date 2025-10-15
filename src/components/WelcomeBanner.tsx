@@ -2,8 +2,11 @@
 
 import { Users, UserPlus, Briefcase } from "lucide-react";
 import { motion } from "framer-motion";
+import { useAuth } from "@/hooks/useAuth";
 
 const WelcomeBanner = () => {
+  const { user } = useAuth();
+  console.log(user);
   const metrics = [
     { value: "15%", label: "Interviews", active: true },
     { value: "15%", label: "Hired", active: true },
@@ -28,7 +31,7 @@ const WelcomeBanner = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            Welcome in, <span className="font-bold">Khanzai</span>
+            Welcome in, <span className="font-bold">{user?.first_name && user?.last_name ? `${user.first_name} ${user.last_name}` : user?.first_name || user?.email || 'User'}</span>
           </motion.h1>
           
           {/* Pill Metrics */}
