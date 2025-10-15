@@ -27,7 +27,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="fixed inset-0 w-full bg-gradient-admin">
+    <div className="fixed inset-0 w-full bg-white">
       <div className="h-full flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-2xl">
           {/* Login Form */}
