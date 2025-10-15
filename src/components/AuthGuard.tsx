@@ -1,0 +1,72 @@
+"use client";
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/useAuth';
+import { UserRole } from '@/types/auth.types';
+
+interface AuthGuardProps {
+  children: React.ReactNode;
+  requiredRole?: UserRole;
+  redirectTo?: string;
+}
+
+export default function AuthGuard({ 
+  children, 
+  requiredRole, 
+  redirectTo = '/login' 
+}: AuthGuardProps) {
+  const { isAuthenticated, user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading) {
+      // Redirect to login if not authenticated
+      if (!isAuthenticated) {
+        router.push(redirectTo);
+        return;
+      }
+
+      // Check role-based access if required role is specified
+      if (requiredRole && user && user.role !== requiredRole) {
+        // Super admin can access any dashboard
+        if (user.role !== UserRole.SUPER_ADMIN) {
+          // Redirect to appropriate dashboard based on user role
+          const getDashboardRoute = (role: UserRole): string => {
+            switch (role) {
+              case UserRole.SUPER_ADMIN:
+                return '/superadmin';
+              case UserRole.ADMIN:
+                return '/admin';
+              case UserRole.HR_MANAGER:
+                return '/hr-manager';
+              case UserRole.EMPLOYEE:
+                return '/employee';
+              default:
+                return '/admin';
+            }
+          };
+          
+          router.push(getDashboardRoute(user.role));
+          return;
+        }
+      }
+    }
+  }, [isAuthenticated, user, isLoading, requiredRole, redirectTo, router]);
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  // Don't render children if not authenticated or role doesn't match
+  if (!isAuthenticated || (requiredRole && user && user.role !== requiredRole && user.role !== UserRole.SUPER_ADMIN)) {
+    return null;
+  }
+
+  return <>{children}</>;
+}

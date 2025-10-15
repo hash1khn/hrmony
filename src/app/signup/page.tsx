@@ -2,36 +2,59 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, User, Building } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight, User, Building, Phone } from "lucide-react";
+import { useSignup } from "@/hooks/useAuth";
+import { UserRole } from "@/types/auth.types";
 
 export default function SignUpPage() {
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState<string>("");
   const [formData, setFormData] = useState({
-    fullName: "",
+    firstName: "",
+    lastName: "",
     email: "",
+    phone: "",
     organization: "",
     password: "",
     confirmPassword: "",
     agreeToTerms: false,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const { signup, isLoading } = useSignup();
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Add validation and registration logic here
+    setError("");
+
+    // Validation
     if (formData.password !== formData.confirmPassword) {
-      alert("Passwords don't match!");
+      setError("Passwords don't match!");
       return;
     }
-    console.log("Sign up attempt:", formData);
-    // For now, redirect to admin dashboard
-    router.push("/admin");
+
+    if (!formData.agreeToTerms) {
+      setError("Please agree to the terms and conditions.");
+      return;
+    }
+
+    const result = await signup({
+      email: formData.email,
+      password: formData.password,
+      first_name: formData.firstName,
+      last_name: formData.lastName,
+      phone: formData.phone,
+      organization_name: formData.organization,
+      // Role will be assigned by backend - not sent from frontend for security
+    });
+
+    if (!result.success) {
+      setError(result.error || "Signup failed. Please try again.");
+    }
   };
 
   return (
@@ -44,21 +67,47 @@ export default function SignUpPage() {
               <h2 className="text-3xl font-bold text-gray-800">Create Account</h2>
               <p className="text-gray-600 mt-2">Start managing your workforce today</p>
             </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg">
+                {error}
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Full Name Field */}
+              {/* First Name Field */}
               <div className="space-y-2">
-                <Label htmlFor="fullName" className="text-gray-700 font-medium">
-                  Full Name
+                <Label htmlFor="firstName" className="text-gray-700 font-medium">
+                  First Name
                 </Label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input
-                    id="fullName"
+                    id="firstName"
                     type="text"
-                    placeholder="John Doe"
-                    value={formData.fullName}
+                    placeholder="John"
+                    value={formData.firstName}
                     onChange={(e) =>
-                      setFormData({ ...formData, fullName: e.target.value })
+                      setFormData({ ...formData, firstName: e.target.value })
+                    }
+                    className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Last Name Field */}
+              <div className="space-y-2">
+                <Label htmlFor="lastName" className="text-gray-700 font-medium">
+                  Last Name
+                </Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <Input
+                    id="lastName"
+                    type="text"
+                    placeholder="Doe"
+                    value={formData.lastName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, lastName: e.target.value })
                     }
                     className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
                     required
@@ -87,6 +136,26 @@ export default function SignUpPage() {
                 </div>
               </div>
 
+              {/* Phone Field */}
+              <div className="space-y-2">
+                <Label htmlFor="phone" className="text-gray-700 font-medium">
+                  Phone Number (Optional)
+                </Label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <Input
+                    id="phone"
+                    type="tel"
+                    placeholder="+1 (555) 123-4567"
+                    value={formData.phone}
+                    onChange={(e) =>
+                      setFormData({ ...formData, phone: e.target.value })
+                    }
+                    className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
+                  />
+                </div>
+              </div>
+
               {/* Organization Field */}
               <div className="space-y-2">
                 <Label htmlFor="organization" className="text-gray-700 font-medium">
@@ -103,7 +172,7 @@ export default function SignUpPage() {
                       setFormData({ ...formData, organization: e.target.value })
                     }
                     className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                    required
+                    // required
                   />
                 </div>
               </div>
@@ -200,10 +269,17 @@ export default function SignUpPage() {
               {/* Submit Button */}
               <Button
                 type="submit"
-                className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-medium transition-all duration-300 hover:scale-[1.02] shadow-lg hover:shadow-xl group"
+                disabled={isLoading}
+                className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-medium transition-all duration-300 hover:scale-[1.02] shadow-lg hover:shadow-xl group disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span>Create Account</span>
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                {isLoading ? (
+                  <span>Creating Account...</span>
+                ) : (
+                  <>
+                    <span>Create Account</span>
+                    <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                  </>
+                )}
               </Button>
             </form>
 
