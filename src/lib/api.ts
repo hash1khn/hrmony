@@ -43,6 +43,12 @@ class ApiClient {
       const data = await response.json();
 
       if (!response.ok) {
+        // Handle 401 Unauthorized - token is invalid or expired
+        if (response.status === 401) {
+          this.removeToken();
+          // You might want to redirect to login here, but we'll let the AuthContext handle it
+        }
+        
         throw new Error(
           data.message || `HTTP error! status: ${response.status}`
         );

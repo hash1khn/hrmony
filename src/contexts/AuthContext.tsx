@@ -34,17 +34,30 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  // Check for existing token on mount
+  // Check for existing token on mount and validate it
   useEffect(() => {
-    const token = localStorage.getItem('auth_token');
-    if (token) {
-      // You could add a token validation endpoint here
-      // For now, we'll assume the token is valid if it exists
-      // In a real app, you'd validate it with the backend
+    const initializeAuth = async () => {
+      const token = localStorage.getItem('auth_token');
+      if (token) {
+        try {
+          // Validate token with backend
+          const response = await apiClient.post('/auth/verify-token', { token });
+          if (response.success && response.data) {
+            setUser(response.data as User);
+          } else {
+            // Token is invalid, remove it
+            localStorage.removeItem('auth_token');
+          }
+        } catch (error) {
+          console.error('Token validation failed:', error);
+          // Token is invalid or expired, remove it
+          localStorage.removeItem('auth_token');
+        }
+      }
       setIsLoading(false);
-    } else {
-      setIsLoading(false);
-    }
+    };
+
+    initializeAuth();
   }, []);
 
   const login = async (credentials: LoginCredentials): Promise<void> => {
@@ -87,14 +100,39 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  const logout = (): void => {
-    setUser(null);
-    apiClient.logout();
-    router.push('/login');
+  const logout = async (): Promise<void> => {
+    try {
+      // Call backend logout endpoint if user is authenticated
+      if (user) {
+        await apiClient.post('/auth/logout');
+      }
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Continue with logout even if backend call fails
+    } finally {
+      // Clear local state and token
+      setUser(null);
+      localStorage.removeItem('auth_token');
+      router.push('/login');
+    }
   };
 
   const updateUser = (updatedUser: User): void => {
     setUser(updatedUser);
+  };
+
+  // Method to refresh user data from backend
+  const refreshUser = async (): Promise<void> => {
+    try {
+      const response = await apiClient.get('/auth/profile');
+      if (response.success && response.data) {
+        setUser(response.data as User);
+      }
+    } catch (error) {
+      console.error('Failed to refresh user data:', error);
+      // If refresh fails, user might be logged out
+      logout();
+    }
   };
 
   const value: AuthContextType = {
@@ -105,6 +143,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     signup,
     logout,
     updateUser,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
