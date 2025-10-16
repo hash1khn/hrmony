@@ -4,6 +4,7 @@ import KPIGrid from "@/components/KPIGrid";
 import QuickActionBar from "@/components/QuickActionBar";
 import DailyAttendanceBarChart from "@/components/DailyAttendanceBarChart";
 import CalendarCard from "@/components/CalendarCard";
+import UpcomingEventsCard from "@/components/UpcomingEventsCard";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
 
 export default function AdminDashboard() {
@@ -37,8 +38,8 @@ export default function AdminDashboard() {
         <QuickActionBar />
       </div>
 
-      {/* Calendar and Announcements Row - Aligned Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
+      {/* Calendar, Events and Announcements Row - Aligned Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-stretch">
         {/* Announcements - Desktop Layout */}
         <div className="lg:col-span-2 w-full">
           <AnnouncementsCard />
@@ -47,6 +48,11 @@ export default function AdminDashboard() {
         {/* Calendar - Desktop Layout */}
         <div className="w-full">
           <CalendarCard />
+        </div>
+
+        {/* Upcoming Events - Desktop Layout */}
+        <div className="w-full">
+          <UpcomingEventsCard />
         </div>
       </div>
     </div>

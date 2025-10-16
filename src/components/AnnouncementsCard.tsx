@@ -153,7 +153,7 @@ export default function AnnouncementsSection() {
 
         {/* Announcements List */}
         <div className="space-y-4 flex-1">
-          {filteredAnnouncements.slice(0, 3).map((announcement, i) => (
+          {filteredAnnouncements.slice(0, 2).map((announcement, i) => (
             <motion.div
               key={announcement.id}
               initial={{ opacity: 0, x: -20 }}
@@ -166,7 +166,7 @@ export default function AnnouncementsSection() {
         </div>
 
         {/* Show More Button */}
-        {filteredAnnouncements.length > 3 && (
+        {filteredAnnouncements.length > 2 && (
           <div className="mt-4 text-center">
             <button className="text-sm text-admin-primary hover:underline font-medium px-3 py-2 rounded-lg hover:bg-admin-primary/10 hover:shadow-md transition-all duration-200">
               View all {filteredAnnouncements.length} announcements →

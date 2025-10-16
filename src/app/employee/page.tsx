@@ -5,6 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Clock, Calendar, FileText, Award, User, CheckCircle } from "lucide-react";
 import WelcomeBanner from "@/components/WelcomeBanner";
+import CalendarCard from "@/components/CalendarCard";
+import UpcomingEventsCard from "@/components/UpcomingEventsCard";
 
 const EmployeeDashboard = () => {
   return (
@@ -73,6 +75,12 @@ const EmployeeDashboard = () => {
             <p className="text-xs text-muted-foreground">This quarter</p>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Calendar and Upcoming Events Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <CalendarCard />
+        <UpcomingEventsCard />
       </div>
 
       {/* Main Content Area */}
