@@ -91,6 +91,126 @@ const announcements: Announcement[] = [
     views: 178,
     priority: "medium",
   },
+  {
+    id: 6,
+    title: "New Employee Onboarding Program",
+    content:
+      "We're launching an enhanced onboarding program for new hires starting next month. All managers are required to attend the training session on October 30th.",
+    author: "Omar Hassan",
+    authorImage: "https://i.pravatar.cc/100?img=8",
+    department: "HR Department",
+    date: "4 days ago",
+    views: 156,
+    priority: "high",
+  },
+  {
+    id: 7,
+    title: "IT Security Awareness Training",
+    content:
+      "Mandatory cybersecurity training for all employees must be completed by November 15th. Access the training module through the employee portal.",
+    author: "Ahmed Al-Rashid",
+    authorImage: "https://i.pravatar.cc/100?img=3",
+    department: "IT Security",
+    date: "6 days ago",
+    views: 298,
+    priority: "high",
+  },
+  {
+    id: 8,
+    title: "Company Holiday Schedule 2025",
+    content:
+      "The official holiday calendar for 2025 has been published. Please review the dates and plan your leave requests accordingly.",
+    author: "Layla Mohammed",
+    authorImage: "https://i.pravatar.cc/100?img=18",
+    department: "HR Department",
+    date: "1 week ago",
+    views: 423,
+    priority: "medium",
+  },
+  {
+    id: 9,
+    title: "Parking Space Allocation",
+    content:
+      "Due to increased staff numbers, parking spaces will be reassigned. Please check your new parking spot assignment in the employee portal.",
+    author: "Khalid Al-Zahra",
+    authorImage: "https://i.pravatar.cc/100?img=25",
+    department: "Facilities Management",
+    date: "2 days ago",
+    views: 187,
+    priority: "low",
+  },
+  {
+    id: 10,
+    title: "Remote Work Policy Update",
+    content:
+      "Updated remote work guidelines are now in effect. All remote work requests must be submitted through the new approval system.",
+    author: "Nour Al-Din",
+    authorImage: "https://i.pravatar.cc/100?img=14",
+    department: "HR Department",
+    date: "3 days ago",
+    views: 267,
+    priority: "medium",
+  },
+  {
+    id: 11,
+    title: "Employee Wellness Program Launch",
+    content:
+      "We're excited to announce our new employee wellness program including gym memberships, mental health support, and nutrition counseling.",
+    author: "Dr. Mariam Al-Kindi",
+    authorImage: "https://i.pravatar.cc/100?img=31",
+    department: "Wellness & Benefits",
+    date: "5 days ago",
+    views: 334,
+    priority: "medium",
+  },
+  {
+    id: 12,
+    title: "Quarterly All-Hands Meeting",
+    content:
+      "Join us for our Q4 all-hands meeting on October 28th at 2:00 PM in the main auditorium. We'll discuss company performance and upcoming initiatives.",
+    author: "CEO Office",
+    authorImage: "https://i.pravatar.cc/100?img=1",
+    department: "Executive Team",
+    date: "1 day ago",
+    views: 445,
+    priority: "high",
+  },
+  {
+    id: 13,
+    title: "New Coffee Machine Installation",
+    content:
+      "A new premium coffee machine has been installed in the 3rd floor break room. Enjoy complimentary coffee and tea throughout the day.",
+    author: "Facilities Team",
+    authorImage: "https://i.pravatar.cc/100?img=9",
+    department: "Facilities Management",
+    date: "4 hours ago",
+    views: 89,
+    priority: "low",
+  },
+  {
+    id: 14,
+    title: "Performance Bonus Distribution",
+    content:
+      "Q3 performance bonuses will be processed and distributed by October 31st. Check your payslip for detailed breakdown of your bonus calculation.",
+    author: "Finance Department",
+    authorImage: "https://i.pravatar.cc/100?img=6",
+    department: "Finance & HR",
+    date: "2 days ago",
+    views: 512,
+    priority: "high",
+  },
+  {
+    id: 15,
+    title: "Office Temperature Policy",
+    content:
+      "To ensure energy efficiency and comfort, office temperature will be maintained at 22°C. Please dress appropriately for the climate-controlled environment.",
+    author: "Facilities Management",
+    authorImage: "https://i.pravatar.cc/100?img=11",
+    department: "Facilities Management",
+    date: "1 week ago",
+    views: 123,
+    priority: "low",
+  },
 ];
 
 export default function AnnouncementsSection() {
@@ -158,8 +278,8 @@ export default function AnnouncementsSection() {
         </div>
 
         {/* Announcements List */}
-        <div className="space-y-4 flex-1">
-          {filteredAnnouncements.slice(0, 2).map((announcement, i) => (
+        <div className="space-y-3 flex-1 overflow-y-auto">
+          {filteredAnnouncements.slice(0, 3).map((announcement, i) => (
             <motion.div
               key={announcement.id}
               initial={{ opacity: 0, x: -20 }}
@@ -172,10 +292,10 @@ export default function AnnouncementsSection() {
         </div>
 
         {/* Show More Button */}
-        {filteredAnnouncements.length > 2 && (
-          <div className="mt-4 text-center">
+        {filteredAnnouncements.length > 3 && (
+          <div className="mt-3 text-center">
             <button 
-              className="text-sm hover:underline font-medium px-3 py-2 rounded-lg hover:shadow-md transition-all duration-200"
+              className="text-xs hover:underline font-medium px-2 py-1 rounded-md hover:shadow-sm transition-all duration-200"
               style={{ 
                 color: 'hsl(var(--primary))',
                 backgroundColor: 'transparent'
@@ -239,32 +359,32 @@ function AnnouncementCard({
 
   return (
     <Card 
-      className="p-4 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] shadow-lg hover:shadow-2xl rounded-2xl" 
+      className="p-3 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] shadow-md hover:shadow-xl rounded-xl" 
       style={{
         backgroundColor: 'rgba(255, 255, 255, 0.3)',
         backdropFilter: 'blur(20px)',
         boxShadow: `
-          0 4px 6px -1px rgba(0, 0, 0, 0.1),
-          0 2px 4px -1px rgba(0, 0, 0, 0.06),
+          0 2px 4px -1px rgba(0, 0, 0, 0.1),
+          0 1px 2px -1px rgba(0, 0, 0, 0.06),
           0 0 0 1px rgba(59, 130, 246, 0.05)
         `
       }}
     >
       {/* Header */}
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-3 flex-1 min-w-0">
+      <div className="flex items-start justify-between mb-2">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
           <Image
             src={authorImage}
             alt={author}
-            width={32}
-            height={32}
+            width={28}
+            height={28}
             className="rounded-full border border-border/50"
           />
           <div className="flex-1 min-w-0">
             <h4 className="font-semibold text-foreground text-sm leading-tight" style={{ opacity: 0.95 }}>
               {title}
             </h4>
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex items-center gap-1.5 mt-0.5">
               <span className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>{author}</span>
               <span className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>•</span>
               <span className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>{date}</span>
@@ -294,9 +414,9 @@ function AnnouncementCard({
       </div>
 
       {/* Content */}
-      <div className="mb-3">
+      <div className="mb-2">
         <p
-          className={`text-sm text-muted-foreground leading-relaxed ${
+          className={`text-xs text-muted-foreground leading-relaxed ${
             isExpanded ? "" : "line-clamp-2"
           }`}
           style={{ opacity: 0.9 }}
@@ -304,19 +424,19 @@ function AnnouncementCard({
           {content}
         </p>
 
-        {content.length > 100 && (
+        {content.length > 80 && (
           <button
             onClick={() => setIsExpanded((v) => !v)}
-            className="mt-2 text-xs text-admin-primary font-medium flex items-center gap-1 hover:underline hover:shadow-sm px-2 py-1 rounded-md transition-all duration-200"
+            className="mt-1 text-xs text-admin-primary font-medium flex items-center gap-1 hover:underline hover:shadow-sm px-1 py-0.5 rounded transition-all duration-200"
           >
             {isExpanded ? (
               <>
-                <ChevronUp className="w-3 h-3" />
+                <ChevronUp className="w-2.5 h-2.5" />
                 Show less
               </>
             ) : (
               <>
-                <ChevronDown className="w-3 h-3" />
+                <ChevronDown className="w-2.5 h-2.5" />
                 Read more
               </>
             )}
@@ -325,14 +445,14 @@ function AnnouncementCard({
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between pt-2 border-t border-border/30">
-        <div className="flex items-center gap-4 text-xs text-muted-foreground" style={{ opacity: 0.9 }}>
+      <div className="flex items-center justify-between pt-1 border-t border-border/20">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground" style={{ opacity: 0.9 }}>
           <div className="flex items-center gap-1">
-            <Eye className="w-3 h-3" />
-            {views} views
+            <Eye className="w-2.5 h-2.5" />
+            {views}
           </div>
           <div className="flex items-center gap-1">
-            <User className="w-3 h-3" />
+            <User className="w-2.5 h-2.5" />
             {department}
           </div>
         </div>

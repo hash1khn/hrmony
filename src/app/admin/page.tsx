@@ -4,7 +4,6 @@ import KPIGrid from "@/components/KPIGrid";
 import QuickActionBar from "@/components/QuickActionBar";
 import DailyAttendanceBarChart from "@/components/DailyAttendanceBarChart";
 import CalendarCard from "@/components/CalendarCard";
-import UpcomingEventsCard from "@/components/UpcomingEventsCard";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
 
 export default function AdminDashboard() {
@@ -20,7 +19,7 @@ export default function AdminDashboard() {
         <KPIGrid />
       </div>
 
-      {/* Chart and Quick Action Row - Zoom Stable Layout */}
+      {/* Chart and Quick Action Row */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-stretch">
         {/* Daily Attendance Chart */}
         <div className="lg:col-span-3 w-full">
@@ -33,29 +32,23 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Mobile/Tablet Quick Action Bar */}
+      {/* Quick Action Bar - Mobile/Tablet */}
       <div className="block lg:hidden w-full">
         <QuickActionBar />
       </div>
 
-      {/* Calendar, Events and Announcements Row - Aligned Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-stretch">
-        {/* Announcements - Desktop Layout */}
-        <div className="lg:col-span-2 w-full">
+      {/* Calendar + Announcements Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+        {/* Announcements */}
+        <div className="w-full h-full">
           <AnnouncementsCard />
         </div>
 
-        {/* Calendar - Desktop Layout */}
-        <div className="w-full">
+        {/* Calendar */}
+        <div className="w-full h-full">
           <CalendarCard />
-        </div>
-
-        {/* Upcoming Events - Desktop Layout */}
-        <div className="w-full">
-          <UpcomingEventsCard />
         </div>
       </div>
     </div>
   );
 }
-
