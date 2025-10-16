@@ -102,20 +102,25 @@ export default function AnnouncementsSection() {
 
   return (
     <section className="space-y-6">
-      <Card className="frosted-glass p-6 h-full flex flex-col shadow-xl" 
-            style={{
-              boxShadow: `
-                0 10px 15px -3px rgba(0, 0, 0, 0.1),
-                0 4px 6px -2px rgba(0, 0, 0, 0.05),
-                0 0 0 1px rgba(59, 130, 246, 0.08),
-                0 20px 25px -5px rgba(0, 0, 0, 0.1)
-              `
-            }}>
+      <Card 
+        className="frosted-glass p-6 h-full flex flex-col shadow-xl" 
+        style={{
+          boxShadow: `
+            0 10px 15px -3px rgba(0, 0, 0, 0.1),
+            0 4px 6px -2px rgba(0, 0, 0, 0.05),
+            0 0 0 1px rgba(59, 130, 246, 0.08),
+            0 20px 25px -5px rgba(0, 0, 0, 0.1)
+          `
+        }}
+      >
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-admin-primary/10 flex items-center justify-center">
-            <Megaphone className="w-5 h-5 text-admin-primary" />
+          <div 
+            className="w-10 h-10 rounded-xl flex items-center justify-center"
+            style={{ backgroundColor: 'hsl(var(--primary))' }}
+          >
+            <Megaphone className="w-5 h-5 text-white" />
           </div>
             <div>
               <h2 className="text-xl font-semibold text-foreground">
@@ -140,9 +145,10 @@ export default function AnnouncementsSection() {
                 onClick={() => setFilter(key as "all" | "high" | "medium" | "low")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                   filter === key
-                    ? "bg-admin-primary text-admin-primary-foreground shadow-lg hover:shadow-xl"
+                    ? "text-white shadow-lg hover:shadow-xl"
                     : "bg-muted/50 text-muted-foreground hover:bg-muted hover:shadow-md"
                 }`}
+                style={filter === key ? { backgroundColor: 'hsl(var(--primary))' } : {}}
               >
                 <Icon className="w-3 h-3 mr-1.5 inline" />
                 {label}
@@ -168,7 +174,21 @@ export default function AnnouncementsSection() {
         {/* Show More Button */}
         {filteredAnnouncements.length > 2 && (
           <div className="mt-4 text-center">
-            <button className="text-sm text-admin-primary hover:underline font-medium px-3 py-2 rounded-lg hover:bg-admin-primary/10 hover:shadow-md transition-all duration-200">
+            <button 
+              className="text-sm hover:underline font-medium px-3 py-2 rounded-lg hover:shadow-md transition-all duration-200"
+              style={{ 
+                color: 'hsl(var(--primary))',
+                backgroundColor: 'transparent'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'hsl(var(--primary))';
+                e.currentTarget.style.color = 'white';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = 'hsl(var(--primary))';
+              }}
+            >
               View all {filteredAnnouncements.length} announcements →
             </button>
           </div>
@@ -218,16 +238,18 @@ function AnnouncementCard({
   const config = priorityConfig[priority];
 
   return (
-    <Card className="p-4 hover:shadow-xl transition-all duration-300 border-l-3 border-l-admin-primary/30 hover:border-l-admin-primary/50 hover:scale-[1.02] shadow-lg hover:shadow-2xl" 
-          style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.3)',
-            backdropFilter: 'blur(20px)',
-            boxShadow: `
-              0 4px 6px -1px rgba(0, 0, 0, 0.1),
-              0 2px 4px -1px rgba(0, 0, 0, 0.06),
-              0 0 0 1px rgba(59, 130, 246, 0.05)
-            `
-          }}>
+    <Card 
+      className="p-4 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] shadow-lg hover:shadow-2xl rounded-2xl" 
+      style={{
+        backgroundColor: 'rgba(255, 255, 255, 0.3)',
+        backdropFilter: 'blur(20px)',
+        boxShadow: `
+          0 4px 6px -1px rgba(0, 0, 0, 0.1),
+          0 2px 4px -1px rgba(0, 0, 0, 0.06),
+          0 0 0 1px rgba(59, 130, 246, 0.05)
+        `
+      }}
+    >
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">

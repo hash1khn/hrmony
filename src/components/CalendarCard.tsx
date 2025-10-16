@@ -86,7 +86,7 @@ const CalendarCard = () => {
 
   return (
     <Card 
-      className="bg-white/90 backdrop-blur-sm shadow-xl rounded-2xl p-6 h-full flex flex-col"
+      className="frosted-glass p-6 h-full flex flex-col"
       style={{ 
         border: '2px solid hsl(var(--primary))'
       }}
@@ -171,7 +171,7 @@ const CalendarCard = () => {
               }}
               onClick={() => handleDateClick(day)}
             >
-              <span className="text-xs font-medium">{day.date}</span>
+              <span className="text-sm font-medium">{day.date}</span>
               {day.hasEvent && (
                 <div
                   className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-1 h-1 rounded-full"
@@ -191,7 +191,7 @@ const CalendarCard = () => {
         onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'hsl(var(--primary))'; }}
       >
         Apply
-      </button>
+          </button>
     </Card>
   );
 };
