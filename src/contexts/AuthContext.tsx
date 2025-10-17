@@ -42,7 +42,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         try {
           // Validate token with backend
           const response = await apiClient.post('/auth/verify-token', { token });
-          if (response.success && response.data) {
+          if (response.data) {
             setUser(response.data as User);
           } else {
             // Token is invalid, remove it
@@ -65,12 +65,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setIsLoading(true);
       const response = await apiClient.login(credentials);
       
-      if (response.success && response.data) {
-        setUser(response.data.user);
-        const dashboardRoute = getDashboardRoute(response.data.user.role);
+      console.log('Login response:', response); // Debug log
+      
+      if (response.data && response.data.user) {
+        const userData = response.data.user;
+        console.log('User data from backend:', userData); // Debug log
+        
+        if (!userData.role) {
+          console.error('User role is missing:', userData);
+          throw new Error('User role is missing from backend response');
+        }
+        
+        setUser(userData);
+        const dashboardRoute = getDashboardRoute(userData.role);
         router.push(dashboardRoute);
       } else {
-        throw new Error(response.message || 'Login failed');
+        console.error('Invalid response structure:', response);
+        throw new Error(response.message || 'Login failed - invalid response');
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -85,12 +96,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setIsLoading(true);
       const response = await apiClient.signup(credentials);
       
-      if (response.success && response.data) {
-        setUser(response.data.user);
-        const dashboardRoute = getDashboardRoute(response.data.user.role);
+      console.log('Signup response:', response); // Debug log
+      
+      if (response.data && response.data.user) {
+        const userData = response.data.user;
+        console.log('User data from backend:', userData); // Debug log
+        
+        if (!userData.role) {
+          console.error('User role is missing:', userData);
+          throw new Error('User role is missing from backend response');
+        }
+        
+        setUser(userData);
+        const dashboardRoute = getDashboardRoute(userData.role);
         router.push(dashboardRoute);
       } else {
-        throw new Error(response.message || 'Signup failed');
+        console.error('Invalid response structure:', response);
+        throw new Error(response.message || 'Signup failed - invalid response');
       }
     } catch (error) {
       console.error('Signup error:', error);
@@ -124,7 +146,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const refreshUser = async (): Promise<void> => {
     try {
       const response = await apiClient.get('/auth/profile');
-      if (response.success && response.data) {
+      if (response.data) {
         setUser(response.data as User);
       }
     } catch (error) {

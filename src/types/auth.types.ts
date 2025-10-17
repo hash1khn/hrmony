@@ -23,12 +23,12 @@ export interface User {
 }
 
 export interface AuthResponse {
-  success: boolean;
-  message: string;
   data: {
     access_token: string;
     user: User;
   };
+  status: number;
+  message: string;
 }
 
 export interface LoginCredentials {
@@ -58,7 +58,7 @@ export interface AuthContextType {
 }
 
 export interface ApiResponse<T = any> {
-  success: boolean;
-  message: string;
   data?: T;
+  status: number;
+  message: string;
 }
