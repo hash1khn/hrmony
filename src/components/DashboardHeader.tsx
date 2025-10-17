@@ -24,8 +24,7 @@ const DashboardHeader = () => {
         return [
           "Dashboard",
           "Organization", 
-          "HR Managers",
-          "Employees",
+          "HR Management",
           "Approvals",
           "Reports",
           "Audit Log",
@@ -33,9 +32,11 @@ const DashboardHeader = () => {
       case 'hr_manager':
         return [
           "Dashboard",
-          "Employees",
+          "Employee Management",
           "Attendance",
           "Leave Requests",
+          "Tickets",
+          "Recruitment",
           "Reports",
         ];
       case 'employee':
@@ -64,8 +65,7 @@ const DashboardHeader = () => {
         return {
           Dashboard: "/admin",
           Organization: "/admin/organization",
-          "HR Managers": "/admin/hr-management",
-          Employees: "/admin/employees",
+          "HR Management": "/admin/hr-management",
           Approvals: "/admin/approvals",
           Reports: "/admin/reports",
           "Audit Log": "/admin/audit-log",
@@ -73,10 +73,12 @@ const DashboardHeader = () => {
       case 'hr_manager':
         return {
           Dashboard: "/hr-manager",
-          Employees: "/hr-manager/employees",
+          "Employee Management": "/hr-manager/employee-management",
           Attendance: "/hr-manager/attendance",
           "Leave Requests": "/hr-manager/leave-requests",
           Reports: "/hr-manager/reports",
+          Tickets: "/hr-manager/tickets",
+          Recruitment: "/hr-manager/recruitment",
         };
       case 'employee':
         return {
@@ -196,7 +198,7 @@ const DashboardHeader = () => {
                     return (
                       <Link
                         key={item}
-                        href={routeMap[item] || "/admin/dashboard"}
+                        href={routeMap[item] || "/admin"}
                         className="relative px-8 py-4 text-base font-normal rounded-full transition-all duration-300 ease-in-out group"
                         style={{
                           filter: isActive ? 'drop-shadow(0 4px 8px rgba(59, 130, 246, 0.2))' : 'none'

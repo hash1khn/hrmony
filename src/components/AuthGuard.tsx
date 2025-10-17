@@ -7,7 +7,7 @@ import { UserRole } from '@/types/auth.types';
 
 interface AuthGuardProps {
   children: React.ReactNode;
-  requiredRole?: UserRole;
+  requiredRole?: UserRole | UserRole[];
   redirectTo?: string;
 }
 
@@ -28,9 +28,17 @@ export default function AuthGuard({
       }
 
       // Check role-based access if required role is specified
-      if (requiredRole && user && user.role !== requiredRole) {
+      if (requiredRole && user) {
         // Super admin can access any dashboard
-        if (user.role !== UserRole.SUPER_ADMIN) {
+        if (user.role === UserRole.SUPER_ADMIN) {
+          return; // Allow access
+        }
+        
+        // Check if user role matches required role(s)
+        const allowedRoles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
+        const hasAccess = allowedRoles.includes(user.role);
+        
+        if (!hasAccess) {
           // Redirect to appropriate dashboard based on user role
           const getDashboardRoute = (role: UserRole): string => {
             switch (role) {
@@ -43,7 +51,7 @@ export default function AuthGuard({
               case UserRole.EMPLOYEE:
                 return '/employee';
               default:
-                return '/admin';
+                return '/employee';
             }
           };
           
@@ -64,8 +72,23 @@ export default function AuthGuard({
   }
 
   // Don't render children if not authenticated or role doesn't match
-  if (!isAuthenticated || (requiredRole && user && user.role !== requiredRole && user.role !== UserRole.SUPER_ADMIN)) {
+  if (!isAuthenticated) {
     return null;
+  }
+  
+  if (requiredRole && user) {
+    // Super admin can access anything
+    if (user.role === UserRole.SUPER_ADMIN) {
+      return <>{children}</>;
+    }
+    
+    // Check if user role matches required role(s)
+    const allowedRoles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
+    const hasAccess = allowedRoles.includes(user.role);
+    
+    if (!hasAccess) {
+      return null;
+    }
   }
 
   return <>{children}</>;
