@@ -65,11 +65,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setIsLoading(true);
       const response = await apiClient.login(credentials);
       
-      console.log('Login response:', response); // Debug log
       
       if (response.data && response.data.user) {
         const userData = response.data.user;
-        console.log('User data from backend:', userData); // Debug log
         
         if (!userData.role) {
           console.error('User role is missing:', userData);
@@ -96,11 +94,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setIsLoading(true);
       const response = await apiClient.signup(credentials);
       
-      console.log('Signup response:', response); // Debug log
       
       if (response.data && response.data.user) {
         const userData = response.data.user;
-        console.log('User data from backend:', userData); // Debug log
         
         if (!userData.role) {
           console.error('User role is missing:', userData);

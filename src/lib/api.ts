@@ -42,8 +42,6 @@ class ApiClient {
       const response = await fetch(url, config);
       const data = await response.json();
 
-      console.log("Raw API response:", data); // Debug log
-
       if (!response.ok) {
         // Handle 401 Unauthorized - token is invalid or expired
         if (response.status === 401) {
