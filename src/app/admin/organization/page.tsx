@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Building2, Users, Clock, DollarSign, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, Settings } from 'lucide-react';
+import { Building2, Users, Clock, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,14 +55,9 @@ export default function OrganizationSetup() {
     { id: 6, department: 'Customer Support', shiftName: '24/7 Shift', startTime: '00:00', endTime: '23:59', workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] }
   ]);
 
-  const [payrollCycles, setPayrollCycles] = useState([
-    { id: 1, name: 'Monthly', frequency: 'Monthly', dayOfMonth: 25, status: 'Active' },
-    { id: 2, name: 'Bi-weekly', frequency: 'Bi-weekly', dayOfMonth: 15, status: 'Inactive' }
-  ]);
 
   const [newDepartment, setNewDepartment] = useState({ name: '', manager: '' });
   const [newLeavePolicy, setNewLeavePolicy] = useState({ name: '', days: '', carryOver: '', description: '' });
-  const [newPayrollCycle, setNewPayrollCycle] = useState({ name: '', frequency: 'Monthly', dayOfMonth: '', status: 'Active' });
   const [newPenalty, setNewPenalty] = useState({ type: '', occurrences: '', deduction: '', description: '' });
   const [newTaxSlab, setNewTaxSlab] = useState({ name: '', minAmount: '', maxAmount: '', percentage: '', description: '' });
   const [workingHours, setWorkingHours] = useState({
@@ -101,19 +96,6 @@ export default function OrganizationSetup() {
     }
   };
 
-  const addPayrollCycle = () => {
-    if (newPayrollCycle.name && newPayrollCycle.dayOfMonth) {
-      const cycle = {
-        id: payrollCycles.length + 1,
-        name: newPayrollCycle.name,
-        frequency: newPayrollCycle.frequency,
-        dayOfMonth: parseInt(newPayrollCycle.dayOfMonth),
-        status: newPayrollCycle.status
-      };
-      setPayrollCycles([...payrollCycles, cycle]);
-      setNewPayrollCycle({ name: '', frequency: 'Monthly', dayOfMonth: '', status: 'Active' });
-    }
-  };
 
   const addPenalty = () => {
     if (newPenalty.type && newPenalty.occurrences && newPenalty.deduction) {
@@ -173,7 +155,7 @@ export default function OrganizationSetup() {
       </div>
 
       <Tabs defaultValue="profile" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="profile">Company Profile</TabsTrigger>
           <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="leave-policies">Leave Policies</TabsTrigger>
@@ -181,7 +163,6 @@ export default function OrganizationSetup() {
           <TabsTrigger value="tax-slabs">Tax Slabs</TabsTrigger>
           <TabsTrigger value="working-hours">Working Hours</TabsTrigger>
           <TabsTrigger value="shifts">Shifts</TabsTrigger>
-          <TabsTrigger value="payroll">Payroll Cycles</TabsTrigger>
         </TabsList>
 
         {/* Company Profile Tab */}
@@ -727,69 +708,6 @@ export default function OrganizationSetup() {
           </Card>
         </TabsContent>
 
-        {/* Payroll Cycles Tab */}
-        <TabsContent value="payroll" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <DollarSign className="w-5 h-5" />
-                Payroll Cycles
-              </CardTitle>
-              <CardDescription>Configure payroll processing schedules</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <Input
-                    placeholder="Cycle name"
-                    value={newPayrollCycle.name}
-                    onChange={(e) => setNewPayrollCycle({...newPayrollCycle, name: e.target.value})}
-                  />
-                  <select
-                    className="px-3 py-2 border border-input rounded-md"
-                    value={newPayrollCycle.frequency}
-                    onChange={(e) => setNewPayrollCycle({...newPayrollCycle, frequency: e.target.value})}
-                  >
-                    <option value="Monthly">Monthly</option>
-                    <option value="Bi-weekly">Bi-weekly</option>
-                    <option value="Weekly">Weekly</option>
-                  </select>
-                  <Input
-                    placeholder="Day of month"
-                    type="number"
-                    value={newPayrollCycle.dayOfMonth}
-                    onChange={(e) => setNewPayrollCycle({...newPayrollCycle, dayOfMonth: e.target.value})}
-                  />
-                  <Button onClick={addPayrollCycle}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Cycle
-                  </Button>
-                </div>
-                
-                <div className="space-y-2">
-                  {payrollCycles.map((cycle) => (
-                    <div key={cycle.id} className="flex items-center justify-between p-4 bg-muted/20 rounded-lg">
-                      <div>
-                        <h4 className="font-medium">{cycle.name}</h4>
-                        <p className="text-sm text-foreground/70">
-                          {cycle.frequency} • Day {cycle.dayOfMonth} • Status: {cycle.status}
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button variant="outline" size="sm">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
     </div>
   );
