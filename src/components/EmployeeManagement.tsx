@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
-import { UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, Edit, Trash2 } from 'lucide-react';
+import { UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, Edit, Trash2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,8 +22,14 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
@@ -39,6 +45,7 @@ export default function EmployeeManagement({
 }: EmployeeManagementProps) {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
+  const { toast } = useToast();
   
   // Employee Management State
   const [searchTerm, setSearchTerm] = useState("");
@@ -381,7 +388,12 @@ export default function EmployeeManagement({
                     </option>
                   ))}
                 </select>
-                <Button variant="outline">
+                <Button variant="outline" onClick={() => {
+                  toast({
+                    title: "Export Started",
+                    description: "Employee data export has been initiated.",
+                  });
+                }}>
                   <Download className="w-4 h-4 mr-2" />
                   Export
                 </Button>
@@ -469,7 +481,11 @@ export default function EmployeeManagement({
                     <TableCell>
                       <Badge
                         variant={
-                          employee.status === "Active" ? "default" : "secondary"
+                          employee.status === "Active" 
+                            ? "default" 
+                            : employee.status === "On Leave"
+                            ? "secondary"
+                            : "destructive"
                         }
                       >
                         {employee.status}
@@ -494,10 +510,17 @@ export default function EmployeeManagement({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => setSelectedEmployee(employee)}>
+                            <Eye className="w-4 h-4 mr-2" />
+                            View Details
+                          </DropdownMenuItem>
                           <DropdownMenuItem>
                             <Edit className="w-4 h-4 mr-2" />
                             Edit Details
                           </DropdownMenuItem>
+                          <DropdownMenuSeparator />
                           <DropdownMenuItem>
                             <Download className="w-4 h-4 mr-2" />
                             Export Data
@@ -517,97 +540,121 @@ export default function EmployeeManagement({
         </Card>
       </div>
 
-      {/* Add Employee Modal */}
-      {showAddEmployee && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <Card className="w-full max-w-2xl mx-4">
-            <CardHeader>
-              <CardTitle>Add New Employee</CardTitle>
-              <CardDescription>
-                Enter employee details to add them to the system
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
-                  <Input id="firstName" placeholder="John" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
-                  <Input id="lastName" placeholder="Doe" />
-                </div>
+      {/* Add Employee Dialog */}
+      <Dialog open={showAddEmployee} onOpenChange={setShowAddEmployee}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="w-5 h-5" />
+              Add New Employee
+            </DialogTitle>
+            <DialogDescription>
+              Enter employee details to add them to the system
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="firstName">First Name</Label>
+                <Input id="firstName" placeholder="John" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" placeholder="john@company.com" />
+                <Label htmlFor="lastName">Last Name</Label>
+                <Input id="lastName" placeholder="Doe" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="department">Department</Label>
-                  <select className="w-full px-3 py-2 border border-input rounded-md">
-                    <option value="">Select department</option>
-                    {departments.slice(1).map((dept: string) => (
-                      <option key={dept} value={dept}>
-                        {dept}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="role">Role</Label>
-                  <Input id="role" placeholder="Developer" />
-                </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" placeholder="john@company.com" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="department">Department</Label>
+                <select className="w-full px-3 py-2 border border-input rounded-md">
+                  <option value="">Select department</option>
+                  {departments.slice(1).map((dept: string) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="salary">Salary</Label>
-                <Input id="salary" type="number" placeholder="50000" />
+                <Label htmlFor="role">Role</Label>
+                <Input id="role" placeholder="Developer" />
               </div>
-              <div className="flex justify-end gap-3">
-                <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
-                  Cancel
-                </Button>
-                <Button onClick={() => setShowAddEmployee(false)}>Add Employee</Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="salary">Salary</Label>
+              <Input id="salary" type="number" placeholder="50000" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => {
+              setShowAddEmployee(false);
+              toast({
+                title: "Employee Added",
+                description: "Employee has been added successfully.",
+              });
+            }}>
+              Add Employee
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {/* Bulk Import Modal */}
-      {showBulkImport && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <Card className="w-full max-w-2xl mx-4">
-            <CardHeader>
-              <CardTitle>Bulk Import Employees</CardTitle>
-              <CardDescription>
-                Upload a CSV or Excel file to import multiple employees
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="file">Select File</Label>
-                <Input id="file" type="file" accept=".csv,.xlsx" />
-              </div>
-              <div className="p-4 bg-muted/50 rounded-lg">
-                <p className="text-sm text-foreground/70">
-                  File should contain: Name, Email, Department, Role, Salary, Hire
-                  Date
-                </p>
-                <Button variant="link" className="px-0 text-sm text-primary mt-1">
-                  Download Template CSV
-                </Button>
-              </div>
-              <div className="flex justify-end gap-3">
-                <Button variant="outline" onClick={() => setShowBulkImport(false)}>
-                  Cancel
-                </Button>
-                <Button onClick={() => setShowBulkImport(false)}>Upload & Import</Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      {/* Bulk Import Dialog */}
+      <Dialog open={showBulkImport} onOpenChange={setShowBulkImport}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Upload className="w-5 h-5" />
+              Bulk Import Employees
+            </DialogTitle>
+            <DialogDescription>
+              Upload a CSV or Excel file to import multiple employees
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="file">Select File</Label>
+              <Input id="file" type="file" accept=".csv,.xlsx" />
+            </div>
+            <Alert>
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                File should contain: Name, Email, Department, Role, Salary, Hire Date
+              </AlertDescription>
+            </Alert>
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <p className="text-sm text-muted-foreground mb-2">
+                Download our template to ensure proper formatting:
+              </p>
+              <Button variant="outline" size="sm">
+                <Download className="w-4 h-4 mr-2" />
+                Download Template CSV
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowBulkImport(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => {
+              setShowBulkImport(false);
+              toast({
+                title: "Import Started",
+                description: "Employee import process has been initiated.",
+              });
+            }}>
+              Upload & Import
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

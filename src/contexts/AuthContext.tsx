@@ -141,7 +141,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Method to refresh user data from backend
   const refreshUser = async (): Promise<void> => {
     try {
-      const response = await apiClient.get('/auth/profile');
+      const response = await apiClient.get('/user/profile');
       if (response.data) {
         setUser(response.data as User);
       }

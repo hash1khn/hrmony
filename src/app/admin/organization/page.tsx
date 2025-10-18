@@ -1,15 +1,23 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Building2, Users, Clock, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, Settings } from 'lucide-react';
+import { Building2, Users, Clock, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, Settings, Search, Filter, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/components/ui/use-toast';
 
 export default function OrganizationSetup() {
+  const { toast } = useToast();
   const [companyProfile, setCompanyProfile] = useState({
     name: 'Acme Corporation',
     logo: '',
@@ -56,7 +64,6 @@ export default function OrganizationSetup() {
   ]);
 
 
-  const [newDepartment, setNewDepartment] = useState({ name: '', manager: '' });
   const [newLeavePolicy, setNewLeavePolicy] = useState({ name: '', days: '', carryOver: '', description: '' });
   const [newPenalty, setNewPenalty] = useState({ type: '', occurrences: '', deduction: '', description: '' });
   const [newTaxSlab, setNewTaxSlab] = useState({ name: '', minAmount: '', maxAmount: '', percentage: '', description: '' });
@@ -69,16 +76,77 @@ export default function OrganizationSetup() {
 
   const [newShift, setNewShift] = useState({ department: '', shiftName: '', startTime: '', endTime: '', workDays: [] as string[] });
 
-  const addDepartment = () => {
-    if (newDepartment.name) {
+  // Department modal states
+  const [showAddDepartment, setShowAddDepartment] = useState(false);
+  const [showEditDepartment, setShowEditDepartment] = useState(false);
+  const [editingDepartment, setEditingDepartment] = useState<any>(null);
+  const [departmentForm, setDepartmentForm] = useState({ name: '', description: '' });
+
+
+  const handleAddDepartment = () => {
+    if (departmentForm.name.trim()) {
       const department = {
         id: departments.length + 1,
-        name: newDepartment.name,
+        name: departmentForm.name,
         employees: 0,
-        manager: newDepartment.manager
+        manager: '',
+        description: departmentForm.description
       };
       setDepartments([...departments, department]);
-      setNewDepartment({ name: '', manager: '' });
+      setDepartmentForm({ name: '', description: '' });
+      setShowAddDepartment(false);
+      toast({
+        title: "Department Added",
+        description: `${departmentForm.name} department has been created successfully.`,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: "Please enter a department name.",
+      });
+    }
+  };
+
+  const handleEditDepartment = (department: any) => {
+    setEditingDepartment(department);
+    setDepartmentForm({
+      name: department.name,
+      description: department.description || ''
+    });
+    setShowEditDepartment(true);
+  };
+
+  const handleUpdateDepartment = () => {
+    if (departmentForm.name.trim()) {
+      const updatedDepartments = departments.map(dept => 
+        dept.id === editingDepartment.id 
+          ? { ...dept, name: departmentForm.name, description: departmentForm.description }
+          : dept
+      );
+      setDepartments(updatedDepartments);
+      setShowEditDepartment(false);
+      setEditingDepartment(null);
+      setDepartmentForm({ name: '', description: '' });
+      toast({
+        title: "Department Updated",
+        description: `${departmentForm.name} department has been updated successfully.`,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: "Please enter a department name.",
+      });
+    }
+  };
+
+  const handleDeleteDepartment = (departmentId: number) => {
+    const department = departments.find(dept => dept.id === departmentId);
+    if (department) {
+      setDepartments(departments.filter(dept => dept.id !== departmentId));
+      toast({
+        title: "Department Deleted",
+        description: `${department.name} department has been removed.`,
+      });
     }
   };
 
@@ -93,6 +161,15 @@ export default function OrganizationSetup() {
       };
       setLeavePolicies([...leavePolicies, policy]);
       setNewLeavePolicy({ name: '', days: '', carryOver: '', description: '' });
+      toast({
+        title: "Leave Policy Added",
+        description: `${newLeavePolicy.name} policy has been created successfully.`,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: "Please enter policy name and days.",
+      });
     }
   };
 
@@ -108,6 +185,15 @@ export default function OrganizationSetup() {
       };
       setPenalties([...penalties, penalty]);
       setNewPenalty({ type: '', occurrences: '', deduction: '', description: '' });
+      toast({
+        title: "Penalty Rule Added",
+        description: `${newPenalty.type} penalty rule has been created successfully.`,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields.",
+      });
     }
   };
 
@@ -123,6 +209,15 @@ export default function OrganizationSetup() {
       };
       setTaxSlabs([...taxSlabs, taxSlab]);
       setNewTaxSlab({ name: '', minAmount: '', maxAmount: '', percentage: '', description: '' });
+      toast({
+        title: "Tax Slab Added",
+        description: `${newTaxSlab.name} tax slab has been created successfully.`,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields.",
+      });
     }
   };
 
@@ -138,6 +233,15 @@ export default function OrganizationSetup() {
       };
       setDepartmentShifts([...departmentShifts, shift]);
       setNewShift({ department: '', shiftName: '', startTime: '', endTime: '', workDays: [] });
+      toast({
+        title: "Shift Added",
+        description: `${newShift.shiftName} shift has been created for ${newShift.department} department.`,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields.",
+      });
     }
   };
 
@@ -249,48 +353,67 @@ export default function OrganizationSetup() {
               <CardDescription>Manage company departments and their managers</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div className="flex gap-4">
-                  <Input
-                    placeholder="Department name"
-                    value={newDepartment.name}
-                    onChange={(e) => setNewDepartment({...newDepartment, name: e.target.value})}
-                  />
-                  <Input
-                    placeholder="Manager name"
-                    value={newDepartment.manager}
-                    onChange={(e) => setNewDepartment({...newDepartment, manager: e.target.value})}
-                  />
-                  <Button onClick={addDepartment}>
+              <div className="space-y-6">
+                <div className="flex justify-end">
+                  <Button onClick={() => setShowAddDepartment(true)}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Department
                   </Button>
                 </div>
                 
-                <div className="space-y-2">
-                  {departments.map((dept) => (
-                    <div key={dept.id} className="flex items-center justify-between p-4 bg-muted/20 rounded-lg">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center">
-                          <Users className="w-5 h-5 text-primary" />
-                        </div>
-                        <div>
-                          <h4 className="font-medium">{dept.name}</h4>
-                          <p className="text-sm text-foreground/70">
-                            {dept.employees} employees • Manager: {dept.manager}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button variant="outline" size="sm">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Department</TableHead>
+                        <TableHead>Manager</TableHead>
+                        <TableHead>Employees</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {departments.map((dept) => (
+                        <TableRow key={dept.id}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
+                                <Users className="w-4 h-4 text-primary" />
+                              </div>
+                              {dept.name}
+                            </div>
+                          </TableCell>
+                          <TableCell>{dept.manager}</TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">{dept.employees} employees</Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => handleEditDepartment(dept)}>
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Edit Department
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleDeleteDepartment(dept.id)}
+                                  className="text-red-600"
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete Department
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </CardContent>
@@ -308,7 +431,7 @@ export default function OrganizationSetup() {
               <CardDescription>Configure leave types and allowances</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <Input
                     placeholder="Policy name"
@@ -338,26 +461,60 @@ export default function OrganizationSetup() {
                   onChange={(e) => setNewLeavePolicy({...newLeavePolicy, description: e.target.value})}
                 />
                 
-                <div className="space-y-2">
-                  {leavePolicies.map((policy) => (
-                    <div key={policy.id} className="flex items-center justify-between p-4 bg-muted/20 rounded-lg">
-                      <div>
-                        <h4 className="font-medium">{policy.name}</h4>
-                        <p className="text-sm text-foreground/70">{policy.description}</p>
-                        <p className="text-sm text-foreground/70">
-                          {policy.days} days • Carry over: {policy.carryOver} days
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button variant="outline" size="sm">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Policy Name</TableHead>
+                        <TableHead>Days</TableHead>
+                        <TableHead>Carry Over</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {leavePolicies.map((policy) => (
+                        <TableRow key={policy.id}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                <Clock className="w-4 h-4 text-blue-600" />
+                              </div>
+                              {policy.name}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{policy.days} days</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">{policy.carryOver} days</Badge>
+                          </TableCell>
+                          <TableCell className="max-w-xs truncate">{policy.description}</TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem>
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Edit Policy
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="text-red-600">
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete Policy
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </CardContent>
@@ -375,7 +532,7 @@ export default function OrganizationSetup() {
               <CardDescription>Configure penalty rules that automatically apply during payroll processing</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                   <Select value={newPenalty.type} onValueChange={(value) => setNewPenalty({...newPenalty, type: value})}>
                     <SelectTrigger>
@@ -411,31 +568,60 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
-                <div className="space-y-2">
-                  {penalties.map((penalty) => (
-                    <div key={penalty.id} className="flex items-center justify-between p-4 bg-muted/20 rounded-lg">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                          <AlertTriangle className="w-5 h-5 text-red-600" />
-                        </div>
-                        <div>
-                          <h4 className="font-medium">{penalty.type}</h4>
-                          <p className="text-sm text-foreground/70">{penalty.description}</p>
-                          <p className="text-sm text-foreground/70">
-                            {penalty.occurrences} occurrences = {penalty.deduction} day deduction
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button variant="outline" size="sm">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Penalty Type</TableHead>
+                        <TableHead>Occurrences</TableHead>
+                        <TableHead>Deduction</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {penalties.map((penalty) => (
+                        <TableRow key={penalty.id}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                                <AlertTriangle className="w-4 h-4 text-red-600" />
+                              </div>
+                              {penalty.type}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="destructive">{penalty.occurrences}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{penalty.deduction} days</Badge>
+                          </TableCell>
+                          <TableCell className="max-w-xs truncate">{penalty.description}</TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem>
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Edit Penalty
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="text-red-600">
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete Penalty
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </CardContent>
@@ -453,7 +639,7 @@ export default function OrganizationSetup() {
               <CardDescription>Configure income tax and other deduction slabs</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
                   <Input
                     placeholder="Slab Name"
@@ -490,31 +676,66 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
-                <div className="space-y-2">
-                  {taxSlabs.map((slab) => (
-                    <div key={slab.id} className="flex items-center justify-between p-4 bg-muted/20 rounded-lg">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                          <Calculator className="w-5 h-5 text-blue-600" />
-                        </div>
-                        <div>
-                          <h4 className="font-medium">{slab.name}</h4>
-                          <p className="text-sm text-foreground/70">{slab.description}</p>
-                          <p className="text-sm text-foreground/70">
-                            {slab.minAmount} - {slab.maxAmount || '∞'} = {slab.percentage}%
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button variant="outline" size="sm">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Slab Name</TableHead>
+                        <TableHead>Min Amount</TableHead>
+                        <TableHead>Max Amount</TableHead>
+                        <TableHead>Percentage</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {taxSlabs.map((slab) => (
+                        <TableRow key={slab.id}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                <Calculator className="w-4 h-4 text-blue-600" />
+                              </div>
+                              {slab.name}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">${slab.minAmount.toLocaleString()}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">
+                              {slab.maxAmount ? `$${slab.maxAmount.toLocaleString()}` : '∞'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="destructive">{slab.percentage}%</Badge>
+                          </TableCell>
+                          <TableCell className="max-w-xs truncate">{slab.description}</TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem>
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Edit Slab
+                                </DropdownMenuItem>
+                                <DropdownMenuItem className="text-red-600">
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete Slab
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </CardContent>
@@ -602,7 +823,7 @@ export default function OrganizationSetup() {
               <CardDescription>Configure different working hours for departments and shifts</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
                   <Select value={newShift.department} onValueChange={(value) => setNewShift({...newShift, department: value})}>
                     <SelectTrigger>
@@ -662,44 +883,93 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {departments.map((dept) => {
                     const deptShifts = departmentShifts.filter(shift => shift.department === dept.name);
                     return (
-                      <div key={dept.id} className="space-y-2">
-                        <h4 className="font-medium text-lg flex items-center gap-2">
-                          <Users className="w-5 h-5" />
-                          {dept.name} Department
-                        </h4>
-                        <div className="space-y-2">
-                          {deptShifts.map((shift) => (
-                            <div key={shift.id} className="flex items-center justify-between p-4 bg-muted/20 rounded-lg">
-                              <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                                  <Clock className="w-5 h-5 text-green-600" />
-                                </div>
-                                <div>
-                                  <h5 className="font-medium">{shift.shiftName}</h5>
-                                  <p className="text-sm text-foreground/70">
-                                    {shift.startTime} - {shift.endTime}
-                                  </p>
-                                  <p className="text-sm text-foreground/70">
-                                    {shift.workDays.join(', ')}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex gap-2">
-                                <Button variant="outline" size="sm">
-                                  <Edit className="w-4 h-4" />
-                                </Button>
-                                <Button variant="outline" size="sm">
-                                  <Trash2 className="w-4 h-4" />
-                                </Button>
-                              </div>
+                      <Card key={dept.id} className="border-l-4 border-l-primary">
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-lg flex items-center gap-2">
+                            <Users className="w-5 h-5" />
+                            {dept.name} Department
+                            <Badge variant="outline" className="ml-auto">
+                              {deptShifts.length} shifts
+                            </Badge>
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          {deptShifts.length > 0 ? (
+                            <div className="rounded-md border">
+                              <Table>
+                                <TableHeader>
+                                  <TableRow>
+                                    <TableHead>Shift Name</TableHead>
+                                    <TableHead>Time</TableHead>
+                                    <TableHead>Work Days</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {deptShifts.map((shift) => (
+                                    <TableRow key={shift.id}>
+                                      <TableCell className="font-medium">
+                                        <div className="flex items-center gap-3">
+                                          <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                                            <Clock className="w-4 h-4 text-green-600" />
+                                          </div>
+                                          {shift.shiftName}
+                                        </div>
+                                      </TableCell>
+                                      <TableCell>
+                                        <Badge variant="outline">
+                                          {shift.startTime} - {shift.endTime}
+                                        </Badge>
+                                      </TableCell>
+                                      <TableCell>
+                                        <div className="flex flex-wrap gap-1">
+                                          {shift.workDays.map((day) => (
+                                            <Badge key={day} variant="secondary" className="text-xs">
+                                              {day.slice(0, 3)}
+                                            </Badge>
+                                          ))}
+                                        </div>
+                                      </TableCell>
+                                      <TableCell className="text-right">
+                                        <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-8 w-8 p-0">
+                                              <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                          </DropdownMenuTrigger>
+                                          <DropdownMenuContent align="end">
+                                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem>
+                                              <Edit className="mr-2 h-4 w-4" />
+                                              Edit Shift
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem className="text-red-600">
+                                              <Trash2 className="mr-2 h-4 w-4" />
+                                              Delete Shift
+                                            </DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                        </DropdownMenu>
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
                             </div>
-                          ))}
-                        </div>
-                      </div>
+                          ) : (
+                            <Alert>
+                              <AlertTriangle className="h-4 w-4" />
+                              <AlertDescription>
+                                No shifts configured for {dept.name} department. Add a shift to get started.
+                              </AlertDescription>
+                            </Alert>
+                          )}
+                        </CardContent>
+                      </Card>
                     );
                   })}
                 </div>
@@ -709,6 +979,106 @@ export default function OrganizationSetup() {
         </TabsContent>
 
       </Tabs>
+
+      {/* Add Department Modal */}
+      <Dialog open={showAddDepartment} onOpenChange={setShowAddDepartment}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="w-5 h-5 text-primary" />
+              Add New Department
+            </DialogTitle>
+            <DialogDescription>
+              Create a new department with name and description
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="dept-name">Department Name</Label>
+              <Input
+                id="dept-name"
+                placeholder="Enter department name"
+                value={departmentForm.name}
+                onChange={(e) => setDepartmentForm({...departmentForm, name: e.target.value})}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="dept-description">Description (Optional)</Label>
+              <Input
+                id="dept-description"
+                placeholder="Enter department description"
+                value={departmentForm.description}
+                onChange={(e) => setDepartmentForm({...departmentForm, description: e.target.value})}
+              />
+            </div>
+            <Alert>
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                Once created, the department will be available for employee assignments and organizational structure.
+              </AlertDescription>
+            </Alert>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddDepartment(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleAddDepartment}>
+              <Plus className="w-4 h-4 mr-2" />
+              Add Department
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Department Modal */}
+      <Dialog open={showEditDepartment} onOpenChange={setShowEditDepartment}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit className="w-5 h-5 text-primary" />
+              Edit Department
+            </DialogTitle>
+            <DialogDescription>
+              Update department information and details
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-dept-name">Department Name</Label>
+              <Input
+                id="edit-dept-name"
+                placeholder="Enter department name"
+                value={departmentForm.name}
+                onChange={(e) => setDepartmentForm({...departmentForm, name: e.target.value})}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-dept-description">Description (Optional)</Label>
+              <Input
+                id="edit-dept-description"
+                placeholder="Enter department description"
+                value={departmentForm.description}
+                onChange={(e) => setDepartmentForm({...departmentForm, description: e.target.value})}
+              />
+            </div>
+            <Alert>
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                Changes will be applied immediately and affect all employees in this department.
+              </AlertDescription>
+            </Alert>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditDepartment(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleUpdateDepartment}>
+              <Save className="w-4 h-4 mr-2" />
+              Update Department
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -3,14 +3,24 @@
 import React, { useState } from 'react';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
-import { BarChart3, TrendingUp, Download, Users, DollarSign, Calendar, AlertCircle, Building2, Clock, PieChart, TrendingDown, CalendarPlus } from "lucide-react";
+import { BarChart3, TrendingUp, Download, Users, DollarSign, Calendar, AlertCircle, Building2, Clock, PieChart, TrendingDown, CalendarPlus, MoreHorizontal, FileText, Share2, Filter, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Separator } from '@/components/ui/separator';
+import { Progress } from '@/components/ui/progress';
+import { useToast } from '@/components/ui/use-toast';
 
 export default function Reports() {
+  const { toast } = useToast();
   const [selectedPeriod, setSelectedPeriod] = useState('monthly');
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [exportType, setExportType] = useState<string>('');
+  const [isExporting, setIsExporting] = useState(false);
 
   // Sample data for reports
   const headcountData = {
@@ -111,6 +121,37 @@ export default function Reports() {
     ]
   };
 
+  const handleExport = (type: string) => {
+    setExportType(type);
+    setShowExportDialog(true);
+  };
+
+  const confirmExport = () => {
+    setIsExporting(true);
+    toast({
+      title: "Export Started",
+      description: `${exportType} report is being generated and will be downloaded shortly.`,
+    });
+    
+    // Simulate export process
+    setTimeout(() => {
+      setIsExporting(false);
+      setShowExportDialog(false);
+      setExportType('');
+      toast({
+        title: "Export Complete",
+        description: `${exportType} report has been successfully downloaded.`,
+      });
+    }, 2000);
+  };
+
+  const handleRefresh = () => {
+    toast({
+      title: "Data Refreshed",
+      description: "All reports have been updated with the latest data.",
+    });
+  };
+
   return (
     <div className="space-y-8 p-6 bg-gradient-to-br from-background via-background to-muted/20 min-h-screen">
       {/* Modern Analytics Header */}
@@ -145,10 +186,48 @@ export default function Reports() {
                 <option value="quarterly">Quarterly</option>
                 <option value="yearly">Yearly</option>
               </select>
-              <Button className="bg-gradient-to-r from-primary to-accent hover:shadow-lg hover:shadow-primary/50 transition-all duration-300">
-                <Download className="w-4 h-4 mr-2" />
-                Export All Reports
+              <Button 
+                variant="outline" 
+                onClick={handleRefresh}
+                className="hover:bg-muted/50"
+              >
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Refresh
               </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button className="bg-gradient-to-r from-primary to-accent hover:shadow-lg hover:shadow-primary/50 transition-all duration-300">
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Reports
+                    <MoreHorizontal className="w-4 h-4 ml-2" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Export Options</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => handleExport('All Reports')}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Export All Reports
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExport('Workforce Analytics')}>
+                    <Users className="mr-2 h-4 w-4" />
+                    Workforce Analytics
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExport('Payroll Summary')}>
+                    <DollarSign className="mr-2 h-4 w-4" />
+                    Payroll Summary
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExport('Attendance Report')}>
+                    <Calendar className="mr-2 h-4 w-4" />
+                    Attendance Report
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => handleExport('Custom Report')}>
+                    <Filter className="mr-2 h-4 w-4" />
+                    Custom Report
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
@@ -481,12 +560,20 @@ export default function Reports() {
                         <span className="font-semibold text-blue-900">Largest Department</span>
                       </div>
                       <div className="text-2xl font-bold text-blue-900">
-                        {Object.entries(departmentStats).reduce((a, b) => departmentStats[a[0]] > departmentStats[b[0]] ? a : b)[0]}
+                        {Object.entries(departmentStats).reduce((a, b) => (departmentStats as any)[a[0]] > (departmentStats as any)[b[0]] ? a : b)[0]}
                       </div>
                       <div className="text-sm text-blue-700">
                         {Math.max(...Object.values(departmentStats))} employees
                       </div>
                     </div>
+                    
+                    <Alert>
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        <strong>Insight:</strong> Engineering is your largest department with {Math.max(...Object.values(departmentStats))} employees. 
+                        Consider resource allocation and growth planning for this department.
+                      </AlertDescription>
+                    </Alert>
 
                     <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200">
                       <div className="flex items-center gap-2 mb-2">
@@ -551,7 +638,7 @@ export default function Reports() {
                         <div>
                           <h4 className="font-semibold text-lg">{dept}</h4>
                           <p className="text-sm text-muted-foreground">
-                            Total: {departmentStats[dept]} employees
+                            Total: {(departmentStats as any)[dept]} employees
                           </p>
                         </div>
                         {growth > 0 ? (
@@ -623,10 +710,39 @@ export default function Reports() {
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" className="w-full mt-4">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Report
-                </Button>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    onClick={() => handleExport('Report')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Report
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export as Excel
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Report
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </CardContent>
             </Card>
 
@@ -656,10 +772,39 @@ export default function Reports() {
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" className="w-full mt-4">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Report
-                </Button>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    onClick={() => handleExport('Report')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Report
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export as Excel
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Report
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </CardContent>
             </Card>
 
@@ -689,10 +834,39 @@ export default function Reports() {
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" className="w-full mt-4">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Report
-                </Button>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    onClick={() => handleExport('Report')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Report
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export as Excel
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Report
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -726,10 +900,39 @@ export default function Reports() {
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" className="w-full mt-4">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Report
-                </Button>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    onClick={() => handleExport('Report')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Report
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export as Excel
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Report
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </CardContent>
             </Card>
 
@@ -761,11 +964,48 @@ export default function Reports() {
                       <p className="text-sm text-foreground/70">Lowest Paid</p>
                     </div>
                   </div>
+                  
+                  <Alert>
+                    <DollarSign className="h-4 w-4" />
+                    <AlertDescription>
+                      <strong>Financial Insight:</strong> Your annual payroll expense is ${(payrollData.annualSummary.totalExpense / 1000000).toFixed(1)}M with an average salary of ${payrollData.annualSummary.averageSalary.toLocaleString()}. 
+                      Consider salary benchmarking and budget planning for the next fiscal year.
+                    </AlertDescription>
+                  </Alert>
                 </div>
-                <Button variant="outline" className="w-full mt-4">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Report
-                </Button>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    onClick={() => handleExport('Report')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Report
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export as Excel
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Report
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -799,10 +1039,39 @@ export default function Reports() {
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" className="w-full mt-4">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Report
-                </Button>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    onClick={() => handleExport('Report')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Report
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export as Excel
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Report
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </CardContent>
             </Card>
 
@@ -832,10 +1101,39 @@ export default function Reports() {
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" className="w-full mt-4">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Report
-                </Button>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    onClick={() => handleExport('Report')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Report
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export as Excel
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Report
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </CardContent>
             </Card>
 
@@ -864,10 +1162,39 @@ export default function Reports() {
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" className="w-full mt-4">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Report
-                </Button>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    onClick={() => handleExport('Report')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Report
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export as Excel
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Report
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -932,15 +1259,93 @@ export default function Reports() {
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" className="w-full mt-4">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export Report
-                </Button>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex-1"
+                    onClick={() => handleExport('Report')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Export Report
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Export as PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export as Excel
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share Report
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </CardContent>
             </Card>
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Export Confirmation Dialog */}
+      <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Download className="w-5 h-5 text-primary" />
+              Export Report
+            </DialogTitle>
+            <DialogDescription>
+              Choose the format for your {exportType} report
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="p-4 bg-muted/50 rounded-lg">
+              <h4 className="font-medium mb-2">Export Details</h4>
+              <div className="space-y-1 text-sm">
+                <p><strong>Report Type:</strong> {exportType}</p>
+                <p><strong>Period:</strong> {selectedPeriod}</p>
+                <p><strong>Generated:</strong> {new Date().toLocaleDateString()}</p>
+              </div>
+            </div>
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                The report will be generated and downloaded automatically. This may take a few moments for large datasets.
+              </AlertDescription>
+            </Alert>
+            {isExporting && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                  <span className="text-sm">Generating report...</span>
+                </div>
+                <Progress value={66} className="w-full" />
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowExportDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={confirmExport} disabled={isExporting}>
+              <Download className="w-4 h-4 mr-2" />
+              {isExporting ? 'Generating...' : 'Export Report'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

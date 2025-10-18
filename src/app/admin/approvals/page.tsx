@@ -1,15 +1,25 @@
 "use client";
 
 import React, { useState } from 'react';
-import { CheckCircle, Users, DollarSign, Eye, Check, X, AlertCircle } from 'lucide-react';
+import { CheckCircle, Users, DollarSign, Eye, Check, X, AlertCircle, MoreHorizontal, Clock, TrendingUp, TrendingDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/components/ui/use-toast';
 
 export default function OversightApprovals() {
+  const { toast } = useToast();
   const [selectedTab, setSelectedTab] = useState('payroll');
+  const [showApprovalDialog, setShowApprovalDialog] = useState(false);
+  const [showRejectionDialog, setShowRejectionDialog] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [approvalType, setApprovalType] = useState<'payroll' | 'leave' | null>(null);
 
   const payrollApprovals = [
     {
@@ -142,6 +152,38 @@ export default function OversightApprovals() {
     }
   ];
 
+  const handleApproval = (item: any, type: 'payroll' | 'leave') => {
+    setSelectedItem(item);
+    setApprovalType(type);
+    setShowApprovalDialog(true);
+  };
+
+  const handleRejection = (item: any, type: 'payroll' | 'leave') => {
+    setSelectedItem(item);
+    setApprovalType(type);
+    setShowRejectionDialog(true);
+  };
+
+  const confirmApproval = () => {
+    toast({
+      title: "Approval Successful",
+      description: `${approvalType === 'payroll' ? 'Payroll' : 'Leave request'} has been approved successfully.`,
+    });
+    setShowApprovalDialog(false);
+    setSelectedItem(null);
+    setApprovalType(null);
+  };
+
+  const confirmRejection = () => {
+    toast({
+      title: "Rejection Confirmed",
+      description: `${approvalType === 'payroll' ? 'Payroll' : 'Leave request'} has been rejected.`,
+    });
+    setShowRejectionDialog(false);
+    setSelectedItem(null);
+    setApprovalType(null);
+  };
+
   const getStatusBadge = (status: string) => {
     const variants: Record<string, { variant: string; className: string }> = {
       'Pending': { variant: 'secondary', className: 'bg-yellow-500/20 text-yellow-700' },
@@ -270,24 +312,44 @@ export default function OversightApprovals() {
                       <TableCell>{payroll.submittedBy}</TableCell>
                       <TableCell>{payroll.dueDate}</TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="sm">
-                            <Eye className="w-4 h-4 mr-2" />
-                            Review
-                          </Button>
-                          {payroll.status === 'Pending' && (
-                            <>
-                              <Button size="sm" className="bg-green-600 hover:bg-green-700">
-                                <Check className="w-4 h-4 mr-2" />
-                                Approve
-                              </Button>
-                              <Button variant="destructive" size="sm">
-                                <X className="w-4 h-4 mr-2" />
-                                Reject
-                              </Button>
-                            </>
-                          )}
-                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem>
+                              <Eye className="mr-2 h-4 w-4" />
+                              Review Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <TrendingUp className="mr-2 h-4 w-4" />
+                              View Analytics
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {payroll.status === 'Pending' && (
+                              <>
+                                <DropdownMenuItem 
+                                  onClick={() => handleApproval(payroll, 'payroll')}
+                                  className="text-green-600"
+                                >
+                                  <Check className="mr-2 h-4 w-4" />
+                                  Approve Payroll
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleRejection(payroll, 'payroll')}
+                                  className="text-red-600"
+                                >
+                                  <X className="mr-2 h-4 w-4" />
+                                  Reject Payroll
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -379,24 +441,44 @@ export default function OversightApprovals() {
                       <TableCell>{getStatusBadge(leave.status)}</TableCell>
                       <TableCell>{leave.escalatedBy}</TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="sm">
-                            <Eye className="w-4 h-4 mr-2" />
-                            Review
-                          </Button>
-                          {leave.status === 'Escalated' && (
-                            <>
-                              <Button size="sm" className="bg-green-600 hover:bg-green-700">
-                                <Check className="w-4 h-4 mr-2" />
-                                Approve
-                              </Button>
-                              <Button variant="destructive" size="sm">
-                                <X className="w-4 h-4 mr-2" />
-                                Reject
-                              </Button>
-                            </>
-                          )}
-                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem>
+                              <Eye className="mr-2 h-4 w-4" />
+                              Review Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Clock className="mr-2 h-4 w-4" />
+                              View Timeline
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {leave.status === 'Escalated' && (
+                              <>
+                                <DropdownMenuItem 
+                                  onClick={() => handleApproval(leave, 'leave')}
+                                  className="text-green-600"
+                                >
+                                  <Check className="mr-2 h-4 w-4" />
+                                  Approve Leave
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  onClick={() => handleRejection(leave, 'leave')}
+                                  className="text-red-600"
+                                >
+                                  <X className="mr-2 h-4 w-4" />
+                                  Reject Leave
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -438,12 +520,34 @@ export default function OversightApprovals() {
                       <TableCell>{position.hired}</TableCell>
                       <TableCell>{getStatusBadge(position.status)}</TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="sm">
-                            <Eye className="w-4 h-4 mr-2" />
-                            View Details
-                          </Button>
-                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem>
+                              <Eye className="mr-2 h-4 w-4" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Users className="mr-2 h-4 w-4" />
+                              View Candidates
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <TrendingUp className="mr-2 h-4 w-4" />
+                              View Progress
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem>
+                              <Clock className="mr-2 h-4 w-4" />
+                              Schedule Interview
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -453,6 +557,114 @@ export default function OversightApprovals() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Approval Confirmation Dialog */}
+      <Dialog open={showApprovalDialog} onOpenChange={setShowApprovalDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle className="w-5 h-5 text-green-600" />
+              Confirm Approval
+            </DialogTitle>
+            <DialogDescription>
+              Are you sure you want to approve this {approvalType}?
+            </DialogDescription>
+          </DialogHeader>
+          {selectedItem && (
+            <div className="space-y-4">
+              <div className="p-4 bg-muted/50 rounded-lg">
+                <h4 className="font-medium mb-2">
+                  {approvalType === 'payroll' ? 'Payroll Details' : 'Leave Request Details'}
+                </h4>
+                {approvalType === 'payroll' ? (
+                  <div className="space-y-1 text-sm">
+                    <p><strong>Period:</strong> {selectedItem.period}</p>
+                    <p><strong>Employees:</strong> {selectedItem.totalEmployees}</p>
+                    <p><strong>Amount:</strong> ${selectedItem.totalAmount.toLocaleString()}</p>
+                    <p><strong>Submitted by:</strong> {selectedItem.submittedBy}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-1 text-sm">
+                    <p><strong>Employee:</strong> {selectedItem.employee}</p>
+                    <p><strong>Leave Type:</strong> {selectedItem.leaveType}</p>
+                    <p><strong>Duration:</strong> {selectedItem.days} days</p>
+                    <p><strong>Reason:</strong> {selectedItem.reason}</p>
+                  </div>
+                )}
+              </div>
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  This action cannot be undone. The {approvalType} will be processed immediately.
+                </AlertDescription>
+              </Alert>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowApprovalDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={confirmApproval} className="bg-green-600 hover:bg-green-700">
+              <Check className="w-4 h-4 mr-2" />
+              Confirm Approval
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Rejection Confirmation Dialog */}
+      <Dialog open={showRejectionDialog} onOpenChange={setShowRejectionDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <X className="w-5 h-5 text-red-600" />
+              Confirm Rejection
+            </DialogTitle>
+            <DialogDescription>
+              Are you sure you want to reject this {approvalType}?
+            </DialogDescription>
+          </DialogHeader>
+          {selectedItem && (
+            <div className="space-y-4">
+              <div className="p-4 bg-muted/50 rounded-lg">
+                <h4 className="font-medium mb-2">
+                  {approvalType === 'payroll' ? 'Payroll Details' : 'Leave Request Details'}
+                </h4>
+                {approvalType === 'payroll' ? (
+                  <div className="space-y-1 text-sm">
+                    <p><strong>Period:</strong> {selectedItem.period}</p>
+                    <p><strong>Employees:</strong> {selectedItem.totalEmployees}</p>
+                    <p><strong>Amount:</strong> ${selectedItem.totalAmount.toLocaleString()}</p>
+                    <p><strong>Submitted by:</strong> {selectedItem.submittedBy}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-1 text-sm">
+                    <p><strong>Employee:</strong> {selectedItem.employee}</p>
+                    <p><strong>Leave Type:</strong> {selectedItem.leaveType}</p>
+                    <p><strong>Duration:</strong> {selectedItem.days} days</p>
+                    <p><strong>Reason:</strong> {selectedItem.reason}</p>
+                  </div>
+                )}
+              </div>
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  This action cannot be undone. The {approvalType} will be rejected and the submitter will be notified.
+                </AlertDescription>
+              </Alert>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRejectionDialog(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmRejection}>
+              <X className="w-4 h-4 mr-2" />
+              Confirm Rejection
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
