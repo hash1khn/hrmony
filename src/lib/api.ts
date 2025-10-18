@@ -4,14 +4,6 @@ import {
   LoginCredentials,
   SignupCredentials,
 } from "@/types/auth.types";
-import {
-  Department,
-  CreateDepartmentDto,
-  UpdateDepartmentDto,
-  DepartmentQueryDto,
-  DepartmentResponse,
-  DepartmentListResponse,
-} from "@/types/department.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -153,51 +145,6 @@ class ApiClient {
 
   async delete<T>(endpoint: string): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, { method: "DELETE" });
-  }
-
-  // Department endpoints
-  async createDepartment(data: CreateDepartmentDto): Promise<DepartmentResponse> {
-    return this.request<Department>("/department/create", {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getDepartments(query?: DepartmentQueryDto): Promise<DepartmentListResponse> {
-    const queryParams = new URLSearchParams();
-    if (query?.page) queryParams.append("page", query.page.toString());
-    if (query?.limit) queryParams.append("limit", query.limit.toString());
-    if (query?.organization_id) queryParams.append("organization_id", query.organization_id.toString());
-    if (query?.search) queryParams.append("search", query.search);
-
-    const endpoint = queryParams.toString() 
-      ? `/department?${queryParams.toString()}`
-      : "/department";
-    
-    return this.request<Department[]>(endpoint, { method: "GET" });
-  }
-
-  async getDepartmentById(id: number): Promise<DepartmentResponse> {
-    return this.request<Department>(`/department/${id}`, { method: "GET" });
-  }
-
-  async updateDepartment(id: number, data: UpdateDepartmentDto): Promise<DepartmentResponse> {
-    return this.request<Department>(`/department/${id}`, {
-      method: "PUT",
-      body: JSON.stringify(data),
-    });
-  }
-
-  async deleteDepartment(id: number): Promise<ApiResponse<null>> {
-    return this.request<null>(`/department/${id}`, { method: "DELETE" });
-  }
-
-  async getDepartmentEmployees(id: number): Promise<ApiResponse<any[]>> {
-    return this.request<any[]>(`/department/${id}/employees`, { method: "GET" });
-  }
-
-  async getDepartmentJobs(id: number): Promise<ApiResponse<any[]>> {
-    return this.request<any[]>(`/department/${id}/jobs`, { method: "GET" });
   }
 }
 

@@ -36,8 +36,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import EmployeeManagement from '@/components/EmployeeManagement';
-import { apiClient } from '@/lib/api';
-import { Department, CreateDepartmentDto } from '@/types/department.types';
 
 export default function HRManagement() {
   const { user } = useAuth();
@@ -205,16 +203,6 @@ export default function HRManagement() {
   } | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
 
-  // Department Management State
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [showAddDepartment, setShowAddDepartment] = useState(false);
-  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
-  const [newDepartment, setNewDepartment] = useState<CreateDepartmentDto>({
-    name: '',
-    description: '',
-    organization_id: 1 // Default organization ID - should be dynamic based on user's organization
-  });
-
   // Employee filtering logic
   const filteredEmployees = employees.filter((employee) => {
     const matchesSearch =
@@ -253,7 +241,7 @@ export default function HRManagement() {
 
   const hrDepartments = ['Human Resources', 'Operations', 'Finance', 'Engineering', 'Marketing', 'Sales'];
 
-  const departmentOptions = [
+  const departments = [
     "All",
     "Engineering",
     "Design",
@@ -310,59 +298,6 @@ export default function HRManagement() {
     return colors[permission] || 'bg-gray-500/20 text-gray-700';
   };
 
-  // Department Management Functions
-  const fetchDepartments = async () => {
-    try {
-      setIsLoadingDepartments(true);
-      const response = await apiClient.getDepartments();
-      if (response.data) {
-        setDepartments(response.data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch departments:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load departments. Please try again.",
-      });
-    } finally {
-      setIsLoadingDepartments(false);
-    }
-  };
-
-  const createDepartment = async () => {
-    try {
-      if (!newDepartment.name.trim()) {
-        toast({
-          title: "Error",
-          description: "Department name is required.",
-        });
-        return;
-      }
-
-      const response = await apiClient.createDepartment(newDepartment);
-      if (response.data) {
-        setDepartments(prev => [response.data, ...prev]);
-        setNewDepartment({ name: '', description: '', organization_id: 1 });
-        setShowAddDepartment(false);
-        toast({
-          title: "Department Created",
-          description: `${newDepartment.name} has been created successfully.`,
-        });
-      }
-    } catch (error: any) {
-      console.error('Failed to create department:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to create department. Please try again.",
-      });
-    }
-  };
-
-  // Load departments on component mount
-  React.useEffect(() => {
-    fetchDepartments();
-  }, []);
-
   return (
     <div className="space-y-8" style={cssVariables}>
       {/* Header - Role-based title and description */}
@@ -384,12 +319,6 @@ export default function HRManagement() {
           <Button onClick={() => setShowAddEmployee(true)} className={themeClasses.primaryButton}>
             <UserPlus className="w-4 h-4 mr-2" />
             Add Employee
-          </Button>
-          
-          {/* Department Management */}
-          <Button onClick={() => setShowAddDepartment(true)} className={themeClasses.primaryButton}>
-            <Building2 className="w-4 h-4 mr-2" />
-            Add Department
           </Button>
           
           {/* HR Manager Creation */}
@@ -464,9 +393,8 @@ export default function HRManagement() {
 
       {/* Main Content Tabs */}
       <Tabs defaultValue="managers" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="managers">HR Managers</TabsTrigger>
-          <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="employees">Employees</TabsTrigger>
         </TabsList>
 
@@ -576,118 +504,6 @@ export default function HRManagement() {
               </CardContent>
             </Card>
           </TabsContent>
-
-        {/* Departments Tab */}
-        <TabsContent value="departments" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="w-5 h-5" />
-                Department Management
-              </CardTitle>
-              <CardDescription>Manage organizational departments and their details</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoadingDepartments ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading departments...</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Department Name</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Employees</TableHead>
-                        <TableHead>Jobs</TableHead>
-                        <TableHead>Created</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {departments.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                            No departments found. Create your first department to get started.
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        departments.map((department) => (
-                          <TableRow key={department.id}>
-                            <TableCell className="font-medium">
-                              <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
-                                  <Building2 className="w-4 h-4 text-primary" />
-                                </div>
-                                <div>
-                                  <div className="font-medium">{department.name}</div>
-                                  {department.organizations && (
-                                    <div className="text-sm text-muted-foreground">
-                                      {department.organizations.name}
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="max-w-xs truncate">
-                                {department.description || 'No description'}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="outline">
-                                {department._count?.employees || 0} employees
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="outline">
-                                {department._count?.jobs || 0} jobs
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <div className="text-sm text-muted-foreground">
-                                {new Date(department.created_at).toLocaleDateString()}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    Edit Department
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem>
-                                    <Eye className="mr-2 h-4 w-4" />
-                                    View Details
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem className="text-red-600">
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete Department
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
 
         {/* Employee Management Tab */}
         <TabsContent value="employees" className="space-y-6">
@@ -866,7 +682,7 @@ export default function HRManagement() {
                 <Label htmlFor="department">Department</Label>
                 <select className="w-full px-3 py-2 border border-input rounded-md">
                   <option value="">Select department</option>
-                  {departmentOptions.slice(1).map((dept: string) => (
+                  {departments.slice(1).map((dept: string) => (
                     <option key={dept} value={dept}>
                       {dept}
                     </option>
@@ -945,61 +761,6 @@ export default function HRManagement() {
               });
             }}>
               Upload & Import
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Department Dialog */}
-      <Dialog open={showAddDepartment} onOpenChange={setShowAddDepartment}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Building2 className="w-5 h-5" />
-              Add New Department
-            </DialogTitle>
-            <DialogDescription>
-              Create a new department for your organization
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="deptName">Department Name</Label>
-              <Input
-                id="deptName"
-                value={newDepartment.name}
-                onChange={(e) => setNewDepartment({...newDepartment, name: e.target.value})}
-                placeholder="Enter department name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="deptDescription">Description (Optional)</Label>
-              <Input
-                id="deptDescription"
-                value={newDepartment.description || ''}
-                onChange={(e) => setNewDepartment({...newDepartment, description: e.target.value})}
-                placeholder="Enter department description"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="organization">Organization</Label>
-              <select
-                id="organization"
-                className="w-full px-3 py-2 border border-input rounded-md"
-                value={newDepartment.organization_id}
-                onChange={(e) => setNewDepartment({...newDepartment, organization_id: parseInt(e.target.value)})}
-              >
-                <option value={1}>Default Organization</option>
-                {/* Add more organizations as needed */}
-              </select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddDepartment(false)}>
-              Cancel
-            </Button>
-            <Button onClick={createDepartment}>
-              Create Department
             </Button>
           </DialogFooter>
         </DialogContent>
