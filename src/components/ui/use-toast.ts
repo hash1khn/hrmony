@@ -3,13 +3,14 @@
 import * as React from "react";
 import { useToastReducer } from "@/hooks/use-toast";
 
-type ToasterToast = {
+export type ToasterToast = {
   id?: string;
   title?: string;
   description?: string;
   action?: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  variant?: "default" | "destructive";
 };
 
 export function useToast() {

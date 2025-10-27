@@ -86,7 +86,7 @@ export const getThemeClasses = (role?: UserRole) => {
   const theme = getRoleTheme(role);
   return {
     // Button classes
-    primaryButton: `${theme.primary} text-white hover:opacity-90`,
+    primaryButton: `${theme.primary} text-white hover:brightness-50`,
     secondaryButton: `bg-white border-2 ${theme.primaryText} border-current hover:bg-gray-50`,
     
     // Card classes

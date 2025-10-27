@@ -10,94 +10,342 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   ArrowLeft, 
   Edit, 
-  UserX, 
-  Key, 
   Mail, 
   Phone, 
   MapPin, 
   Briefcase, 
   Calendar, 
   DollarSign, 
-  Clock, 
-  TrendingUp,
-  User,
-  Building2,
-  CalendarDays,
-  CheckCircle,
-  AlertCircle,
-  Download
+  TrendingUp, 
+  User, 
+  Building2, 
+  Download, 
+  MoreHorizontal, 
+  Linkedin, 
+  Twitter, 
+  Instagram, 
+  FileText, 
+  MessageSquare
 } from "lucide-react";
 
-// Mock employee data - in real app, this would come from API
+// Type definitions
+interface PayrollItem {
+  item: string;
+  amount?: number;
+  type: 'description' | 'header' | 'item';
+}
+
+interface LeaveData {
+  taken: number;
+  total: number;
+}
+
+interface Leaves {
+  all: LeaveData;
+  annual: LeaveData;
+  casual: LeaveData;
+  sick: LeaveData;
+}
+
+interface Social {
+  linkedin: string;
+  twitter: string;
+  instagram: string;
+}
+
+interface Employee {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  department: string;
+  role: string;
+  manager: string;
+  salary: string;
+  status: string;
+  hireDate: string;
+  avatar: string;
+  address: string;
+  employmentType: string;
+  workModel: string;
+  gender: string;
+  dob: string;
+  social: Social;
+  leaves: Leaves;
+  payroll: PayrollItem[];
+  payrollTotal?: number;
+}
+
+// --- UPDATED MOCK DATA ---
+// Added gender, dob, social, and leave data to match the new design
 const getEmployeeData = (id: string) => {
   const employees = [
     {
       id: "1",
-      name: "John Doe",
-      email: "john.doe@company.com",
-      phone: "+1 (555) 123-4567",
-      department: "Engineering",
-      role: "Senior Software Engineer",
+      name: "Mia Torres",
+      email: "mia.torres@company.com",
+      phone: "+62 812-3456-7890",
+      department: "Human Resources",
+      role: "HR Officer",
       manager: "Jane Smith",
-      salary: "$95,000",
+      salary: "$3,200", // Base salary from image
       status: "Active",
-      hireDate: "2022-03-15",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=John",
-      address: "123 Main St, San Francisco, CA 94105",
-      lastLogin: "2024-01-15 09:30 AM",
-      attendance: {
-        last30DaysPresent: 28,
-        last30DaysTotal: 30,
-        presentPercentage: 93.3,
-        lastLeave: "2024-01-10",
-        leaveReason: "Personal",
-        totalLeavesThisYear: 5
+      hireDate: "2033-02-14", // "14 February 2033"
+      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Mia",
+      address: "Jl. Melati No. 45, Sleman, Yogyakarta, Indonesia",
+      // New fields from image
+      employmentType: "Full-Time",
+      workModel: "Hybrid",
+      gender: "Female",
+      dob: "1993-03-28", // "28 March 1993"
+      social: {
+        linkedin: "#",
+        twitter: "#",
+        instagram: "#",
       },
-      payroll: {
-        lastPaidCycle: "2024-01-15",
-        salary: 95000,
-        bonus: 5000,
-        deductions: 1200,
-        netPay: 98800,
-        nextPayDate: "2024-02-15"
-      }
+      leaves: {
+        all: { taken: 14, total: 20 },
+        annual: { taken: 10, total: 16 },
+        casual: { taken: 8, total: 24 }, // Assuming this is hours
+        sick: { taken: 3, total: 8 },
+      },
+      payroll: [
+        { item: "Base Salary", amount: 3200, type: "description" as const },
+        { item: "Allowances", type: "header" as const },
+        { item: "Transportation", amount: 120, type: "item" as const },
+        { item: "Meal", amount: 110, type: "item" as const },
+        { item: "Internet (Hybrid)", amount: 70, type: "item" as const },
+        { item: "Benefits", type: "header" as const },
+        { item: "Health Insurance", amount: 120, type: "item" as const },
+        { item: "Life Insurance", amount: 40, type: "item" as const },
+        { item: "Company Device", amount: 65, type: "item" as const },
+        { item: "Training Program", amount: 80, type: "item" as const },
+        { item: "Fitness Membership", amount: 50, type: "item" as const },
+      ]
     },
-    {
-      id: "2", 
-      name: "Sarah Wilson",
-      email: "sarah.wilson@company.com",
-      phone: "+1 (555) 987-6543",
-      department: "Marketing",
-      role: "Marketing Manager",
-      manager: "Mike Johnson",
-      salary: "$85,000",
-      status: "Active",
-      hireDate: "2021-08-20",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah",
-      address: "456 Oak Ave, Los Angeles, CA 90210",
-      lastLogin: "2024-01-15 08:45 AM",
-      attendance: {
-        last30DaysPresent: 29,
-        last30DaysTotal: 30,
-        presentPercentage: 96.7,
-        lastLeave: "2024-01-05",
-        leaveReason: "Sick",
-        totalLeavesThisYear: 3
-      },
-      payroll: {
-        lastPaidCycle: "2024-01-15",
-        salary: 85000,
-        bonus: 3000,
-        deductions: 1100,
-        netPay: 86900,
-        nextPayDate: "2024-02-15"
-      }
-    }
+    // ... other employees
   ];
   
-  return employees.find(emp => emp.id === id) || employees[0];
+  const emp = employees.find(emp => emp.id === id);
+  if (emp) {
+    const totalValue = emp.payroll
+      .filter(item => typeof item.amount === 'number')
+      .reduce((sum, item) => sum + (item.amount || 0), 0);
+    return { ...emp, payrollTotal: totalValue };
+  }
+  return undefined;
 };
 
+// --- Column 1: Employee Profile Card ---
+const EmployeeProfileCard = ({ employee }: { employee: Employee }) => (
+  <Card className="shadow-lg rounded-2xl overflow-hidden">
+    <CardContent className="p-6 text-center">
+      <Avatar className="w-24 h-24 mb-4 mx-auto rounded-xl">
+        <AvatarImage src={employee.avatar} alt={employee.name} />
+        <AvatarFallback className="text-3xl rounded-xl">
+          {employee.name.split(' ').map((n: string) => n[0]).join('')}
+        </AvatarFallback>
+      </Avatar>
+      <h2 className="text-xl font-bold text-gray-900">{employee.name}</h2>
+      <p className="text-sm text-gray-500 mb-4">
+        {employee.role} • {employee.department}
+      </p>
+      <div className="flex justify-center gap-2 mb-6">
+        <Badge className="bg-gray-100 text-gray-700 font-medium hover:bg-gray-100">
+          EMP-{employee.id}
+        </Badge>
+        <Badge 
+          className={employee.status === 'Active' 
+            ? 'bg-[hsl(var(--admin-accent))] text-white font-medium hover:bg-[hsl(var(--admin-accent))]' 
+            : 'bg-gray-100 text-gray-800 font-medium hover:bg-gray-100'
+          }
+        >
+          {employee.status}
+        </Badge>
+      </div>
+    </CardContent>
+    <div className="border-t border-gray-100 px-6 py-4 space-y-3">
+      <div className="flex justify-between text-sm">
+        <span className="text-gray-500">Employment Type</span>
+        <span className="font-medium text-gray-800">{employee.employmentType}</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-gray-500">Work Model</span>
+        <span className="font-medium text-gray-800">{employee.workModel}</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-gray-500">Join Date</span>
+        <span className="font-medium text-gray-800">
+          {new Date(employee.hireDate).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+        </span>
+      </div>
+    </div>
+    <div className="border-t border-gray-100 px-6 py-5">
+      <p className="text-sm text-gray-500 mb-3">Social Media</p>
+      <div className="flex gap-3">
+        <a href={employee.social.linkedin} className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200">
+          <Linkedin className="w-4 h-4" />
+        </a>
+        <a href={employee.social.twitter} className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200">
+          <Twitter className="w-4 h-4" />
+        </a>
+        <a href={employee.social.instagram} className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200">
+          <Instagram className="w-4 h-4" />
+        </a>
+      </div>
+    </div>
+  </Card>
+);
+
+// --- Column 1: Personal Info Card ---
+const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
+  <Card className="shadow-lg rounded-2xl">
+    <CardHeader className="flex flex-row items-center justify-between">
+      <CardTitle className="text-lg">Personal Info</CardTitle>
+      <Button variant="ghost" size="icon" className="text-gray-500">
+        <MoreHorizontal className="w-5 h-5" />
+      </Button>
+    </CardHeader>
+    <CardContent className="space-y-5">
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <User className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Gender</p>
+          <p className="font-medium text-sm text-gray-800">{employee.gender}</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <Calendar className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Date of Birth</p>
+          <p className="font-medium text-sm text-gray-800">
+            {new Date(employee.dob).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
+        </div>
+      </div>
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <Mail className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Email Address</p>
+          <p className="font-medium text-sm text-gray-800 break-all">{employee.email}</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <Phone className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Phone</p>
+          <p className="font-medium text-sm text-gray-800">{employee.phone}</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <MapPin className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Address</p>
+          <p className="font-medium text-sm text-gray-800">{employee.address}</p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+);
+
+// --- Column 2: Leave KPI Card ---
+const LeaveKPICard = ({ title, taken, total, unit = "Days" }: { title: string; taken: number; total: number; unit?: string }) => (
+  <Card className="shadow-lg rounded-2xl">
+    <CardContent className="p-5">
+      <p className="text-sm text-gray-500 mb-2">{title}</p>
+      <div className="flex items-baseline gap-2">
+        <span className="text-3xl font-bold text-gray-900">{taken}</span>
+        <span className="text-lg text-gray-400">/ {total}</span>
+      </div>
+      <p className="text-xs text-gray-400">{unit}</p>
+      {/* You could add a progress bar here */}
+    </CardContent>
+  </Card>
+);
+
+// --- Column 2: Chart Placeholders ---
+const ChartPlaceholderCard = ({ title, dropdown = false }: { title: string; dropdown?: boolean }) => (
+  <Card className="shadow-lg rounded-2xl h-80">
+    <CardHeader className="flex flex-row items-center justify-between">
+      <CardTitle className="text-lg">{title}</CardTitle>
+      {dropdown && (
+        <Button variant="outline" size="sm">
+          Last Year <ArrowLeft className="w-4 h-4 ml-2 transform rotate-180" />
+        </Button>
+      )}
+    </CardHeader>
+    <CardContent className="h-full flex items-center justify-center">
+      <p className="text-gray-400">[ Chart Data Would Be Displayed Here ]</p>
+    </CardContent>
+  </Card>
+);
+
+// --- Column 3: Payroll Summary Card ---
+const PayrollSummaryCard = ({ payroll, total }: { payroll: PayrollItem[]; total: number }) => (
+  <Card className="shadow-lg rounded-2xl">
+    <CardHeader className="flex flex-row items-center justify-between">
+      <CardTitle className="text-lg">Payroll Summary</CardTitle>
+      <Button variant="ghost" size="icon" className="text-gray-500">
+        <MoreHorizontal className="w-5 h-5" />
+      </Button>
+    </CardHeader>
+    <CardContent>
+      <div className="mb-4">
+        <span className="text-xs text-gray-500">Description</span>
+        <span className="float-right text-xs text-gray-500">Amount (USD/month)</span>
+      </div>
+      <div className="space-y-3">
+        {payroll.map((item: PayrollItem, index: number) => {
+          if (item.type === 'header') {
+            return <p key={index} className="text-sm font-semibold text-gray-800 pt-3">{item.item}</p>
+          }
+          return (
+            <div key={index} className="flex justify-between text-sm">
+              <span className="text-gray-600">{item.item}</span>
+              <span className="font-medium text-gray-800">
+                {item.amount ? `$${item.amount.toLocaleString()}` : '...'}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <div className="border-t border-gray-200 mt-5 pt-4 flex justify-between">
+        <span className="font-semibold text-gray-800">Total Monthly Value</span>
+        <span className="font-bold text-lg text-[hsl(var(--admin-accent))]">${total.toLocaleString()}</span>
+      </div>
+    </CardContent>
+  </Card>
+);
+
+// --- Column 3: Other Placeholder Cards ---
+const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.ComponentType<{ className?: string }> }) => (
+    <Card className="shadow-lg rounded-2xl">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-lg flex items-center gap-2">
+          <Icon className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+          {title}
+        </CardTitle>
+        <Button variant="ghost" size="icon" className="text-gray-500">
+          <MoreHorizontal className="w-5 h-5" />
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <p className="text-gray-400 text-sm">[ {title} content goes here... ]</p>
+      </CardContent>
+    </Card>
+);
+
+// --- MAIN PAGE COMPONENT ---
 export default function EmployeeDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -106,14 +354,18 @@ export default function EmployeeDetailPage() {
   
   const [isEditing, setIsEditing] = useState(false);
 
+  // Loading / Error state (unchanged)
   if (!employee) {
     return (
       <div className="container mx-auto p-6">
-        <Card>
+        <Card className="shadow-lg rounded-2xl">
           <CardContent className="p-6 text-center">
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Employee Not Found</h2>
             <p className="text-gray-600 mb-4">The requested employee could not be found.</p>
-            <Button onClick={() => router.back()}>
+            <Button 
+              onClick={() => router.back()}
+              className="bg-green-600 hover:bg-green-700 text-white"
+            >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Go Back
             </Button>
@@ -123,8 +375,9 @@ export default function EmployeeDetailPage() {
     );
   }
 
+  // --- Redesigned Page Layout ---
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto p-6 space-y-6 bg-gray-50/50">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -132,286 +385,96 @@ export default function EmployeeDetailPage() {
         transition={{ duration: 0.5 }}
         className="flex items-center justify-between"
       >
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             onClick={() => router.back()}
-            className="hover:bg-[hsl(var(--theme-primary))]/10"
+            className="hover:bg-[hsl(var(--admin-primary))]/10 text-[hsl(var(--admin-primary))]"
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Employees
+            <ArrowLeft className="w-6 h-6" />
           </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Employee Profile</h1>
-            <p className="text-gray-600">Detailed information and management</p>
-          </div>
+          <h1 className="text-2xl font-bold text-gray-900">Employee Details</h1>
         </div>
         <div className="flex gap-2">
           <Button
             variant="outline"
             onClick={() => setIsEditing(!isEditing)}
-            className="hover:bg-[hsl(var(--theme-primary))]/10"
+            className="hover:bg-[hsl(var(--admin-primary))]/10 text-[hsl(var(--admin-primary))] border-[hsl(var(--admin-primary))]/30"
           >
             <Edit className="w-4 h-4 mr-2" />
             {isEditing ? 'Cancel Edit' : 'Edit Profile'}
           </Button>
-          <Button className="bg-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/90">
+          <Button className="bg-[hsl(var(--admin-primary))] text-white hover:bg-[hsl(var(--admin-secondary))]">
             <Download className="w-4 h-4 mr-2" />
             Export Profile
           </Button>
         </div>
       </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Basic Info Card */}
+      {/* --- Main 3-Column Grid Layout --- */}
+      {/* We use 7 columns for better balance: 2 (Sidebar) + 3 (Main) + 2 (Info) */}
+      <div className="grid grid-cols-1 lg:grid-cols-7 gap-6 items-start">
+        
+        {/* --- Column 1: Sidebar --- */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.1, duration: 0.5 }}
-          className="lg:col-span-2"
+          className="lg:col-span-2 space-y-6"
         >
-          <Card className="h-full">
-            <CardHeader className="pb-4">
-              <div className="flex items-center gap-4">
-                <Avatar className="w-20 h-20">
-                  <AvatarImage src={employee.avatar} alt={employee.name} />
-                  <AvatarFallback className="text-lg">
-                    {employee.name.split(' ').map(n => n[0]).join('')}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                  <CardTitle className="text-2xl">{employee.name}</CardTitle>
-                  <CardDescription className="text-lg">{employee.role}</CardDescription>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Badge 
-                      variant={employee.status === 'Active' ? 'default' : 'secondary'}
-                      className={employee.status === 'Active' 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-gray-100 text-gray-800'
-                      }
-                    >
-                      {employee.status}
-                    </Badge>
-                    <span className="text-sm text-gray-500">ID: {employee.id}</span>
-                  </div>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Contact Information */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <User className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
-                  Basic Information
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                    <Mail className="w-4 h-4 text-gray-500" />
-                    <div>
-                      <p className="text-sm text-gray-500">Email</p>
-                      <p className="font-medium">{employee.email}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                    <Phone className="w-4 h-4 text-gray-500" />
-                    <div>
-                      <p className="text-sm text-gray-500">Phone</p>
-                      <p className="font-medium">{employee.phone}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                    <Building2 className="w-4 h-4 text-gray-500" />
-                    <div>
-                      <p className="text-sm text-gray-500">Department</p>
-                      <p className="font-medium">{employee.department}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                    <Calendar className="w-4 h-4 text-gray-500" />
-                    <div>
-                      <p className="text-sm text-gray-500">Hire Date</p>
-                      <p className="font-medium">{employee.hireDate}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                    <Briefcase className="w-4 h-4 text-gray-500" />
-                    <div>
-                      <p className="text-sm text-gray-500">Manager</p>
-                      <p className="font-medium">{employee.manager}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                    <MapPin className="w-4 h-4 text-gray-500" />
-                    <div>
-                      <p className="text-sm text-gray-500">Address</p>
-                      <p className="font-medium">{employee.address}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <EmployeeProfileCard employee={employee} />
+          <PersonalInfoCard employee={employee} />
         </motion.div>
 
-        {/* Quick Actions Card */}
+        {/* --- Column 2: Main Content (Charts & KPIs) --- */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.5 }}
+          className="lg:col-span-3 space-y-6"
         >
-          <Card className="h-full">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
-                Quick Actions
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Button 
-                className="w-full justify-start" 
-                variant="outline"
-                onClick={() => setIsEditing(true)}
-              >
-                <Edit className="w-4 h-4 mr-2" />
-                Edit Profile
-              </Button>
-              <Button 
-                className="w-full justify-start text-red-600 hover:text-red-700" 
-                variant="outline"
-              >
-                <UserX className="w-4 h-4 mr-2" />
-                Deactivate Employee
-              </Button>
-              <Button 
-                className="w-full justify-start" 
-                variant="outline"
-              >
-                <Key className="w-4 h-4 mr-2" />
-                Reset Password
-              </Button>
-              <Button 
-                className="w-full justify-start" 
-                variant="outline"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Export Data
-              </Button>
-            </CardContent>
-          </Card>
+          {/* Leave KPIs */}
+          <div className="grid grid-cols-2 gap-4">
+            <LeaveKPICard 
+              title="All Leaves" 
+              taken={employee.leaves.all.taken} 
+              total={employee.leaves.all.total}
+            />
+            <LeaveKPICard 
+              title="Annual Leaves" 
+              taken={employee.leaves.annual.taken} 
+              total={employee.leaves.annual.total} 
+            />
+            <LeaveKPICard 
+              title="Casual Leaves" 
+              taken={employee.leaves.casual.taken} 
+              total={employee.leaves.casual.total} 
+              unit="Hours"
+            />
+            <LeaveKPICard 
+              title="Sick Leaves" 
+              taken={employee.leaves.sick.taken} 
+              total={employee.leaves.sick.total} 
+            />
+          </div>
+          
+          <ChartPlaceholderCard title="Performance Overview" dropdown={true} />
+          <ChartPlaceholderCard title="Hours Logged" dropdown={true} />
         </motion.div>
+
+        {/* --- Column 3: Info & Logs --- */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.5 }}
+          className="lg:col-span-2 space-y-6"
+        >
+          <PayrollSummaryCard payroll={employee.payroll} total={employee.payrollTotal} />
+          <PlaceholderCard title="Documents" icon={FileText} />
+          <PlaceholderCard title="Internal Notes" icon={MessageSquare} />
+        </motion.div>
+
       </div>
-
-      {/* Attendance Summary */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.5 }}
-      >
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
-              Attendance Summary
-            </CardTitle>
-            <CardDescription>Last 30 days performance and leave history</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center p-4 bg-green-50 rounded-lg">
-                <div className="text-3xl font-bold text-green-600 mb-2">
-                  {employee.attendance.presentPercentage}%
-                </div>
-                <p className="text-sm text-gray-600">Present Rate (30 days)</p>
-                <p className="text-xs text-gray-500 mt-1">
-                  {employee.attendance.last30DaysPresent} of {employee.attendance.last30DaysTotal} days
-                </p>
-              </div>
-              <div className="text-center p-4 bg-blue-50 rounded-lg">
-                <div className="text-3xl font-bold text-blue-600 mb-2">
-                  {employee.attendance.totalLeavesThisYear}
-                </div>
-                <p className="text-sm text-gray-600">Leaves This Year</p>
-                <p className="text-xs text-gray-500 mt-1">Total taken</p>
-              </div>
-              <div className="text-center p-4 bg-orange-50 rounded-lg">
-                <div className="text-lg font-bold text-orange-600 mb-2">
-                  {employee.attendance.lastLeave}
-                </div>
-                <p className="text-sm text-gray-600">Last Leave</p>
-                <p className="text-xs text-gray-500 mt-1">
-                  {employee.attendance.leaveReason}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
-
-      {/* Payroll Information */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4, duration: 0.5 }}
-      >
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
-              Payroll Information
-            </CardTitle>
-            <CardDescription>Salary details and payment history</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="p-4 bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <DollarSign className="w-4 h-4 text-green-600" />
-                  <span className="text-sm font-medium text-gray-600">Base Salary</span>
-                </div>
-                <div className="text-2xl font-bold text-gray-900">
-                  ${employee.payroll.salary.toLocaleString()}
-                </div>
-              </div>
-              <div className="p-4 bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className="w-4 h-4 text-blue-600" />
-                  <span className="text-sm font-medium text-gray-600">Bonus</span>
-                </div>
-                <div className="text-2xl font-bold text-gray-900">
-                  ${employee.payroll.bonus.toLocaleString()}
-                </div>
-              </div>
-              <div className="p-4 bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <CalendarDays className="w-4 h-4 text-orange-600" />
-                  <span className="text-sm font-medium text-gray-600">Last Paid</span>
-                </div>
-                <div className="text-lg font-bold text-gray-900">
-                  {employee.payroll.lastPaidCycle}
-                </div>
-              </div>
-              <div className="p-4 bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  <span className="text-sm font-medium text-gray-600">Net Pay</span>
-                </div>
-                <div className="text-2xl font-bold text-gray-900">
-                  ${employee.payroll.netPay.toLocaleString()}
-                </div>
-              </div>
-            </div>
-            <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-blue-800">Next Pay Date</p>
-                  <p className="text-lg font-bold text-blue-900">{employee.payroll.nextPayDate}</p>
-                </div>
-                <AlertCircle className="w-5 h-5 text-blue-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
     </div>
   );
 }

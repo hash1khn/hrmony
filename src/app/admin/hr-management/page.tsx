@@ -41,6 +41,7 @@ export default function HRManagement() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables, role } = useTheme();
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("managers");
   
   // Security: Only allow Admin access
   if (user?.role !== UserRole.ADMIN) {
@@ -392,122 +393,185 @@ export default function HRManagement() {
       </div>
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue="managers" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="managers">HR Managers</TabsTrigger>
-          <TabsTrigger value="employees">Employees</TabsTrigger>
-        </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+        >
+          <div className="relative">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="managers">HR Managers</TabsTrigger>
+              <TabsTrigger value="employees">Employees</TabsTrigger>
+            </TabsList>
+            
+            {/* Animated sliding indicator */}
+            <motion.div
+              className="absolute bottom-0 left-0 h-0.5 bg-primary rounded-full"
+              initial={false}
+              animate={{
+                x: activeTab === "managers" ? "0%" : "100%",
+                width: "50%"
+              }}
+              transition={{
+                type: "spring",
+                stiffness: 300,
+                damping: 30
+              }}
+            />
+          </div>
+        </motion.div>
 
         {/* HR Managers Tab */}
         <TabsContent value="managers" className="space-y-6">
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ShieldPlus className="w-5 h-5" />
-                  HR Manager Accounts
-                </CardTitle>
-                <CardDescription>Manage HR Manager accounts and their permissions</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Manager</TableHead>
-                        <TableHead>Contact</TableHead>
-                        <TableHead>Department</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Permissions</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {hrManagers.map((manager) => (
-                        <TableRow key={manager.id}>
-                          <TableCell className="font-medium">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
-                                <ShieldPlus className="w-4 h-4 text-primary" />
-                              </div>
-                              <div>
-                                <div className="font-medium">{manager.name}</div>
-                                <div className="text-sm text-muted-foreground">
-                                  Last active: {manager.lastActive}
-                                </div>
-                              </div>
+          <motion.div
+            key="managers"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+            transition={{ duration: 0.3, ease: "easeInOut" }}
+          >
+            <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Manager ID</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Contact</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Permissions</TableHead>
+                    <TableHead className={`text-center ${themeClasses.primaryText} font-semibold`}>View</TableHead>
+                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {hrManagers.map((manager) => (
+                    <TableRow key={manager.id}>
+                      <TableCell>
+                        <div className="font-mono text-sm text-muted-foreground">
+                          HR{manager.id.toString().padStart(3, '0')}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar className="w-8 h-8">
+                            <AvatarImage src={`https://api.dicebear.com/7.x/initials/svg?seed=${manager.name}`} />
+                            <AvatarFallback className="text-xs">
+                              {manager.name.split(' ').map((n: string) => n[0]).join('')}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <div className="font-medium">{manager.name}</div>
+                            <div className="text-sm text-foreground/70">
+                              Last active: {manager.lastActive}
                             </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2 text-sm">
-                                <Mail className="w-4 h-4" />
-                                {manager.email}
-                              </div>
-                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <Phone className="w-4 h-4" />
-                                {manager.phone}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{manager.department}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={manager.status === 'Active' ? 'default' : 'secondary'}>
-                              {manager.status}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 text-sm">
+                            <Mail className="w-4 h-4" />
+                            {manager.email}
+                          </div>
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Phone className="w-4 h-4" />
+                            {manager.phone}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{manager.department}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            manager.status === "Active" 
+                              ? "default" 
+                              : manager.status === "Inactive"
+                              ? "destructive"
+                              : "secondary"
+                          }
+                        >
+                          {manager.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1 max-w-xs">
+                          {manager.permissions.slice(0, 2).map((permission) => (
+                            <Badge key={permission} variant="secondary" className="text-xs">
+                              {availablePermissions.find(p => p.id === permission)?.name || permission}
                             </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-1 max-w-xs">
-                              {manager.permissions.slice(0, 2).map((permission) => (
-                                <Badge key={permission} variant="secondary" className="text-xs">
-                                  {availablePermissions.find(p => p.id === permission)?.name || permission}
-                                </Badge>
-                              ))}
-                              {manager.permissions.length > 2 && (
-                                <Badge variant="outline" className="text-xs">
-                                  +{manager.permissions.length - 2} more
-                                </Badge>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => setSelectedManager(manager)}>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit Manager
-                                </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                  <Eye className="mr-2 h-4 w-4" />
-                                  View Details
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-red-600">
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Delete Manager
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                          ))}
+                          {manager.permissions.length > 2 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{manager.permissions.length - 2} more
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSelectedManager(manager)}
+                          className={`hover:${theme.primary}/10`}
+                        >
+                          <Eye className={`w-4 h-4 ${themeClasses.primaryIcon}`} />
+                        </Button>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm">
+                              <MoreHorizontal className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => setSelectedManager(manager)}>
+                              <Eye className="w-4 h-4 mr-2" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setSelectedManager(manager)}>
+                              <Edit className="w-4 h-4 mr-2" />
+                              Edit Manager
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem>
+                              <Download className="w-4 h-4 mr-2" />
+                              Export Data
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-red-600">
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Delete Manager
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+          </motion.div>
+        </TabsContent>
 
         {/* Employee Management Tab */}
         <TabsContent value="employees" className="space-y-6">
-          <EmployeeManagement showHeader={false} showStats={false} />
+          <motion.div
+            key="employees"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.3, ease: "easeInOut" }}
+          >
+            <EmployeeManagement showHeader={false} showStats={false} />
+          </motion.div>
         </TabsContent>
 
         {/* Permission Templates Tab - Admin only */}

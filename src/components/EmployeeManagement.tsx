@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
 import { UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, Edit, Trash2, AlertTriangle } from 'lucide-react';
@@ -46,6 +47,7 @@ export default function EmployeeManagement({
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
+  const router = useRouter();
   
   // Employee Management State
   const [searchTerm, setSearchTerm] = useState("");
@@ -146,6 +148,11 @@ export default function EmployeeManagement({
     "Finance",
   ];
   const statuses = ["All", "Active", "Inactive", "On Leave"];
+
+  // Navigation function
+  const handleViewEmployee = (employeeId: number) => {
+    router.push(`/admin/employees/${employeeId}`);
+  };
 
   // Employee filtering logic
   const filteredEmployees = employees.filter((employee) => {
@@ -496,7 +503,7 @@ export default function EmployeeManagement({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setSelectedEmployee(employee)}
+                        onClick={() => handleViewEmployee(employee.id)}
                         className={`hover:${theme.primary}/10`}
                       >
                         <Eye className={`w-4 h-4 ${themeClasses.primaryIcon}`} />
@@ -512,7 +519,7 @@ export default function EmployeeManagement({
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => setSelectedEmployee(employee)}>
+                          <DropdownMenuItem onClick={() => handleViewEmployee(employee.id)}>
                             <Eye className="w-4 h-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
