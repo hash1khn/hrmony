@@ -187,19 +187,19 @@ const DashboardHeader = () => {
                     ease: [0.25, 0.1, 0.25, 1],
                     opacity: { duration: 0.4 }
                   }}
-                  className="relative bg-white/10 backdrop-blur-md border border-white/10 rounded-full flex items-center overflow-hidden"
+                  className="relative bg-white/10 backdrop-blur-md border border-white/10 rounded-full flex items-center overflow-hidden min-w-fit"
                   style={{
                     boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
                   }}
                 >
-                <div className="relative flex items-center">
+                <div className="relative flex items-center gap-1">
                   {navItems.map((item) => {
                     const isActive = pathname === routeMap[item];
                     return (
                       <Link
                         key={item}
                         href={routeMap[item] || "/admin"}
-                        className="relative px-8 py-4 text-base font-normal rounded-full transition-all duration-300 ease-in-out group"
+                        className="relative px-4 py-4 text-sm font-normal rounded-full transition-all duration-300 ease-in-out group whitespace-nowrap"
                         style={{
                           filter: isActive ? 'drop-shadow(0 4px 8px rgba(59, 130, 246, 0.2))' : 'none'
                         }}
@@ -341,7 +341,7 @@ const DashboardHeader = () => {
                   key={item}
                   href={routeMap[item] || "/admin/dashboard"}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`block px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 ${
+                  className={`block px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 whitespace-nowrap ${
                     isActive
                       ? `${theme.primary} text-white`
                       : `${theme.primaryText}/70 hover:${theme.primaryText} hover:bg-gray-100/50`
