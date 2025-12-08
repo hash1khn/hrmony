@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Plus, AlertTriangle, Clock } from 'lucide-react';
+import { Plus, AlertTriangle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -20,6 +20,10 @@ interface LeavePolicy {
   carryOver: number;
   description: string;
   type?: 'Annual' | 'Sick' | 'Personal' | 'Maternity' | 'Paternity' | 'Emergency' | 'Other';
+  sandwichEnabled?: boolean;
+  sandwichMinDays?: number;
+  sandwichMode?: 'company_default' | 'always_apply' | 'never_apply';
+  excludeFromSandwich?: boolean;
 }
 
 interface AddPolicyModalProps {
@@ -47,11 +51,16 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     type: '',
     days: '',
     carryOver: '',
-    description: ''
+    description: '',
+    sandwichEnabled: false,
+    sandwichMinDays: '',
+    sandwichMode: 'company_default' as 'company_default' | 'always_apply' | 'never_apply',
+    excludeFromSandwich: false
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSandwichSettings, setShowSandwichSettings] = useState(false);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -85,6 +94,12 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
       newErrors.carryOver = 'Carry over days cannot exceed total days';
     }
 
+    if (formData.sandwichEnabled && !formData.excludeFromSandwich) {
+      if (formData.sandwichMinDays.trim() && parseInt(formData.sandwichMinDays) < 0) {
+        newErrors.sandwichMinDays = 'Minimum days cannot be negative';
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -102,7 +117,15 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         type: formData.type as LeavePolicy['type'],
         days: parseInt(formData.days),
         carryOver: parseInt(formData.carryOver) || 0,
-        description: formData.description.trim() || `${formData.name} policy with ${formData.days} days allocation`
+        description: formData.description.trim() || `${formData.name} policy with ${formData.days} days allocation`,
+        sandwichEnabled: formData.sandwichEnabled && !formData.excludeFromSandwich,
+        sandwichMinDays: formData.sandwichEnabled && !formData.excludeFromSandwich && formData.sandwichMinDays.trim() 
+          ? parseInt(formData.sandwichMinDays) 
+          : undefined,
+        sandwichMode: formData.sandwichEnabled && !formData.excludeFromSandwich 
+          ? formData.sandwichMode 
+          : undefined,
+        excludeFromSandwich: formData.excludeFromSandwich
       };
 
       await onAddPolicy(newPolicy);
@@ -129,14 +152,19 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
       type: '',
       days: '',
       carryOver: '',
-      description: ''
+      description: '',
+      sandwichEnabled: false,
+      sandwichMinDays: '',
+      sandwichMode: 'company_default',
+      excludeFromSandwich: false
     });
     setErrors({});
     setIsSubmitting(false);
+    setShowSandwichSettings(false);
     onClose();
   };
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     
     // Clear error when user starts typing
@@ -246,6 +274,138 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
               onChange={(e) => handleInputChange('description', e.target.value)}
               rows={3}
             />
+          </div>
+
+          <Separator />
+
+          {/* Sandwich Leave Policy Section */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="text-base font-semibold">Sandwich Leave Policy</Label>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Configure how sandwich leave applies to this leave type
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowSandwichSettings(!showSandwichSettings)}
+              >
+                {showSandwichSettings ? (
+                  <>
+                    <ChevronUp className="w-4 h-4 mr-2" />
+                    Hide
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-4 h-4 mr-2" />
+                    Show
+                  </>
+                )}
+              </Button>
+            </div>
+
+            {showSandwichSettings && (
+              <div className="space-y-4 p-4 border rounded-lg bg-muted/50">
+                {/* Exclude from Sandwich */}
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="exclude-from-sandwich" className="text-base cursor-pointer">
+                      Exclude from Sandwich Leave
+                    </Label>
+                    <p className="text-sm text-muted-foreground">
+                      This leave type will be excluded from sandwich leave calculations
+                    </p>
+                  </div>
+                  <Switch
+                    id="exclude-from-sandwich"
+                    checked={formData.excludeFromSandwich}
+                    onCheckedChange={(checked) => {
+                      setFormData(prev => ({ 
+                        ...prev, 
+                        excludeFromSandwich: checked,
+                        sandwichEnabled: checked ? false : prev.sandwichEnabled
+                      }));
+                    }}
+                  />
+                </div>
+
+                {!formData.excludeFromSandwich && (
+                  <>
+                    {/* Enable Sandwich */}
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="sandwich-enabled" className="text-base cursor-pointer">
+                          Enable Sandwich Leave
+                        </Label>
+                        <p className="text-sm text-muted-foreground">
+                          Automatically add weekend/holiday days between leave periods
+                        </p>
+                      </div>
+                      <Switch
+                        id="sandwich-enabled"
+                        checked={formData.sandwichEnabled}
+                        onCheckedChange={(checked) => {
+                          setFormData(prev => ({ 
+                            ...prev, 
+                            sandwichEnabled: checked 
+                          }));
+                        }}
+                      />
+                    </div>
+
+                    {formData.sandwichEnabled && (
+                      <div className="space-y-4 pl-6 border-l-2 border-primary/20">
+                        {/* Sandwich Mode */}
+                        <div className="space-y-2">
+                          <Label htmlFor="sandwich-mode">Sandwich Leave Mode</Label>
+                          <Select 
+                            value={formData.sandwichMode} 
+                            onValueChange={(value) => handleInputChange('sandwichMode', value as typeof formData.sandwichMode)}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="company_default">Company Default</SelectItem>
+                              <SelectItem value="always_apply">Always Apply</SelectItem>
+                              <SelectItem value="never_apply">Never Apply</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">
+                            {formData.sandwichMode === 'company_default' && 'Follows organization default settings'}
+                            {formData.sandwichMode === 'always_apply' && 'Always applies sandwich leave when conditions are met'}
+                            {formData.sandwichMode === 'never_apply' && 'Never applies sandwich leave for this policy'}
+                          </p>
+                        </div>
+
+                        {/* Minimum Days */}
+                        <div className="space-y-2">
+                          <Label htmlFor="sandwich-min-days">Minimum Days Threshold (Optional)</Label>
+                          <Input
+                            id="sandwich-min-days"
+                            type="number"
+                            min="0"
+                            placeholder="2"
+                            value={formData.sandwichMinDays}
+                            onChange={(e) => handleInputChange('sandwichMinDays', e.target.value)}
+                            className={errors.sandwichMinDays ? 'border-red-500' : ''}
+                          />
+                          {errors.sandwichMinDays && (
+                            <p className="text-sm text-red-500">{errors.sandwichMinDays}</p>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            Sandwich leave applies only if the leave request exceeds this number of days
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Info Alert */}
