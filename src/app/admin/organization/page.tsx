@@ -45,11 +45,21 @@ export default function OrganizationSetup() {
     deleteDepartment,
   } = useDepartments({ page: 1, limit: 50 });
 
-  const [leavePolicies, setLeavePolicies] = useState([
-    { id: 1, name: 'Annual Leave', days: 21, carryOver: 5, description: 'Annual vacation leave' },
-    { id: 2, name: 'Sick Leave', days: 10, carryOver: 0, description: 'Medical and health leave' },
-    { id: 3, name: 'Personal Leave', days: 5, carryOver: 0, description: 'Personal and emergency leave' },
-    { id: 4, name: 'Maternity Leave', days: 90, carryOver: 0, description: 'Maternity and paternity leave' }
+  const [leavePolicies, setLeavePolicies] = useState<Array<{
+    id: number;
+    name: string;
+    days: number;
+    carryOver: number;
+    description: string;
+    sandwichEnabled?: boolean;
+    sandwichMinDays?: number;
+    sandwichMode?: 'company_default' | 'always_apply' | 'never_apply';
+    excludeFromSandwich?: boolean;
+  }>>([
+    { id: 1, name: 'Annual Leave', days: 21, carryOver: 5, description: 'Annual vacation leave', sandwichEnabled: true, sandwichMinDays: 2, sandwichMode: 'always_apply', excludeFromSandwich: false },
+    { id: 2, name: 'Sick Leave', days: 10, carryOver: 0, description: 'Medical and health leave', sandwichEnabled: false, excludeFromSandwich: true },
+    { id: 3, name: 'Personal Leave', days: 5, carryOver: 0, description: 'Personal and emergency leave', sandwichEnabled: true, sandwichMinDays: 1, sandwichMode: 'company_default' },
+    { id: 4, name: 'Maternity Leave', days: 90, carryOver: 0, description: 'Maternity and paternity leave', sandwichEnabled: false, excludeFromSandwich: true }
   ]);
 
   const [penalties, setPenalties] = useState<Array<{
@@ -199,7 +209,16 @@ export default function OrganizationSetup() {
     }
   };
 
-  const addLeavePolicy = (policyData: Omit<typeof leavePolicies[0], 'id'>) => {
+  const addLeavePolicy = (policyData: {
+    name: string;
+    days: number;
+    carryOver: number;
+    description: string;
+    sandwichEnabled?: boolean;
+    sandwichMinDays?: number;
+    sandwichMode?: 'company_default' | 'always_apply' | 'never_apply';
+    excludeFromSandwich?: boolean;
+  }) => {
     const policy = {
       id: leavePolicies.length + 1,
       ...policyData
@@ -584,6 +603,7 @@ export default function OrganizationSetup() {
                         <TableHead>Policy Name</TableHead>
                         <TableHead>Days</TableHead>
                         <TableHead>Carry Over</TableHead>
+                        <TableHead>Sandwich Policy</TableHead>
                         <TableHead>Description</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
@@ -604,6 +624,29 @@ export default function OrganizationSetup() {
                           </TableCell>
                           <TableCell>
                             <Badge variant="secondary">{policy.carryOver} days</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col gap-1">
+                              {policy.excludeFromSandwich ? (
+                                <Badge variant="secondary" className="w-fit">Excluded</Badge>
+                              ) : policy.sandwichEnabled ? (
+                                <>
+                                  <Badge variant="default" className="w-fit">Enabled</Badge>
+                                  {policy.sandwichMinDays && (
+                                    <span className="text-xs text-muted-foreground">
+                                      Min: {policy.sandwichMinDays} days
+                                    </span>
+                                  )}
+                                  {policy.sandwichMode && (
+                                    <span className="text-xs text-muted-foreground capitalize">
+                                      Mode: {policy.sandwichMode.replace('_', ' ')}
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                <Badge variant="outline" className="w-fit">Disabled</Badge>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell className="max-w-xs truncate">{policy.description}</TableCell>
                           <TableCell className="text-right">
