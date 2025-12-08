@@ -10,7 +10,7 @@ export default function HRManagerLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AuthGuard requiredRole={UserRole.HR_MANAGER}>
+    <AuthGuard requiredRole={[UserRole.HR_MANAGER, UserRole.ADMIN]}>
       <div className="min-h-screen bg-gradient-hr-manager">
         <DashboardHeader />
         <main className="pb-10 px-6 lg:px-8 xl:px-10 pt-24">
