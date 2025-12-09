@@ -54,11 +54,13 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
+import { useLeaveTypes } from '@/hooks/useLeaveTypes';
 
 export default function EmployeeLeaveRequests() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
+  const { leaveTypes, isLoading: leaveTypesLoading } = useLeaveTypes();
   
   // State management
   const [searchTerm, setSearchTerm] = useState("");
@@ -146,7 +148,8 @@ export default function EmployeeLeaveRequests() {
     totalRemaining: 25,
   };
 
-  const leaveTypes = ["All", "Annual Leave", "Sick Leave", "Personal Leave", "Emergency Leave", "Maternity Leave"];
+  // Get leave types from API, with "All" option for filtering
+  const leaveTypeOptions = ["All", ...leaveTypes.map(lt => lt.name)];
   const statuses = ["All", "Pending", "Approved", "Rejected"];
 
   // Filter leave requests
@@ -368,8 +371,9 @@ export default function EmployeeLeaveRequests() {
                     className="px-3 py-2 border border-input rounded-md min-w-[150px] bg-background"
                     value={selectedType}
                     onChange={(e) => setSelectedType(e.target.value)}
+                    disabled={leaveTypesLoading}
                   >
-                    {leaveTypes.map((type) => (
+                    {leaveTypeOptions.map((type) => (
                       <option key={type} value={type}>{type}</option>
                     ))}
                   </select>
@@ -553,13 +557,14 @@ export default function EmployeeLeaveRequests() {
                 className="w-full px-3 py-2 border border-input rounded-md bg-background"
                 value={newRequest.leaveType}
                 onChange={(e) => setNewRequest({ ...newRequest, leaveType: e.target.value })}
+                disabled={leaveTypesLoading}
               >
                 <option value="">Select leave type</option>
-                <option value="Annual Leave">Annual Leave</option>
-                <option value="Sick Leave">Sick Leave</option>
-                <option value="Personal Leave">Personal Leave</option>
-                <option value="Emergency Leave">Emergency Leave</option>
-                <option value="Maternity Leave">Maternity Leave</option>
+                {leaveTypes.map((leaveType) => (
+                  <option key={leaveType.id} value={leaveType.name}>
+                    {leaveType.name}
+                  </option>
+                ))}
               </select>
             </div>
 

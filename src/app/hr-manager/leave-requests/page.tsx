@@ -57,10 +57,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
+import { useLeaveTypes } from '@/hooks/useLeaveTypes';
 
 export default function HRManagerLeaveRequests() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
+  const { leaveTypes, isLoading: leaveTypesLoading } = useLeaveTypes();
   
   // Ensure only HR Managers can access this page
   // (removed in favor of layout-level AuthGuard)
@@ -196,7 +198,8 @@ export default function HRManagerLeaveRequests() {
 
   const departments = ["All", "Engineering", "Design", "Sales", "Marketing", "HR", "Finance"];
   const statuses = ["All", "Pending", "Approved", "Rejected"];
-  const leaveTypes = ["All", "Annual Leave", "Sick Leave", "Personal Leave", "Maternity Leave", "Emergency Leave"];
+  // Get leave types from API, with "All" option for filtering
+  const leaveTypeOptions = ["All", ...leaveTypes.map(lt => lt.name)];
   const priorities = ["All", "High", "Normal", "Low"];
 
   // Filter leave requests
@@ -418,8 +421,9 @@ export default function HRManagerLeaveRequests() {
                     className="px-3 py-2 border border-input rounded-md min-w-[150px]"
                     value={selectedType}
                     onChange={(e) => setSelectedType(e.target.value)}
+                    disabled={leaveTypesLoading}
                   >
-                    {leaveTypes.map((type) => (
+                    {leaveTypeOptions.map((type) => (
                       <option key={type} value={type}>{type}</option>
                     ))}
                   </select>

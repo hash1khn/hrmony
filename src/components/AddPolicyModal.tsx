@@ -12,6 +12,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
+import { useLeaveTypes } from '@/hooks/useLeaveTypes';
+import { useLeavePolicies } from '@/hooks/useLeavePolicies';
+import { CreateLeavePolicyDto } from '@/types/leave.types';
 
 interface LeavePolicy {
   id: number;
@@ -33,22 +36,13 @@ interface AddPolicyModalProps {
   existingPolicies?: LeavePolicy[];
 }
 
-const POLICY_TYPES = [
-  { value: 'Annual', label: 'Annual Leave', icon: '🏖️' },
-  { value: 'Sick', label: 'Sick Leave', icon: '🏥' },
-  { value: 'Personal', label: 'Personal Leave', icon: '👤' },
-  { value: 'Maternity', label: 'Maternity Leave', icon: '🤱' },
-  { value: 'Paternity', label: 'Paternity Leave', icon: '👨‍👶' },
-  { value: 'Emergency', label: 'Emergency Leave', icon: '🚨' },
-  { value: 'Other', label: 'Other', icon: '📋' }
-];
-
 export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingPolicies = [] }: AddPolicyModalProps) {
   const { toast } = useToast();
+  const { leaveTypes, isLoading: leaveTypesLoading } = useLeaveTypes();
+  const { createLeavePolicy, isLoading: policiesLoading } = useLeavePolicies();
   
   const [formData, setFormData] = useState({
-    name: '',
-    type: '',
+    leaveTypeId: '',
     days: '',
     carryOver: '',
     description: '',
@@ -66,16 +60,8 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     const newErrors: Record<string, string> = {};
 
     // Required field validation
-    if (!formData.name.trim()) {
-      newErrors.name = 'Policy name is required';
-    } else if (existingPolicies.some(policy => 
-      policy.name.toLowerCase() === formData.name.trim().toLowerCase()
-    )) {
-      newErrors.name = 'A policy with this name already exists';
-    }
-
-    if (!formData.type) {
-      newErrors.type = 'Policy type is required';
+    if (!formData.leaveTypeId) {
+      newErrors.leaveTypeId = 'Leave type is required';
     }
 
     if (!formData.days.trim()) {
@@ -112,27 +98,45 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     setIsSubmitting(true);
     
     try {
-      const newPolicy = {
-        name: formData.name.trim(),
-        type: formData.type as LeavePolicy['type'],
-        days: parseInt(formData.days),
-        carryOver: parseInt(formData.carryOver) || 0,
-        description: formData.description.trim() || `${formData.name} policy with ${formData.days} days allocation`,
-        sandwichEnabled: formData.sandwichEnabled && !formData.excludeFromSandwich,
-        sandwichMinDays: formData.sandwichEnabled && !formData.excludeFromSandwich && formData.sandwichMinDays.trim() 
+      const selectedLeaveType = leaveTypes.find(lt => lt.id === parseInt(formData.leaveTypeId));
+      
+      if (!selectedLeaveType) {
+        throw new Error('Selected leave type not found');
+      }
+
+      // Create Leave Policy using the selected leave type
+      const leavePolicyData: CreateLeavePolicyDto = {
+        leave_type_id: selectedLeaveType.id,
+        max_carry_forward: parseInt(formData.carryOver) || undefined,
+        sandwich_enabled: formData.sandwichEnabled && !formData.excludeFromSandwich,
+        sandwich_min_days: formData.sandwichEnabled && !formData.excludeFromSandwich && formData.sandwichMinDays.trim() 
           ? parseInt(formData.sandwichMinDays) 
           : undefined,
-        sandwichMode: formData.sandwichEnabled && !formData.excludeFromSandwich 
+        sandwich_mode: formData.sandwichEnabled && !formData.excludeFromSandwich 
           ? formData.sandwichMode 
           : undefined,
-        excludeFromSandwich: formData.excludeFromSandwich
+        exclude_from_sandwich: formData.excludeFromSandwich,
       };
 
-      await onAddPolicy(newPolicy);
+      const newPolicy = await createLeavePolicy(leavePolicyData);
+
+      // Transform to frontend format and call callback
+      const policyForFrontend = {
+        name: newPolicy.leave_types?.name || selectedLeaveType.name,
+        days: newPolicy.leave_types?.annual_allowance || parseInt(formData.days),
+        carryOver: newPolicy.max_carry_forward || 0,
+        description: formData.description.trim() || `${selectedLeaveType.name} policy with ${formData.days} days allocation`,
+        sandwichEnabled: newPolicy.sandwich_enabled,
+        sandwichMinDays: newPolicy.sandwich_min_days,
+        sandwichMode: newPolicy.sandwich_mode,
+        excludeFromSandwich: newPolicy.exclude_from_sandwich,
+      };
+
+      await onAddPolicy(policyForFrontend);
       
       toast({
         title: "Policy Added Successfully",
-        description: `${newPolicy.name} policy has been created with ${newPolicy.days} days allocation.`,
+        description: `${policyForFrontend.name} policy has been created with ${policyForFrontend.days} days allocation.`,
       });
 
       handleClose();
@@ -140,6 +144,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to create policy. Please try again.",
+        variant: "destructive",
       });
     } finally {
       setIsSubmitting(false);
@@ -148,8 +153,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
 
   const handleClose = () => {
     setFormData({
-      name: '',
-      type: '',
+      leaveTypeId: '',
       days: '',
       carryOver: '',
       description: '',
@@ -164,6 +168,21 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     onClose();
   };
 
+  // Update days field when leave type is selected (if it has annual_allowance)
+  const handleLeaveTypeChange = (leaveTypeId: string) => {
+    const selectedLeaveType = leaveTypes.find(lt => lt.id === parseInt(leaveTypeId));
+    setFormData(prev => ({
+      ...prev,
+      leaveTypeId,
+      days: selectedLeaveType?.annual_allowance?.toString() || prev.days
+    }));
+    
+    // Clear error when user selects
+    if (errors.leaveTypeId) {
+      setErrors(prev => ({ ...prev, leaveTypeId: '' }));
+    }
+  };
+
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     
@@ -173,7 +192,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     }
   };
 
-  const selectedPolicyType = POLICY_TYPES.find(type => type.value === formData.type);
+  const selectedLeaveType = leaveTypes.find(lt => lt.id === parseInt(formData.leaveTypeId));
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -191,45 +210,46 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Policy Type Selection */}
+          {/* Leave Type Selection */}
           <div className="space-y-2">
-            <Label htmlFor="policy-type">Policy Type *</Label>
-            <Select value={formData.type} onValueChange={(value) => handleInputChange('type', value)}>
-              <SelectTrigger className={errors.type ? 'border-red-500' : ''}>
-                <SelectValue placeholder="Select policy type">
-                  {selectedPolicyType && (
-                    <div className="flex items-center gap-2">
-                      <span>{selectedPolicyType.icon}</span>
-                      <span>{selectedPolicyType.label}</span>
-                    </div>
+            <Label htmlFor="leave-type">Leave Type *</Label>
+            <Select 
+              value={formData.leaveTypeId} 
+              onValueChange={handleLeaveTypeChange}
+              disabled={leaveTypesLoading}
+            >
+              <SelectTrigger className={errors.leaveTypeId ? 'border-red-500' : ''}>
+                <SelectValue placeholder={leaveTypesLoading ? "Loading leave types..." : "Select leave type"}>
+                  {selectedLeaveType && (
+                    <span>{selectedLeaveType.name}</span>
                   )}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {POLICY_TYPES.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    <div className="flex items-center gap-2">
-                      <span>{type.icon}</span>
-                      <span>{type.label}</span>
-                    </div>
-                  </SelectItem>
-                ))}
+                {leaveTypesLoading ? (
+                  <SelectItem value="loading" disabled>Loading...</SelectItem>
+                ) : leaveTypes.length === 0 ? (
+                  <SelectItem value="none" disabled>No leave types available</SelectItem>
+                ) : (
+                  leaveTypes.map((leaveType) => (
+                    <SelectItem key={leaveType.id} value={leaveType.id.toString()}>
+                      {leaveType.name}
+                      {leaveType.annual_allowance && (
+                        <span className="text-muted-foreground ml-2">
+                          ({leaveType.annual_allowance} days)
+                        </span>
+                      )}
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
-            {errors.type && <p className="text-sm text-red-500">{errors.type}</p>}
-          </div>
-
-          {/* Policy Name */}
-          <div className="space-y-2">
-            <Label htmlFor="policy-name">Policy Name *</Label>
-            <Input
-              id="policy-name"
-              placeholder="e.g., Annual Vacation Leave"
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              className={errors.name ? 'border-red-500' : ''}
-            />
-            {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
+            {errors.leaveTypeId && <p className="text-sm text-red-500">{errors.leaveTypeId}</p>}
+            {leaveTypes.length === 0 && !leaveTypesLoading && (
+              <p className="text-sm text-muted-foreground">
+                No leave types found. Please create a leave type first.
+              </p>
+            )}
           </div>
 
           {/* Days Allocation */}
@@ -421,8 +441,8 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
           <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting ? (
+          <Button onClick={handleSubmit} disabled={isSubmitting || leaveTypesLoading || policiesLoading}>
+            {isSubmitting || leaveTypesLoading || policiesLoading ? (
               <>
                 <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 Creating...

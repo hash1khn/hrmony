@@ -25,7 +25,10 @@ export function useDepartments(query?: DepartmentQueryDto) {
       const response = await apiClient.getDepartments(query);
 
       // Debug log to understand response structure
-      // console.log("Department API Response:", response);
+      console.log("Department API Response:", response);
+      console.log("Response type:", typeof response);
+      console.log("Response.data:", response?.data);
+      console.log("Is response.data an array?", Array.isArray(response?.data));
 
       // Based on backend SerializePaginatedResponse structure
       let departmentsData: Department[] = [];
@@ -37,15 +40,15 @@ export function useDepartments(query?: DepartmentQueryDto) {
       };
 
       // Handle the backend response structure
-      if (response && response.data) {
-        // If response.data is an array (direct array response)
-        if (Array.isArray(response.data)) {
+      if (response) {
+        // Case 1: If response.data is an array (most common case - direct array response)
+        if (response.data && Array.isArray(response.data)) {
           departmentsData = response.data;
           paginationData.total = response.data.length;
         }
-        // If response has pagination structure from SerializePaginatedResponse
+        // Case 2: If response has pagination structure from SerializePaginatedResponse
         else if ((response as any).pagination) {
-          departmentsData = response.data || [];
+          departmentsData = Array.isArray(response.data) ? response.data : [];
           paginationData = {
             page: (response as any).pagination.page || query?.page || 1,
             limit: (response as any).pagination.limit || query?.limit || 10,
@@ -53,14 +56,37 @@ export function useDepartments(query?: DepartmentQueryDto) {
             totalPages: (response as any).pagination.totalPages || 0,
           };
         }
-        // If response.data has nested data structure
+        // Case 3: If response.data has nested data structure (response.data.data)
         else if (
+          response.data &&
+          typeof response.data === 'object' &&
+          !Array.isArray(response.data) &&
           (response.data as any).data &&
           Array.isArray((response.data as any).data)
         ) {
           departmentsData = (response.data as any).data;
           paginationData.total =
             (response.data as any).total || (response.data as any).data.length;
+        }
+        // Case 4: If response itself is an array (unlikely but possible)
+        else if (Array.isArray(response)) {
+          departmentsData = response;
+          paginationData.total = response.length;
+        }
+        // Case 5: If response.data exists but is not an array, try to extract it
+        else if (response.data && typeof response.data === 'object' && !Array.isArray(response.data)) {
+          // Try to find an array property in response.data
+          const dataObj = response.data as any;
+          if (dataObj.departments && Array.isArray(dataObj.departments)) {
+            departmentsData = dataObj.departments;
+            paginationData.total = dataObj.departments.length;
+          } else if (dataObj.items && Array.isArray(dataObj.items)) {
+            departmentsData = dataObj.items;
+            paginationData.total = dataObj.items.length;
+          } else if (dataObj.results && Array.isArray(dataObj.results)) {
+            departmentsData = dataObj.results;
+            paginationData.total = dataObj.results.length;
+          }
         }
       }
 
@@ -69,7 +95,8 @@ export function useDepartments(query?: DepartmentQueryDto) {
         ? departmentsData
         : [];
 
-      // console.log("Safe departments data:", safeDepartmentsData);
+      console.log("Safe departments data:", safeDepartmentsData);
+      console.log("Departments count:", safeDepartmentsData.length);
       setDepartments(safeDepartmentsData);
       setPagination({
         ...paginationData,
@@ -88,6 +115,7 @@ export function useDepartments(query?: DepartmentQueryDto) {
 
   useEffect(() => {
     fetchDepartments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query?.page, query?.limit, query?.search]);
 
   const createDepartment = async (data: CreateDepartmentDto) => {

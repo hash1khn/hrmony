@@ -16,8 +16,12 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
 import { useDepartments } from '@/hooks/useDepartments';
+import { useOrganization } from '@/hooks/useOrganization';
+import { useLeavePolicies } from '@/hooks/useLeavePolicies';
+import { useLeaveTypes } from '@/hooks/useLeaveTypes';
 import { Department, CreateDepartmentDto, UpdateDepartmentDto } from '@/types/department.types';
 import AddPolicyModal from '@/components/AddPolicyModal';
+import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
 import AddTaxSlabModal from '@/components/AddTaxSlabModal';
 import AddShiftModal from '@/components/AddShiftModal';
@@ -26,14 +30,37 @@ export default function OrganizationSetup() {
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState('profile');
   
+  // Organization API integration
+  const {
+    organization,
+    isLoading: organizationLoading,
+    error: organizationError,
+    fetchOrganization,
+    updateOrganization,
+  } = useOrganization();
+
   const [companyProfile, setCompanyProfile] = useState({
-    name: 'Acme Corporation',
-    logo: '',
-    address: '123 Business St, City, State 12345',
-    phone: '+1 (555) 123-4567',
-    email: 'contact@acme.com',
-    website: 'www.acme.com'
+    name: '',
+    logo_url: '',
+    address: '',
+    phone: '',
+    email: '',
+    website: ''
   });
+
+  // Update company profile when organization data is loaded
+  useEffect(() => {
+    if (organization) {
+      setCompanyProfile({
+        name: organization.name || '',
+        logo_url: organization.logo_url || '',
+        address: organization.address || '',
+        phone: organization.phone || '',
+        email: organization.email || '',
+        website: organization.website || ''
+      });
+    }
+  }, [organization]);
 
   // Department API integration
   const {
@@ -45,22 +72,36 @@ export default function OrganizationSetup() {
     deleteDepartment,
   } = useDepartments({ page: 1, limit: 50 });
 
-  const [leavePolicies, setLeavePolicies] = useState<Array<{
-    id: number;
-    name: string;
-    days: number;
-    carryOver: number;
-    description: string;
-    sandwichEnabled?: boolean;
-    sandwichMinDays?: number;
-    sandwichMode?: 'company_default' | 'always_apply' | 'never_apply';
-    excludeFromSandwich?: boolean;
-  }>>([
-    { id: 1, name: 'Annual Leave', days: 21, carryOver: 5, description: 'Annual vacation leave', sandwichEnabled: true, sandwichMinDays: 2, sandwichMode: 'always_apply', excludeFromSandwich: false },
-    { id: 2, name: 'Sick Leave', days: 10, carryOver: 0, description: 'Medical and health leave', sandwichEnabled: false, excludeFromSandwich: true },
-    { id: 3, name: 'Personal Leave', days: 5, carryOver: 0, description: 'Personal and emergency leave', sandwichEnabled: true, sandwichMinDays: 1, sandwichMode: 'company_default' },
-    { id: 4, name: 'Maternity Leave', days: 90, carryOver: 0, description: 'Maternity and paternity leave', sandwichEnabled: false, excludeFromSandwich: true }
-  ]);
+  // Leave Types API integration
+  const {
+    leaveTypes,
+    isLoading: leaveTypesLoading,
+    error: leaveTypesError,
+    fetchLeaveTypes,
+    deleteLeaveType: deleteLeaveTypeApi,
+  } = useLeaveTypes();
+
+  // Leave Policies API integration
+  const {
+    leavePolicies: apiLeavePolicies,
+    isLoading: leavePoliciesLoading,
+    error: leavePoliciesError,
+    fetchLeavePolicies,
+    deleteLeavePolicy: deleteLeavePolicyApi,
+  } = useLeavePolicies();
+
+  // Transform API data to frontend format
+  const leavePolicies = apiLeavePolicies.map((policy) => ({
+    id: policy.id,
+    name: policy.leave_types?.name || 'Unknown',
+    days: policy.leave_types?.annual_allowance || 0,
+    carryOver: policy.max_carry_forward || 0,
+    description: `${policy.leave_types?.name || 'Unknown'} policy`,
+    sandwichEnabled: policy.sandwich_enabled,
+    sandwichMinDays: policy.sandwich_min_days,
+    sandwichMode: policy.sandwich_mode,
+    excludeFromSandwich: policy.exclude_from_sandwich,
+  }));
 
   const [penalties, setPenalties] = useState<Array<{
     id: number;
@@ -110,6 +151,7 @@ export default function OrganizationSetup() {
   ]);
 
 
+  const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
   const [showAddPolicyModal, setShowAddPolicyModal] = useState(false);
   const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
   const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
@@ -209,7 +251,7 @@ export default function OrganizationSetup() {
     }
   };
 
-  const addLeavePolicy = (policyData: {
+  const addLeavePolicy = async (policyData: {
     name: string;
     days: number;
     carryOver: number;
@@ -219,11 +261,44 @@ export default function OrganizationSetup() {
     sandwichMode?: 'company_default' | 'always_apply' | 'never_apply';
     excludeFromSandwich?: boolean;
   }) => {
-    const policy = {
-      id: leavePolicies.length + 1,
-      ...policyData
-    };
-    setLeavePolicies([...leavePolicies, policy]);
+    // This will be handled by the modal's handleSubmit
+    // Just refresh the list
+    await fetchLeavePolicies();
+  };
+
+  const handleDeletePolicy = async (policyId: number) => {
+    try {
+      await deleteLeavePolicyApi(policyId);
+      toast({
+        title: "Policy Deleted",
+        description: "Leave policy has been removed successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to delete policy",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteLeaveType = async (leaveTypeId: number) => {
+    const leaveType = leaveTypes.find(lt => lt.id === leaveTypeId);
+    if (leaveType) {
+      try {
+        await deleteLeaveTypeApi(leaveTypeId);
+        toast({
+          title: "Leave Type Deleted",
+          description: `${leaveType.name} has been removed successfully.`,
+        });
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: error instanceof Error ? error.message : "Failed to delete leave type",
+          variant: "destructive",
+        });
+      }
+    }
   };
 
 
@@ -274,9 +349,43 @@ export default function OrganizationSetup() {
     setDepartmentShifts([...departmentShifts, shift]);
   };
 
+  const handleSaveOrganization = async () => {
+    if (!organization) {
+      toast({
+        title: "Error",
+        description: "Organization data not loaded. Please refresh the page.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await updateOrganization(organization.id, {
+        name: companyProfile.name,
+        logo_url: companyProfile.logo_url,
+        address: companyProfile.address,
+        phone: companyProfile.phone,
+        email: companyProfile.email,
+        website: companyProfile.website,
+      });
+
+      toast({
+        title: "Success",
+        description: "Organization profile has been updated successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update organization",
+        variant: "destructive",
+      });
+    }
+  };
+
   const steps = [
     { id: 'profile', label: 'Company Profile', icon: Building2 },
     { id: 'departments', label: 'Departments', icon: Users },
+    { id: 'leave-types', label: 'Leave Types', icon: Clock },
     { id: 'leave-policies', label: 'Leave Policies', icon: Clock },
     { id: 'penalties', label: 'Penalties', icon: AlertTriangle },
     { id: 'tax-slabs', label: 'Tax Slabs', icon: Calculator },
@@ -297,8 +406,16 @@ export default function OrganizationSetup() {
           <h1 className="text-3xl font-bold text-foreground">Organization Setup</h1>
           <p className="text-foreground/70 mt-2">Configure your company profile, departments, and policies</p>
         </div>
-        <Button className="bg-primary hover:bg-primary/90">
-          <Save className="w-4 h-4 mr-2" />
+        <Button 
+          className="bg-primary hover:bg-primary/90"
+          onClick={handleSaveOrganization}
+          disabled={organizationLoading || !organization}
+        >
+          {organizationLoading ? (
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          ) : (
+            <Save className="w-4 h-4 mr-2" />
+          )}
           Save All Changes
         </Button>
       </div>
@@ -388,64 +505,99 @@ export default function OrganizationSetup() {
               <CardDescription>Basic company information and branding</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="company-name">Company Name</Label>
-                  <Input
-                    id="company-name"
-                    value={companyProfile.name}
-                    onChange={(e) => setCompanyProfile({...companyProfile, name: e.target.value})}
-                  />
+              {organizationError && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    {organizationError}
+                  </AlertDescription>
+                </Alert>
+              )}
+              
+              {organizationLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Loading organization data...
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="company-email">Email</Label>
-                  <Input
-                    id="company-email"
-                    type="email"
-                    value={companyProfile.email}
-                    onChange={(e) => setCompanyProfile({...companyProfile, email: e.target.value})}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="company-phone">Phone</Label>
-                  <Input
-                    id="company-phone"
-                    value={companyProfile.phone}
-                    onChange={(e) => setCompanyProfile({...companyProfile, phone: e.target.value})}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="company-website">Website</Label>
-                  <Input
-                    id="company-website"
-                    value={companyProfile.website}
-                    onChange={(e) => setCompanyProfile({...companyProfile, website: e.target.value})}
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="company-address">Address</Label>
-                <Input
-                  id="company-address"
-                  value={companyProfile.address}
-                  onChange={(e) => setCompanyProfile({...companyProfile, address: e.target.value})}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="company-logo">Company Logo</Label>
-                <div className="flex items-center gap-4">
-                  <Input
-                    id="company-logo"
-                    type="file"
-                    accept="image/*"
-                    className="flex-1"
-                  />
-                  <Button variant="outline">
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload
-                  </Button>
-                </div>
-              </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="company-name">Company Name</Label>
+                      <Input
+                        id="company-name"
+                        value={companyProfile.name}
+                        onChange={(e) => setCompanyProfile({...companyProfile, name: e.target.value})}
+                        disabled={organizationLoading}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="company-email">Email</Label>
+                      <Input
+                        id="company-email"
+                        type="email"
+                        value={companyProfile.email}
+                        onChange={(e) => setCompanyProfile({...companyProfile, email: e.target.value})}
+                        disabled={organizationLoading}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="company-phone">Phone</Label>
+                      <Input
+                        id="company-phone"
+                        value={companyProfile.phone}
+                        onChange={(e) => setCompanyProfile({...companyProfile, phone: e.target.value})}
+                        disabled={organizationLoading}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="company-website">Website</Label>
+                      <Input
+                        id="company-website"
+                        value={companyProfile.website}
+                        onChange={(e) => setCompanyProfile({...companyProfile, website: e.target.value})}
+                        disabled={organizationLoading}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="company-address">Address</Label>
+                    <Input
+                      id="company-address"
+                      value={companyProfile.address}
+                      onChange={(e) => setCompanyProfile({...companyProfile, address: e.target.value})}
+                      disabled={organizationLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="company-logo">Company Logo</Label>
+                    <div className="flex items-center gap-4">
+                      <Input
+                        id="company-logo"
+                        type="file"
+                        accept="image/*"
+                        className="flex-1"
+                        disabled={organizationLoading}
+                      />
+                      <Button variant="outline" disabled={organizationLoading}>
+                        <Upload className="w-4 h-4 mr-2" />
+                        Upload
+                      </Button>
+                    </div>
+                    {organization?.logo_url && (
+                      <div className="mt-2">
+                        <img 
+                          src={organization.logo_url} 
+                          alt="Company Logo" 
+                          className="h-20 w-20 object-contain rounded"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -575,6 +727,138 @@ export default function OrganizationSetup() {
           </Card>
         </TabsContent>
 
+        {/* Leave Types Tab */}
+        <TabsContent value="leave-types" className="space-y-6">
+          <Card className="frosted-glass">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="w-5 h-5" />
+                Leave Types
+              </CardTitle>
+              <CardDescription>Manage leave types that can be used for leave requests and policies</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-3">
+                  </div>
+                  <Button onClick={() => setShowAddLeaveTypeModal(true)}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Leave Type
+                  </Button>
+                </div>
+                
+                {leaveTypesError && (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      {leaveTypesError}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Leave Type Name</TableHead>
+                        <TableHead>Annual Allowance</TableHead>
+                        <TableHead>Requires Approval</TableHead>
+                        <TableHead>Carry Forward</TableHead>
+                        <TableHead>Max Consecutive Days</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {leaveTypesLoading ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Loading leave types...
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : leaveTypes.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="flex flex-col items-center gap-2">
+                              <Clock className="w-8 h-8 text-muted-foreground" />
+                              <p className="text-muted-foreground">No leave types found</p>
+                              <p className="text-sm text-muted-foreground">Create your first leave type to get started</p>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        leaveTypes.map((leaveType) => (
+                          <TableRow key={leaveType.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                  <Clock className="w-4 h-4 text-blue-600" />
+                                </div>
+                                {leaveType.name}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {leaveType.annual_allowance ? (
+                                <Badge variant="outline">{leaveType.annual_allowance} days</Badge>
+                              ) : (
+                                <span className="text-muted-foreground text-sm">-</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={leaveType.requires_approval ? 'default' : 'secondary'}>
+                                {leaveType.requires_approval ? 'Yes' : 'No'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={leaveType.carry_forward ? 'default' : 'secondary'}>
+                                {leaveType.carry_forward ? 'Yes' : 'No'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {leaveType.max_consecutive_days ? (
+                                <Badge variant="outline">{leaveType.max_consecutive_days} days</Badge>
+                              ) : (
+                                <span className="text-muted-foreground text-sm">-</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit Leave Type
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={() => handleDeleteLeaveType(leaveType.id)}
+                                    className="text-red-600"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete Leave Type
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         {/* Leave Policies Tab */}
         <TabsContent value="leave-policies" className="space-y-6">
           <Card className="frosted-glass">
@@ -596,6 +880,15 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
+                {leavePoliciesError && (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      {leavePoliciesError}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                
                 <div className="rounded-md border">
                   <Table>
                     <TableHeader>
@@ -609,69 +902,93 @@ export default function OrganizationSetup() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {leavePolicies.map((policy) => (
-                        <TableRow key={policy.id}>
-                          <TableCell className="font-medium">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                                <Clock className="w-4 h-4 text-blue-600" />
-                              </div>
-                              {policy.name}
+                      {leavePoliciesLoading ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Loading leave policies...
                             </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{policy.days} days</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="secondary">{policy.carryOver} days</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col gap-1">
-                              {policy.excludeFromSandwich ? (
-                                <Badge variant="secondary" className="w-fit">Excluded</Badge>
-                              ) : policy.sandwichEnabled ? (
-                                <>
-                                  <Badge variant="default" className="w-fit">Enabled</Badge>
-                                  {policy.sandwichMinDays && (
-                                    <span className="text-xs text-muted-foreground">
-                                      Min: {policy.sandwichMinDays} days
-                                    </span>
-                                  )}
-                                  {policy.sandwichMode && (
-                                    <span className="text-xs text-muted-foreground capitalize">
-                                      Mode: {policy.sandwichMode.replace('_', ' ')}
-                                    </span>
-                                  )}
-                                </>
-                              ) : (
-                                <Badge variant="outline" className="w-fit">Disabled</Badge>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">{policy.description}</TableCell>
-                          <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit Policy
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-red-600">
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Delete Policy
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
                           </TableCell>
                         </TableRow>
-                      ))}
+                      ) : leavePolicies.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="flex flex-col items-center gap-2">
+                              <Clock className="w-8 h-8 text-muted-foreground" />
+                              <p className="text-muted-foreground">No leave policies found</p>
+                              <p className="text-sm text-muted-foreground">Create your first leave policy to get started</p>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        leavePolicies.map((policy) => (
+                          <TableRow key={policy.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                  <Clock className="w-4 h-4 text-blue-600" />
+                                </div>
+                                {policy.name}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{policy.days} days</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="secondary">{policy.carryOver} days</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col gap-1">
+                                {policy.excludeFromSandwich ? (
+                                  <Badge variant="secondary" className="w-fit">Excluded</Badge>
+                                ) : policy.sandwichEnabled ? (
+                                  <>
+                                    <Badge variant="default" className="w-fit">Enabled</Badge>
+                                    {policy.sandwichMinDays && (
+                                      <span className="text-xs text-muted-foreground">
+                                        Min: {policy.sandwichMinDays} days
+                                      </span>
+                                    )}
+                                    {policy.sandwichMode && (
+                                      <span className="text-xs text-muted-foreground capitalize">
+                                        Mode: {policy.sandwichMode.replace('_', ' ')}
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <Badge variant="outline" className="w-fit">Disabled</Badge>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell className="max-w-xs truncate">{policy.description}</TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit Policy
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={() => handleDeletePolicy(policy.id)}
+                                    className="text-red-600"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete Policy
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </div>
@@ -1107,6 +1424,14 @@ export default function OrganizationSetup() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Add Leave Type Modal */}
+      <AddLeaveTypeModal
+        isOpen={showAddLeaveTypeModal}
+        onClose={() => setShowAddLeaveTypeModal(false)}
+        onAddLeaveType={fetchLeaveTypes}
+        existingLeaveTypes={leaveTypes}
+      />
 
       {/* Add Policy Modal */}
       <AddPolicyModal

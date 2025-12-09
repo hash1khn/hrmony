@@ -14,6 +14,19 @@ import {
   DepartmentEmployee,
   DepartmentJob,
 } from "@/types/department.types";
+import {
+  Organization,
+  UpdateOrganizationDto,
+} from "@/types/organization.types";
+import {
+  LeaveType,
+  CreateLeaveTypeDto,
+  UpdateLeaveTypeDto,
+  LeavePolicy,
+  LeavePolicyWithType,
+  CreateLeavePolicyDto,
+  UpdateLeavePolicyDto,
+} from "@/types/leave.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -210,6 +223,113 @@ class ApiClient {
   async getDepartmentJobs(id: number): Promise<ApiResponse<DepartmentJob[]>> {
     return this.request<DepartmentJob[]>(`/department/jobs/${id}`, {
       method: "GET",
+    });
+  }
+
+  // Organization API methods
+  async getOrganization(): Promise<ApiResponse<Organization>> {
+    return this.request<Organization>("/organization/my-organization", {
+      method: "GET",
+    });
+  }
+
+  async updateOrganization(
+    id: number,
+    data: UpdateOrganizationDto
+  ): Promise<ApiResponse<Organization>> {
+    return this.request<Organization>(`/organization/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Leave Type API methods
+  async createLeaveType(
+    data: CreateLeaveTypeDto
+  ): Promise<ApiResponse<LeaveType>> {
+    return this.request<LeaveType>("/organization/leave-type/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getLeaveTypes(): Promise<ApiResponse<LeaveType[]>> {
+    return this.request<LeaveType[]>("/organization/leave-type/all", {
+      method: "GET",
+    });
+  }
+
+  async getLeaveTypeById(id: number): Promise<ApiResponse<LeaveType>> {
+    return this.request<LeaveType>(`/organization/leave-type/one/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async updateLeaveType(
+    id: number,
+    data: UpdateLeaveTypeDto
+  ): Promise<ApiResponse<LeaveType>> {
+    return this.request<LeaveType>(`/organization/leave-type/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteLeaveType(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/leave-type/delete/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Leave Policy API methods
+  async createLeavePolicy(
+    data: CreateLeavePolicyDto
+  ): Promise<ApiResponse<LeavePolicyWithType>> {
+    return this.request<LeavePolicyWithType>(
+      "/organization/leave-policy/create",
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      }
+    );
+  }
+
+  async getLeavePolicies(): Promise<ApiResponse<LeavePolicyWithType[]>> {
+    return this.request<LeavePolicyWithType[]>(
+      "/organization/leave-policy/all",
+      {
+        method: "GET",
+      }
+    );
+  }
+
+  async getLeavePolicyById(
+    id: number
+  ): Promise<ApiResponse<LeavePolicyWithType>> {
+    return this.request<LeavePolicyWithType>(
+      `/organization/leave-policy/one/${id}`,
+      {
+        method: "GET",
+      }
+    );
+  }
+
+  async updateLeavePolicy(
+    id: number,
+    data: UpdateLeavePolicyDto
+  ): Promise<ApiResponse<LeavePolicyWithType>> {
+    return this.request<LeavePolicyWithType>(
+      `/organization/leave-policy/update/${id}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }
+    );
+  }
+
+  async deleteLeavePolicy(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/leave-policy/delete/${id}`, {
+      method: "DELETE",
     });
   }
 }
