@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Building2, Users, Clock, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,6 +65,10 @@ export default function OrganizationSetup() {
     }
   }, [organization]);
 
+  // Memoize query objects to prevent unnecessary re-renders
+  const departmentsQuery = useMemo(() => ({ page: 1, limit: 50 }), []);
+  const shiftsQuery = useMemo(() => ({ page: 1, limit: 100 }), []);
+
   // Department API integration
   const {
     departments = [],
@@ -73,7 +77,7 @@ export default function OrganizationSetup() {
     createDepartment,
     updateDepartment,
     deleteDepartment,
-  } = useDepartments({ page: 1, limit: 50 });
+  } = useDepartments(departmentsQuery);
 
   // Leave Types API integration
   const {
@@ -134,7 +138,7 @@ export default function OrganizationSetup() {
     fetchShifts,
     createShift: createShiftApi,
     deleteShift: deleteShiftApi,
-  } = useShifts({ page: 1, limit: 100 });
+  } = useShifts(shiftsQuery);
 
 
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
@@ -244,7 +248,7 @@ export default function OrganizationSetup() {
     description: string;
     sandwichEnabled?: boolean;
     sandwichMinDays?: number;
-    sandwichMode?: 'company_default' | 'always_apply' | 'never_apply';
+    sandwichMode?: 'company_default' | 'always' | 'never';
     excludeFromSandwich?: boolean;
   }) => {
     // This will be handled by the modal's handleSubmit

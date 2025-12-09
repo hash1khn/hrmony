@@ -35,7 +35,8 @@ export function useLeaveTypes() {
 
   useEffect(() => {
     fetchLeaveTypes();
-  }, [fetchLeaveTypes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const createLeaveType = useCallback(
     async (data: CreateLeaveTypeDto): Promise<LeaveType> => {

@@ -32,7 +32,7 @@ export interface UpdateLeaveTypeDto {
 }
 
 // Leave Policy Types
-export type SandwichMode = 'company_default' | 'always_apply' | 'never_apply';
+export type SandwichMode = 'company_default' | 'always' | 'never';
 
 export interface LeavePolicy {
   id: number;

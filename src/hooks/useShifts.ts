@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { apiClient } from "@/lib/api";
 
 export interface Shift {
@@ -55,7 +55,13 @@ export function useShifts(query?: ShiftQueryDto) {
     totalPages: 0,
   });
 
-  const fetchShifts = async () => {
+  // Memoize query values to prevent unnecessary re-fetches
+  const queryPage = query?.page;
+  const queryLimit = query?.limit;
+  const querySearch = query?.search;
+  const queryName = query?.name;
+
+  const fetchShifts = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
@@ -70,8 +76,8 @@ export function useShifts(query?: ShiftQueryDto) {
       // Based on backend SerializePaginatedResponse structure
       let shiftsData: Shift[] = [];
       let paginationData = {
-        page: query?.page || 1,
-        limit: query?.limit || 10,
+        page: queryPage || 1,
+        limit: queryLimit || 10,
         total: 0,
         totalPages: 0,
       };
@@ -146,12 +152,12 @@ export function useShifts(query?: ShiftQueryDto) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [query, queryPage, queryLimit, querySearch, queryName]);
 
   useEffect(() => {
     fetchShifts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query?.page, query?.limit, query?.search, query?.name]);
+  }, [queryPage, queryLimit, querySearch, queryName]);
 
   const createShift = async (data: CreateShiftDto) => {
     try {

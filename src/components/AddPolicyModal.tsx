@@ -25,7 +25,7 @@ interface LeavePolicy {
   type?: 'Annual' | 'Sick' | 'Personal' | 'Maternity' | 'Paternity' | 'Emergency' | 'Other';
   sandwichEnabled?: boolean;
   sandwichMinDays?: number;
-  sandwichMode?: 'company_default' | 'always_apply' | 'never_apply';
+  sandwichMode?: 'company_default' | 'always' | 'never';
   excludeFromSandwich?: boolean;
 }
 
@@ -48,7 +48,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     description: '',
     sandwichEnabled: false,
     sandwichMinDays: '',
-    sandwichMode: 'company_default' as 'company_default' | 'always_apply' | 'never_apply',
+    sandwichMode: 'company_default' as 'company_default' | 'always' | 'never',
     excludeFromSandwich: false
   });
   
@@ -390,14 +390,14 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="company_default">Company Default</SelectItem>
-                              <SelectItem value="always_apply">Always Apply</SelectItem>
-                              <SelectItem value="never_apply">Never Apply</SelectItem>
+                              <SelectItem value="always">Always Apply</SelectItem>
+                              <SelectItem value="never">Never Apply</SelectItem>
                             </SelectContent>
                           </Select>
                           <p className="text-xs text-muted-foreground">
                             {formData.sandwichMode === 'company_default' && 'Follows organization default settings'}
-                            {formData.sandwichMode === 'always_apply' && 'Always applies sandwich leave when conditions are met'}
-                            {formData.sandwichMode === 'never_apply' && 'Never applies sandwich leave for this policy'}
+                            {formData.sandwichMode === 'always' && 'Always applies sandwich leave when conditions are met'}
+                            {formData.sandwichMode === 'never' && 'Never applies sandwich leave for this policy'}
                           </p>
                         </div>
 
