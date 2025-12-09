@@ -34,6 +34,15 @@ import {
   TicketQueryDto,
   PaginatedTicketResponse,
 } from "@/types/ticket.types";
+import {
+  Attendance,
+  MarkAttendanceDto,
+  UpdateAttendanceDto,
+  MyAttendanceQueryDto,
+  AttendanceQueryDto,
+  MyAttendanceResponse,
+  PaginatedAttendanceResponse,
+} from "@/types/attendance.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -747,6 +756,64 @@ class ApiClient {
   // Delete ticket (HR Manager and Admin only)
   async deleteTicket(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/ticket/delete/${id}`, { method: "DELETE" });
+  }
+
+  // Attendance API methods
+  async markAttendance(
+    data: MarkAttendanceDto
+  ): Promise<ApiResponse<Attendance>> {
+    return this.request<Attendance>("/attendance/mark", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateAttendance(
+    id: number,
+    data: UpdateAttendanceDto
+  ): Promise<ApiResponse<Attendance>> {
+    return this.request<Attendance>(`/attendance/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getMyAttendance(
+    query?: MyAttendanceQueryDto
+  ): Promise<ApiResponse<MyAttendanceResponse>> {
+    const params = new URLSearchParams();
+    if (query?.view) params.append("view", query.view);
+    if (query?.date) params.append("date", query.date);
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+
+    const endpoint = `/attendance/my${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    return this.request<MyAttendanceResponse>(endpoint, { method: "GET" });
+  }
+
+  async getAttendances(
+    query?: AttendanceQueryDto
+  ): Promise<ApiResponse<PaginatedAttendanceResponse>> {
+    const params = new URLSearchParams();
+    if (query?.employee_id)
+      params.append("employee_id", query.employee_id.toString());
+    if (query?.department_id)
+      params.append("department_id", query.department_id.toString());
+    if (query?.shift_id) params.append("shift_id", query.shift_id.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.from) params.append("from", query.from);
+    if (query?.to) params.append("to", query.to);
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+
+    const endpoint = `/attendance${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    return this.request<PaginatedAttendanceResponse>(endpoint, {
+      method: "GET",
+    });
   }
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from "framer-motion";
 import { 
   Clock, 
@@ -38,6 +38,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
+import { useMyAttendance, useAttendanceActions } from '@/hooks/useAttendance';
+import { AttendanceViewType, AttendanceStatus } from '@/types/attendance.types';
 
 export default function EmployeeAttendance() {
   const { user } = useAuth();
@@ -45,96 +47,71 @@ export default function EmployeeAttendance() {
   const { toast } = useToast();
   
   // State management
-  const [isCheckedIn, setIsCheckedIn] = useState(false);
-  const [checkInTime, setCheckInTime] = useState<string | null>(null);
-  const [checkOutTime, setCheckOutTime] = useState<string | null>(null);
+  const [viewType, setViewType] = useState<AttendanceViewType>(AttendanceViewType.MONTHLY);
+  const [selectedDate, setSelectedDate] = useState<string>(
+    new Date().toISOString().split('T')[0]
+  );
   const [location, setLocation] = useState<string>("Office");
-  const [selectedDateRange, setSelectedDateRange] = useState("This Month");
-
-  // Sample attendance history data (in real app, this would come from API)
-  const attendanceHistory = [
-    {
-      id: 1,
-      date: "2024-01-15",
-      checkIn: "08:45 AM",
-      checkOut: "05:30 PM",
-      totalHours: "8h 45m",
-      status: "Present",
-      location: "Office",
-      overtime: "45m",
-      lateMinutes: 0,
-    },
-    {
-      id: 2,
-      date: "2024-01-14",
-      checkIn: "09:15 AM",
-      checkOut: "06:00 PM",
-      totalHours: "8h 45m",
-      status: "Late",
-      location: "Office",
-      overtime: "45m",
-      lateMinutes: 15,
-    },
-    {
-      id: 3,
-      date: "2024-01-13",
-      checkIn: "08:00 AM",
-      checkOut: "05:00 PM",
-      totalHours: "9h 0m",
-      status: "Present",
-      location: "Office",
-      overtime: "0m",
-      lateMinutes: 0,
-    },
-    {
-      id: 4,
-      date: "2024-01-12",
-      checkIn: "-",
-      checkOut: "-",
-      totalHours: "0h 0m",
-      status: "Absent",
-      location: "-",
-      overtime: "0m",
-      lateMinutes: 0,
-    },
-    {
-      id: 5,
-      date: "2024-01-11",
-      checkIn: "08:30 AM",
-      checkOut: "05:15 PM",
-      totalHours: "8h 45m",
-      status: "Present",
-      location: "Remote",
-      overtime: "15m",
-      lateMinutes: 0,
-    },
-    {
-      id: 6,
-      date: "2024-01-10",
-      checkIn: "09:30 AM",
-      checkOut: "06:30 PM",
-      totalHours: "9h 0m",
-      status: "Late",
-      location: "Office",
-      overtime: "30m",
-      lateMinutes: 30,
-    },
-  ];
-
-  // Calculate statistics
-  const totalDays = attendanceHistory.length;
-  const presentDays = attendanceHistory.filter(r => r.status === "Present" || r.status === "Late").length;
-  const absentDays = attendanceHistory.filter(r => r.status === "Absent").length;
-  const lateDays = attendanceHistory.filter(r => r.status === "Late").length;
-  const attendanceRate = totalDays > 0 ? ((presentDays / totalDays) * 100).toFixed(1) : "0";
   
-  // Calculate total hours worked
-  const totalHoursWorked = attendanceHistory
-    .filter(r => r.status === "Present" || r.status === "Late")
+  // Memoize query to prevent unnecessary re-renders
+  const attendanceQuery = useMemo(() => ({
+    view: viewType,
+    date: selectedDate,
+    limit: 100,
+  }), [viewType, selectedDate]);
+  
+  // Fetch attendance data
+  const { 
+    attendances, 
+    summary, 
+    isLoading, 
+    error, 
+    viewInfo,
+    markAttendance,
+    fetchMyAttendance 
+  } = useMyAttendance(attendanceQuery);
+
+  const { checkIn, checkOut, isLoading: isActionLoading } = useAttendanceActions();
+
+  // Get today's attendance record
+  const today = new Date().toISOString().split('T')[0];
+  const todayAttendance = attendances.find(a => a.date === today);
+  const isCheckedIn = todayAttendance?.check_in_time !== null && todayAttendance?.check_out_time === null;
+  const checkInTime = todayAttendance?.check_in_time 
+    ? new Date(todayAttendance.check_in_time).toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      })
+    : null;
+  const checkOutTime = todayAttendance?.check_out_time 
+    ? new Date(todayAttendance.check_out_time).toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      })
+    : null;
+
+  // Calculate statistics from summary
+  const totalDays = summary?.total_days || 0;
+  const presentDays = summary?.present || 0;
+  const absentDays = summary?.absent || 0;
+  const lateDays = summary?.late || 0;
+  const attendanceRate = totalDays > 0 
+    ? (((presentDays + (summary?.half_day || 0)) / totalDays) * 100).toFixed(1) 
+    : "0";
+  
+  // Calculate total hours worked from attendances
+  const totalHoursWorked = attendances
+    .filter(a => a.check_in_time && a.check_out_time)
     .reduce((total, record) => {
-      const hours = record.totalHours.match(/(\d+)h/)?.[1] || "0";
-      const minutes = record.totalHours.match(/(\d+)m/)?.[1] || "0";
-      return total + parseInt(hours) + parseInt(minutes) / 60;
+      if (record.check_in_time && record.check_out_time) {
+        const checkIn = new Date(record.check_in_time);
+        const checkOut = new Date(record.check_out_time);
+        const hours = (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60);
+        return total + hours;
+      }
+      return total;
     }, 0);
 
   // Get current time
@@ -147,48 +124,83 @@ export default function EmployeeAttendance() {
   };
 
   // Handle check in
-  const handleCheckIn = () => {
-    const currentTime = getCurrentTime();
-    setCheckInTime(currentTime);
-    setIsCheckedIn(true);
-    setCheckOutTime(null);
-    
-    // In real app, this would call an API
-    toast({
-      title: "Checked In Successfully",
-      description: `You checked in at ${currentTime}`,
-    });
-  };
-
-  // Handle check out
-  const handleCheckOut = () => {
-    const currentTime = getCurrentTime();
-    setCheckOutTime(currentTime);
-    setIsCheckedIn(false);
-    
-    // Calculate hours worked
-    if (checkInTime) {
-      // In real app, this would calculate from actual timestamps
+  const handleCheckIn = async () => {
+    try {
+      await checkIn({
+        notes: location !== "Office" ? `Location: ${location}` : undefined,
+      });
+      await fetchMyAttendance();
       toast({
-        title: "Checked Out Successfully",
-        description: `You checked out at ${currentTime}`,
+        title: "Checked In Successfully",
+        description: `You checked in at ${getCurrentTime()}`,
+      });
+    } catch (err) {
+      toast({
+        title: "Check In Failed",
+        description: err instanceof Error ? err.message : "Failed to check in",
+        variant: "destructive",
       });
     }
   };
 
-  const getStatusBadge = (status: string) => {
+  // Handle check out
+  const handleCheckOut = async () => {
+    try {
+      await checkOut({
+        notes: location !== "Office" ? `Location: ${location}` : undefined,
+      });
+      await fetchMyAttendance();
+      toast({
+        title: "Checked Out Successfully",
+        description: `You checked out at ${getCurrentTime()}`,
+      });
+    } catch (err) {
+      toast({
+        title: "Check Out Failed",
+        description: err instanceof Error ? err.message : "Failed to check out",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getStatusBadge = (status: AttendanceStatus) => {
     switch (status) {
-      case "Present":
+      case AttendanceStatus.PRESENT:
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
-      case "Late":
+      case AttendanceStatus.LATE:
         return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
-      case "Absent":
+      case AttendanceStatus.ABSENT:
         return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
-      case "Remote":
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><MapPin className="w-3 h-3 mr-1" />Remote</Badge>;
+      case AttendanceStatus.HALF_DAY:
+        return <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-100"><Clock className="w-3 h-3 mr-1" />Half Day</Badge>;
+      case AttendanceStatus.ON_LEAVE:
+        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><Calendar className="w-3 h-3 mr-1" />On Leave</Badge>;
+      case AttendanceStatus.HOLIDAY:
+        return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100"><Calendar className="w-3 h-3 mr-1" />Holiday</Badge>;
+      case AttendanceStatus.WEEKEND:
+        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100"><Calendar className="w-3 h-3 mr-1" />Weekend</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
+  };
+
+  const formatTime = (timeString: string | null) => {
+    if (!timeString) return "-";
+    return new Date(timeString).toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      hour12: true 
+    });
+  };
+
+  const calculateHours = (checkIn: string | null, checkOut: string | null) => {
+    if (!checkIn || !checkOut) return "0h 0m";
+    const checkInTime = new Date(checkIn);
+    const checkOutTime = new Date(checkOut);
+    const diffMs = checkOutTime.getTime() - checkInTime.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    return `${diffHours}h ${diffMinutes}m`;
   };
 
   const formatDate = (dateString: string) => {
@@ -376,18 +388,20 @@ export default function EmployeeAttendance() {
                       className={`w-full ${themeClasses.primaryButton}`}
                       onClick={handleCheckIn}
                       size="lg"
+                      disabled={isActionLoading || isLoading}
                     >
                       <LogIn className="w-5 h-5 mr-2" />
-                      Check In
+                      {isActionLoading ? "Checking In..." : "Check In"}
                     </Button>
                   ) : (
                     <Button 
                       className={`w-full bg-red-600 hover:bg-red-700 text-white`}
                       onClick={handleCheckOut}
                       size="lg"
+                      disabled={isActionLoading || isLoading}
                     >
                       <LogOut className="w-5 h-5 mr-2" />
-                      Check Out
+                      {isActionLoading ? "Checking Out..." : "Check Out"}
                     </Button>
                   )}
                 </div>
@@ -455,19 +469,28 @@ export default function EmployeeAttendance() {
                 <div className="flex gap-4">
                   <select
                     className="px-3 py-2 border border-input rounded-md min-w-[150px] bg-background"
-                    value={selectedDateRange}
-                    onChange={(e) => setSelectedDateRange(e.target.value)}
+                    value={viewType}
+                    onChange={(e) => setViewType(e.target.value as AttendanceViewType)}
                   >
-                    <option value="Today">Today</option>
-                    <option value="This Week">This Week</option>
-                    <option value="This Month">This Month</option>
-                    <option value="Last Month">Last Month</option>
-                    <option value="All Time">All Time</option>
+                    <option value={AttendanceViewType.DAILY}>Daily</option>
+                    <option value={AttendanceViewType.WEEKLY}>Weekly</option>
+                    <option value={AttendanceViewType.MONTHLY}>Monthly</option>
                   </select>
+                  <Input
+                    type="date"
+                    className="px-3 py-2 border border-input rounded-md min-w-[150px]"
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                  />
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Showing {attendanceHistory.length} records
-                </p>
+                {viewInfo && (
+                  <p className="text-sm text-muted-foreground">
+                    Showing {attendances.length} records from {new Date(viewInfo.dateFrom).toLocaleDateString()} to {new Date(viewInfo.dateTo).toLocaleDateString()}
+                  </p>
+                )}
+                {error && (
+                  <p className="text-sm text-red-600">{error}</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -487,43 +510,53 @@ export default function EmployeeAttendance() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {attendanceHistory.map((record) => (
-                    <TableRow key={record.id}>
-                      <TableCell>
-                        <div className="font-medium">{formatDate(record.date)}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm">{record.checkIn}</span>
-                          {record.lateMinutes > 0 && (
-                            <Badge variant="destructive" className="text-xs">
-                              +{record.lateMinutes}m
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-mono text-sm">{record.checkOut}</span>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm">{record.totalHours}</span>
-                          {record.overtime !== "0m" && (
-                            <Badge className="bg-blue-100 text-blue-800 text-xs">
-                              +{record.overtime}
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>{getStatusBadge(record.status)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-foreground/50" />
-                          <span className="text-sm">{record.location}</span>
-                        </div>
+                  {isLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8">
+                        Loading attendance records...
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : attendances.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        No attendance records found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    attendances.map((record) => {
+                      const hours = calculateHours(record.check_in_time, record.check_out_time);
+                      return (
+                        <TableRow key={record.id}>
+                          <TableCell>
+                            <div className="font-medium">{formatDate(record.date)}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
+                              {record.late_minutes > 0 && (
+                                <Badge variant="destructive" className="text-xs">
+                                  +{record.late_minutes}m
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-mono text-sm">{hours}</span>
+                          </TableCell>
+                          <TableCell>{getStatusBadge(record.status)}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-foreground/50" />
+                              <span className="text-sm">{record.notes || "Office"}</span>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
                 </TableBody>
               </Table>
             </CardContent>

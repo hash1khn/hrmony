@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion } from "framer-motion";
 import { 
   Clock, 
@@ -51,169 +51,164 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
+import { useAttendances, useAttendanceActions } from '@/hooks/useAttendance';
+import { useDepartments } from '@/hooks/useDepartments';
+import { AttendanceQueryDto, AttendanceStatus, AttendanceAction } from '@/types/attendance.types';
+import { useToast } from '@/components/ui/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function HRManagerAttendance() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
+  const { toast } = useToast();
   
-  // Ensure only HR Managers can access this page
-  // (removed in favor of layout-level AuthGuard)
-
   // State management
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedDepartment, setSelectedDepartment] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
-  const [showAttendanceModal, setShowAttendanceModal] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
+  const [selectedDepartment, setSelectedDepartment] = useState<number | undefined>(undefined);
+  const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus | undefined>(undefined);
+  const [dateFrom, setDateFrom] = useState<string>(
+    new Date().toISOString().split('T')[0]
+  );
+  const [dateTo, setDateTo] = useState<string>(
+    new Date().toISOString().split('T')[0]
+  );
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | undefined>(undefined);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [selectedAttendance, setSelectedAttendance] = useState<any>(null);
+  const [updateReason, setUpdateReason] = useState("");
+  const [updateCheckIn, setUpdateCheckIn] = useState("");
+  const [updateCheckOut, setUpdateCheckOut] = useState("");
 
-  // Sample attendance data
-  const attendanceData = [
-    {
-      id: 1,
-      employeeId: "EMP001",
-      name: "John Doe",
-      email: "john@company.com",
-      department: "Engineering",
-      position: "Senior Developer",
-      date: "2024-01-15",
-      checkIn: "08:45 AM",
-      checkOut: "05:30 PM",
-      totalHours: "8h 45m",
-      status: "Present",
-      location: "Office",
-      overtime: "45m",
-      lateMinutes: 0,
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=John%20Doe"
-    },
-    {
-      id: 2,
-      employeeId: "EMP002",
-      name: "Jane Smith",
-      email: "jane@company.com",
-      department: "Design",
-      position: "UI/UX Designer",
-      date: "2024-01-15",
-      checkIn: "09:15 AM",
-      checkOut: "06:00 PM",
-      totalHours: "8h 45m",
-      status: "Late",
-      location: "Office",
-      overtime: "45m",
-      lateMinutes: 15,
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Jane%20Smith"
-    },
-    {
-      id: 3,
-      employeeId: "EMP003",
-      name: "Bob Wilson",
-      email: "bob@company.com",
-      department: "Sales",
-      position: "Sales Manager",
-      date: "2024-01-15",
-      checkIn: "08:00 AM",
-      checkOut: "05:00 PM",
-      totalHours: "9h 0m",
-      status: "Present",
-      location: "Office",
-      overtime: "0m",
-      lateMinutes: 0,
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Bob%20Wilson"
-    },
-    {
-      id: 4,
-      employeeId: "EMP004",
-      name: "Alice Brown",
-      email: "alice@company.com",
-      department: "Marketing",
-      position: "Marketing Lead",
-      date: "2024-01-15",
-      checkIn: "-",
-      checkOut: "-",
-      totalHours: "0h 0m",
-      status: "Absent",
-      location: "-",
-      overtime: "0m",
-      lateMinutes: 0,
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Alice%20Brown"
-    },
-    {
-      id: 5,
-      employeeId: "EMP005",
-      name: "David Lee",
-      email: "david@company.com",
-      department: "Engineering",
-      position: "Junior Developer",
-      date: "2024-01-15",
-      checkIn: "08:30 AM",
-      checkOut: "05:15 PM",
-      totalHours: "8h 45m",
-      status: "Present",
-      location: "Remote",
-      overtime: "15m",
-      lateMinutes: 0,
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=David%20Lee"
-    },
-    {
-      id: 6,
-      employeeId: "EMP006",
-      name: "Karen Hall",
-      email: "karen@company.com",
-      department: "Engineering",
-      position: "Backend Developer",
-      date: "2024-01-15",
-      checkIn: "09:30 AM",
-      checkOut: "06:30 PM",
-      totalHours: "9h 0m",
-      status: "Late",
-      location: "Office",
-      overtime: "30m",
-      lateMinutes: 30,
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Karen%20Hall"
-    }
-  ];
+  // Fetch departments
+  const { departments } = useDepartments();
 
-  const departments = ["All", "Engineering", "Design", "Sales", "Marketing", "HR", "Finance"];
-  const statuses = ["All", "Present", "Late", "Absent", "Remote"];
-  const dates = ["Today", "Yesterday", "This Week", "Last Week", "This Month"];
+  // Build query for attendance (memoized to prevent unnecessary re-renders)
+  const attendanceQuery: AttendanceQueryDto = useMemo(() => ({
+    department_id: selectedDepartment,
+    status: selectedStatus,
+    employee_id: selectedEmployeeId,
+    from: dateFrom,
+    to: dateTo,
+    page: 1,
+    limit: 100,
+  }), [selectedDepartment, selectedStatus, selectedEmployeeId, dateFrom, dateTo]);
 
-  // Filter attendance data
-  const filteredAttendance = attendanceData.filter((record) => {
-    const matchesSearch = 
-      record.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      record.employeeId.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesDepartment = 
-      selectedDepartment === "" || 
-      selectedDepartment === "All" || 
-      record.department === selectedDepartment;
-    
-    const matchesStatus = 
-      selectedStatus === "" || 
-      selectedStatus === "All" || 
-      record.status === selectedStatus;
+  // Fetch attendances
+  const { 
+    attendances, 
+    isLoading, 
+    error, 
+    pagination,
+    fetchAttendances,
+    updateAttendance 
+  } = useAttendances(attendanceQuery);
 
-    return matchesSearch && matchesDepartment && matchesStatus;
+  const { checkIn, checkOut, isLoading: isActionLoading } = useAttendanceActions();
+
+  // Filter attendances by search term
+  const filteredAttendance = attendances.filter((record) => {
+    if (!searchTerm) return true;
+    const employee = record.employees?.users_employees_user_idTousers;
+    if (!employee) return false;
+    const name = `${employee.first_name} ${employee.last_name}`.toLowerCase();
+    const email = employee.email?.toLowerCase() || "";
+    return name.includes(searchTerm.toLowerCase()) || email.includes(searchTerm.toLowerCase());
   });
 
   // Calculate statistics
-  const totalEmployees = attendanceData.length;
-  const presentEmployees = attendanceData.filter(r => r.status === "Present").length;
-  const lateEmployees = attendanceData.filter(r => r.status === "Late").length;
-  const absentEmployees = attendanceData.filter(r => r.status === "Absent").length;
-  const attendanceRate = ((presentEmployees + lateEmployees) / totalEmployees * 100).toFixed(1);
+  const totalEmployees = attendances.length;
+  const presentEmployees = attendances.filter(r => r.status === AttendanceStatus.PRESENT).length;
+  const lateEmployees = attendances.filter(r => r.status === AttendanceStatus.LATE).length;
+  const absentEmployees = attendances.filter(r => r.status === AttendanceStatus.ABSENT).length;
+  const attendanceRate = totalEmployees > 0 
+    ? (((presentEmployees + lateEmployees) / totalEmployees) * 100).toFixed(1) 
+    : "0";
 
-  const getStatusBadge = (status: string) => {
+  // Helper functions
+  const formatTime = (timeString: string | null) => {
+    if (!timeString) return "-";
+    return new Date(timeString).toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      hour12: true 
+    });
+  };
+
+  const calculateHours = (checkIn: string | null, checkOut: string | null) => {
+    if (!checkIn || !checkOut) return "0h 0m";
+    const checkInTime = new Date(checkIn);
+    const checkOutTime = new Date(checkOut);
+    const diffMs = checkOutTime.getTime() - checkInTime.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    return `${diffHours}h ${diffMinutes}m`;
+  };
+
+  const handleUpdateAttendance = async () => {
+    if (!selectedAttendance || !updateReason) {
+      toast({
+        title: "Error",
+        description: "Please provide a reason for the update",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const updateData: any = {
+        reason: updateReason,
+      };
+
+      if (updateCheckIn) {
+        updateData.check_in_time = new Date(updateCheckIn).toISOString();
+      }
+      if (updateCheckOut) {
+        updateData.check_out_time = new Date(updateCheckOut).toISOString();
+      }
+
+      await updateAttendance(selectedAttendance.id, updateData);
+      setShowUpdateModal(false);
+      setUpdateReason("");
+      setUpdateCheckIn("");
+      setUpdateCheckOut("");
+      setSelectedAttendance(null);
+      toast({
+        title: "Success",
+        description: "Attendance record updated successfully",
+      });
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to update attendance",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getStatusBadge = (status: AttendanceStatus) => {
     switch (status) {
-      case "Present":
+      case AttendanceStatus.PRESENT:
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
-      case "Late":
+      case AttendanceStatus.LATE:
         return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
-      case "Absent":
+      case AttendanceStatus.ABSENT:
         return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
-      case "Remote":
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><MapPin className="w-3 h-3 mr-1" />Remote</Badge>;
+      case AttendanceStatus.HALF_DAY:
+        return <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-100"><Clock className="w-3 h-3 mr-1" />Half Day</Badge>;
+      case AttendanceStatus.ON_LEAVE:
+        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><Calendar className="w-3 h-3 mr-1" />On Leave</Badge>;
+      case AttendanceStatus.HOLIDAY:
+        return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100"><Calendar className="w-3 h-3 mr-1" />Holiday</Badge>;
+      case AttendanceStatus.WEEKEND:
+        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100"><Calendar className="w-3 h-3 mr-1" />Weekend</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -480,35 +475,46 @@ export default function HRManagerAttendance() {
                     />
                   </div>
                   <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[150px]"
-                    value={selectedDepartment}
-                    onChange={(e) => setSelectedDepartment(e.target.value)}
+                    className="px-3 py-2 border border-input rounded-md min-w-[150px] bg-background"
+                    value={selectedDepartment || ""}
+                    onChange={(e) => setSelectedDepartment(e.target.value ? parseInt(e.target.value) : undefined)}
                   >
+                    <option value="">All Departments</option>
                     {departments.map((dept) => (
-                      <option key={dept} value={dept}>{dept}</option>
+                      <option key={dept.id} value={dept.id}>{dept.name}</option>
                     ))}
                   </select>
                   <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[120px]"
-                    value={selectedStatus}
-                    onChange={(e) => setSelectedStatus(e.target.value)}
+                    className="px-3 py-2 border border-input rounded-md min-w-[120px] bg-background"
+                    value={selectedStatus || ""}
+                    onChange={(e) => setSelectedStatus(e.target.value ? e.target.value as AttendanceStatus : undefined)}
                   >
-                    {statuses.map((status) => (
-                      <option key={status} value={status}>{status}</option>
+                    <option value="">All Statuses</option>
+                    {Object.values(AttendanceStatus).map((status) => (
+                      <option key={status} value={status}>{status.replace('_', ' ').toUpperCase()}</option>
                     ))}
                   </select>
-                  <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[120px]"
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                  >
-                    {dates.map((date) => (
-                      <option key={date} value={date}>{date}</option>
-                    ))}
-                  </select>
+                  <Input
+                    type="date"
+                    className="px-3 py-2 border border-input rounded-md min-w-[150px]"
+                    value={dateFrom}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                    placeholder="From Date"
+                  />
+                  <Input
+                    type="date"
+                    className="px-3 py-2 border border-input rounded-md min-w-[150px]"
+                    value={dateTo}
+                    onChange={(e) => setDateTo(e.target.value)}
+                    placeholder="To Date"
+                  />
                 </div>
+                {error && (
+                  <p className="text-sm text-red-600">{error}</p>
+                )}
                 <p className="text-sm text-muted-foreground">
                   Showing {filteredAttendance.length} of {totalEmployees} records
+                  {isLoading && " (Loading...)"}
                 </p>
               </div>
             </CardContent>
@@ -531,87 +537,98 @@ export default function HRManagerAttendance() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredAttendance.map((record) => (
-                    <TableRow key={record.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="w-8 h-8">
-                            <AvatarImage src={record.avatar} />
-                            <AvatarFallback className="text-xs">
-                              {record.name.split(' ').map((n: string) => n[0]).join('')}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <div className="font-medium">{record.name}</div>
-                            <div className="text-sm text-foreground/70">{record.employeeId}</div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{record.department}</div>
-                          <div className="text-sm text-foreground/70">{record.position}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm">{record.checkIn}</span>
-                          {record.lateMinutes > 0 && (
-                            <Badge variant="destructive" className="text-xs">
-                              +{record.lateMinutes}m
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-mono text-sm">{record.checkOut}</span>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm">{record.totalHours}</span>
-                          {record.overtime !== "0m" && (
-                            <Badge className="bg-blue-100 text-blue-800 text-xs">
-                              +{record.overtime}
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>{getStatusBadge(record.status)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-foreground/50" />
-                          <span className="text-sm">{record.location}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
-                              <Eye className="w-4 h-4 mr-2" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Edit className="w-4 h-4 mr-2" />
-                              Edit Record
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <CheckCircle className="w-4 h-4 mr-2" />
-                              Approve Manual Correction
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Download className="w-4 h-4 mr-2" />
-                              Export Data
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                  {isLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-8">
+                        Loading attendance records...
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : filteredAttendance.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                        No attendance records found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredAttendance.map((record) => {
+                      const employee = record.employees?.users_employees_user_idTousers;
+                      const employeeName = employee 
+                        ? `${employee.first_name} ${employee.last_name}` 
+                        : "Unknown";
+                      const initials = employee 
+                        ? `${employee.first_name?.[0] || ''}${employee.last_name?.[0] || ''}`.toUpperCase()
+                        : "??";
+                      const hours = calculateHours(record.check_in_time, record.check_out_time);
+                      
+                      return (
+                        <TableRow key={record.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="w-8 h-8">
+                                <AvatarFallback className="text-xs">
+                                  {initials}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <div className="font-medium">{employeeName}</div>
+                                <div className="text-sm text-foreground/70">ID: {record.employee_id}</div>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <div className="font-medium">Dept: {record.employees?.department_id || "N/A"}</div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
+                              {record.late_minutes > 0 && (
+                                <Badge variant="destructive" className="text-xs">
+                                  +{record.late_minutes}m
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-mono text-sm">{hours}</span>
+                          </TableCell>
+                          <TableCell>{getStatusBadge(record.status)}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-foreground/50" />
+                              <span className="text-sm">{record.notes || "Office"}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm">
+                                  <MoreHorizontal className="w-4 h-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setSelectedAttendance(record);
+                                    setUpdateCheckIn(record.check_in_time || "");
+                                    setUpdateCheckOut(record.check_out_time || "");
+                                    setShowUpdateModal(true);
+                                  }}
+                                >
+                                  <Edit className="w-4 h-4 mr-2" />
+                                  Edit Record
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
                 </TableBody>
               </Table>
             </CardContent>
@@ -696,6 +713,69 @@ export default function HRManagerAttendance() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Update Attendance Modal */}
+      <Dialog open={showUpdateModal} onOpenChange={setShowUpdateModal}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Update Attendance Record</DialogTitle>
+            <DialogDescription>
+              Update the attendance record. All changes will be logged with a reason.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="checkIn">Check In Time</Label>
+              <Input
+                id="checkIn"
+                type="datetime-local"
+                value={updateCheckIn ? new Date(updateCheckIn).toISOString().slice(0, 16) : ""}
+                onChange={(e) => setUpdateCheckIn(e.target.value ? new Date(e.target.value).toISOString() : "")}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="checkOut">Check Out Time</Label>
+              <Input
+                id="checkOut"
+                type="datetime-local"
+                value={updateCheckOut ? new Date(updateCheckOut).toISOString().slice(0, 16) : ""}
+                onChange={(e) => setUpdateCheckOut(e.target.value ? new Date(e.target.value).toISOString() : "")}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="reason">Reason for Update *</Label>
+              <Textarea
+                id="reason"
+                placeholder="Please provide a reason for this update..."
+                value={updateReason}
+                onChange={(e) => setUpdateReason(e.target.value)}
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowUpdateModal(false);
+                setUpdateReason("");
+                setUpdateCheckIn("");
+                setUpdateCheckOut("");
+                setSelectedAttendance(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUpdateAttendance}
+              disabled={!updateReason || isLoading}
+              className={themeClasses.primaryButton}
+            >
+              {isLoading ? "Updating..." : "Update Record"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
