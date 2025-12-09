@@ -27,6 +27,13 @@ import {
   CreateLeavePolicyDto,
   UpdateLeavePolicyDto,
 } from "@/types/leave.types";
+import {
+  Ticket,
+  CreateTicketDto,
+  UpdateTicketDto,
+  TicketQueryDto,
+  PaginatedTicketResponse,
+} from "@/types/ticket.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -434,6 +441,139 @@ class ApiClient {
     return this.request<null>(`/shift/delete/${id}`, {
       method: "DELETE",
     });
+  }
+
+  // Helper function to transform backend ticket data to frontend format
+  private transformTicket(ticket: any): Ticket {
+    const transformed: any = {
+      ...ticket,
+      assigned_user: null,
+    };
+
+    // Transform assigned_user from backend structure to frontend structure
+    if (ticket.users_tickets_assigned_toTousers) {
+      const assigned = ticket.users_tickets_assigned_toTousers;
+      transformed.assigned_user = {
+        id: assigned.id,
+        name: `${assigned.first_name || ''} ${assigned.last_name || ''}`.trim() || 'Unknown',
+        email: assigned.email || '', // Email may not be available from backend
+      };
+    }
+
+    // Remove backend-specific fields
+    delete transformed.users_tickets_assigned_toTousers;
+    delete transformed.users_tickets_resolved_byTousers;
+    delete transformed.employees;
+
+    return transformed as Ticket;
+  }
+
+  // Ticket API methods
+  async createTicket(
+    data: CreateTicketDto
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>("/ticket/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    
+    // Transform the created ticket
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  async getMyTickets(
+    query?: TicketQueryDto
+  ): Promise<ApiResponse<PaginatedTicketResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.priority) params.append("priority", query.priority);
+    if (query?.category) params.append("category", query.category);
+    if (query?.search) params.append("search", query.search);
+    if (query?.created_from) params.append("created_from", query.created_from);
+    if (query?.created_to) params.append("created_to", query.created_to);
+
+    const endpoint = `/ticket/my-tickets${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    
+    const response = await this.request<any>(endpoint, { method: "GET" });
+    
+    // Transform backend response structure to match frontend expectations
+    // Backend returns: { data: { items: [], pagination: { page, limit, total, pages, hasNext, hasPrev } } }
+    // Frontend expects: { data: { items: [], meta: { page, limit, total, totalPages } } }
+    if (response && response.data) {
+      const items = response.data.items || [];
+      const pagination = response.data.pagination || {};
+      
+      // Transform all ticket items
+      const transformedItems = items.map((ticket: any) =>
+        this.transformTicket(ticket)
+      );
+      
+      // Transform pagination to meta
+      const meta = {
+        total: pagination.total || 0,
+        page: pagination.page || 1,
+        limit: pagination.limit || 10,
+        totalPages: pagination.pages || 0,
+      };
+      
+      return {
+        ...response,
+        data: {
+          items: transformedItems,
+          meta: meta,
+        },
+      } as ApiResponse<PaginatedTicketResponse>;
+    }
+    
+    // Fallback: return empty structure if response is malformed
+    return {
+      ...response,
+      data: {
+        items: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0,
+        },
+      },
+    } as ApiResponse<PaginatedTicketResponse>;
+  }
+
+  async getTicketById(id: number): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/one/${id}`, { method: "GET" });
+    
+    // Transform the ticket data
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  async updateTicket(
+    id: number,
+    data: UpdateTicketDto
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+    
+    // Transform the updated ticket
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
   }
 }
 

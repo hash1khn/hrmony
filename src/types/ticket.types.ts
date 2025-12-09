@@ -1,0 +1,135 @@
+// Ticket Category Enum
+export enum TICKET_CATEGORY {
+  IT_SUPPORT = 'it_support',
+  HR_INQUIRY = 'hr_inquiry',
+  FACILITIES = 'facilities',
+  PAYROLL = 'payroll',
+  LEAVE_REQUEST = 'leave_request',
+  ATTENDANCE = 'attendance',
+  BENEFITS = 'benefits',
+  OTHER = 'other',
+}
+
+// Ticket Priority Enum
+export enum TICKET_PRIORITY {
+  LOW = 'low',
+  MEDIUM = 'medium',
+  HIGH = 'high',
+  URGENT = 'urgent',
+}
+
+// Ticket Status Enum
+export enum TICKET_STATUS {
+  OPEN = 'open',
+  IN_PROGRESS = 'in_progress',
+  CLOSED = 'closed',
+}
+
+// Assigned User Interface
+export interface AssignedUser {
+  id: number;
+  name: string;
+  email: string;
+}
+
+// Ticket Interface
+export interface Ticket {
+  id: number;
+  employee_id: number;
+  title: string;
+  description: string | null;
+  category: TICKET_CATEGORY;
+  priority: TICKET_PRIORITY;
+  status: TICKET_STATUS;
+  assigned_to: number | null;
+  assigned_user: AssignedUser | null;
+  resolution: string | null;
+  resolved_at: string | null;
+  resolved_by: number | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+// Create Ticket DTO
+export interface CreateTicketDto {
+  title: string;
+  description?: string;
+  category: TICKET_CATEGORY;
+  priority?: TICKET_PRIORITY;
+}
+
+// Update Ticket DTO
+export interface UpdateTicketDto {
+  title?: string;
+  description?: string;
+  priority?: TICKET_PRIORITY;
+  category?: TICKET_CATEGORY;
+}
+
+// Ticket Query DTO (for filtering)
+export interface TicketQueryDto {
+  page?: number;
+  limit?: number;
+  status?: TICKET_STATUS;
+  priority?: TICKET_PRIORITY;
+  category?: TICKET_CATEGORY;
+  created_from?: string;
+  created_to?: string;
+  search?: string;
+}
+
+// Pagination Meta
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+// Paginated Ticket Response
+export interface PaginatedTicketResponse {
+  items: Ticket[];
+  meta: PaginationMeta;
+}
+
+// API Response Types
+export interface TicketResponse {
+  success: boolean;
+  message: string;
+  data: Ticket;
+}
+
+export interface TicketListResponse {
+  success: boolean;
+  message: string;
+  data: PaginatedTicketResponse;
+}
+
+// Category Display Labels
+export const CATEGORY_LABELS: Record<TICKET_CATEGORY, string> = {
+  [TICKET_CATEGORY.IT_SUPPORT]: 'IT Support',
+  [TICKET_CATEGORY.HR_INQUIRY]: 'HR Inquiry',
+  [TICKET_CATEGORY.FACILITIES]: 'Facilities',
+  [TICKET_CATEGORY.PAYROLL]: 'Payroll',
+  [TICKET_CATEGORY.LEAVE_REQUEST]: 'Leave Request',
+  [TICKET_CATEGORY.ATTENDANCE]: 'Attendance',
+  [TICKET_CATEGORY.BENEFITS]: 'Benefits',
+  [TICKET_CATEGORY.OTHER]: 'Other',
+};
+
+// Priority Display Labels
+export const PRIORITY_LABELS: Record<TICKET_PRIORITY, string> = {
+  [TICKET_PRIORITY.LOW]: 'Low',
+  [TICKET_PRIORITY.MEDIUM]: 'Medium',
+  [TICKET_PRIORITY.HIGH]: 'High',
+  [TICKET_PRIORITY.URGENT]: 'Urgent',
+};
+
+// Status Display Labels
+export const STATUS_LABELS: Record<TICKET_STATUS, string> = {
+  [TICKET_STATUS.OPEN]: 'Open',
+  [TICKET_STATUS.IN_PROGRESS]: 'In Progress',
+  [TICKET_STATUS.CLOSED]: 'Closed',
+};
+
