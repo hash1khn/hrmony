@@ -454,9 +454,7 @@ export default function AdminPayroll() {
           transition={{ duration: 0.5 }}
         >
           <div className="flex items-center gap-3 mb-2">
-            <div className={`w-12 h-12 ${theme.primary} rounded-xl flex items-center justify-center`}>
-              <DollarSign className="w-6 h-6 text-white" />
-            </div>
+           
             <div>
               <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>
                 Payroll Management
@@ -497,43 +495,39 @@ export default function AdminPayroll() {
         </motion.div>
       </div>
 
-      {/* Enhanced Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* KPI Cards - Dashboard Style (Big Cards) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
         {/* Total Payroll Card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          whileHover={{ y: -4 }}
+          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
         >
-          <Card className={`group relative overflow-hidden frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-current hover:shadow-2xl transition-all duration-300`}>
-            <div className={`absolute inset-0 ${theme.primary} opacity-0 group-hover:opacity-5 transition-opacity duration-300`} />
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-foreground/80">
-                Total Payroll
-              </CardTitle>
-              <div className={`w-12 h-12 ${theme.primary} rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                <DollarSign className="w-6 h-6 text-white" />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-baseline gap-2">
-                <div className="text-3xl font-bold tracking-tight">{formatCurrency(stats.totalPayroll)}</div>
-              </div>
-              <div className="flex items-center justify-between pt-2 border-t">
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-sm font-medium text-foreground/70">
-                    {stats.totalEmployees} employees
-                  </span>
+          <div className="relative z-10 h-full flex flex-col">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
+              <div className="flex items-center gap-4">
+                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
+                  <DollarSign className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
                 </div>
-                <div className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>100%</span>
+                <div className="flex-1">
+                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Total Payroll</p>
+                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
+                    {formatCurrency(stats.totalPayroll)}
+                  </h3>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
+                {stats.totalEmployees} employees
+              </span>
+            </div>
+            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
+              <div 
+                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/80`}
+                style={{ width: '100%' }}
+              />
+            </div>
+          </div>
         </motion.div>
 
         {/* Pending Card */}
@@ -541,44 +535,32 @@ export default function AdminPayroll() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          whileHover={{ y: -4 }}
+          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
         >
-          <Card className="group relative overflow-hidden hover:shadow-2xl transition-all duration-300 border-l-4 border-l-yellow-500 bg-gradient-to-br from-yellow-50 to-yellow-100/50 dark:from-yellow-950/20 dark:to-yellow-900/10">
-            <div className="absolute inset-0 bg-yellow-500 opacity-0 group-hover:opacity-5 transition-opacity duration-300" />
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-yellow-700 dark:text-yellow-400">
-                Pending
-              </CardTitle>
-              <div className="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
-                <AlertCircle className="w-6 h-6 text-white" />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-baseline gap-2">
-                <div className="text-3xl font-bold tracking-tight text-yellow-700 dark:text-yellow-400">
-                  {formatCurrency(stats.pendingPayroll)}
+          <div className="relative z-10 h-full flex flex-col">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
+              <div className="flex items-center gap-4">
+                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
+                  <AlertCircle className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Pending</p>
+                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
+                    {formatCurrency(stats.pendingPayroll)}
+                  </h3>
                 </div>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-yellow-600 dark:text-yellow-500 font-medium">
-                    {stats.pendingCount} payments
-                  </span>
-                  <span className="font-semibold text-yellow-700 dark:text-yellow-400">
-                    {stats.pendingPercentage.toFixed(1)}%
-                  </span>
-                </div>
-                <div className="w-full bg-yellow-200/50 dark:bg-yellow-900/30 rounded-full h-2 overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${stats.pendingPercentage}%` }}
-                    transition={{ duration: 1, delay: 0.5 }}
-                    className="h-full bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-full"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
+                {stats.pendingCount}
+              </span>
+            </div>
+            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
+              <div 
+                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/60`}
+                style={{ width: `${stats.pendingPercentage}%` }}
+              />
+            </div>
+          </div>
         </motion.div>
 
         {/* Processed Card */}
@@ -586,44 +568,32 @@ export default function AdminPayroll() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          whileHover={{ y: -4 }}
+          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
         >
-          <Card className="group relative overflow-hidden hover:shadow-2xl transition-all duration-300 border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-950/20 dark:to-blue-900/10">
-            <div className="absolute inset-0 bg-blue-500 opacity-0 group-hover:opacity-5 transition-opacity duration-300" />
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-400">
-                Processed
-              </CardTitle>
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
-                <Clock className="w-6 h-6 text-white" />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-baseline gap-2">
-                <div className="text-3xl font-bold tracking-tight text-blue-700 dark:text-blue-400">
-                  {formatCurrency(stats.processedPayroll)}
+          <div className="relative z-10 h-full flex flex-col">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
+              <div className="flex items-center gap-4">
+                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
+                  <Clock className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Processed</p>
+                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
+                    {formatCurrency(stats.processedPayroll)}
+                  </h3>
                 </div>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-blue-600 dark:text-blue-500 font-medium">
-                    {stats.processedCount} ready
-                  </span>
-                  <span className="font-semibold text-blue-700 dark:text-blue-400">
-                    {stats.processedPercentage.toFixed(1)}%
-                  </span>
-                </div>
-                <div className="w-full bg-blue-200/50 dark:bg-blue-900/30 rounded-full h-2 overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${stats.processedPercentage}%` }}
-                    transition={{ duration: 1, delay: 0.6 }}
-                    className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
+                {stats.processedCount}
+              </span>
+            </div>
+            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
+              <div 
+                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/70`}
+                style={{ width: `${stats.processedPercentage}%` }}
+              />
+            </div>
+          </div>
         </motion.div>
 
         {/* Paid Card */}
@@ -631,44 +601,32 @@ export default function AdminPayroll() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
-          whileHover={{ y: -4 }}
+          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
         >
-          <Card className="group relative overflow-hidden hover:shadow-2xl transition-all duration-300 border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100/50 dark:from-green-950/20 dark:to-green-900/10">
-            <div className="absolute inset-0 bg-green-500 opacity-0 group-hover:opacity-5 transition-opacity duration-300" />
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-green-700 dark:text-green-400">
-                Paid
-              </CardTitle>
-              <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
-                <CheckCircle2 className="w-6 h-6 text-white" />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-baseline gap-2">
-                <div className="text-3xl font-bold tracking-tight text-green-700 dark:text-green-400">
-                  {formatCurrency(stats.paidPayroll)}
+          <div className="relative z-10 h-full flex flex-col">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
+              <div className="flex items-center gap-4">
+                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
+                  <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Paid</p>
+                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
+                    {formatCurrency(stats.paidPayroll)}
+                  </h3>
                 </div>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-green-600 dark:text-green-500 font-medium">
-                    {stats.paidCount} completed
-                  </span>
-                  <span className="font-semibold text-green-700 dark:text-green-400">
-                    {stats.paidPercentage.toFixed(1)}%
-                  </span>
-                </div>
-                <div className="w-full bg-green-200/50 dark:bg-green-900/30 rounded-full h-2 overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${stats.paidPercentage}%` }}
-                    transition={{ duration: 1, delay: 0.7 }}
-                    className="h-full bg-gradient-to-r from-green-500 to-green-600 rounded-full"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
+                {stats.paidCount}
+              </span>
+            </div>
+            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
+              <div 
+                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/80`}
+                style={{ width: `${stats.paidPercentage}%` }}
+              />
+            </div>
+          </div>
         </motion.div>
       </div>
 
