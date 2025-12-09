@@ -14,11 +14,10 @@ import { useToast } from '@/components/ui/use-toast';
 interface Penalty {
   id: number;
   name: string;
-  type: 'Attendance' | 'Conduct' | 'Performance' | 'Policy' | 'Safety' | 'Other';
-  action: 'Warning' | 'Written Warning' | 'Suspension' | 'Fine' | 'Termination' | 'Other';
-  amount?: number; // For fines
-  days?: number; // For suspensions
-  description: string;
+  penalty_type?: 'deduction' | 'warning' | 'suspension';
+  amount?: number; // For deductions
+  description?: string;
+  is_active?: boolean;
 }
 
 interface AddPenaltyModalProps {
@@ -29,21 +28,9 @@ interface AddPenaltyModalProps {
 }
 
 const PENALTY_TYPES = [
-  { value: 'Attendance', label: 'Attendance Issues', icon: '⏰' },
-  { value: 'Conduct', label: 'Misconduct', icon: '⚠️' },
-  { value: 'Performance', label: 'Performance Issues', icon: '📊' },
-  { value: 'Policy', label: 'Policy Violation', icon: '📋' },
-  { value: 'Safety', label: 'Safety Violation', icon: '🛡️' },
-  { value: 'Other', label: 'Other', icon: '❓' }
-];
-
-const PENALTY_ACTIONS = [
-  { value: 'Warning', label: 'Verbal Warning', icon: '💬' },
-  { value: 'Written Warning', label: 'Written Warning', icon: '📝' },
-  { value: 'Suspension', label: 'Suspension', icon: '🚫' },
-  { value: 'Fine', label: 'Financial Penalty', icon: '💰' },
-  { value: 'Termination', label: 'Termination', icon: '🔴' },
-  { value: 'Other', label: 'Other Action', icon: '⚡' }
+  { value: 'deduction', label: 'Deduction', icon: '💰', description: 'Financial penalty/deduction' },
+  { value: 'warning', label: 'Warning', icon: '⚠️', description: 'Verbal or written warning' },
+  { value: 'suspension', label: 'Suspension', icon: '🚫', description: 'Temporary suspension from work' }
 ];
 
 export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existingPenalties = [] }: AddPenaltyModalProps) {
@@ -51,11 +38,10 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
   
   const [formData, setFormData] = useState({
     name: '',
-    type: '',
-    action: '',
+    penalty_type: '',
     amount: '',
-    days: '',
-    description: ''
+    description: '',
+    is_active: true
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -73,32 +59,18 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
       newErrors.name = 'A penalty with this name already exists';
     }
 
-    if (!formData.type) {
-      newErrors.type = 'Penalty type is required';
+    if (!formData.penalty_type) {
+      newErrors.penalty_type = 'Penalty type is required';
     }
 
-    if (!formData.action) {
-      newErrors.action = 'Penalty action is required';
-    }
-
-    // Conditional validation based on action type
-    if (formData.action === 'Fine') {
+    // Conditional validation based on penalty type
+    if (formData.penalty_type === 'deduction') {
       if (!formData.amount.trim()) {
-        newErrors.amount = 'Fine amount is required';
+        newErrors.amount = 'Deduction amount is required';
       } else if (parseFloat(formData.amount) <= 0) {
-        newErrors.amount = 'Fine amount must be greater than 0';
+        newErrors.amount = 'Deduction amount must be greater than 0';
       } else if (parseFloat(formData.amount) > 10000) {
-        newErrors.amount = 'Fine amount cannot exceed $10,000';
-      }
-    }
-
-    if (formData.action === 'Suspension') {
-      if (!formData.days.trim()) {
-        newErrors.days = 'Suspension days is required';
-      } else if (parseInt(formData.days) <= 0) {
-        newErrors.days = 'Suspension days must be greater than 0';
-      } else if (parseInt(formData.days) > 365) {
-        newErrors.days = 'Suspension cannot exceed 365 days';
+        newErrors.amount = 'Deduction amount cannot exceed $10,000';
       }
     }
 
@@ -122,11 +94,10 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
     try {
       const newPenalty = {
         name: formData.name.trim(),
-        type: formData.type as Penalty['type'],
-        action: formData.action as Penalty['action'],
-        ...(formData.action === 'Fine' && { amount: parseFloat(formData.amount) }),
-        ...(formData.action === 'Suspension' && { days: parseInt(formData.days) }),
-        description: formData.description.trim()
+        penalty_type: formData.penalty_type as Penalty['penalty_type'],
+        ...(formData.penalty_type === 'deduction' && formData.amount && { amount: parseFloat(formData.amount) }),
+        description: formData.description.trim(),
+        is_active: formData.is_active
       };
 
       await onAddPenalty(newPenalty);
@@ -151,11 +122,10 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
   const handleClose = () => {
     setFormData({
       name: '',
-      type: '',
-      action: '',
+      penalty_type: '',
       amount: '',
-      days: '',
-      description: ''
+      description: '',
+      is_active: true
     });
     setErrors({});
     setIsSubmitting(false);
@@ -171,11 +141,9 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
     }
   };
 
-  const selectedPenaltyType = PENALTY_TYPES.find(type => type.value === formData.type);
-  const selectedPenaltyAction = PENALTY_ACTIONS.find(action => action.value === formData.action);
+  const selectedPenaltyType = PENALTY_TYPES.find(type => type.value === formData.penalty_type);
 
-  const shouldShowAmount = formData.action === 'Fine';
-  const shouldShowDays = formData.action === 'Suspension';
+  const shouldShowAmount = formData.penalty_type === 'deduction';
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -209,8 +177,8 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
           {/* Penalty Type Selection */}
           <div className="space-y-2">
             <Label htmlFor="penalty-type">Penalty Type *</Label>
-            <Select value={formData.type} onValueChange={(value) => handleInputChange('type', value)}>
-              <SelectTrigger className={errors.type ? 'border-red-500' : ''}>
+            <Select value={formData.penalty_type} onValueChange={(value) => handleInputChange('penalty_type', value)}>
+              <SelectTrigger className={errors.penalty_type ? 'border-red-500' : ''}>
                 <SelectValue placeholder="Select penalty type">
                   {selectedPenaltyType && (
                     <div className="flex items-center gap-2">
@@ -225,80 +193,34 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
                   <SelectItem key={type.value} value={type.value}>
                     <div className="flex items-center gap-2">
                       <span>{type.icon}</span>
-                      <span>{type.label}</span>
+                      <div>
+                        <div className="font-medium">{type.label}</div>
+                        <div className="text-xs text-muted-foreground">{type.description}</div>
+                      </div>
                     </div>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {errors.type && <p className="text-sm text-red-500">{errors.type}</p>}
-          </div>
-
-          {/* Penalty Action Selection */}
-          <div className="space-y-2">
-            <Label htmlFor="penalty-action">Penalty Action *</Label>
-            <Select value={formData.action} onValueChange={(value) => handleInputChange('action', value)}>
-              <SelectTrigger className={errors.action ? 'border-red-500' : ''}>
-                <SelectValue placeholder="Select penalty action">
-                  {selectedPenaltyAction && (
-                    <div className="flex items-center gap-2">
-                      <span>{selectedPenaltyAction.icon}</span>
-                      <span>{selectedPenaltyAction.label}</span>
-                    </div>
-                  )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {PENALTY_ACTIONS.map((action) => (
-                  <SelectItem key={action.value} value={action.value}>
-                    <div className="flex items-center gap-2">
-                      <span>{action.icon}</span>
-                      <span>{action.label}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.action && <p className="text-sm text-red-500">{errors.action}</p>}
+            {errors.penalty_type && <p className="text-sm text-red-500">{errors.penalty_type}</p>}
           </div>
 
           {/* Conditional Fields */}
-          {(shouldShowAmount || shouldShowDays) && (
-            <div className="space-y-4">
-              {shouldShowAmount && (
-                <div className="space-y-2">
-                  <Label htmlFor="penalty-amount">Fine Amount ($) *</Label>
-                  <Input
-                    id="penalty-amount"
-                    type="number"
-                    min="0.01"
-                    max="10000"
-                    step="0.01"
-                    placeholder="100.00"
-                    value={formData.amount}
-                    onChange={(e) => handleInputChange('amount', e.target.value)}
-                    className={errors.amount ? 'border-red-500' : ''}
-                  />
-                  {errors.amount && <p className="text-sm text-red-500">{errors.amount}</p>}
-                </div>
-              )}
-
-              {shouldShowDays && (
-                <div className="space-y-2">
-                  <Label htmlFor="penalty-days">Suspension Days *</Label>
-                  <Input
-                    id="penalty-days"
-                    type="number"
-                    min="1"
-                    max="365"
-                    placeholder="3"
-                    value={formData.days}
-                    onChange={(e) => handleInputChange('days', e.target.value)}
-                    className={errors.days ? 'border-red-500' : ''}
-                  />
-                  {errors.days && <p className="text-sm text-red-500">{errors.days}</p>}
-                </div>
-              )}
+          {shouldShowAmount && (
+            <div className="space-y-2">
+              <Label htmlFor="penalty-amount">Deduction Amount ($) *</Label>
+              <Input
+                id="penalty-amount"
+                type="number"
+                min="0.01"
+                max="10000"
+                step="0.01"
+                placeholder="100.00"
+                value={formData.amount}
+                onChange={(e) => handleInputChange('amount', e.target.value)}
+                className={errors.amount ? 'border-red-500' : ''}
+              />
+              {errors.amount && <p className="text-sm text-red-500">{errors.amount}</p>}
             </div>
           )}
 

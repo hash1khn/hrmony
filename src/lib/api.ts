@@ -332,6 +332,109 @@ class ApiClient {
       method: "DELETE",
     });
   }
+
+  // Penalty API methods
+  async createPenalty(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>("/organization/penalty/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getPenalties(includeInactive: boolean = false): Promise<ApiResponse<any[]>> {
+    const endpoint = `/organization/penalty/all${includeInactive ? '?includeInactive=true' : ''}`;
+    return this.request<any[]>(endpoint, { method: "GET" });
+  }
+
+  async getPenaltyById(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/penalty/one/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async updatePenalty(id: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/penalty/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deletePenalty(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/penalty/delete/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Tax Slab API methods
+  async createTaxSlab(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>("/organization/tax-slab/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getTaxSlabs(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>("/organization/tax-slab/all", {
+      method: "GET",
+    });
+  }
+
+  async getTaxSlabById(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/tax-slab/one/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async updateTaxSlab(id: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/tax-slab/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteTaxSlab(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/tax-slab/delete/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Shift API methods
+  async createShift(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>("/shift/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getShifts(query?: any): Promise<ApiResponse<any[]>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.search) params.append("search", query.search);
+    if (query?.name) params.append("name", query.name);
+
+    const endpoint = `/shift/search${params.toString() ? `?${params.toString()}` : ""}`;
+    return this.request<any[]>(endpoint, { method: "GET" });
+  }
+
+  async getShiftById(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/shift/one/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async updateShift(id: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/shift/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteShift(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/shift/delete/${id}`, {
+      method: "DELETE",
+    });
+  }
 }
 
 export const apiClient = new ApiClient(API_BASE_URL);
