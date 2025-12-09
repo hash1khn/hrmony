@@ -150,9 +150,9 @@ const DashboardHeader = () => {
           ...cssVariables
         }}
       >
-        <div className="flex items-center justify-between w-full px-4 lg:px-8">
-          {/* Left Section - Logo - Visible only at top - Fixed width to prevent layout shift */}
-          <div className="flex items-center flex-shrink-0" style={{ width: '180px' }}>
+        <div className="grid grid-cols-3 items-center w-full px-4 lg:px-8">
+          {/* Left Section - Logo - Visible only at top */}
+          <div className="flex items-center justify-start">
             <AnimatePresence mode="wait">
               {!isScrolled && (
                 <motion.div
@@ -179,7 +179,7 @@ const DashboardHeader = () => {
           </div>
 
           {/* Desktop Navigation - Centered */}
-          <div className="hidden lg:flex items-center justify-center flex-1 pointer-events-auto">
+          <div className="hidden lg:flex items-center justify-center pointer-events-auto">
             <AnimatePresence mode="wait">
               {showNav && (
                 <motion.div
@@ -240,8 +240,8 @@ const DashboardHeader = () => {
             </AnimatePresence>
           </div>
 
-          {/* Settings & Notifications - Fixed width to prevent layout shift */}
-          <div className="flex items-center justify-end flex-shrink-0" style={{ width: '220px' }}>
+          {/* Settings & Notifications */}
+          <div className="flex items-center justify-end">
             <AnimatePresence mode="wait">
               {showNav && (
                 <motion.div

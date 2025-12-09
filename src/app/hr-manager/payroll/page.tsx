@@ -400,6 +400,200 @@ export default function HRManagerPayroll() {
     setShowPayrollModal(true);
   };
 
+  // Handle Print - Navigate to print page
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Payroll Report - Print</title>
+          <style>
+            @media print {
+              @page { margin: 1cm; }
+              body { font-family: Arial, sans-serif; }
+            }
+            body { font-family: Arial, sans-serif; padding: 20px; }
+            h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; font-weight: bold; }
+            .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin: 20px 0; }
+            .stat-card { border: 1px solid #ddd; padding: 15px; border-radius: 5px; }
+            .stat-value { font-size: 24px; font-weight: bold; margin: 10px 0; }
+            .header { margin-bottom: 30px; }
+            .date { color: #666; margin-top: 10px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>Payroll Report</h1>
+            <div class="date">Generated: ${new Date().toLocaleString()}</div>
+          </div>
+          
+          <div class="stats">
+            <div class="stat-card">
+              <div>Total Payroll</div>
+              <div class="stat-value">${formatCurrency(stats.totalPayroll)}</div>
+              <div>${stats.totalEmployees} employees</div>
+            </div>
+            <div class="stat-card">
+              <div>Pending</div>
+              <div class="stat-value">${formatCurrency(stats.pendingPayroll)}</div>
+              <div>${stats.pendingCount} payments</div>
+            </div>
+            <div class="stat-card">
+              <div>Processed</div>
+              <div class="stat-value">${formatCurrency(stats.processedPayroll)}</div>
+              <div>${stats.processedCount} ready</div>
+            </div>
+            <div class="stat-card">
+              <div>Paid</div>
+              <div class="stat-value">${formatCurrency(stats.paidPayroll)}</div>
+              <div>${stats.paidCount} completed</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Period</th>
+                <th>Gross Salary</th>
+                <th>Deductions</th>
+                <th>Net Salary</th>
+                <th>Status</th>
+                <th>Paid Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredPayroll.map(p => `
+                <tr>
+                  <td>${p.employeeName}</td>
+                  <td>${p.department}</td>
+                  <td>${format(new Date(p.periodStart), 'MMM dd')} - ${format(new Date(p.periodEnd), 'MMM dd, yyyy')}</td>
+                  <td>${formatCurrency(p.grossSalary)}</td>
+                  <td>${formatCurrency(p.deductions)}</td>
+                  <td><strong>${formatCurrency(p.netSalary)}</strong></td>
+                  <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
+                  <td>${p.paidDate ? format(new Date(p.paidDate), 'MMM dd, yyyy') : '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  };
+
+  // Handle PDF Export
+  const handleExportPDF = () => {
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Payroll Report</title>
+          <style>
+            @page { margin: 1cm; size: A4 landscape; }
+            body { font-family: Arial, sans-serif; padding: 20px; }
+            h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; }
+            th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+            th { background-color: #f2f2f2; font-weight: bold; }
+            .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0; }
+            .stat-card { border: 1px solid #ddd; padding: 12px; border-radius: 5px; }
+            .stat-value { font-size: 20px; font-weight: bold; margin: 8px 0; }
+            .header { margin-bottom: 20px; }
+            .date { color: #666; margin-top: 8px; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>Payroll Report - PDF Export</h1>
+            <div class="date">Generated: ${new Date().toLocaleString()}</div>
+          </div>
+          
+          <div class="stats">
+            <div class="stat-card">
+              <div>Total Payroll</div>
+              <div class="stat-value">${formatCurrency(stats.totalPayroll)}</div>
+              <div>${stats.totalEmployees} employees</div>
+            </div>
+            <div class="stat-card">
+              <div>Pending</div>
+              <div class="stat-value">${formatCurrency(stats.pendingPayroll)}</div>
+              <div>${stats.pendingCount} payments</div>
+            </div>
+            <div class="stat-card">
+              <div>Processed</div>
+              <div class="stat-value">${formatCurrency(stats.processedPayroll)}</div>
+              <div>${stats.processedCount} ready</div>
+            </div>
+            <div class="stat-card">
+              <div>Paid</div>
+              <div class="stat-value">${formatCurrency(stats.paidPayroll)}</div>
+              <div>${stats.paidCount} completed</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Period</th>
+                <th>Gross Salary</th>
+                <th>Deductions</th>
+                <th>Net Salary</th>
+                <th>Status</th>
+                <th>Paid Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredPayroll.map(p => `
+                <tr>
+                  <td>${p.employeeName}</td>
+                  <td>${p.department}</td>
+                  <td>${format(new Date(p.periodStart), 'MMM dd')} - ${format(new Date(p.periodEnd), 'MMM dd, yyyy')}</td>
+                  <td>${formatCurrency(p.grossSalary)}</td>
+                  <td>${formatCurrency(p.deductions)}</td>
+                  <td><strong>${formatCurrency(p.netSalary)}</strong></td>
+                  <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
+                  <td>${p.paidDate ? format(new Date(p.paidDate), 'MMM dd, yyyy') : '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.focus();
+    
+    setTimeout(() => {
+      printWindow.print();
+      toast({
+        title: "PDF Export",
+        description: "Use your browser's 'Save as PDF' option in the print dialog",
+      });
+    }, 250);
+  };
+
   return (
     <div className="space-y-8" style={cssVariables}>
       {/* Header */}
@@ -430,11 +624,11 @@ export default function HRManagerPayroll() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="flex items-center gap-2"
         >
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={handleExportPDF}>
             <Download className="w-4 h-4 mr-2" />
             Export
           </Button>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={handlePrint}>
             <Printer className="w-4 h-4 mr-2" />
             Print
           </Button>
