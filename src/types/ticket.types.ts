@@ -77,6 +77,8 @@ export interface TicketQueryDto {
   created_from?: string;
   created_to?: string;
   search?: string;
+  assigned_to?: number;
+  employee_id?: number;
 }
 
 // Pagination Meta

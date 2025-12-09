@@ -575,6 +575,179 @@ class ApiClient {
     
     return response as ApiResponse<Ticket>;
   }
+
+  // Search all tickets (for HR Manager and Admin)
+  async searchTickets(
+    query?: TicketQueryDto
+  ): Promise<ApiResponse<PaginatedTicketResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.priority) params.append("priority", query.priority);
+    if (query?.category) params.append("category", query.category);
+    if (query?.search) params.append("search", query.search);
+    if (query?.assigned_to) params.append("assigned_to", query.assigned_to.toString());
+    if (query?.employee_id) params.append("employee_id", query.employee_id.toString());
+    if (query?.created_from) params.append("created_from", query.created_from);
+    if (query?.created_to) params.append("created_to", query.created_to);
+
+    const endpoint = `/ticket/search${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    
+    const response = await this.request<any>(endpoint, { method: "GET" });
+    
+    // Transform backend response structure
+    if (response && response.data) {
+      const items = response.data.items || [];
+      const pagination = response.data.pagination || {};
+      
+      const transformedItems = items.map((ticket: any) =>
+        this.transformTicket(ticket)
+      );
+      
+      const meta = {
+        total: pagination.total || 0,
+        page: pagination.page || 1,
+        limit: pagination.limit || 10,
+        totalPages: pagination.pages || 0,
+      };
+      
+      return {
+        ...response,
+        data: {
+          items: transformedItems,
+          meta: meta,
+        },
+      } as ApiResponse<PaginatedTicketResponse>;
+    }
+    
+    return {
+      ...response,
+      data: {
+        items: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0,
+        },
+      },
+    } as ApiResponse<PaginatedTicketResponse>;
+  }
+
+  // Get assigned tickets (for HR Manager and Admin)
+  async getMyAssignedTickets(
+    query?: TicketQueryDto
+  ): Promise<ApiResponse<PaginatedTicketResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.priority) params.append("priority", query.priority);
+    if (query?.category) params.append("category", query.category);
+    if (query?.search) params.append("search", query.search);
+
+    const endpoint = `/ticket/my-assigned${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    
+    const response = await this.request<any>(endpoint, { method: "GET" });
+    
+    if (response && response.data) {
+      const items = response.data.items || [];
+      const pagination = response.data.pagination || {};
+      
+      const transformedItems = items.map((ticket: any) =>
+        this.transformTicket(ticket)
+      );
+      
+      const meta = {
+        total: pagination.total || 0,
+        page: pagination.page || 1,
+        limit: pagination.limit || 10,
+        totalPages: pagination.pages || 0,
+      };
+      
+      return {
+        ...response,
+        data: {
+          items: transformedItems,
+          meta: meta,
+        },
+      } as ApiResponse<PaginatedTicketResponse>;
+    }
+    
+    return {
+      ...response,
+      data: {
+        items: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0,
+        },
+      },
+    } as ApiResponse<PaginatedTicketResponse>;
+  }
+
+  // Assign ticket to a user (HR Manager and Admin only)
+  async assignTicket(
+    id: number,
+    assignedTo: number
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/assign/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ assigned_to: assignedTo }),
+    });
+    
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  // Update ticket status (HR Manager and Admin only)
+  async updateTicketStatus(
+    id: number,
+    status: string
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/status/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
+    });
+    
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  // Resolve ticket (HR Manager and Admin only)
+  async resolveTicket(
+    id: number,
+    resolution: string
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/resolve/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ resolution }),
+    });
+    
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  // Delete ticket (HR Manager and Admin only)
+  async deleteTicket(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/ticket/delete/${id}`, { method: "DELETE" });
+  }
 }
 
 export const apiClient = new ApiClient(API_BASE_URL);

@@ -199,7 +199,8 @@ export default function EmployeeTickets() {
 
   useEffect(() => {
     fetchTickets();
-  }, [fetchTickets]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
 
   // Create ticket
   const handleCreateTicket = async () => {
