@@ -452,6 +452,79 @@ class ApiClient {
     });
   }
 
+  // Shift Assignment API methods
+  async assignEmployeeToShift(data: {
+    employee_id: number;
+    shift_id: number;
+    effective_from: string;
+    effective_to?: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>("/shift/assign", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getShiftAssignments(query?: {
+    page?: number;
+    limit?: number;
+    employee_id?: number;
+  }): Promise<ApiResponse<any>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.employee_id) params.append("employee_id", query.employee_id.toString());
+
+    const endpoint = `/shift/assignments${params.toString() ? `?${params.toString()}` : ""}`;
+    return this.request<any>(endpoint, { method: "GET" });
+  }
+
+  // Shift Schedule Override API methods
+  async createShiftSchedule(data: {
+    employee_id: number;
+    shift_id: number;
+    date: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>("/shift/schedule", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getShiftSchedules(query?: {
+    page?: number;
+    limit?: number;
+    employee_id?: number;
+    from?: string;
+    to?: string;
+  }): Promise<ApiResponse<any>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.employee_id) params.append("employee_id", query.employee_id.toString());
+    if (query?.from) params.append("from", query.from);
+    if (query?.to) params.append("to", query.to);
+
+    const endpoint = `/shift/schedule${params.toString() ? `?${params.toString()}` : ""}`;
+    return this.request<any>(endpoint, { method: "GET" });
+  }
+
+  async updateShiftSchedule(id: number, data: {
+    shift_id?: number;
+    date?: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/shift/schedule/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteShiftSchedule(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/shift/schedule/${id}`, {
+      method: "DELETE",
+    });
+  }
+
   // Helper function to transform backend ticket data to frontend format
   private transformTicket(ticket: any): Ticket {
     const transformed: any = {

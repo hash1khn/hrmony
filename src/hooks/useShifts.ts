@@ -7,6 +7,9 @@ export interface Shift {
   start_time: string;
   end_time: string;
   break_minutes?: number;
+  grace_time?: number;
+  effective_from?: string;
+  effective_to?: string;
   department_id?: number | null;
   organization_id?: number;
   is_active?: boolean;
@@ -22,6 +25,9 @@ export interface CreateShiftDto {
   start_time: string;
   end_time: string;
   break_minutes?: number;
+  grace_time?: number;
+  effective_from?: string;
+  effective_to?: string;
   department_id?: number;
   organization_id?: number;
   is_active?: boolean;
@@ -32,6 +38,9 @@ export interface UpdateShiftDto {
   start_time?: string;
   end_time?: string;
   break_minutes?: number;
+  grace_time?: number;
+  effective_from?: string;
+  effective_to?: string;
   department_id?: number | null;
   organization_id?: number;
   is_active?: boolean;
