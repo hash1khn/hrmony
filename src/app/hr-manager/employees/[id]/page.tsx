@@ -3,8 +3,15 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { fetchEmployeeById, setSelectedEmployee } from '@/store/slices/employeesSlice';
+import { fetchEmployeeById, setSelectedEmployee, updateEmployee, deleteEmployee } from '@/store/slices/employeesSlice';
 import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import { UserRole } from '@/types/auth.types';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Trash2 } from 'lucide-react';
+import { useDepartments } from '@/hooks/useDepartments';
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -359,6 +366,32 @@ export default function EmployeeDetailPage() {
   // Get employee from Redux store
   const { selectedEmployee, isLoading, error } = useAppSelector((state) => state.employees);
   const [isEditing, setIsEditing] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  
+  // Fetch departments for edit form
+  const { departments: fetchedDepartments, isLoading: isLoadingDepartments } = useDepartments({ limit: 100 });
+  
+  // Edit form state
+  const [editForm, setEditForm] = useState({
+    department_id: '',
+    position: '',
+    salary: '',
+    status: 'Active' as 'Active' | 'Inactive' | 'On Leave' | 'Terminated',
+  });
+  
+  // Initialize edit form when employee data is loaded
+  useEffect(() => {
+    if (selectedEmployee) {
+      setEditForm({
+        department_id: selectedEmployee.department_id?.toString() || '',
+        position: selectedEmployee.position || '',
+        salary: selectedEmployee.salary?.toString() || '',
+        status: selectedEmployee.status,
+      });
+    }
+  }, [selectedEmployee]);
 
   // Fetch employee data when component mounts
   useEffect(() => {
@@ -402,14 +435,86 @@ export default function EmployeeDetailPage() {
     );
   }
 
+  // Handle edit employee
+  const handleEditEmployee = async () => {
+    if (!selectedEmployee) return;
+    
+    try {
+      const updateData: any = {};
+      
+      if (editForm.department_id) {
+        updateData.department_id = parseInt(editForm.department_id);
+      }
+      if (editForm.position) {
+        updateData.position = editForm.position;
+      }
+      if (editForm.salary) {
+        updateData.salary = parseFloat(editForm.salary);
+      }
+      if (editForm.status) {
+        updateData.status = editForm.status;
+      }
+      
+      await dispatch(updateEmployee({ id: selectedEmployee.id, data: updateData })).unwrap();
+      
+      // Refresh employee data
+      await dispatch(fetchEmployeeById(employeeId));
+      
+      setShowEditDialog(false);
+      setIsEditing(false);
+      
+      toast({
+        title: "Employee Updated",
+        description: "Employee details have been updated successfully.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update employee",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Handle delete employee
+  const handleDeleteEmployee = async () => {
+    if (!selectedEmployee) return;
+    
+    setIsDeleting(true);
+    try {
+      await dispatch(deleteEmployee(selectedEmployee.id)).unwrap();
+      
+      toast({
+        title: "Employee Deleted",
+        description: "Employee has been deleted successfully.",
+      });
+      
+      // Navigate back to employee list
+      const { user } = useAuth();
+      const backRoute = user?.role === UserRole.ADMIN 
+        ? '/admin/employees' 
+        : '/hr-manager/employee-management';
+      router.push(backRoute);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete employee",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteDialog(false);
+    }
+  };
+
   // Transform API response to match the expected format
-  const employee = {
+  const employee: Employee = {
     id: selectedEmployee.id.toString(),
     name: selectedEmployee.name,
     email: selectedEmployee.email,
     phone: selectedEmployee.phone || "N/A",
     department: selectedEmployee.department,
-    role: selectedEmployee.position || selectedEmployee.role,
+    role: (selectedEmployee.position || selectedEmployee.role || "Employee") as string,
     manager: selectedEmployee.manager || "N/A",
     salary: selectedEmployee.salary ? `$${selectedEmployee.salary.toLocaleString()}` : "N/A",
     status: selectedEmployee.status,
@@ -458,11 +563,19 @@ export default function EmployeeDetailPage() {
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => setIsEditing(!isEditing)}
+            onClick={() => setShowEditDialog(true)}
             className="hover:bg-[hsl(var(--admin-primary))]/10 text-[hsl(var(--admin-primary))] border-[hsl(var(--admin-primary))]/30"
           >
             <Edit className="w-4 h-4 mr-2" />
-            {isEditing ? 'Cancel Edit' : 'Edit Profile'}
+            Edit Employee
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => setShowDeleteDialog(true)}
+            className="hover:bg-red-700"
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            Delete Employee
           </Button>
           <Button className="bg-[hsl(var(--admin-primary))] text-white hover:bg-[hsl(var(--admin-secondary))]">
             <Download className="w-4 h-4 mr-2" />
@@ -529,12 +642,108 @@ export default function EmployeeDetailPage() {
           transition={{ delay: 0.3, duration: 0.5 }}
           className="lg:col-span-2 space-y-6"
         >
-          <PayrollSummaryCard payroll={employee.payroll} total={employee.payrollTotal} />
+          <PayrollSummaryCard payroll={employee.payroll} total={employee.payrollTotal ?? 0} />
           <PlaceholderCard title="Documents" icon={FileText} />
           <PlaceholderCard title="Internal Notes" icon={MessageSquare} />
         </motion.div>
 
       </div>
+
+      {/* Edit Employee Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Employee</DialogTitle>
+            <DialogDescription>
+              Update employee information
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit_department">Department</Label>
+                <select
+                  id="edit_department"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                  value={editForm.department_id}
+                  onChange={(e) => setEditForm({...editForm, department_id: e.target.value})}
+                  disabled={isLoadingDepartments}
+                >
+                  <option value="">Select a department</option>
+                  {fetchedDepartments.map((dept) => (
+                    <option key={dept.id} value={dept.id.toString()}>
+                      {dept.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit_position">Position</Label>
+                <Input
+                  id="edit_position"
+                  value={editForm.position}
+                  onChange={(e) => setEditForm({...editForm, position: e.target.value})}
+                  placeholder="Position"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit_salary">Salary</Label>
+                <Input
+                  id="edit_salary"
+                  type="number"
+                  value={editForm.salary}
+                  onChange={(e) => setEditForm({...editForm, salary: e.target.value})}
+                  placeholder="Salary"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit_status">Status</Label>
+                <select
+                  id="edit_status"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                  value={editForm.status}
+                  onChange={(e) => setEditForm({...editForm, status: e.target.value as 'Active' | 'Inactive' | 'On Leave' | 'Terminated'})}
+                >
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="On Leave">On Leave</option>
+                  <option value="Terminated">Terminated</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleEditEmployee} disabled={isLoading}>
+              {isLoading ? 'Updating...' : 'Update Employee'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Employee Confirmation Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Employee</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete {selectedEmployee?.name}? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDeleteDialog(false)} disabled={isDeleting}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteEmployee} disabled={isDeleting}>
+              {isDeleting ? 'Deleting...' : 'Delete Employee'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
