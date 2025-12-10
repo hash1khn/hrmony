@@ -26,6 +26,8 @@ const DashboardHeader = () => {
           "Organization", 
           "HR Management",
           "Payroll",
+          "Tickets",
+          "Shifts",
           "Approvals",
           "Reports",
           "Audit Log",
@@ -46,6 +48,7 @@ const DashboardHeader = () => {
           "Dashboard",
           "Attendance",
           "Leave Requests",
+          "Tickets",
           "Profile",
         ];
       case 'super_admin':
@@ -68,7 +71,9 @@ const DashboardHeader = () => {
           Dashboard: "/admin",
           Organization: "/admin/organization",
           "HR Management": "/admin/hr-management",
+          Shifts: "/admin/shifts",
           Payroll: "/admin/payroll",
+          Tickets: "/admin/tickets",
           Approvals: "/admin/approvals",
           Reports: "/admin/reports",
           "Audit Log": "/admin/audit-log",
@@ -78,6 +83,7 @@ const DashboardHeader = () => {
           Dashboard: "/hr-manager",
           "Employee Management": "/hr-manager/employee-management",
           Attendance: "/hr-manager/attendance",
+          Shifts: "/hr-manager/shifts",
           "Leave Requests": "/hr-manager/leave-requests",
           Payroll: "/hr-manager/payroll",
           Reports: "/hr-manager/reports",
@@ -89,6 +95,7 @@ const DashboardHeader = () => {
           Dashboard: "/employee",
           Attendance: "/employee/attendance",
           "Leave Requests": "/employee/leave-requests",
+          Tickets: "/employee/tickets",
           Profile: "/employee/profile",
         };
       case 'super_admin':

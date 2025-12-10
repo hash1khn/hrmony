@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { apiClient } from "@/lib/api";
 import {
   Department,
@@ -18,7 +18,12 @@ export function useDepartments(query?: DepartmentQueryDto) {
     totalPages: 0,
   });
 
-  const fetchDepartments = async () => {
+  // Memoize query values to prevent unnecessary re-fetches
+  const queryPage = query?.page;
+  const queryLimit = query?.limit;
+  const querySearch = query?.search;
+
+  const fetchDepartments = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
@@ -33,8 +38,8 @@ export function useDepartments(query?: DepartmentQueryDto) {
       // Based on backend SerializePaginatedResponse structure
       let departmentsData: Department[] = [];
       let paginationData = {
-        page: query?.page || 1,
-        limit: query?.limit || 10,
+        page: queryPage || 1,
+        limit: queryLimit || 10,
         total: 0,
         totalPages: 0,
       };
@@ -111,12 +116,12 @@ export function useDepartments(query?: DepartmentQueryDto) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [query, queryPage, queryLimit, querySearch]);
 
   useEffect(() => {
     fetchDepartments();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query?.page, query?.limit, query?.search]);
+  }, [queryPage, queryLimit, querySearch]);
 
   const createDepartment = async (data: CreateDepartmentDto) => {
     try {

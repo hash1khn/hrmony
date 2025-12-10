@@ -25,31 +25,25 @@ interface TaxSlab {
 interface AddTaxSlabModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddTaxSlab: (taxSlab: Omit<TaxSlab, 'id'>) => void;
+  onAddTaxSlab: (taxSlab: {
+    name: string;
+    type: 'Income Tax' | 'Social Security' | 'Medicare' | 'State Tax' | 'Local Tax' | 'Other Deduction' | 'Other';
+    minAmount: number;
+    maxAmount: number | null;
+    percentage: number;
+    description: string;
+    isActive: boolean;
+  }) => void;
   existingTaxSlabs?: TaxSlab[];
 }
-
-const TAX_SLAB_TYPES = [
-  { value: 'Income Tax', label: 'Income Tax', icon: '💰', description: 'Federal income tax brackets' },
-  { value: 'Social Security', label: 'Social Security', icon: '🛡️', description: 'Social Security contributions' },
-  { value: 'Medicare', label: 'Medicare', icon: '🏥', description: 'Medicare tax contributions' },
-  { value: 'State Tax', label: 'State Tax', icon: '🏛️', description: 'State income tax' },
-  { value: 'Local Tax', label: 'Local Tax', icon: '🏘️', description: 'Local/municipal taxes' },
-  { value: 'Other Deduction', label: 'Other Deduction', icon: '📋', description: 'Other payroll deductions' },
-  { value: 'Other', label: 'Other', icon: '❓', description: 'Custom tax or deduction' }
-];
 
 export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existingTaxSlabs = [] }: AddTaxSlabModalProps) {
   const { toast } = useToast();
   
   const [formData, setFormData] = useState({
-    name: '',
-    type: '',
     minAmount: '',
     maxAmount: '',
     percentage: '',
-    description: '',
-    isActive: true
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -57,19 +51,6 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
-
-    // Required field validation
-    if (!formData.name.trim()) {
-      newErrors.name = 'Tax slab name is required';
-    } else if (existingTaxSlabs.some(slab => 
-      slab.name.toLowerCase() === formData.name.trim().toLowerCase()
-    )) {
-      newErrors.name = 'A tax slab with this name already exists';
-    }
-
-    if (!formData.type) {
-      newErrors.type = 'Tax slab type is required';
-    }
 
     if (!formData.minAmount.trim()) {
       newErrors.minAmount = 'Minimum amount is required';
@@ -93,12 +74,6 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
       newErrors.percentage = 'Percentage cannot exceed 100%';
     }
 
-    if (!formData.description.trim()) {
-      newErrors.description = 'Description is required';
-    } else if (formData.description.trim().length < 10) {
-      newErrors.description = 'Description must be at least 10 characters';
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -111,14 +86,21 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
     setIsSubmitting(true);
     
     try {
+      const minAmount = parseFloat(formData.minAmount);
+      const maxAmount = formData.maxAmount.trim() ? parseFloat(formData.maxAmount) : null;
+      const percentage = parseFloat(formData.percentage);
+      
+      const name = `Income Tax - ${minAmount.toLocaleString()}${maxAmount ? `-${maxAmount.toLocaleString()}` : '+'}`;
+      const description = `${percentage}% tax for income ${minAmount.toLocaleString()}${maxAmount ? `-${maxAmount.toLocaleString()}` : '+'}`;
+
       const newTaxSlab = {
-        name: formData.name.trim(),
-        type: formData.type as TaxSlab['type'],
-        minAmount: parseFloat(formData.minAmount),
-        maxAmount: formData.maxAmount.trim() ? parseFloat(formData.maxAmount) : null,
-        percentage: parseFloat(formData.percentage),
-        description: formData.description.trim(),
-        isActive: formData.isActive
+        name,
+        type: 'Income Tax' as const,
+        minAmount,
+        maxAmount,
+        percentage,
+        description,
+        isActive: true
       };
 
       await onAddTaxSlab(newTaxSlab);
@@ -142,13 +124,9 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
 
   const handleClose = () => {
     setFormData({
-      name: '',
-      type: '',
       minAmount: '',
       maxAmount: '',
       percentage: '',
-      description: '',
-      isActive: true
     });
     setErrors({});
     setIsSubmitting(false);
@@ -163,8 +141,6 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
       setErrors(prev => ({ ...prev, [field]: '' }));
     }
   };
-
-  const selectedTaxSlabType = TAX_SLAB_TYPES.find(type => type.value === formData.type);
 
   const calculateTaxAmount = () => {
     if (formData.minAmount && formData.maxAmount && formData.percentage) {
@@ -194,49 +170,6 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Tax Slab Type Selection */}
-          <div className="space-y-2">
-            <Label htmlFor="taxslab-type">Tax Slab Type *</Label>
-            <Select value={formData.type} onValueChange={(value) => handleInputChange('type', value)}>
-              <SelectTrigger className={errors.type ? 'border-red-500' : ''}>
-                <SelectValue placeholder="Select tax slab type">
-                  {selectedTaxSlabType && (
-                    <div className="flex items-center gap-2">
-                      <span>{selectedTaxSlabType.icon}</span>
-                      <span>{selectedTaxSlabType.label}</span>
-                    </div>
-                  )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {TAX_SLAB_TYPES.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    <div className="flex items-center gap-2">
-                      <span>{type.icon}</span>
-                      <div>
-                        <div className="font-medium">{type.label}</div>
-                        <div className="text-xs text-muted-foreground">{type.description}</div>
-                      </div>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.type && <p className="text-sm text-red-500">{errors.type}</p>}
-          </div>
-
-          {/* Tax Slab Name */}
-          <div className="space-y-2">
-            <Label htmlFor="taxslab-name">Tax Slab Name *</Label>
-            <Input
-              id="taxslab-name"
-              placeholder="e.g., Income Tax - 0-50000"
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              className={errors.name ? 'border-red-500' : ''}
-            />
-            {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
-          </div>
 
           {/* Amount Range */}
           <div className="grid grid-cols-2 gap-4">
@@ -307,19 +240,6 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
             </div>
           )}
 
-          {/* Description */}
-          <div className="space-y-2">
-            <Label htmlFor="taxslab-description">Description *</Label>
-            <Textarea
-              id="taxslab-description"
-              placeholder="Describe the tax slab, applicable income ranges, and any special conditions..."
-              value={formData.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-              rows={3}
-              className={errors.description ? 'border-red-500' : ''}
-            />
-            {errors.description && <p className="text-sm text-red-500">{errors.description}</p>}
-          </div>
 
           {/* Info Alert */}
           <Alert>

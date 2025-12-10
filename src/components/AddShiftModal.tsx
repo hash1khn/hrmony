@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Plus, AlertTriangle, Clock, Calendar } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Plus, AlertTriangle, Clock, Calendar, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,6 +21,10 @@ interface Shift {
   workDays: string[];
   description?: string;
   isActive: boolean;
+  breakMinutes?: number;
+  graceTime?: number;
+  effectiveFrom?: string;
+  effectiveTo?: string;
 }
 
 interface Department {
@@ -34,6 +38,7 @@ interface AddShiftModalProps {
   onAddShift: (shift: Omit<Shift, 'id'>) => void;
   existingShifts?: Shift[];
   departments: Department[];
+  editingShift?: Shift | null;
 }
 
 const SHIFT_TYPES = [
@@ -57,7 +62,7 @@ const WORK_DAYS = [
   { value: 'Sunday', label: 'Sun', fullName: 'Sunday' }
 ];
 
-export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShifts = [], departments }: AddShiftModalProps) {
+export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShifts = [], departments, editingShift }: AddShiftModalProps) {
   const { toast } = useToast();
   
   const [formData, setFormData] = useState({
@@ -67,11 +72,49 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
     endTime: '',
     workDays: [] as string[],
     description: '',
-    isActive: true
+    isActive: true,
+    breakMinutes: '',
+    graceTime: '',
+    effectiveFrom: '',
+    effectiveTo: ''
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Populate form when editing
+  useEffect(() => {
+    if (editingShift && isOpen) {
+      setFormData({
+        department: editingShift.department,
+        shiftName: editingShift.shiftName,
+        startTime: editingShift.startTime,
+        endTime: editingShift.endTime,
+        workDays: editingShift.workDays,
+        description: editingShift.description || '',
+        isActive: editingShift.isActive,
+        breakMinutes: editingShift.breakMinutes?.toString() || '',
+        graceTime: editingShift.graceTime?.toString() || '',
+        effectiveFrom: editingShift.effectiveFrom || '',
+        effectiveTo: editingShift.effectiveTo || ''
+      });
+    } else if (!editingShift && isOpen) {
+      // Reset form when opening for new shift
+      setFormData({
+        department: '',
+        shiftName: '',
+        startTime: '',
+        endTime: '',
+        workDays: [],
+        description: '',
+        isActive: true,
+        breakMinutes: '',
+        graceTime: '',
+        effectiveFrom: '',
+        effectiveTo: ''
+      });
+    }
+  }, [editingShift, isOpen]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -85,7 +128,8 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
       newErrors.shiftName = 'Shift name is required';
     } else if (existingShifts.some(shift => 
       shift.shiftName.toLowerCase() === formData.shiftName.trim().toLowerCase() &&
-      shift.department === formData.department
+      shift.department === formData.department &&
+      (!editingShift || shift.id !== editingShift.id)
     )) {
       newErrors.shiftName = 'A shift with this name already exists in this department';
     }
@@ -133,14 +177,18 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
         endTime: formData.endTime,
         workDays: formData.workDays,
         description: formData.description.trim() || `${formData.shiftName} for ${formData.department} department`,
-        isActive: formData.isActive
+        isActive: formData.isActive,
+        breakMinutes: formData.breakMinutes ? parseInt(formData.breakMinutes) : undefined,
+        graceTime: formData.graceTime ? parseInt(formData.graceTime) : undefined,
+        effectiveFrom: formData.effectiveFrom || undefined,
+        effectiveTo: formData.effectiveTo || undefined
       };
 
       await onAddShift(newShift);
       
       toast({
-        title: "Shift Added Successfully",
-        description: `${newShift.shiftName} has been created for ${newShift.department} department.`,
+        title: editingShift ? "Shift Updated Successfully" : "Shift Added Successfully",
+        description: `${newShift.shiftName} has been ${editingShift ? 'updated' : 'created'} for ${newShift.department} department.`,
       });
 
       handleClose();
@@ -162,7 +210,11 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
       endTime: '',
       workDays: [],
       description: '',
-      isActive: true
+      isActive: true,
+      breakMinutes: '',
+      graceTime: '',
+      effectiveFrom: '',
+      effectiveTo: ''
     });
     setErrors({});
     setIsSubmitting(false);
@@ -230,10 +282,12 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
             <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
               <Clock className="w-4 h-4 text-green-600" />
             </div>
-            Add New Shift
+            {editingShift ? 'Edit Shift' : 'Add New Shift'}
           </DialogTitle>
           <DialogDescription>
-            Create a new work shift with specific hours and working days for a department.
+            {editingShift 
+              ? 'Update the work shift details and working hours.'
+              : 'Create a new work shift with specific hours and working days for a department.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -326,6 +380,61 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
             </div>
           )}
 
+          {/* Break Minutes and Grace Time */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="shift-break-minutes">Break Minutes (Optional)</Label>
+              <Input
+                id="shift-break-minutes"
+                type="number"
+                min="0"
+                placeholder="e.g., 30"
+                value={formData.breakMinutes}
+                onChange={(e) => handleInputChange('breakMinutes', e.target.value)}
+              />
+              <p className="text-xs text-gray-500">Total break time in minutes</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="shift-grace-time">Grace Time (Minutes) (Optional)</Label>
+              <Input
+                id="shift-grace-time"
+                type="number"
+                min="0"
+                placeholder="e.g., 10"
+                value={formData.graceTime}
+                onChange={(e) => handleInputChange('graceTime', e.target.value)}
+              />
+              <p className="text-xs text-gray-500">Allowed late arrival time in minutes</p>
+            </div>
+          </div>
+
+          {/* Effective Dates */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="shift-effective-from">Effective From (Optional)</Label>
+              <Input
+                id="shift-effective-from"
+                type="date"
+                value={formData.effectiveFrom}
+                onChange={(e) => handleInputChange('effectiveFrom', e.target.value)}
+              />
+              <p className="text-xs text-gray-500">Date when this shift becomes active</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="shift-effective-to">Effective To (Optional)</Label>
+              <Input
+                id="shift-effective-to"
+                type="date"
+                value={formData.effectiveTo}
+                onChange={(e) => handleInputChange('effectiveTo', e.target.value)}
+                min={formData.effectiveFrom || undefined}
+              />
+              <p className="text-xs text-gray-500">Date when this shift expires</p>
+            </div>
+          </div>
+
           {/* Work Days */}
           <div className="space-y-2">
             <Label>Work Days *</Label>
@@ -385,12 +494,21 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
             {isSubmitting ? (
               <>
                 <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Creating...
+                {editingShift ? 'Updating...' : 'Creating...'}
               </>
             ) : (
               <>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Shift
+                {editingShift ? (
+                  <>
+                    <Save className="w-4 h-4 mr-2" />
+                    Update Shift
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Shift
+                  </>
+                )}
               </>
             )}
           </Button>

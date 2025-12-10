@@ -33,6 +33,22 @@ import {
   UpdateEmployeeDto,
   EmployeeFilters,
 } from "@/types/employee.types";
+import {
+  Ticket,
+  CreateTicketDto,
+  UpdateTicketDto,
+  TicketQueryDto,
+  PaginatedTicketResponse,
+} from "@/types/ticket.types";
+import {
+  Attendance,
+  MarkAttendanceDto,
+  UpdateAttendanceDto,
+  MyAttendanceQueryDto,
+  AttendanceQueryDto,
+  MyAttendanceResponse,
+  PaginatedAttendanceResponse,
+} from "@/types/attendance.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -389,6 +405,14 @@ class ApiClient {
     });
   }
 
+  // Penalty API methods
+  async createPenalty(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>("/organization/penalty/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
   async searchEmployees(
     params?: {
       page?: number;
@@ -433,6 +457,24 @@ class ApiClient {
     });
   }
 
+  async getPenalties(includeInactive: boolean = false): Promise<ApiResponse<any[]>> {
+    const endpoint = `/organization/penalty/all${includeInactive ? '?includeInactive=true' : ''}`;
+    return this.request<any[]>(endpoint, { method: "GET" });
+  }
+
+  async getPenaltyById(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/penalty/one/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async updatePenalty(id: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/penalty/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
   async deleteEmployee(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/api/employee/delete/${id}`, { method: "DELETE" });
   }
@@ -470,6 +512,520 @@ class ApiClient {
 
     const endpoint = `/api/employee/my-team${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     return this.request<{ items: any[]; pagination: any }>(endpoint, { method: "GET" });
+  }
+
+  async deletePenalty(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/penalty/delete/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Tax Slab API methods
+  async createTaxSlab(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>("/organization/tax-slab/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getTaxSlabs(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>("/organization/tax-slab/all", {
+      method: "GET",
+    });
+  }
+
+  async getTaxSlabById(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/tax-slab/one/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async updateTaxSlab(id: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/tax-slab/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteTaxSlab(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/tax-slab/delete/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Shift API methods
+  async createShift(data: any): Promise<ApiResponse<any>> {
+    return this.request<any>("/shift/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getShifts(query?: any): Promise<ApiResponse<any[]>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.search) params.append("search", query.search);
+    if (query?.name) params.append("name", query.name);
+
+    const endpoint = `/shift/search${params.toString() ? `?${params.toString()}` : ""}`;
+    return this.request<any[]>(endpoint, { method: "GET" });
+  }
+
+  async getShiftById(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/shift/one/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async updateShift(id: number, data: any): Promise<ApiResponse<any>> {
+    return this.request<any>(`/shift/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteShift(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/shift/delete/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Shift Assignment API methods
+  async assignEmployeeToShift(data: {
+    employee_id: number;
+    shift_id: number;
+    effective_from: string;
+    effective_to?: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>("/shift/assign", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getShiftAssignments(query?: {
+    page?: number;
+    limit?: number;
+    employee_id?: number;
+  }): Promise<ApiResponse<any>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.employee_id) params.append("employee_id", query.employee_id.toString());
+
+    const endpoint = `/shift/assignments${params.toString() ? `?${params.toString()}` : ""}`;
+    return this.request<any>(endpoint, { method: "GET" });
+  }
+
+  // Shift Schedule Override API methods
+  async createShiftSchedule(data: {
+    employee_id: number;
+    shift_id: number;
+    date: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>("/shift/schedule", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getShiftSchedules(query?: {
+    page?: number;
+    limit?: number;
+    employee_id?: number;
+    from?: string;
+    to?: string;
+  }): Promise<ApiResponse<any>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.employee_id) params.append("employee_id", query.employee_id.toString());
+    if (query?.from) params.append("from", query.from);
+    if (query?.to) params.append("to", query.to);
+
+    const endpoint = `/shift/schedule${params.toString() ? `?${params.toString()}` : ""}`;
+    return this.request<any>(endpoint, { method: "GET" });
+  }
+
+  async updateShiftSchedule(id: number, data: {
+    shift_id?: number;
+    date?: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/shift/schedule/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteShiftSchedule(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/shift/schedule/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  // Helper function to transform backend ticket data to frontend format
+  private transformTicket(ticket: any): Ticket {
+    const transformed: any = {
+      ...ticket,
+      assigned_user: null,
+    };
+
+    // Transform assigned_user from backend structure to frontend structure
+    if (ticket.users_tickets_assigned_toTousers) {
+      const assigned = ticket.users_tickets_assigned_toTousers;
+      transformed.assigned_user = {
+        id: assigned.id,
+        name: `${assigned.first_name || ''} ${assigned.last_name || ''}`.trim() || 'Unknown',
+        email: assigned.email || '', // Email may not be available from backend
+      };
+    }
+
+    // Remove backend-specific fields
+    delete transformed.users_tickets_assigned_toTousers;
+    delete transformed.users_tickets_resolved_byTousers;
+    delete transformed.employees;
+
+    return transformed as Ticket;
+  }
+
+  // Ticket API methods
+  async createTicket(
+    data: CreateTicketDto
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>("/ticket/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    
+    // Transform the created ticket
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  async getMyTickets(
+    query?: TicketQueryDto
+  ): Promise<ApiResponse<PaginatedTicketResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.priority) params.append("priority", query.priority);
+    if (query?.category) params.append("category", query.category);
+    if (query?.search) params.append("search", query.search);
+    if (query?.created_from) params.append("created_from", query.created_from);
+    if (query?.created_to) params.append("created_to", query.created_to);
+
+    const endpoint = `/ticket/my-tickets${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    
+    const response = await this.request<any>(endpoint, { method: "GET" });
+    
+    // Transform backend response structure to match frontend expectations
+    // Backend returns: { data: { items: [], pagination: { page, limit, total, pages, hasNext, hasPrev } } }
+    // Frontend expects: { data: { items: [], meta: { page, limit, total, totalPages } } }
+    if (response && response.data) {
+      const items = response.data.items || [];
+      const pagination = response.data.pagination || {};
+      
+      // Transform all ticket items
+      const transformedItems = items.map((ticket: any) =>
+        this.transformTicket(ticket)
+      );
+      
+      // Transform pagination to meta
+      const meta = {
+        total: pagination.total || 0,
+        page: pagination.page || 1,
+        limit: pagination.limit || 10,
+        totalPages: pagination.pages || 0,
+      };
+      
+      return {
+        ...response,
+        data: {
+          items: transformedItems,
+          meta: meta,
+        },
+      } as ApiResponse<PaginatedTicketResponse>;
+    }
+    
+    // Fallback: return empty structure if response is malformed
+    return {
+      ...response,
+      data: {
+        items: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0,
+        },
+      },
+    } as ApiResponse<PaginatedTicketResponse>;
+  }
+
+  async getTicketById(id: number): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/one/${id}`, { method: "GET" });
+    
+    // Transform the ticket data
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  async updateTicket(
+    id: number,
+    data: UpdateTicketDto
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+    
+    // Transform the updated ticket
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  // Search all tickets (for HR Manager and Admin)
+  async searchTickets(
+    query?: TicketQueryDto
+  ): Promise<ApiResponse<PaginatedTicketResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.priority) params.append("priority", query.priority);
+    if (query?.category) params.append("category", query.category);
+    if (query?.search) params.append("search", query.search);
+    if (query?.assigned_to) params.append("assigned_to", query.assigned_to.toString());
+    if (query?.employee_id) params.append("employee_id", query.employee_id.toString());
+    if (query?.created_from) params.append("created_from", query.created_from);
+    if (query?.created_to) params.append("created_to", query.created_to);
+
+    const endpoint = `/ticket/search${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    
+    const response = await this.request<any>(endpoint, { method: "GET" });
+    
+    // Transform backend response structure
+    if (response && response.data) {
+      const items = response.data.items || [];
+      const pagination = response.data.pagination || {};
+      
+      const transformedItems = items.map((ticket: any) =>
+        this.transformTicket(ticket)
+      );
+      
+      const meta = {
+        total: pagination.total || 0,
+        page: pagination.page || 1,
+        limit: pagination.limit || 10,
+        totalPages: pagination.pages || 0,
+      };
+      
+      return {
+        ...response,
+        data: {
+          items: transformedItems,
+          meta: meta,
+        },
+      } as ApiResponse<PaginatedTicketResponse>;
+    }
+    
+    return {
+      ...response,
+      data: {
+        items: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0,
+        },
+      },
+    } as ApiResponse<PaginatedTicketResponse>;
+  }
+
+  // Get assigned tickets (for HR Manager and Admin)
+  async getMyAssignedTickets(
+    query?: TicketQueryDto
+  ): Promise<ApiResponse<PaginatedTicketResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.priority) params.append("priority", query.priority);
+    if (query?.category) params.append("category", query.category);
+    if (query?.search) params.append("search", query.search);
+
+    const endpoint = `/ticket/my-assigned${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    
+    const response = await this.request<any>(endpoint, { method: "GET" });
+    
+    if (response && response.data) {
+      const items = response.data.items || [];
+      const pagination = response.data.pagination || {};
+      
+      const transformedItems = items.map((ticket: any) =>
+        this.transformTicket(ticket)
+      );
+      
+      const meta = {
+        total: pagination.total || 0,
+        page: pagination.page || 1,
+        limit: pagination.limit || 10,
+        totalPages: pagination.pages || 0,
+      };
+      
+      return {
+        ...response,
+        data: {
+          items: transformedItems,
+          meta: meta,
+        },
+      } as ApiResponse<PaginatedTicketResponse>;
+    }
+    
+    return {
+      ...response,
+      data: {
+        items: [],
+        meta: {
+          total: 0,
+          page: 1,
+          limit: 10,
+          totalPages: 0,
+        },
+      },
+    } as ApiResponse<PaginatedTicketResponse>;
+  }
+
+  // Assign ticket to a user (HR Manager and Admin only)
+  async assignTicket(
+    id: number,
+    assignedTo: number
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/assign/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ assigned_to: assignedTo }),
+    });
+    
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  // Update ticket status (HR Manager and Admin only)
+  async updateTicketStatus(
+    id: number,
+    status: string
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/status/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
+    });
+    
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  // Resolve ticket (HR Manager and Admin only)
+  async resolveTicket(
+    id: number,
+    resolution: string
+  ): Promise<ApiResponse<Ticket>> {
+    const response = await this.request<any>(`/ticket/resolve/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ resolution }),
+    });
+    
+    if (response.data) {
+      response.data = this.transformTicket(response.data);
+    }
+    
+    return response as ApiResponse<Ticket>;
+  }
+
+  // Delete ticket (HR Manager and Admin only)
+  async deleteTicket(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/ticket/delete/${id}`, { method: "DELETE" });
+  }
+
+  // Attendance API methods
+  async markAttendance(
+    data: MarkAttendanceDto
+  ): Promise<ApiResponse<Attendance>> {
+    return this.request<Attendance>("/attendance/mark", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateAttendance(
+    id: number,
+    data: UpdateAttendanceDto
+  ): Promise<ApiResponse<Attendance>> {
+    return this.request<Attendance>(`/attendance/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getMyAttendance(
+    query?: MyAttendanceQueryDto
+  ): Promise<ApiResponse<MyAttendanceResponse>> {
+    const params = new URLSearchParams();
+    if (query?.view) params.append("view", query.view);
+    if (query?.date) params.append("date", query.date);
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+
+    const endpoint = `/attendance/my${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    return this.request<MyAttendanceResponse>(endpoint, { method: "GET" });
+  }
+
+  async getAttendances(
+    query?: AttendanceQueryDto
+  ): Promise<ApiResponse<PaginatedAttendanceResponse>> {
+    const params = new URLSearchParams();
+    if (query?.employee_id)
+      params.append("employee_id", query.employee_id.toString());
+    if (query?.department_id)
+      params.append("department_id", query.department_id.toString());
+    if (query?.shift_id) params.append("shift_id", query.shift_id.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.from) params.append("from", query.from);
+    if (query?.to) params.append("to", query.to);
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+
+    const endpoint = `/attendance${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    return this.request<PaginatedAttendanceResponse>(endpoint, {
+      method: "GET",
+    });
   }
 }
 

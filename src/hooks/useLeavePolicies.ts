@@ -37,7 +37,8 @@ export function useLeavePolicies() {
 
   useEffect(() => {
     fetchLeavePolicies();
-  }, [fetchLeavePolicies]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const createLeavePolicy = useCallback(
     async (data: CreateLeavePolicyDto): Promise<LeavePolicyWithType> => {

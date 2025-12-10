@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Building2, Users, Clock, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +19,9 @@ import { useDepartments } from '@/hooks/useDepartments';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useLeavePolicies } from '@/hooks/useLeavePolicies';
 import { useLeaveTypes } from '@/hooks/useLeaveTypes';
+import { usePenalties, CreatePenaltyDto } from '@/hooks/usePenalties';
+import { useTaxSlabs } from '@/hooks/useTaxSlabs';
+import { useShifts } from '@/hooks/useShifts';
 import { Department, CreateDepartmentDto, UpdateDepartmentDto } from '@/types/department.types';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
@@ -62,6 +65,10 @@ export default function OrganizationSetup() {
     }
   }, [organization]);
 
+  // Memoize query objects to prevent unnecessary re-renders
+  const departmentsQuery = useMemo(() => ({ page: 1, limit: 50 }), []);
+  const shiftsQuery = useMemo(() => ({ page: 1, limit: 100 }), []);
+
   // Department API integration
   const {
     departments = [],
@@ -70,7 +77,7 @@ export default function OrganizationSetup() {
     createDepartment,
     updateDepartment,
     deleteDepartment,
-  } = useDepartments({ page: 1, limit: 50 });
+  } = useDepartments(departmentsQuery);
 
   // Leave Types API integration
   const {
@@ -103,52 +110,35 @@ export default function OrganizationSetup() {
     excludeFromSandwich: policy.exclude_from_sandwich,
   }));
 
-  const [penalties, setPenalties] = useState<Array<{
-    id: number;
-    name: string;
-    type: 'Attendance' | 'Conduct' | 'Performance' | 'Policy' | 'Safety' | 'Other';
-    action: 'Warning' | 'Written Warning' | 'Suspension' | 'Fine' | 'Termination' | 'Other';
-    amount?: number;
-    days?: number;
-    description: string;
-  }>>([
-    { id: 1, name: 'Late Arrival Warning', type: 'Attendance', action: 'Warning', description: '3 late arrivals = verbal warning' },
-    { id: 2, name: 'Half Day Deduction', type: 'Attendance', action: 'Fine', amount: 100, description: '2 half-days = $100 fine' },
-    { id: 3, name: 'Absence Suspension', type: 'Attendance', action: 'Suspension', days: 1, description: '1 unexcused absence = 1 day suspension' }
-  ]);
+  // Penalties API integration
+  const {
+    penalties: apiPenalties,
+    isLoading: penaltiesLoading,
+    error: penaltiesError,
+    fetchPenalties,
+    createPenalty: createPenaltyApi,
+    deletePenalty: deletePenaltyApi,
+  } = usePenalties();
 
-  const [taxSlabs, setTaxSlabs] = useState<Array<{
-    id: number;
-    name: string;
-    type: 'Income Tax' | 'Social Security' | 'Medicare' | 'State Tax' | 'Local Tax' | 'Other Deduction' | 'Other';
-    minAmount: number;
-    maxAmount: number | null;
-    percentage: number;
-    description: string;
-    isActive: boolean;
-  }>>([
-    { id: 1, name: 'Income Tax - 0-50000', type: 'Income Tax', minAmount: 0, maxAmount: 50000, percentage: 0, description: 'No tax for income up to 50,000', isActive: true },
-    { id: 2, name: 'Income Tax - 50001-100000', type: 'Income Tax', minAmount: 50001, maxAmount: 100000, percentage: 10, description: '10% tax for income 50,001-100,000', isActive: true },
-    { id: 3, name: 'Income Tax - 100001+', type: 'Income Tax', minAmount: 100001, maxAmount: null, percentage: 20, description: '20% tax for income above 100,000', isActive: true }
-  ]);
+  // Tax Slabs API integration
+  const {
+    taxSlabs: apiTaxSlabs,
+    isLoading: taxSlabsLoading,
+    error: taxSlabsError,
+    fetchTaxSlabs,
+    createTaxSlab: createTaxSlabApi,
+    deleteTaxSlab: deleteTaxSlabApi,
+  } = useTaxSlabs();
 
-  const [departmentShifts, setDepartmentShifts] = useState<Array<{
-    id: number;
-    department: string;
-    shiftName: string;
-    startTime: string;
-    endTime: string;
-    workDays: string[];
-    description?: string;
-    isActive: boolean;
-  }>>([
-    { id: 1, department: 'Sales', shiftName: 'Morning Shift', startTime: '09:00', endTime: '18:00', workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], description: 'Regular morning shift for sales team', isActive: true },
-    { id: 2, department: 'Sales', shiftName: 'Afternoon Shift', startTime: '12:00', endTime: '21:00', workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], description: 'Afternoon shift covering extended hours', isActive: true },
-    { id: 3, department: 'Sales', shiftName: 'Evening Shift', startTime: '18:00', endTime: '03:00', workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], description: 'Evening to late night shift', isActive: true },
-    { id: 4, department: 'Sales', shiftName: 'Night Shift', startTime: '21:00', endTime: '06:00', workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], description: 'Overnight shift operations', isActive: true },
-    { id: 5, department: 'Engineering', shiftName: 'Standard Shift', startTime: '09:00', endTime: '17:00', workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], description: 'Standard business hours for development', isActive: true },
-    { id: 6, department: 'Customer Support', shiftName: '24/7 Shift', startTime: '00:00', endTime: '23:59', workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], description: 'Round-the-clock customer support', isActive: true }
-  ]);
+  // Shifts API integration
+  const {
+    shifts: apiShifts,
+    isLoading: shiftsLoading,
+    error: shiftsError,
+    fetchShifts,
+    createShift: createShiftApi,
+    deleteShift: deleteShiftApi,
+  } = useShifts(shiftsQuery);
 
 
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
@@ -258,7 +248,7 @@ export default function OrganizationSetup() {
     description: string;
     sandwichEnabled?: boolean;
     sandwichMinDays?: number;
-    sandwichMode?: 'company_default' | 'always_apply' | 'never_apply';
+    sandwichMode?: 'company_default' | 'always' | 'never';
     excludeFromSandwich?: boolean;
   }) => {
     // This will be handled by the modal's handleSubmit
@@ -302,22 +292,25 @@ export default function OrganizationSetup() {
   };
 
 
-  const addPenalty = (penaltyData: {
-    name: string;
-    type: 'Attendance' | 'Conduct' | 'Performance' | 'Policy' | 'Safety' | 'Other';
-    action: 'Warning' | 'Written Warning' | 'Suspension' | 'Fine' | 'Termination' | 'Other';
-    amount?: number;
-    days?: number;
-    description: string;
-  }) => {
-    const penalty = {
-      id: penalties.length + 1,
-      ...penaltyData
-    };
-    setPenalties([...penalties, penalty]);
+  const addPenalty = async (penaltyData: CreatePenaltyDto) => {
+    try {
+      await createPenaltyApi(penaltyData);
+      await fetchPenalties();
+      toast({
+        title: "Penalty Added",
+        description: `${penaltyData.name} has been created successfully.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to create penalty",
+        variant: "destructive",
+      });
+      throw error;
+    }
   };
 
-  const addTaxSlab = (taxSlabData: {
+  const addTaxSlab = async (taxSlabData: {
     name: string;
     type: 'Income Tax' | 'Social Security' | 'Medicare' | 'State Tax' | 'Local Tax' | 'Other Deduction' | 'Other';
     minAmount: number;
@@ -326,14 +319,28 @@ export default function OrganizationSetup() {
     description: string;
     isActive: boolean;
   }) => {
-    const taxSlab = {
-      id: taxSlabs.length + 1,
-      ...taxSlabData
-    };
-    setTaxSlabs([...taxSlabs, taxSlab]);
+    try {
+      await createTaxSlabApi({
+        min_income: taxSlabData.minAmount,
+        max_income: taxSlabData.maxAmount || undefined,
+        tax_rate: taxSlabData.percentage,
+      });
+      await fetchTaxSlabs();
+      toast({
+        title: "Tax Slab Added",
+        description: `${taxSlabData.name} has been created successfully.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to create tax slab",
+        variant: "destructive",
+      });
+      throw error;
+    }
   };
 
-  const addShift = (shiftData: {
+  const addShift = async (shiftData: {
     department: string;
     shiftName: string;
     startTime: string;
@@ -342,11 +349,85 @@ export default function OrganizationSetup() {
     description?: string;
     isActive: boolean;
   }) => {
-    const shift = {
-      id: departmentShifts.length + 1,
-      ...shiftData
-    };
-    setDepartmentShifts([...departmentShifts, shift]);
+    try {
+      const department = departments.find(dept => dept.name === shiftData.department);
+      if (!department) {
+        throw new Error('Department not found');
+      }
+
+      // Convert time format from HH:MM to ISO string
+      const today = new Date().toISOString().split('T')[0];
+      const startDateTime = `${today}T${shiftData.startTime}:00Z`;
+      const endDateTime = `${today}T${shiftData.endTime}:00Z`;
+
+      await createShiftApi({
+        name: shiftData.shiftName,
+        department_id: department.id,
+        start_time: startDateTime,
+        end_time: endDateTime,
+        is_active: shiftData.isActive,
+      });
+      await fetchShifts();
+      toast({
+        title: "Shift Added",
+        description: `${shiftData.shiftName} has been created successfully.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to create shift",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const handleDeletePenalty = async (penaltyId: number) => {
+    try {
+      await deletePenaltyApi(penaltyId);
+      toast({
+        title: "Penalty Deleted",
+        description: "Penalty has been removed successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to delete penalty",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteTaxSlab = async (taxSlabId: number) => {
+    try {
+      await deleteTaxSlabApi(taxSlabId);
+      toast({
+        title: "Tax Slab Deleted",
+        description: "Tax slab has been removed successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to delete tax slab",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteShift = async (shiftId: number) => {
+    try {
+      await deleteShiftApi(shiftId);
+      toast({
+        title: "Shift Deleted",
+        description: "Shift has been removed successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to delete shift",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleSaveOrganization = async () => {
@@ -1019,77 +1100,103 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
+                {penaltiesError && (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      {penaltiesError}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                
                 <div className="rounded-md border">
                   <Table>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Penalty Name</TableHead>
                         <TableHead>Type</TableHead>
-                        <TableHead>Action</TableHead>
-                        <TableHead>Details</TableHead>
+                        <TableHead>Amount</TableHead>
+                        <TableHead>Status</TableHead>
                         <TableHead>Description</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {penalties.map((penalty) => (
-                        <TableRow key={penalty.id}>
-                          <TableCell className="font-medium">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
-                                <AlertTriangle className="w-4 h-4 text-red-600" />
-                              </div>
-                              {penalty.name}
+                      {penaltiesLoading ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Loading penalties...
                             </div>
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{penalty.type}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={
-                              penalty.action === 'Termination' ? 'destructive' : 
-                              penalty.action === 'Suspension' || penalty.action === 'Fine' ? 'secondary' : 
-                              penalty.action === 'Written Warning' ? 'outline' :
-                              'default'
-                            }>
-                              {penalty.action}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            {penalty.action === 'Fine' && penalty.amount && (
-                              <Badge variant="destructive">${penalty.amount}</Badge>
-                            )}
-                            {penalty.action === 'Suspension' && penalty.days && (
-                              <Badge variant="secondary">{penalty.days} days</Badge>
-                            )}
-                            {!penalty.amount && !penalty.days && (
-                              <span className="text-muted-foreground text-sm">-</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">{penalty.description}</TableCell>
-                          <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit Penalty
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-red-600">
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Delete Penalty
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                        </TableRow>
+                      ) : apiPenalties.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="flex flex-col items-center gap-2">
+                              <AlertTriangle className="w-8 h-8 text-muted-foreground" />
+                              <p className="text-muted-foreground">No penalties found</p>
+                              <p className="text-sm text-muted-foreground">Create your first penalty to get started</p>
+                            </div>
                           </TableCell>
                         </TableRow>
-                      ))}
+                      ) : (
+                        apiPenalties.map((penalty) => (
+                          <TableRow key={penalty.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                                  <AlertTriangle className="w-4 h-4 text-red-600" />
+                                </div>
+                                {penalty.name}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">
+                                {penalty.penalty_type || 'N/A'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {penalty.amount ? (
+                                <Badge variant="destructive">${penalty.amount}</Badge>
+                              ) : (
+                                <span className="text-muted-foreground text-sm">-</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={penalty.is_active ? 'default' : 'secondary'}>
+                                {penalty.is_active ? 'Active' : 'Inactive'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="max-w-xs truncate">{penalty.description || '-'}</TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit Penalty
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={() => handleDeletePenalty(penalty.id)}
+                                    className="text-red-600"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete Penalty
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </div>
@@ -1119,75 +1226,87 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
+                {taxSlabsError && (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      {taxSlabsError}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                
                 <div className="rounded-md border">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Tax Slab Name</TableHead>
-                        <TableHead>Type</TableHead>
                         <TableHead>Income Range</TableHead>
-                        <TableHead>Rate</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Description</TableHead>
+                        <TableHead>Tax Rate</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {taxSlabs.map((slab) => (
-                        <TableRow key={slab.id}>
-                          <TableCell className="font-medium">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                                <Calculator className="w-4 h-4 text-blue-600" />
-                              </div>
-                              {slab.name}
+                      {taxSlabsLoading ? (
+                        <TableRow>
+                          <TableCell colSpan={3} className="text-center py-8">
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Loading tax slabs...
                             </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{slab.type}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-sm">
-                              <div className="font-medium">${slab.minAmount.toLocaleString()}</div>
-                              <div className="text-muted-foreground">
-                                {slab.maxAmount ? `- $${slab.maxAmount.toLocaleString()}` : '+'}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={slab.percentage === 0 ? 'secondary' : 'destructive'}>
-                              {slab.percentage}%
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={slab.isActive ? 'default' : 'secondary'}>
-                              {slab.isActive ? 'Active' : 'Inactive'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">{slab.description}</TableCell>
-                          <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit Tax Slab
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-red-600">
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Delete Tax Slab
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
                           </TableCell>
                         </TableRow>
-                      ))}
+                      ) : apiTaxSlabs.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={3} className="text-center py-8">
+                            <div className="flex flex-col items-center gap-2">
+                              <Calculator className="w-8 h-8 text-muted-foreground" />
+                              <p className="text-muted-foreground">No tax slabs found</p>
+                              <p className="text-sm text-muted-foreground">Create your first tax slab to get started</p>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        apiTaxSlabs.map((slab) => (
+                          <TableRow key={slab.id}>
+                            <TableCell>
+                              <div className="text-sm">
+                                <div className="font-medium">${Number(slab.min_income).toLocaleString()}</div>
+                                <div className="text-muted-foreground">
+                                  {slab.max_income ? `- $${Number(slab.max_income).toLocaleString()}` : '+'}
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={Number(slab.tax_rate) === 0 ? 'secondary' : 'destructive'}>
+                                {Number(slab.tax_rate)}%
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit Tax Slab
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    onClick={() => handleDeleteTaxSlab(slab.id)}
+                                    className="text-red-600"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete Tax Slab
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
                     </TableBody>
                   </Table>
                 </div>
@@ -1218,9 +1337,18 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
+                {shiftsError && (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      {shiftsError}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                
                 <div className="space-y-6">
                   {departments.map((dept) => {
-                    const deptShifts = departmentShifts.filter(shift => shift.department === dept.name);
+                    const deptShifts = apiShifts.filter(shift => shift.department_id === dept.id);
                     return (
                       <Card key={dept.id} className="border-l-4 border-l-primary">
                         <CardHeader className="pb-3">
@@ -1233,65 +1361,72 @@ export default function OrganizationSetup() {
                           </CardTitle>
                         </CardHeader>
                         <CardContent>
-                          {deptShifts.length > 0 ? (
+                          {shiftsLoading ? (
+                            <div className="flex items-center justify-center py-8">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            </div>
+                          ) : deptShifts.length > 0 ? (
                             <div className="rounded-md border">
                               <Table>
                                 <TableHeader>
                                   <TableRow>
                                     <TableHead>Shift Name</TableHead>
                                     <TableHead>Time</TableHead>
-                                    <TableHead>Work Days</TableHead>
+                                    <TableHead>Status</TableHead>
                                     <TableHead className="text-right">Actions</TableHead>
                                   </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                  {deptShifts.map((shift) => (
-                                    <TableRow key={shift.id}>
-                                      <TableCell className="font-medium">
-                                        <div className="flex items-center gap-3">
-                                          <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                                            <Clock className="w-4 h-4 text-green-600" />
+                                  {deptShifts.map((shift) => {
+                                    const startTime = new Date(shift.start_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                                    const endTime = new Date(shift.end_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                                    return (
+                                      <TableRow key={shift.id}>
+                                        <TableCell className="font-medium">
+                                          <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                                              <Clock className="w-4 h-4 text-green-600" />
+                                            </div>
+                                            {shift.name}
                                           </div>
-                                          {shift.shiftName}
-                                        </div>
-                                      </TableCell>
-                                      <TableCell>
-                                        <Badge variant="outline">
-                                          {shift.startTime} - {shift.endTime}
-                                        </Badge>
-                                      </TableCell>
-                                      <TableCell>
-                                        <div className="flex flex-wrap gap-1">
-                                          {shift.workDays.map((day) => (
-                                            <Badge key={day} variant="secondary" className="text-xs">
-                                              {day.slice(0, 3)}
-                                            </Badge>
-                                          ))}
-                                        </div>
-                                      </TableCell>
-                                      <TableCell className="text-right">
-                                        <DropdownMenu>
-                                          <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                              <MoreHorizontal className="h-4 w-4" />
-                                            </Button>
-                                          </DropdownMenuTrigger>
-                                          <DropdownMenuContent align="end">
-                                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                            <DropdownMenuSeparator />
-                                            <DropdownMenuItem>
-                                              <Edit className="mr-2 h-4 w-4" />
-                                              Edit Shift
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem className="text-red-600">
-                                              <Trash2 className="mr-2 h-4 w-4" />
-                                              Delete Shift
-                                            </DropdownMenuItem>
-                                          </DropdownMenuContent>
-                                        </DropdownMenu>
-                                      </TableCell>
-                                    </TableRow>
-                                  ))}
+                                        </TableCell>
+                                        <TableCell>
+                                          <Badge variant="outline">
+                                            {startTime} - {endTime}
+                                          </Badge>
+                                        </TableCell>
+                                        <TableCell>
+                                          <Badge variant={shift.is_active ? 'default' : 'secondary'}>
+                                            {shift.is_active ? 'Active' : 'Inactive'}
+                                          </Badge>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                          <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                              <Button variant="ghost" className="h-8 w-8 p-0">
+                                                <MoreHorizontal className="h-4 w-4" />
+                                              </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                              <DropdownMenuSeparator />
+                                              <DropdownMenuItem>
+                                                <Edit className="mr-2 h-4 w-4" />
+                                                Edit Shift
+                                              </DropdownMenuItem>
+                                              <DropdownMenuItem 
+                                                onClick={() => handleDeleteShift(shift.id)}
+                                                className="text-red-600"
+                                              >
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                Delete Shift
+                                              </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                          </DropdownMenu>
+                                        </TableCell>
+                                      </TableRow>
+                                    );
+                                  })}
                                 </TableBody>
                               </Table>
                             </div>
@@ -1446,7 +1581,7 @@ export default function OrganizationSetup() {
         isOpen={showAddPenaltyModal}
         onClose={() => setShowAddPenaltyModal(false)}
         onAddPenalty={addPenalty}
-        existingPenalties={penalties}
+        existingPenalties={apiPenalties}
       />
 
       {/* Add Tax Slab Modal */}
@@ -1454,7 +1589,16 @@ export default function OrganizationSetup() {
         isOpen={showAddTaxSlabModal}
         onClose={() => setShowAddTaxSlabModal(false)}
         onAddTaxSlab={addTaxSlab}
-        existingTaxSlabs={taxSlabs}
+        existingTaxSlabs={apiTaxSlabs.map(slab => ({
+          id: slab.id,
+          name: `Income Tax - ${Number(slab.min_income).toLocaleString()}${slab.max_income ? `-${Number(slab.max_income).toLocaleString()}` : '+'}`,
+          type: 'Income Tax' as const,
+          minAmount: Number(slab.min_income),
+          maxAmount: slab.max_income ? Number(slab.max_income) : null,
+          percentage: Number(slab.tax_rate),
+          description: `Tax rate of ${Number(slab.tax_rate)}%`,
+          isActive: true
+        }))}
       />
 
       {/* Add Shift Modal */}
@@ -1462,7 +1606,16 @@ export default function OrganizationSetup() {
         isOpen={showAddShiftModal}
         onClose={() => setShowAddShiftModal(false)}
         onAddShift={addShift}
-        existingShifts={departmentShifts}
+        existingShifts={apiShifts.map(shift => ({
+          id: shift.id,
+          department: shift.departments?.name || 'Unknown',
+          shiftName: shift.name,
+          startTime: new Date(shift.start_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+          endTime: new Date(shift.end_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+          workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], // Default, can be enhanced later
+          description: '',
+          isActive: shift.is_active || false
+        }))}
         departments={departments}
       />
     </div>
