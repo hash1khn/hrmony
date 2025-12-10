@@ -138,7 +138,7 @@ export default function EmployeeManagement({
       const employee = await dispatch(fetchEmployeeById(employeeId)).unwrap();
       if (employee) {
         dispatch(setSelectedEmployee(employee));
-        router.push(`/admin/employees/${employeeId}`);
+        router.push(`/hr-manager/employees/${employeeId}`);
       } else {
         toast({
           title: "Error",
