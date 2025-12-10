@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
-import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Mail, Phone, Calendar, UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react';
+import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Mail, Phone, Calendar, UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, TrendingDown, AlertTriangle, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,6 +38,7 @@ import { useTheme } from '@/hooks/useTheme';
 import EmployeeManagement from '@/components/EmployeeManagement';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchHRManagers, createHRManager, updateHRManager, deleteHRManager, setSelectedHRManager, setFilters as setHRManagerFilters, clearFilters as clearHRManagerFilters } from '@/store/slices/hrManagersSlice';
+import { useDepartments } from '@/hooks/useDepartments';
 
 export default function HRManagement() {
   const { user } = useAuth();
@@ -50,10 +51,19 @@ export default function HRManagement() {
   const { hrManagers, isLoading: hrManagersLoading, error: hrManagersError, totalCount: hrManagersTotal, currentPage: hrManagersPage, pageSize: hrManagersPageSize } = useAppSelector((state) => state.hrManagers);
   const selectedHRManager = useAppSelector((state) => state.hrManagers.selectedHRManager);
   
+  // Fetch departments from API
+  const { departments: fetchedDepartments, isLoading: isLoadingDepartments } = useDepartments({ limit: 100 });
+  
   // Local UI state
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const [showCredentialsDialog, setShowCredentialsDialog] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [createdHRManagerCredentials, setCreatedHRManagerCredentials] = useState<{
+    email: string;
+    password: string;
+    name: string;
+  } | null>(null);
   
   // Security: Only allow Admin access
   if (user?.role !== UserRole.ADMIN) {
@@ -84,7 +94,8 @@ export default function HRManagement() {
     phone: '',
     department_id: '',
     position: 'HR Manager',
-    permissions: [] as string[]
+    salary: '',
+    hire_date: new Date().toISOString().split('T')[0],
   });
 
   const availablePermissions = [
@@ -146,18 +157,33 @@ export default function HRManagement() {
       if (newHRManager.phone && newHRManager.phone.trim() !== '') {
         hrManagerData.phone = newHRManager.phone;
       }
+      if (newHRManager.salary && newHRManager.salary.trim() !== '') {
+        hrManagerData.salary = parseFloat(newHRManager.salary);
+      }
 
       console.log('Creating HR manager with:', JSON.stringify(hrManagerData, null, 2));
-      const result = await dispatch(createHRManager(hrManagerData)).unwrap();
+      const result: any = await dispatch(createHRManager(hrManagerData)).unwrap();
 
       console.log('HR Manager created successfully:', result);
 
-      setNewHRManager({ first_name: '', last_name: '', email: '', phone: '', department_id: '', position: 'HR Manager', permissions: [] });
+      // Store credentials if temporary password is provided
+      if (result.temporaryPassword) {
+        setCreatedHRManagerCredentials({
+          email: result.email || newHRManager.email,
+          password: result.temporaryPassword,
+          name: `${newHRManager.first_name} ${newHRManager.last_name}`.trim(),
+        });
+        setShowCredentialsDialog(true);
+      } else {
+        // If no password, show success toast
+        toast({
+          title: "HR Manager Created",
+          description: `${newHRManager.first_name} ${newHRManager.last_name} has been added as an HR Manager successfully.`,
+        });
+      }
+
+      setNewHRManager({ first_name: '', last_name: '', email: '', phone: '', department_id: '', position: 'HR Manager', salary: '', hire_date: new Date().toISOString().split('T')[0] });
       setShowCreateForm(false);
-      toast({
-        title: "HR Manager Created",
-        description: `${newHRManager.first_name} ${newHRManager.last_name} has been added as an HR Manager successfully.`,
-      });
       
       // Refresh the list
       dispatch(fetchHRManagers({ page: hrManagersPage, pageSize: hrManagersPageSize }));
@@ -171,14 +197,6 @@ export default function HRManagement() {
     }
   };
 
-  const togglePermission = (permissionId: string) => {
-    setNewHRManager(prev => ({
-      ...prev,
-      permissions: prev.permissions.includes(permissionId)
-        ? prev.permissions.filter(p => p !== permissionId)
-        : [...prev.permissions, permissionId]
-    }));
-  };
 
   const getPermissionBadgeColor = (permission: string) => {
     const colors: Record<string, string> = {
@@ -211,7 +229,14 @@ export default function HRManagement() {
             <Upload className="w-4 h-4 mr-2" />
             Bulk Import
           </Button>
-          <Button onClick={() => setShowAddEmployee(true)} className={themeClasses.primaryButton}>
+          
+          {/* Add Employee Button */}
+          <Button onClick={() => {
+            // Trigger the add employee modal in EmployeeManagement component
+            // We'll use a ref or state to communicate with the component
+            const event = new CustomEvent('openAddEmployeeModal');
+            window.dispatchEvent(event);
+          }} className={themeClasses.primaryButton}>
             <UserPlus className="w-4 h-4 mr-2" />
             Add Employee
           </Button>
@@ -347,7 +372,6 @@ export default function HRManagement() {
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Contact</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Permissions</TableHead>
                       <TableHead className={`text-center ${themeClasses.primaryText} font-semibold`}>View</TableHead>
                       <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
                     </TableRow>
@@ -403,20 +427,6 @@ export default function HRManagement() {
                           >
                             {manager.status}
                           </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1 max-w-xs">
-                            {manager.permissions.slice(0, 2).map((permission) => (
-                              <Badge key={permission} variant="secondary" className="text-xs">
-                                {availablePermissions.find(p => p.id === permission)?.name || permission}
-                              </Badge>
-                            ))}
-                            {manager.permissions.length > 2 && (
-                              <Badge variant="outline" className="text-xs">
-                                +{manager.permissions.length - 2} more
-                              </Badge>
-                            )}
-                          </div>
                         </TableCell>
                         <TableCell className="text-center">
                           <Button
@@ -556,12 +566,12 @@ export default function HRManagement() {
               <ShieldPlus className="w-5 h-5" />
               Create New HR Manager
             </DialogTitle>
-            <DialogDescription>Add a new HR Manager with specific permissions</DialogDescription>
+            <DialogDescription>Add a new HR Manager to the system</DialogDescription>
           </DialogHeader>
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="first_name">First Name</Label>
+                <Label htmlFor="first_name">First Name *</Label>
                 <Input
                   id="first_name"
                   value={newHRManager.first_name}
@@ -570,7 +580,7 @@ export default function HRManagement() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="last_name">Last Name</Label>
+                <Label htmlFor="last_name">Last Name *</Label>
                 <Input
                   id="last_name"
                   value={newHRManager.last_name}
@@ -578,16 +588,49 @@ export default function HRManagement() {
                   placeholder="Enter last name"
                 />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email *</Label>
+              <Input
+                id="email"
+                type="email"
+                value={newHRManager.email}
+                onChange={(e) => setNewHRManager({...newHRManager, email: e.target.value})}
+                placeholder="Enter email address"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email Address</Label>
+                <Label htmlFor="department_id">Department *</Label>
+                <select
+                  id="department_id"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                  value={newHRManager.department_id}
+                  onChange={(e) => setNewHRManager({...newHRManager, department_id: e.target.value})}
+                  disabled={isLoadingDepartments}
+                >
+                  <option value="">Select a department</option>
+                  {fetchedDepartments.map((dept) => (
+                    <option key={dept.id} value={dept.id.toString()}>
+                      {dept.name}
+                    </option>
+                  ))}
+                </select>
+                {isLoadingDepartments && (
+                  <p className="text-sm text-muted-foreground">Loading departments...</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="position">Position</Label>
                 <Input
-                  id="email"
-                  type="email"
-                  value={newHRManager.email}
-                  onChange={(e) => setNewHRManager({...newHRManager, email: e.target.value})}
-                  placeholder="Enter email address"
+                  id="position"
+                  value={newHRManager.position}
+                  onChange={(e) => setNewHRManager({...newHRManager, position: e.target.value})}
+                  placeholder="HR Manager"
                 />
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input
@@ -598,47 +641,24 @@ export default function HRManagement() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="department_id">Department ID</Label>
+                <Label htmlFor="salary">Salary</Label>
                 <Input
-                  id="department_id"
+                  id="salary"
                   type="number"
-                  value={newHRManager.department_id}
-                  onChange={(e) => setNewHRManager({...newHRManager, department_id: e.target.value})}
-                  placeholder="Enter department ID"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="position">Position</Label>
-                <Input
-                  id="position"
-                  value={newHRManager.position}
-                  onChange={(e) => setNewHRManager({...newHRManager, position: e.target.value})}
-                  placeholder="Enter position"
+                  value={newHRManager.salary}
+                  onChange={(e) => setNewHRManager({...newHRManager, salary: e.target.value})}
+                  placeholder="50000"
                 />
               </div>
             </div>
-
-            <Separator />
-
-            <div className="space-y-4">
-              <Label className="text-base font-medium">Permissions</Label>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {availablePermissions.map((permission) => (
-                  <div key={permission.id} className="flex items-start space-x-3 p-4 border border-border rounded-lg hover:bg-muted/50 transition-colors">
-                    <Checkbox
-                      id={permission.id}
-                      checked={newHRManager.permissions.includes(permission.id)}
-                      onCheckedChange={() => togglePermission(permission.id)}
-                    />
-                    <div className="space-y-1">
-                      <Label htmlFor={permission.id} className="font-medium cursor-pointer">
-                        {permission.name}
-                      </Label>
-                      <p className="text-sm text-muted-foreground">{permission.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="hire_date">Hire Date</Label>
+              <Input
+                id="hire_date"
+                type="date"
+                value={newHRManager.hire_date}
+                onChange={(e) => setNewHRManager({...newHRManager, hire_date: e.target.value})}
+              />
             </div>
           </div>
           <DialogFooter>
@@ -650,72 +670,6 @@ export default function HRManagement() {
             </Button>
             <Button onClick={handleCreateHRManager} disabled={hrManagersLoading}>
               {hrManagersLoading ? 'Creating...' : 'Create HR Manager'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Employee Dialog - Available to both Admin and HR Manager */}
-      <Dialog open={showAddEmployee} onOpenChange={setShowAddEmployee}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <UserPlus className="w-5 h-5" />
-              Add New Employee
-            </DialogTitle>
-            <DialogDescription>
-              Enter employee details to add them to the system
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="firstName">First Name</Label>
-                <Input id="firstName" placeholder="John" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name</Label>
-                <Input id="lastName" placeholder="Doe" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="john@company.com" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="department">Department</Label>
-                <select className="w-full px-3 py-2 border border-input rounded-md">
-                  <option value="">Select department</option>
-                  {departments.slice(1).map((dept: string) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="role">Role</Label>
-                <Input id="role" placeholder="Developer" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="salary">Salary</Label>
-              <Input id="salary" type="number" placeholder="50000" />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
-              Cancel
-            </Button>
-            <Button onClick={() => {
-              setShowAddEmployee(false);
-              toast({
-                title: "Employee Added",
-                description: "Employee has been added successfully.",
-              });
-            }}>
-              Add Employee
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -766,6 +720,104 @@ export default function HRManagement() {
               });
             }}>
               Upload & Import
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* HR Manager Credentials Dialog */}
+      <Dialog open={showCredentialsDialog} onOpenChange={setShowCredentialsDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldPlus className="w-5 h-5" />
+              HR Manager Created Successfully
+            </DialogTitle>
+            <DialogDescription>
+              Please share these credentials with the HR Manager. They will need to change their password on first login.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <Alert>
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                Save these credentials now. They will not be shown again.
+              </AlertDescription>
+            </Alert>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">HR Manager Name</Label>
+                <div className="p-3 bg-muted rounded-md">
+                  <p className="font-medium">{createdHRManagerCredentials?.name}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Email</Label>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 p-3 bg-muted rounded-md font-mono text-sm">
+                    {createdHRManagerCredentials?.email}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      if (createdHRManagerCredentials?.email) {
+                        await navigator.clipboard.writeText(createdHRManagerCredentials.email);
+                        setCopiedField('email');
+                        setTimeout(() => setCopiedField(null), 2000);
+                      }
+                    }}
+                  >
+                    {copiedField === 'email' ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Temporary Password</Label>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 p-3 bg-muted rounded-md font-mono text-sm">
+                    {createdHRManagerCredentials?.password}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      if (createdHRManagerCredentials?.password) {
+                        await navigator.clipboard.writeText(createdHRManagerCredentials.password);
+                        setCopiedField('password');
+                        setTimeout(() => setCopiedField(null), 2000);
+                      }
+                    }}
+                  >
+                    {copiedField === 'password' ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              onClick={() => {
+                setShowCredentialsDialog(false);
+                setCreatedHRManagerCredentials(null);
+                toast({
+                  title: "HR Manager Created",
+                  description: "HR Manager has been added successfully. Credentials have been displayed.",
+                });
+              }}
+            >
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>

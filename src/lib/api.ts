@@ -399,7 +399,7 @@ class ApiClient {
   async createEmployee(
     data: any
   ): Promise<ApiResponse<any>> {
-    return this.request<any>("/api/employee/create", {
+    return this.request<any>("/employee/create", {
       method: "POST",
       body: JSON.stringify(data),
     });
@@ -451,7 +451,7 @@ class ApiClient {
     id: number,
     data: UpdateEmployeeDto
   ): Promise<ApiResponse<any>> {
-    return this.request<any>(`/api/employee/update/${id}`, {
+    return this.request<any>(`/employee/update/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
@@ -476,7 +476,7 @@ class ApiClient {
   }
 
   async deleteEmployee(id: number): Promise<ApiResponse<null>> {
-    return this.request<null>(`/api/employee/delete/${id}`, { method: "DELETE" });
+    return this.request<null>(`/employee/delete/${id}`, { method: "DELETE" });
   }
 
   async getEmployeesByDepartment(
@@ -487,7 +487,7 @@ class ApiClient {
     if (params?.page) queryParams.append("page", params.page.toString());
     if (params?.limit) queryParams.append("limit", params.limit.toString());
 
-    const endpoint = `/api/employee/department/${departmentId}${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    const endpoint = `/employee/department/${departmentId}${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     return this.request<{ items: any[]; pagination: any }>(endpoint, { method: "GET" });
   }
 
@@ -499,7 +499,7 @@ class ApiClient {
     if (params?.page) queryParams.append("page", params.page.toString());
     if (params?.limit) queryParams.append("limit", params.limit.toString());
 
-    const endpoint = `/api/employee/manager/${managerId}${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    const endpoint = `/employee/manager/${managerId}${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     return this.request<{ items: any[]; pagination: any }>(endpoint, { method: "GET" });
   }
 
@@ -510,7 +510,7 @@ class ApiClient {
     if (params?.page) queryParams.append("page", params.page.toString());
     if (params?.limit) queryParams.append("limit", params.limit.toString());
 
-    const endpoint = `/api/employee/my-team${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    const endpoint = `/employee/my-team${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     return this.request<{ items: any[]; pagination: any }>(endpoint, { method: "GET" });
   }
 

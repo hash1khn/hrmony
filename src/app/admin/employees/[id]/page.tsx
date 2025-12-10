@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchEmployeeById, setSelectedEmployee } from '@/store/slices/employeesSlice';
+import { useToast } from '@/components/ui/use-toast';
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -349,19 +352,43 @@ const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.Com
 export default function EmployeeDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const employeeId = params.id as string;
-  const employee = getEmployeeData(employeeId);
+  const dispatch = useAppDispatch();
+  const { toast } = useToast();
+  const employeeId = parseInt(params.id as string);
   
+  // Get employee from Redux store
+  const { selectedEmployee, isLoading, error } = useAppSelector((state) => state.employees);
   const [isEditing, setIsEditing] = useState(false);
 
-  // Loading / Error state (unchanged)
-  if (!employee) {
+  // Fetch employee data when component mounts
+  useEffect(() => {
+    if (employeeId && !isNaN(employeeId)) {
+      dispatch(fetchEmployeeById(employeeId));
+    }
+  }, [employeeId, dispatch]);
+
+  // Handle loading state
+  if (isLoading) {
+    return (
+      <div className="container mx-auto p-6">
+        <Card className="shadow-lg rounded-2xl">
+          <CardContent className="p-6 text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading employee details...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Handle error state
+  if (error || !selectedEmployee) {
     return (
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
           <CardContent className="p-6 text-center">
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Employee Not Found</h2>
-            <p className="text-gray-600 mb-4">The requested employee could not be found.</p>
+            <p className="text-gray-600 mb-4">{error || "The requested employee could not be found."}</p>
             <Button 
               onClick={() => router.back()}
               className="bg-green-600 hover:bg-green-700 text-white"
@@ -374,6 +401,39 @@ export default function EmployeeDetailPage() {
       </div>
     );
   }
+
+  // Transform API response to match the expected format
+  const employee = {
+    id: selectedEmployee.id.toString(),
+    name: selectedEmployee.name,
+    email: selectedEmployee.email,
+    phone: selectedEmployee.phone || "N/A",
+    department: selectedEmployee.department,
+    role: selectedEmployee.position || selectedEmployee.role,
+    manager: selectedEmployee.manager || "N/A",
+    salary: selectedEmployee.salary ? `$${selectedEmployee.salary.toLocaleString()}` : "N/A",
+    status: selectedEmployee.status,
+    hireDate: selectedEmployee.hireDate,
+    avatar: selectedEmployee.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${selectedEmployee.name}`,
+    address: "N/A", // Not in API response
+    employmentType: "Full-Time", // Default
+    workModel: "On-site", // Default
+    gender: "N/A", // Not in API response
+    dob: "N/A", // Not in API response
+    social: {
+      linkedin: "",
+      twitter: "",
+      instagram: ""
+    },
+    leaves: {
+      all: { taken: 0, total: 20 },
+      annual: { taken: 0, total: 15 },
+      casual: { taken: 0, total: 5 },
+      sick: { taken: 0, total: 10 }
+    },
+    payroll: [],
+    payrollTotal: 0
+  };
 
   // --- Redesigned Page Layout ---
   return (

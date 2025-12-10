@@ -1,0 +1,480 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { motion } from "framer-motion";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { 
+  ArrowLeft, 
+  Edit, 
+  Mail, 
+  Phone, 
+  MapPin, 
+  Briefcase, 
+  Calendar, 
+  DollarSign, 
+  TrendingUp, 
+  User, 
+  Building2, 
+  Download, 
+  MoreHorizontal, 
+  Linkedin, 
+  Twitter, 
+  Instagram, 
+  FileText, 
+  MessageSquare
+} from "lucide-react";
+
+// Type definitions
+interface PayrollItem {
+  item: string;
+  amount?: number;
+  type: 'description' | 'header' | 'item';
+}
+
+interface LeaveData {
+  taken: number;
+  total: number;
+}
+
+interface Leaves {
+  all: LeaveData;
+  annual: LeaveData;
+  casual: LeaveData;
+  sick: LeaveData;
+}
+
+interface Social {
+  linkedin: string;
+  twitter: string;
+  instagram: string;
+}
+
+interface Employee {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  department: string;
+  role: string;
+  manager: string;
+  salary: string;
+  status: string;
+  hireDate: string;
+  avatar: string;
+  address: string;
+  employmentType: string;
+  workModel: string;
+  gender: string;
+  dob: string;
+  social: Social;
+  leaves: Leaves;
+  payroll: PayrollItem[];
+  payrollTotal?: number;
+}
+
+// --- UPDATED MOCK DATA ---
+// Added gender, dob, social, and leave data to match the new design
+const getEmployeeData = (id: string) => {
+  const employees = [
+    {
+      id: "1",
+      name: "Mia Torres",
+      email: "mia.torres@company.com",
+      phone: "+62 812-3456-7890",
+      department: "Human Resources",
+      role: "HR Officer",
+      manager: "Jane Smith",
+      salary: "$3,200", // Base salary from image
+      status: "Active",
+      hireDate: "2033-02-14", // "14 February 2033"
+      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Mia",
+      address: "Jl. Melati No. 45, Sleman, Yogyakarta, Indonesia",
+      // New fields from image
+      employmentType: "Full-Time",
+      workModel: "Hybrid",
+      gender: "Female",
+      dob: "1993-03-28", // "28 March 1993"
+      social: {
+        linkedin: "#",
+        twitter: "#",
+        instagram: "#",
+      },
+      leaves: {
+        all: { taken: 14, total: 20 },
+        annual: { taken: 10, total: 16 },
+        casual: { taken: 8, total: 24 }, // Assuming this is hours
+        sick: { taken: 3, total: 8 },
+      },
+      payroll: [
+        { item: "Base Salary", amount: 3200, type: "description" as const },
+        { item: "Allowances", type: "header" as const },
+        { item: "Transportation", amount: 120, type: "item" as const },
+        { item: "Meal", amount: 110, type: "item" as const },
+        { item: "Internet (Hybrid)", amount: 70, type: "item" as const },
+        { item: "Benefits", type: "header" as const },
+        { item: "Health Insurance", amount: 120, type: "item" as const },
+        { item: "Life Insurance", amount: 40, type: "item" as const },
+        { item: "Company Device", amount: 65, type: "item" as const },
+        { item: "Training Program", amount: 80, type: "item" as const },
+        { item: "Fitness Membership", amount: 50, type: "item" as const },
+      ]
+    },
+    // ... other employees
+  ];
+  
+  const emp = employees.find(emp => emp.id === id);
+  if (emp) {
+    const totalValue = emp.payroll
+      .filter(item => typeof item.amount === 'number')
+      .reduce((sum, item) => sum + (item.amount || 0), 0);
+    return { ...emp, payrollTotal: totalValue };
+  }
+  return undefined;
+};
+
+// --- Column 1: Employee Profile Card ---
+const EmployeeProfileCard = ({ employee }: { employee: Employee }) => (
+  <Card className="shadow-lg rounded-2xl overflow-hidden">
+    <CardContent className="p-6 text-center">
+      <Avatar className="w-24 h-24 mb-4 mx-auto rounded-xl">
+        <AvatarImage src={employee.avatar} alt={employee.name} />
+        <AvatarFallback className="text-3xl rounded-xl">
+          {employee.name.split(' ').map((n: string) => n[0]).join('')}
+        </AvatarFallback>
+      </Avatar>
+      <h2 className="text-xl font-bold text-gray-900">{employee.name}</h2>
+      <p className="text-sm text-gray-500 mb-4">
+        {employee.role} • {employee.department}
+      </p>
+      <div className="flex justify-center gap-2 mb-6">
+        <Badge className="bg-gray-100 text-gray-700 font-medium hover:bg-gray-100">
+          EMP-{employee.id}
+        </Badge>
+        <Badge 
+          className={employee.status === 'Active' 
+            ? 'bg-[hsl(var(--admin-accent))] text-white font-medium hover:bg-[hsl(var(--admin-accent))]' 
+            : 'bg-gray-100 text-gray-800 font-medium hover:bg-gray-100'
+          }
+        >
+          {employee.status}
+        </Badge>
+      </div>
+    </CardContent>
+    <div className="border-t border-gray-100 px-6 py-4 space-y-3">
+      <div className="flex justify-between text-sm">
+        <span className="text-gray-500">Employment Type</span>
+        <span className="font-medium text-gray-800">{employee.employmentType}</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-gray-500">Work Model</span>
+        <span className="font-medium text-gray-800">{employee.workModel}</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-gray-500">Join Date</span>
+        <span className="font-medium text-gray-800">
+          {new Date(employee.hireDate).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+        </span>
+      </div>
+    </div>
+    <div className="border-t border-gray-100 px-6 py-5">
+      <p className="text-sm text-gray-500 mb-3">Social Media</p>
+      <div className="flex gap-3">
+        <a href={employee.social.linkedin} className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200">
+          <Linkedin className="w-4 h-4" />
+        </a>
+        <a href={employee.social.twitter} className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200">
+          <Twitter className="w-4 h-4" />
+        </a>
+        <a href={employee.social.instagram} className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200">
+          <Instagram className="w-4 h-4" />
+        </a>
+      </div>
+    </div>
+  </Card>
+);
+
+// --- Column 1: Personal Info Card ---
+const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
+  <Card className="shadow-lg rounded-2xl">
+    <CardHeader className="flex flex-row items-center justify-between">
+      <CardTitle className="text-lg">Personal Info</CardTitle>
+      <Button variant="ghost" size="icon" className="text-gray-500">
+        <MoreHorizontal className="w-5 h-5" />
+      </Button>
+    </CardHeader>
+    <CardContent className="space-y-5">
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <User className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Gender</p>
+          <p className="font-medium text-sm text-gray-800">{employee.gender}</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <Calendar className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Date of Birth</p>
+          <p className="font-medium text-sm text-gray-800">
+            {new Date(employee.dob).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
+        </div>
+      </div>
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <Mail className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Email Address</p>
+          <p className="font-medium text-sm text-gray-800 break-all">{employee.email}</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <Phone className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Phone</p>
+          <p className="font-medium text-sm text-gray-800">{employee.phone}</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
+          <MapPin className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">Address</p>
+          <p className="font-medium text-sm text-gray-800">{employee.address}</p>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+);
+
+// --- Column 2: Leave KPI Card ---
+const LeaveKPICard = ({ title, taken, total, unit = "Days" }: { title: string; taken: number; total: number; unit?: string }) => (
+  <Card className="shadow-lg rounded-2xl">
+    <CardContent className="p-5">
+      <p className="text-sm text-gray-500 mb-2">{title}</p>
+      <div className="flex items-baseline gap-2">
+        <span className="text-3xl font-bold text-gray-900">{taken}</span>
+        <span className="text-lg text-gray-400">/ {total}</span>
+      </div>
+      <p className="text-xs text-gray-400">{unit}</p>
+      {/* You could add a progress bar here */}
+    </CardContent>
+  </Card>
+);
+
+// --- Column 2: Chart Placeholders ---
+const ChartPlaceholderCard = ({ title, dropdown = false }: { title: string; dropdown?: boolean }) => (
+  <Card className="shadow-lg rounded-2xl h-80">
+    <CardHeader className="flex flex-row items-center justify-between">
+      <CardTitle className="text-lg">{title}</CardTitle>
+      {dropdown && (
+        <Button variant="outline" size="sm">
+          Last Year <ArrowLeft className="w-4 h-4 ml-2 transform rotate-180" />
+        </Button>
+      )}
+    </CardHeader>
+    <CardContent className="h-full flex items-center justify-center">
+      <p className="text-gray-400">[ Chart Data Would Be Displayed Here ]</p>
+    </CardContent>
+  </Card>
+);
+
+// --- Column 3: Payroll Summary Card ---
+const PayrollSummaryCard = ({ payroll, total }: { payroll: PayrollItem[]; total: number }) => (
+  <Card className="shadow-lg rounded-2xl">
+    <CardHeader className="flex flex-row items-center justify-between">
+      <CardTitle className="text-lg">Payroll Summary</CardTitle>
+      <Button variant="ghost" size="icon" className="text-gray-500">
+        <MoreHorizontal className="w-5 h-5" />
+      </Button>
+    </CardHeader>
+    <CardContent>
+      <div className="mb-4">
+        <span className="text-xs text-gray-500">Description</span>
+        <span className="float-right text-xs text-gray-500">Amount (USD/month)</span>
+      </div>
+      <div className="space-y-3">
+        {payroll.map((item: PayrollItem, index: number) => {
+          if (item.type === 'header') {
+            return <p key={index} className="text-sm font-semibold text-gray-800 pt-3">{item.item}</p>
+          }
+          return (
+            <div key={index} className="flex justify-between text-sm">
+              <span className="text-gray-600">{item.item}</span>
+              <span className="font-medium text-gray-800">
+                {item.amount ? `$${item.amount.toLocaleString()}` : '...'}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <div className="border-t border-gray-200 mt-5 pt-4 flex justify-between">
+        <span className="font-semibold text-gray-800">Total Monthly Value</span>
+        <span className="font-bold text-lg text-[hsl(var(--admin-accent))]">${total.toLocaleString()}</span>
+      </div>
+    </CardContent>
+  </Card>
+);
+
+// --- Column 3: Other Placeholder Cards ---
+const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.ComponentType<{ className?: string }> }) => (
+    <Card className="shadow-lg rounded-2xl">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-lg flex items-center gap-2">
+          <Icon className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+          {title}
+        </CardTitle>
+        <Button variant="ghost" size="icon" className="text-gray-500">
+          <MoreHorizontal className="w-5 h-5" />
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <p className="text-gray-400 text-sm">[ {title} content goes here... ]</p>
+      </CardContent>
+    </Card>
+);
+
+// --- MAIN PAGE COMPONENT ---
+export default function EmployeeDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const employeeId = params.id as string;
+  const employee = getEmployeeData(employeeId);
+  
+  const [isEditing, setIsEditing] = useState(false);
+
+  // Loading / Error state (unchanged)
+  if (!employee) {
+    return (
+      <div className="container mx-auto p-6">
+        <Card className="shadow-lg rounded-2xl">
+          <CardContent className="p-6 text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Employee Not Found</h2>
+            <p className="text-gray-600 mb-4">The requested employee could not be found.</p>
+            <Button 
+              onClick={() => router.back()}
+              className="bg-green-600 hover:bg-green-700 text-white"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Go Back
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // --- Redesigned Page Layout ---
+  return (
+    <div className="container mx-auto p-6 space-y-6 bg-gray-50/50">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="flex items-center justify-between"
+      >
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => router.back()}
+            className="hover:bg-[hsl(var(--admin-primary))]/10 text-[hsl(var(--admin-primary))]"
+          >
+            <ArrowLeft className="w-6 h-6" />
+          </Button>
+          <h1 className="text-2xl font-bold text-gray-900">Employee Details</h1>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setIsEditing(!isEditing)}
+            className="hover:bg-[hsl(var(--admin-primary))]/10 text-[hsl(var(--admin-primary))] border-[hsl(var(--admin-primary))]/30"
+          >
+            <Edit className="w-4 h-4 mr-2" />
+            {isEditing ? 'Cancel Edit' : 'Edit Profile'}
+          </Button>
+          <Button className="bg-[hsl(var(--admin-primary))] text-white hover:bg-[hsl(var(--admin-secondary))]">
+            <Download className="w-4 h-4 mr-2" />
+            Export Profile
+          </Button>
+        </div>
+      </motion.div>
+
+      {/* --- Main 3-Column Grid Layout --- */}
+      {/* We use 7 columns for better balance: 2 (Sidebar) + 3 (Main) + 2 (Info) */}
+      <div className="grid grid-cols-1 lg:grid-cols-7 gap-6 items-start">
+        
+        {/* --- Column 1: Sidebar --- */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.1, duration: 0.5 }}
+          className="lg:col-span-2 space-y-6"
+        >
+          <EmployeeProfileCard employee={employee} />
+          <PersonalInfoCard employee={employee} />
+        </motion.div>
+
+        {/* --- Column 2: Main Content (Charts & KPIs) --- */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2, duration: 0.5 }}
+          className="lg:col-span-3 space-y-6"
+        >
+          {/* Leave KPIs */}
+          <div className="grid grid-cols-2 gap-4">
+            <LeaveKPICard 
+              title="All Leaves" 
+              taken={employee.leaves.all.taken} 
+              total={employee.leaves.all.total}
+            />
+            <LeaveKPICard 
+              title="Annual Leaves" 
+              taken={employee.leaves.annual.taken} 
+              total={employee.leaves.annual.total} 
+            />
+            <LeaveKPICard 
+              title="Casual Leaves" 
+              taken={employee.leaves.casual.taken} 
+              total={employee.leaves.casual.total} 
+              unit="Hours"
+            />
+            <LeaveKPICard 
+              title="Sick Leaves" 
+              taken={employee.leaves.sick.taken} 
+              total={employee.leaves.sick.total} 
+            />
+          </div>
+          
+          <ChartPlaceholderCard title="Performance Overview" dropdown={true} />
+          <ChartPlaceholderCard title="Hours Logged" dropdown={true} />
+        </motion.div>
+
+        {/* --- Column 3: Info & Logs --- */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.5 }}
+          className="lg:col-span-2 space-y-6"
+        >
+          <PayrollSummaryCard payroll={employee.payroll} total={employee.payrollTotal} />
+          <PlaceholderCard title="Documents" icon={FileText} />
+          <PlaceholderCard title="Internal Notes" icon={MessageSquare} />
+        </motion.div>
+
+      </div>
+    </div>
+  );
+}

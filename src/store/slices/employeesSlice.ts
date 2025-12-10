@@ -213,7 +213,13 @@ export const createEmployee = createAsyncThunk(
       console.log('Create employee response:', JSON.stringify(response, null, 2));
       
       if (response && response.data) {
-        return transformEmployeeFromAPI(response.data);
+        const transformedEmployee = transformEmployeeFromAPI(response.data);
+        // Preserve temporaryPassword if it exists in the response
+        const result: any = transformedEmployee;
+        if (response.data.temporaryPassword) {
+          result.temporaryPassword = response.data.temporaryPassword;
+        }
+        return result;
       }
       
       throw new Error(response?.message || 'Failed to create employee: No data returned');

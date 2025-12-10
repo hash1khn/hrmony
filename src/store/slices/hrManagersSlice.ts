@@ -195,7 +195,13 @@ export const createHRManager = createAsyncThunk(
       console.log('Create HR manager response:', response);
       
       if (response && response.data) {
-        return transformHRManagerFromAPI(response.data);
+        const transformedHRManager = transformHRManagerFromAPI(response.data);
+        // Preserve temporaryPassword if it exists in the response
+        const result: any = transformedHRManager;
+        if (response.data.temporaryPassword) {
+          result.temporaryPassword = response.data.temporaryPassword;
+        }
+        return result;
       }
       
       throw new Error(response?.message || 'Failed to create HR manager: No data returned');

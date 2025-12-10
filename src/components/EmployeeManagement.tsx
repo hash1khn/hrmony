@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
-import { UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, Edit, Trash2, AlertTriangle } from 'lucide-react';
+import { UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, Edit, Trash2, AlertTriangle, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -36,6 +36,7 @@ import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, deleteEmployee, setSelectedEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
+import { useDepartments } from '@/hooks/useDepartments';
 
 interface EmployeeManagementProps {
   showHeader?: boolean;
@@ -55,12 +56,22 @@ export default function EmployeeManagement({
   // Redux state
   const { employees, isLoading, error, totalCount, currentPage, pageSize, filters } = useAppSelector((state) => state.employees);
   
+  // Fetch departments from API
+  const { departments: fetchedDepartments, isLoading: isLoadingDepartments } = useDepartments({ limit: 100 });
+  
   // Local UI state
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const [showCredentialsDialog, setShowCredentialsDialog] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [createdEmployeeCredentials, setCreatedEmployeeCredentials] = useState<{
+    email: string;
+    password: string;
+    name: string;
+  } | null>(null);
   const [newEmployee, setNewEmployee] = useState({
     first_name: '',
     last_name: '',
@@ -69,25 +80,17 @@ export default function EmployeeManagement({
     position: '',
     salary: '',
     hire_date: new Date().toISOString().split('T')[0],
+    role: 'employee' as 'employee' | 'hr_manager',
   });
 
-  const departments = [
-    "All",
-    "Engineering",
-    "Design",
-    "Sales",
-    "Marketing",
-    "HR",
-    "Finance",
-  ];
   const statuses = ["All", "Active", "Inactive", "On Leave"];
 
   // Load employees on mount and when filters/page change
   useEffect(() => {
     const filtersToApply: any = {};
     if (searchTerm) filtersToApply.searchTerm = searchTerm;
-    if (selectedDepartment && selectedDepartment !== "All") {
-      // Pass department as-is (thunk will parse if it's a number)
+    if (selectedDepartment && selectedDepartment !== "") {
+      // Pass department ID (thunk will parse if it's a number)
       filtersToApply.department = selectedDepartment;
     }
     if (selectedStatus && selectedStatus !== "All") {
@@ -106,7 +109,7 @@ export default function EmployeeManagement({
   useEffect(() => {
     const filtersToApply: any = {};
     if (searchTerm) filtersToApply.searchTerm = searchTerm;
-    if (selectedDepartment && selectedDepartment !== "All") filtersToApply.department = selectedDepartment;
+    if (selectedDepartment && selectedDepartment !== "") filtersToApply.department = selectedDepartment;
     if (selectedStatus && selectedStatus !== "All") filtersToApply.status = selectedStatus;
     
     dispatch(setFilters(filtersToApply));
@@ -114,7 +117,19 @@ export default function EmployeeManagement({
     if (currentPage !== 1) {
       dispatch(setCurrentPage(1));
     }
-  }, [searchTerm, selectedDepartment, selectedStatus, dispatch]);
+  }, [searchTerm, selectedDepartment, selectedStatus, dispatch, currentPage]);
+
+  // Listen for custom event to open add employee modal (from HR management page)
+  useEffect(() => {
+    const handleOpenAddEmployeeModal = (event: Event) => {
+      setShowAddEmployee(true);
+    };
+
+    window.addEventListener('openAddEmployeeModal', handleOpenAddEmployeeModal);
+    return () => {
+      window.removeEventListener('openAddEmployeeModal', handleOpenAddEmployeeModal);
+    };
+  }, []);
 
   // Navigation function - Fetch employee details and navigate
   const handleViewEmployee = async (employeeId: number) => {
@@ -167,10 +182,10 @@ export default function EmployeeManagement({
         first_name: newEmployee.first_name,
         last_name: newEmployee.last_name,
         department_id: parseInt(newEmployee.department_id),
-        position: newEmployee.position || 'Employee',
+        position: newEmployee.position || (newEmployee.role === 'hr_manager' ? 'HR Manager' : 'Employee'),
         hire_date: newEmployee.hire_date,
         employment_status: 'employed',
-        role: 'employee',
+        role: newEmployee.role,
         ismanager: false,
       };
 
@@ -180,8 +195,24 @@ export default function EmployeeManagement({
       }
 
       console.log('Dispatching createEmployee with:', employeeData);
-      const result = await dispatch(createEmployee(employeeData)).unwrap();
+      const result: any = await dispatch(createEmployee(employeeData)).unwrap();
       console.log('Create employee result:', result);
+      
+      // Store credentials if temporary password is provided
+      if (result.temporaryPassword) {
+        setCreatedEmployeeCredentials({
+          email: result.email || newEmployee.email,
+          password: result.temporaryPassword,
+          name: `${newEmployee.first_name} ${newEmployee.last_name}`.trim(),
+        });
+        setShowCredentialsDialog(true);
+      } else {
+        // If no password, show success toast
+        toast({
+          title: "Employee Created",
+          description: "Employee has been added successfully.",
+        });
+      }
       
       setNewEmployee({
         first_name: '',
@@ -191,12 +222,9 @@ export default function EmployeeManagement({
         position: '',
         salary: '',
         hire_date: new Date().toISOString().split('T')[0],
+        role: 'employee',
       });
       setShowAddEmployee(false);
-      toast({
-        title: "Employee Created",
-        description: "Employee has been added successfully.",
-      });
       
       // Refresh the list
       dispatch(fetchEmployees({
@@ -475,9 +503,10 @@ export default function EmployeeManagement({
                   value={selectedDepartment}
                   onChange={(e) => setSelectedDepartment(e.target.value)}
                 >
-                  {departments.map((dept: string) => (
-                    <option key={dept} value={dept}>
-                      {dept}
+                  <option value="">All Departments</option>
+                  {fetchedDepartments.map((dept) => (
+                    <option key={dept.id} value={dept.id.toString()}>
+                      {dept.name}
                     </option>
                   ))}
                 </select>
@@ -515,22 +544,22 @@ export default function EmployeeManagement({
                 >
                   All Departments
                 </Button>
-                {departments.slice(1).map((dept: string) => (
+                {fetchedDepartments.map((dept) => (
                   <Button
-                    key={dept}
-                    variant={selectedDepartment === dept ? "default" : "outline"}
+                    key={dept.id}
+                    variant={selectedDepartment === dept.id.toString() ? "default" : "outline"}
                     size="sm"
-                    onClick={() => setSelectedDepartment(dept)}
+                    onClick={() => setSelectedDepartment(dept.id.toString())}
                   >
-                    {dept}
+                    {dept.name}
                   </Button>
                 ))}
               </div>
 
               <p className="text-sm text-muted-foreground">
                 Showing {employees.length} of {totalEmployees} employees{" "}
-                {selectedDepartment && selectedDepartment !== "All"
-                  ? `in ${selectedDepartment}`
+                {selectedDepartment && selectedDepartment !== ""
+                  ? `in ${fetchedDepartments.find(d => d.id.toString() === selectedDepartment)?.name || 'selected department'}`
                   : ""}{" "}
                 {selectedStatus && selectedStatus !== "All"
                   ? `(${selectedStatus})`
@@ -710,14 +739,24 @@ export default function EmployeeManagement({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="department_id">Department ID</Label>
-                <Input 
-                  id="department_id" 
-                  type="number"
-                  placeholder="1" 
+                <Label htmlFor="department_id">Department *</Label>
+                <select
+                  id="department_id"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-background"
                   value={newEmployee.department_id}
                   onChange={(e) => setNewEmployee({...newEmployee, department_id: e.target.value})}
-                />
+                  disabled={isLoadingDepartments}
+                >
+                  <option value="">Select a department</option>
+                  {fetchedDepartments.map((dept) => (
+                    <option key={dept.id} value={dept.id.toString()}>
+                      {dept.name}
+                    </option>
+                  ))}
+                </select>
+                {isLoadingDepartments && (
+                  <p className="text-sm text-muted-foreground">Loading departments...</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="position">Position</Label>
@@ -729,6 +768,20 @@ export default function EmployeeManagement({
                 />
               </div>
             </div>
+            {user?.role === UserRole.ADMIN && (
+              <div className="space-y-2">
+                <Label htmlFor="role">Role *</Label>
+                <select
+                  id="role"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                  value={newEmployee.role}
+                  onChange={(e) => setNewEmployee({...newEmployee, role: e.target.value as 'employee' | 'hr_manager'})}
+                >
+                  <option value="employee">Employee</option>
+                  <option value="hr_manager">HR Manager</option>
+                </select>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="salary">Salary</Label>
@@ -811,6 +864,104 @@ export default function EmployeeManagement({
             </Button>
             <Button onClick={() => setShowBulkImport(false)} disabled={isLoading}>
               Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Employee Credentials Dialog */}
+      <Dialog open={showCredentialsDialog} onOpenChange={setShowCredentialsDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="w-5 h-5" />
+              Employee Created Successfully
+            </DialogTitle>
+            <DialogDescription>
+              Please share these credentials with the employee. They will need to change their password on first login.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <Alert>
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                Save these credentials now. They will not be shown again.
+              </AlertDescription>
+            </Alert>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Employee Name</Label>
+                <div className="p-3 bg-muted rounded-md">
+                  <p className="font-medium">{createdEmployeeCredentials?.name}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Email</Label>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 p-3 bg-muted rounded-md font-mono text-sm">
+                    {createdEmployeeCredentials?.email}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      if (createdEmployeeCredentials?.email) {
+                        await navigator.clipboard.writeText(createdEmployeeCredentials.email);
+                        setCopiedField('email');
+                        setTimeout(() => setCopiedField(null), 2000);
+                      }
+                    }}
+                  >
+                    {copiedField === 'email' ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Temporary Password</Label>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 p-3 bg-muted rounded-md font-mono text-sm">
+                    {createdEmployeeCredentials?.password}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      if (createdEmployeeCredentials?.password) {
+                        await navigator.clipboard.writeText(createdEmployeeCredentials.password);
+                        setCopiedField('password');
+                        setTimeout(() => setCopiedField(null), 2000);
+                      }
+                    }}
+                  >
+                    {copiedField === 'password' ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              onClick={() => {
+                setShowCredentialsDialog(false);
+                setCreatedEmployeeCredentials(null);
+                toast({
+                  title: "Employee Created",
+                  description: "Employee has been added successfully. Credentials have been displayed.",
+                });
+              }}
+            >
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>
