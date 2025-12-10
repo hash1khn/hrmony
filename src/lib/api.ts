@@ -27,6 +27,12 @@ import {
   CreateLeavePolicyDto,
   UpdateLeavePolicyDto,
 } from "@/types/leave.types";
+import {
+  Employee,
+  CreateEmployeeDto,
+  UpdateEmployeeDto,
+  EmployeeFilters,
+} from "@/types/employee.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -62,8 +68,38 @@ class ApiClient {
     };
 
     try {
+      console.log('API Request:', { 
+        url, 
+        method: config.method, 
+        headers: config.headers,
+        body: config.body 
+      });
+      
       const response = await fetch(url, config);
-      const data = await response.json();
+      
+      // Check if response has content before trying to parse JSON
+      const contentType = response.headers.get('content-type');
+      let data;
+      
+      if (contentType && contentType.includes('application/json')) {
+        const text = await response.text();
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch (parseError) {
+          console.error('Failed to parse JSON response:', text);
+          throw new Error(`Invalid JSON response: ${text.substring(0, 100)}`);
+        }
+      } else {
+        const text = await response.text();
+        data = text ? { message: text } : {};
+      }
+
+      console.log('API Response:', { 
+        status: response.status, 
+        statusText: response.statusText,
+        headers: Object.fromEntries(response.headers.entries()),
+        data 
+      });
 
       if (!response.ok) {
         // Handle 401 Unauthorized - token is invalid or expired
@@ -72,8 +108,18 @@ class ApiClient {
           // You might want to redirect to login here, but we'll let the AuthContext handle it
         }
 
+        // Handle validation errors (array of messages)
+        if (Array.isArray(data.message)) {
+          throw new Error(data.message.join(', '));
+        }
+
+        // Handle NestJS error format
+        if (data.statusCode && data.message) {
+          throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message);
+        }
+
         throw new Error(
-          data.message || `HTTP error! status: ${response.status}`
+          data.message || data.error || `HTTP error! status: ${response.status}`
         );
       }
 
@@ -331,6 +377,99 @@ class ApiClient {
     return this.request<null>(`/organization/leave-policy/delete/${id}`, {
       method: "DELETE",
     });
+  }
+
+  // Employee API methods - Base URL: /api/employee
+  async createEmployee(
+    data: any
+  ): Promise<ApiResponse<any>> {
+    return this.request<any>("/api/employee/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async searchEmployees(
+    params?: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      department_id?: number;
+      employment_status?: string;
+      manager_id?: number;
+      position?: string;
+      hire_date_from?: string;
+      hire_date_to?: string;
+      role?: string;
+    }
+  ): Promise<ApiResponse<{ items: any[]; pagination: any }>> {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append("page", params.page.toString());
+    if (params?.limit) queryParams.append("limit", params.limit.toString());
+    if (params?.search) queryParams.append("search", params.search);
+    if (params?.department_id) queryParams.append("department_id", params.department_id.toString());
+    if (params?.employment_status) queryParams.append("employment_status", params.employment_status);
+    if (params?.manager_id) queryParams.append("manager_id", params.manager_id.toString());
+    if (params?.position) queryParams.append("position", params.position);
+    if (params?.hire_date_from) queryParams.append("hire_date_from", params.hire_date_from);
+    if (params?.hire_date_to) queryParams.append("hire_date_to", params.hire_date_to);
+    if (params?.role) queryParams.append("role", params.role);
+
+    const endpoint = `/employee/search${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    return this.request<{ items: any[]; pagination: any }>(endpoint, { method: "GET" });
+  }
+
+  async getEmployeeById(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/employee/one/${id}`, { method: "GET" });
+  }
+
+  async updateEmployee(
+    id: number,
+    data: UpdateEmployeeDto
+  ): Promise<ApiResponse<any>> {
+    return this.request<any>(`/api/employee/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteEmployee(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/api/employee/delete/${id}`, { method: "DELETE" });
+  }
+
+  async getEmployeesByDepartment(
+    departmentId: number,
+    params?: { page?: number; limit?: number }
+  ): Promise<ApiResponse<{ items: any[]; pagination: any }>> {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append("page", params.page.toString());
+    if (params?.limit) queryParams.append("limit", params.limit.toString());
+
+    const endpoint = `/api/employee/department/${departmentId}${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    return this.request<{ items: any[]; pagination: any }>(endpoint, { method: "GET" });
+  }
+
+  async getEmployeesByManager(
+    managerId: number,
+    params?: { page?: number; limit?: number }
+  ): Promise<ApiResponse<{ items: any[]; pagination: any }>> {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append("page", params.page.toString());
+    if (params?.limit) queryParams.append("limit", params.limit.toString());
+
+    const endpoint = `/api/employee/manager/${managerId}${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    return this.request<{ items: any[]; pagination: any }>(endpoint, { method: "GET" });
+  }
+
+  async getMyTeam(
+    params?: { page?: number; limit?: number }
+  ): Promise<ApiResponse<{ items: any[]; pagination: any }>> {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append("page", params.page.toString());
+    if (params?.limit) queryParams.append("limit", params.limit.toString());
+
+    const endpoint = `/api/employee/my-team${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    return this.request<{ items: any[]; pagination: any }>(endpoint, { method: "GET" });
   }
 }
 

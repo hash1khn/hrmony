@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
@@ -34,6 +34,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, deleteEmployee, setSelectedEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 
 interface EmployeeManagementProps {
   showHeader?: boolean;
@@ -48,95 +50,26 @@ export default function EmployeeManagement({
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const router = useRouter();
+  const dispatch = useAppDispatch();
   
-  // Employee Management State
+  // Redux state
+  const { employees, isLoading, error, totalCount, currentPage, pageSize, filters } = useAppSelector((state) => state.employees);
+  
+  // Local UI state
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
-
-  const employees = [
-    {
-      id: 1,
-      employeeId: "EMP001",
-      name: "John Doe",
-      email: "john@company.com",
-      department: "Engineering",
-      role: "Senior Developer",
-      status: "Active",
-      salary: 75000,
-      hireDate: "2022-01-15",
-      manager: "Sarah Johnson",
-      outgoing: false,
-    },
-    {
-      id: 2,
-      employeeId: "EMP002",
-      name: "Jane Smith",
-      email: "jane@company.com",
-      department: "Design",
-      role: "UI/UX Designer",
-      status: "Active",
-      salary: 65000,
-      hireDate: "2022-03-20",
-      manager: "Mike Davis",
-      outgoing: false,
-    },
-    {
-      id: 3,
-      employeeId: "EMP003",
-      name: "Bob Wilson",
-      email: "bob@company.com",
-      department: "Sales",
-      role: "Sales Manager",
-      status: "Active",
-      salary: 80000,
-      hireDate: "2021-11-10",
-      manager: "Lisa Wilson",
-      outgoing: false,
-    },
-    {
-      id: 4,
-      employeeId: "EMP004",
-      name: "Alice Brown",
-      email: "alice@company.com",
-      department: "Marketing",
-      role: "Marketing Lead",
-      status: "Active",
-      salary: 70000,
-      hireDate: "2022-05-01",
-      manager: "Robert Brown",
-      outgoing: false,
-    },
-    {
-      id: 5,
-      employeeId: "EMP005",
-      name: "David Lee",
-      email: "david@company.com",
-      department: "Engineering",
-      role: "Junior Developer",
-      status: "On Leave",
-      salary: 55000,
-      hireDate: "2023-02-15",
-      manager: "Sarah Johnson",
-      outgoing: false,
-    },
-    {
-      id: 6,
-      employeeId: "EMP006",
-      name: "Karen Hall",
-      email: "karen@company.com",
-      department: "Engineering",
-      role: "Backend Developer",
-      status: "Inactive",
-      salary: 68000,
-      hireDate: "2021-09-10",
-      manager: "Sarah Johnson",
-      outgoing: true,
-    },
-  ];
+  const [newEmployee, setNewEmployee] = useState({
+    first_name: '',
+    last_name: '',
+    email: '',
+    department_id: '',
+    position: '',
+    salary: '',
+    hire_date: new Date().toISOString().split('T')[0],
+  });
 
   const departments = [
     "All",
@@ -149,31 +82,187 @@ export default function EmployeeManagement({
   ];
   const statuses = ["All", "Active", "Inactive", "On Leave"];
 
-  // Navigation function
-  const handleViewEmployee = (employeeId: number) => {
-    router.push(`/admin/employees/${employeeId}`);
+  // Load employees on mount and when filters/page change
+  useEffect(() => {
+    const filtersToApply: any = {};
+    if (searchTerm) filtersToApply.searchTerm = searchTerm;
+    if (selectedDepartment && selectedDepartment !== "All") {
+      // Pass department as-is (thunk will parse if it's a number)
+      filtersToApply.department = selectedDepartment;
+    }
+    if (selectedStatus && selectedStatus !== "All") {
+      // Pass status as-is (thunk will map to employment_status)
+      filtersToApply.status = selectedStatus;
+    }
+
+    dispatch(fetchEmployees({
+      page: currentPage,
+      pageSize: pageSize,
+      filters: filtersToApply,
+    }));
+  }, [dispatch, currentPage, pageSize, searchTerm, selectedDepartment, selectedStatus]);
+
+  // Update Redux filters when local filter state changes
+  useEffect(() => {
+    const filtersToApply: any = {};
+    if (searchTerm) filtersToApply.searchTerm = searchTerm;
+    if (selectedDepartment && selectedDepartment !== "All") filtersToApply.department = selectedDepartment;
+    if (selectedStatus && selectedStatus !== "All") filtersToApply.status = selectedStatus;
+    
+    dispatch(setFilters(filtersToApply));
+    // Reset to first page when filters change
+    if (currentPage !== 1) {
+      dispatch(setCurrentPage(1));
+    }
+  }, [searchTerm, selectedDepartment, selectedStatus, dispatch]);
+
+  // Navigation function - Fetch employee details and navigate
+  const handleViewEmployee = async (employeeId: number) => {
+    try {
+      // Fetch employee details from API using Redux
+      const employee = await dispatch(fetchEmployeeById(employeeId)).unwrap();
+      if (employee) {
+        dispatch(setSelectedEmployee(employee));
+        router.push(`/admin/employees/${employeeId}`);
+      } else {
+        toast({
+          title: "Error",
+          description: "Employee not found",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      console.error('Fetch employee error:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to fetch employee details",
+        variant: "destructive",
+      });
+    }
   };
 
-  // Employee filtering logic
-  const filteredEmployees = employees.filter((employee) => {
-    const matchesSearch =
-      employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.department.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesDepartment =
-      selectedDepartment === "" ||
-      selectedDepartment === "All" ||
-      employee.department === selectedDepartment;
-    const matchesStatus =
-      selectedStatus === "" ||
-      selectedStatus === "All" ||
-      employee.status === selectedStatus;
+  // Handle create employee
+  const handleCreateEmployee = async () => {
+    if (!newEmployee.first_name || !newEmployee.last_name || !newEmployee.email) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields (First Name, Last Name, and Email).",
+        variant: "destructive",
+      });
+      return;
+    }
 
-    return matchesSearch && matchesDepartment && matchesStatus;
-  });
+    if (!newEmployee.department_id) {
+      toast({
+        title: "Error",
+        description: "Please select a department.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const employeeData: any = {
+        email: newEmployee.email,
+        first_name: newEmployee.first_name,
+        last_name: newEmployee.last_name,
+        department_id: parseInt(newEmployee.department_id),
+        position: newEmployee.position || 'Employee',
+        hire_date: newEmployee.hire_date,
+        employment_status: 'employed',
+        role: 'employee',
+        ismanager: false,
+      };
+
+      // Only add optional fields if they have values
+      if (newEmployee.salary && newEmployee.salary.trim() !== '') {
+        employeeData.salary = parseFloat(newEmployee.salary);
+      }
+
+      console.log('Dispatching createEmployee with:', employeeData);
+      const result = await dispatch(createEmployee(employeeData)).unwrap();
+      console.log('Create employee result:', result);
+      
+      setNewEmployee({
+        first_name: '',
+        last_name: '',
+        email: '',
+        department_id: '',
+        position: '',
+        salary: '',
+        hire_date: new Date().toISOString().split('T')[0],
+      });
+      setShowAddEmployee(false);
+      toast({
+        title: "Employee Created",
+        description: "Employee has been added successfully.",
+      });
+      
+      // Refresh the list
+      dispatch(fetchEmployees({
+        page: currentPage,
+        pageSize: pageSize,
+        filters,
+      }));
+    } catch (error: any) {
+      console.error('Create employee error:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create employee",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Handle delete employee
+  const handleDeleteEmployee = async (id: number) => {
+    if (confirm('Are you sure you want to delete this employee?')) {
+      try {
+        await dispatch(deleteEmployee(id)).unwrap();
+        toast({
+          title: "Employee Deleted",
+          description: "Employee has been deleted successfully.",
+        });
+        dispatch(fetchEmployees({
+          page: currentPage,
+          pageSize: pageSize,
+          filters,
+        }));
+      } catch (error: any) {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to delete employee",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  // Handle bulk import
+  const handleBulkImport = async (file: File) => {
+    try {
+      await dispatch(bulkImportEmployees(file)).unwrap();
+      toast({
+        title: "Import Started",
+        description: "Employee import process has been initiated.",
+      });
+      setShowBulkImport(false);
+      dispatch(fetchEmployees({
+        page: currentPage,
+        pageSize: pageSize,
+        filters,
+      }));
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Bulk import is not yet implemented",
+        variant: "destructive",
+      });
+    }
+  };
 
   // Employee statistics
-  const totalEmployees = employees.length;
+  const totalEmployees = totalCount;
   const activeEmployees = employees.filter((e) => e.status === "Active").length;
   const onLeave = employees.filter((e) => e.status === "On Leave").length;
   const newThisMonth = employees.filter(
@@ -357,6 +446,14 @@ export default function EmployeeManagement({
         </div>
       )}
 
+      {/* Error Display */}
+      {error && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
       {/* Employee Management */}
       <div className="space-y-6">
         <Card>
@@ -411,7 +508,10 @@ export default function EmployeeManagement({
                 <Button
                   variant={selectedDepartment === "" ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setSelectedDepartment("")}
+                  onClick={() => {
+                    setSelectedDepartment("");
+                    dispatch(clearFilters());
+                  }}
                 >
                   All Departments
                 </Button>
@@ -428,7 +528,7 @@ export default function EmployeeManagement({
               </div>
 
               <p className="text-sm text-muted-foreground">
-                Showing {filteredEmployees.length} of {totalEmployees} employees{" "}
+                Showing {employees.length} of {totalEmployees} employees{" "}
                 {selectedDepartment && selectedDepartment !== "All"
                   ? `in ${selectedDepartment}`
                   : ""}{" "}
@@ -442,27 +542,40 @@ export default function EmployeeManagement({
 
         <Card>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
-                  <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Employee ID</TableHead>
-                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Employee</TableHead>
-                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
-                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Role</TableHead>
-                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
-                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Salary</TableHead>
-                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Hire Date</TableHead>
-                  <TableHead className={`text-center ${themeClasses.primaryText} font-semibold`}>View</TableHead>
-                  <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredEmployees.map((employee) => (
+            {isLoading && (
+              <div className="p-8 text-center">
+                <p className="text-muted-foreground">Loading employees...</p>
+              </div>
+            )}
+            {!isLoading && (
+              <Table>
+                <TableHeader>
+                  <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Employee ID</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Employee</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Role</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Salary</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Hire Date</TableHead>
+                    <TableHead className={`text-center ${themeClasses.primaryText} font-semibold`}>View</TableHead>
+                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {employees.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={10} className="text-center py-8">
+                        <p className="text-muted-foreground">No employees found</p>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    employees.map((employee) => (
                   <TableRow key={employee.id}>
                     <TableCell>
                       <div className="font-mono text-sm text-muted-foreground">
-                        {employee.employeeId}
+                        {employee.employee_id}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -482,9 +595,9 @@ export default function EmployeeManagement({
                       </div>
                     </TableCell>
                     <TableCell>{employee.department}</TableCell>
-                    <TableCell>{employee.role}</TableCell>
-                    <TableCell>{employee.manager}</TableCell>
-                    <TableCell>${employee.salary.toLocaleString()}</TableCell>
+                    <TableCell>{employee.position || employee.role}</TableCell>
+                    <TableCell>{employee.manager || 'N/A'}</TableCell>
+                    <TableCell>{employee.salary ? `$${employee.salary.toLocaleString()}` : 'N/A'}</TableCell>
                     <TableCell>
                       <Badge
                         variant={
@@ -532,17 +645,22 @@ export default function EmployeeManagement({
                             <Download className="w-4 h-4 mr-2" />
                             Export Data
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600">
+                          <DropdownMenuItem 
+                            className="text-red-600"
+                            onClick={() => handleDeleteEmployee(employee.id)}
+                          >
                             <Trash2 className="w-4 h-4 mr-2" />
-                            Deactivate
+                            Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -562,52 +680,83 @@ export default function EmployeeManagement({
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="firstName">First Name</Label>
-                <Input id="firstName" placeholder="John" />
+                <Label htmlFor="firstName">First Name *</Label>
+                <Input 
+                  id="firstName" 
+                  placeholder="John" 
+                  value={newEmployee.first_name}
+                  onChange={(e) => setNewEmployee({...newEmployee, first_name: e.target.value})}
+                />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name</Label>
-                <Input id="lastName" placeholder="Doe" />
+                <Label htmlFor="lastName">Last Name *</Label>
+                <Input 
+                  id="lastName" 
+                  placeholder="Doe" 
+                  value={newEmployee.last_name}
+                  onChange={(e) => setNewEmployee({...newEmployee, last_name: e.target.value})}
+                />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="john@company.com" />
+              <Label htmlFor="email">Email *</Label>
+              <Input 
+                id="email" 
+                type="email" 
+                placeholder="john@company.com" 
+                value={newEmployee.email}
+                onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
+              />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="department">Department</Label>
-                <select className="w-full px-3 py-2 border border-input rounded-md">
-                  <option value="">Select department</option>
-                  {departments.slice(1).map((dept: string) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                </select>
+                <Label htmlFor="department_id">Department ID</Label>
+                <Input 
+                  id="department_id" 
+                  type="number"
+                  placeholder="1" 
+                  value={newEmployee.department_id}
+                  onChange={(e) => setNewEmployee({...newEmployee, department_id: e.target.value})}
+                />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="role">Role</Label>
-                <Input id="role" placeholder="Developer" />
+                <Label htmlFor="position">Position</Label>
+                <Input 
+                  id="position" 
+                  placeholder="Developer" 
+                  value={newEmployee.position}
+                  onChange={(e) => setNewEmployee({...newEmployee, position: e.target.value})}
+                />
               </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="salary">Salary</Label>
-              <Input id="salary" type="number" placeholder="50000" />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="salary">Salary</Label>
+                <Input 
+                  id="salary" 
+                  type="number" 
+                  placeholder="50000" 
+                  value={newEmployee.salary}
+                  onChange={(e) => setNewEmployee({...newEmployee, salary: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="hire_date">Hire Date</Label>
+                <Input 
+                  id="hire_date" 
+                  type="date" 
+                  value={newEmployee.hire_date}
+                  onChange={(e) => setNewEmployee({...newEmployee, hire_date: e.target.value})}
+                />
+              </div>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
               Cancel
             </Button>
-            <Button onClick={() => {
-              setShowAddEmployee(false);
-              toast({
-                title: "Employee Added",
-                description: "Employee has been added successfully.",
-              });
-            }}>
-              Add Employee
+            <Button onClick={handleCreateEmployee} disabled={isLoading}>
+              {isLoading ? 'Creating...' : 'Add Employee'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -628,12 +777,22 @@ export default function EmployeeManagement({
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="file">Select File</Label>
-              <Input id="file" type="file" accept=".csv,.xlsx" />
+              <Input 
+                id="file" 
+                type="file" 
+                accept=".csv,.xlsx" 
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    handleBulkImport(file);
+                  }
+                }}
+              />
             </div>
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                File should contain: Name, Email, Department, Role, Salary, Hire Date
+                Bulk import is not yet implemented in the API. This feature will be available soon.
               </AlertDescription>
             </Alert>
             <div className="p-4 bg-muted/50 rounded-lg">
@@ -650,14 +809,8 @@ export default function EmployeeManagement({
             <Button variant="outline" onClick={() => setShowBulkImport(false)}>
               Cancel
             </Button>
-            <Button onClick={() => {
-              setShowBulkImport(false);
-              toast({
-                title: "Import Started",
-                description: "Employee import process has been initiated.",
-              });
-            }}>
-              Upload & Import
+            <Button onClick={() => setShowBulkImport(false)} disabled={isLoading}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

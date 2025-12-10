@@ -1,0 +1,451 @@
+import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { Employee, EmployeeFilters, CreateEmployeeDto, UpdateEmployeeDto, EmployeeState } from '@/types/employee.types';
+import { apiClient } from '@/lib/api';
+
+// Helper function to transform API response to Employee type
+const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
+  const employmentStatusMap: Record<string, 'Active' | 'Inactive' | 'On Leave' | 'Terminated'> = {
+    'employed': 'Active',
+    'probation': 'Active',
+    'on_leave': 'On Leave',
+    'resigned': 'Terminated',
+    'terminated': 'Terminated',
+  };
+
+  // Extract nested user data
+  const userData = apiEmployee.users_employees_user_idTousers || {};
+  const departmentData = apiEmployee.departments || {};
+
+  return {
+    id: apiEmployee.user_id || userData.id || apiEmployee.id || 0,
+    employee_id: apiEmployee.employee_id || `EMP${String(apiEmployee.user_id || userData.id || apiEmployee.id || '').padStart(3, '0')}`,
+    user_id: apiEmployee.user_id || userData.id,
+    name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || apiEmployee.name || 'Unknown',
+    email: userData.email || apiEmployee.email || '',
+    phone: userData.phone || apiEmployee.phone || null,
+    department: departmentData.name || apiEmployee.department || '',
+    department_id: apiEmployee.department_id,
+    position: apiEmployee.position || '',
+    role: userData.role || apiEmployee.role || '',
+    status: employmentStatusMap[apiEmployee.employment_status] || 'Active',
+    salary: apiEmployee.salary ? Number(apiEmployee.salary) : undefined,
+    hireDate: apiEmployee.hire_date ? new Date(apiEmployee.hire_date).toISOString().split('T')[0] : apiEmployee.hireDate || '',
+    manager: apiEmployee.manager || undefined,
+    manager_id: apiEmployee.manager_id || null,
+    avatar: userData.image_url || apiEmployee.avatar,
+    outgoing: apiEmployee.employment_status === 'resigned' || apiEmployee.employment_status === 'terminated',
+    created_at: apiEmployee.created_at || userData.created_at,
+    updated_at: apiEmployee.updated_at || userData.updated_at,
+  };
+};
+
+// Initial state
+const initialState: EmployeeState = {
+  employees: [],
+  selectedEmployee: null,
+  filters: {},
+  isLoading: false,
+  error: null,
+  totalCount: 0,
+  currentPage: 1,
+  pageSize: 10,
+};
+
+// Async Thunks for API calls
+export const fetchEmployees = createAsyncThunk(
+  'employees/fetchEmployees',
+  async (params?: { page?: number; pageSize?: number; filters?: EmployeeFilters }) => {
+    try {
+      const page = params?.page || 1;
+      const limit = params?.pageSize || 10;
+      const filters = params?.filters || {};
+
+      // Map EmployeeFilters to API query parameters
+      const apiParams: any = {
+        page,
+        limit,
+      };
+
+      if (filters.searchTerm) {
+        apiParams.search = filters.searchTerm;
+      }
+      if (filters.department) {
+        // If department is a number (ID), use department_id
+        const deptId = parseInt(filters.department);
+        if (!isNaN(deptId)) {
+          apiParams.department_id = deptId;
+        }
+      }
+      if (filters.status) {
+        // Map status to employment_status as per API spec
+        const statusMap: Record<string, string> = {
+          'Active': 'employed',
+          'Inactive': 'terminated',
+          'On Leave': 'on_leave',
+          'Terminated': 'terminated',
+        };
+        apiParams.employment_status = statusMap[filters.status] || filters.status;
+      }
+      if (filters.manager) {
+        const managerId = parseInt(filters.manager);
+        if (!isNaN(managerId)) {
+          apiParams.manager_id = managerId;
+        }
+      }
+
+      console.log('Fetching employees with params:', apiParams);
+      const response = await apiClient.searchEmployees(apiParams);
+      console.log('Search employees response:', response);
+      
+      if (response && response.data) {
+        // Handle both paginated and non-paginated responses
+        if (response.data.items && Array.isArray(response.data.items)) {
+          const employees = response.data.items.map(transformEmployeeFromAPI);
+          const totalCount = response.data.pagination?.total || response.data.items.length;
+          
+          return {
+            employees,
+            totalCount,
+          };
+        } else if (Array.isArray(response.data)) {
+          // Handle case where data is directly an array
+          const employees = response.data.map(transformEmployeeFromAPI);
+          return {
+            employees,
+            totalCount: employees.length,
+          };
+        }
+      }
+      
+      return {
+        employees: [],
+        totalCount: 0,
+      };
+    } catch (error: any) {
+      console.error('Fetch employees error:', error);
+      const errorMessage = error?.message || error?.response?.data?.message || 'Failed to fetch employees';
+      throw new Error(errorMessage);
+    }
+  }
+);
+
+export const fetchEmployeeById = createAsyncThunk(
+  'employees/fetchEmployeeById',
+  async (id: number) => {
+    try {
+      const response = await apiClient.getEmployeeById(id);
+      
+      if (response.data) {
+        return transformEmployeeFromAPI(response.data);
+      }
+      
+      return null;
+    } catch (error: any) {
+      throw new Error(error.message || 'Failed to fetch employee');
+    }
+  }
+);
+
+export const createEmployee = createAsyncThunk(
+  'employees/createEmployee',
+  async (employeeData: (CreateEmployeeDto & {
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+    phone?: string;
+  }) | any) => {
+    try {
+      // Transform to API format - Match exact Swagger specification
+      const apiData: any = {
+        email: employeeData.email,
+        first_name: employeeData.first_name,
+        last_name: employeeData.last_name,
+      };
+
+      // Optional fields - only include if provided
+      if (employeeData.phone !== undefined && employeeData.phone !== '') {
+        apiData.phone = employeeData.phone;
+      }
+      if (employeeData.department_id !== undefined) {
+        apiData.department_id = employeeData.department_id;
+      }
+      if (employeeData.position !== undefined && employeeData.position !== '') {
+        apiData.position = employeeData.position;
+      }
+      if (employeeData.hire_date !== undefined && employeeData.hire_date !== '') {
+        apiData.hire_date = employeeData.hire_date;
+      }
+      if (employeeData.salary !== undefined && employeeData.salary !== null) {
+        apiData.salary = employeeData.salary;
+      }
+      if (employeeData.manager_id !== undefined && employeeData.manager_id !== null) {
+        apiData.manager_id = employeeData.manager_id;
+      }
+      if (employeeData.ismanager !== undefined) {
+        apiData.ismanager = employeeData.ismanager;
+      }
+      if (employeeData.status !== undefined) {
+        // Map status to employment_status
+        const statusMap: Record<string, string> = {
+          'Active': 'employed',
+          'Inactive': 'terminated',
+          'On Leave': 'on_leave',
+          'Terminated': 'terminated',
+        };
+        apiData.employment_status = statusMap[employeeData.status] || 'employed';
+      }
+      if (employeeData.role !== undefined && employeeData.role !== '') {
+        apiData.role = employeeData.role;
+      }
+      if (employeeData.ismanager !== undefined) {
+        apiData.ismanager = employeeData.ismanager;
+      }
+
+      // Remove any undefined or empty string values (except for required fields)
+      Object.keys(apiData).forEach(key => {
+        if (apiData[key] === undefined || (typeof apiData[key] === 'string' && apiData[key].trim() === '' && key !== 'email' && key !== 'first_name' && key !== 'last_name')) {
+          delete apiData[key];
+        }
+      });
+
+      console.log('Creating employee with data:', JSON.stringify(apiData, null, 2));
+      const response = await apiClient.createEmployee(apiData);
+      console.log('Create employee response:', JSON.stringify(response, null, 2));
+      
+      if (response && response.data) {
+        return transformEmployeeFromAPI(response.data);
+      }
+      
+      throw new Error(response?.message || 'Failed to create employee: No data returned');
+    } catch (error: any) {
+      console.error('Create employee error:', error);
+      const errorMessage = error?.message || error?.response?.data?.message || 'Failed to create employee';
+      throw new Error(errorMessage);
+    }
+  }
+);
+
+export const updateEmployee = createAsyncThunk(
+  'employees/updateEmployee',
+  async ({ id, data }: { id: number; data: UpdateEmployeeDto }) => {
+    try {
+      // Transform UpdateEmployeeDto to API format - all fields optional
+      const apiData: any = {};
+
+      if (data.department_id !== undefined && data.department_id !== null) {
+        apiData.department_id = data.department_id;
+      }
+      if (data.position !== undefined && data.position !== '') {
+        apiData.position = data.position;
+      }
+      if (data.salary !== undefined && data.salary !== null) {
+        apiData.salary = data.salary;
+      }
+      if (data.manager_id !== undefined && data.manager_id !== null) {
+        apiData.manager_id = data.manager_id;
+      }
+      if (data.status !== undefined) {
+        // Map status to employment_status
+        const statusMap: Record<string, string> = {
+          'Active': 'employed',
+          'Inactive': 'terminated',
+          'On Leave': 'on_leave',
+          'Terminated': 'terminated',
+        };
+        apiData.employment_status = statusMap[data.status] || 'employed';
+      }
+      // Note: hire_date and ismanager can also be updated but not in UpdateEmployeeDto
+
+      const response = await apiClient.updateEmployee(id, apiData);
+      
+      if (response.data) {
+        return transformEmployeeFromAPI(response.data);
+      }
+      
+      throw new Error('Failed to update employee: No data returned');
+    } catch (error: any) {
+      throw new Error(error.message || 'Failed to update employee');
+    }
+  }
+);
+
+export const deleteEmployee = createAsyncThunk(
+  'employees/deleteEmployee',
+  async (id: number) => {
+    try {
+      await apiClient.deleteEmployee(id);
+      return id;
+    } catch (error: any) {
+      throw new Error(error.message || 'Failed to delete employee');
+    }
+  }
+);
+
+export const bulkImportEmployees = createAsyncThunk(
+  'employees/bulkImport',
+  async (file: File): Promise<{ message: string }> => {
+    // Bulk import is not implemented in the API yet
+    throw new Error('Bulk import is not yet implemented in the API');
+  }
+);
+
+// Employees Slice
+const employeesSlice = createSlice({
+  name: 'employees',
+  initialState,
+  reducers: {
+    setSelectedEmployee: (state, action: PayloadAction<Employee | null>) => {
+      state.selectedEmployee = action.payload;
+    },
+    setFilters: (state, action: PayloadAction<EmployeeFilters>) => {
+      state.filters = { ...state.filters, ...action.payload };
+    },
+    clearFilters: (state) => {
+      state.filters = {};
+    },
+    setCurrentPage: (state, action: PayloadAction<number>) => {
+      state.currentPage = action.payload;
+    },
+    setPageSize: (state, action: PayloadAction<number>) => {
+      state.pageSize = action.payload;
+      state.currentPage = 1; // Reset to first page when page size changes
+    },
+    // Optimistic update for local state (before API call completes)
+    addEmployeeOptimistic: (state, action: PayloadAction<Employee>) => {
+      state.employees.unshift(action.payload);
+      state.totalCount += 1;
+    },
+    updateEmployeeOptimistic: (state, action: PayloadAction<Employee>) => {
+      const index = state.employees.findIndex(emp => emp.id === action.payload.id);
+      if (index !== -1) {
+        state.employees[index] = action.payload;
+      }
+    },
+    removeEmployeeOptimistic: (state, action: PayloadAction<number>) => {
+      state.employees = state.employees.filter(emp => emp.id !== action.payload);
+      state.totalCount = Math.max(0, state.totalCount - 1);
+    },
+    clearError: (state) => {
+      state.error = null;
+    },
+  },
+  extraReducers: (builder) => {
+    // Fetch Employees
+    builder
+      .addCase(fetchEmployees.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchEmployees.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.employees = action.payload.employees;
+        state.totalCount = action.payload.totalCount;
+      })
+      .addCase(fetchEmployees.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || 'Failed to fetch employees';
+      });
+
+    // Fetch Employee By ID
+    builder
+      .addCase(fetchEmployeeById.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchEmployeeById.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.selectedEmployee = action.payload;
+      })
+      .addCase(fetchEmployeeById.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || 'Failed to fetch employee';
+      });
+
+    // Create Employee
+    builder
+      .addCase(createEmployee.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(createEmployee.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.employees.unshift(action.payload);
+        state.totalCount += 1;
+      })
+      .addCase(createEmployee.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || 'Failed to create employee';
+      });
+
+    // Update Employee
+    builder
+      .addCase(updateEmployee.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(updateEmployee.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const index = state.employees.findIndex(emp => emp.id === action.payload.id);
+        if (index !== -1) {
+          state.employees[index] = action.payload;
+        }
+        if (state.selectedEmployee?.id === action.payload.id) {
+          state.selectedEmployee = action.payload;
+        }
+      })
+      .addCase(updateEmployee.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || 'Failed to update employee';
+      });
+
+    // Delete Employee
+    builder
+      .addCase(deleteEmployee.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(deleteEmployee.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.employees = state.employees.filter(emp => emp.id !== action.payload);
+        state.totalCount = Math.max(0, state.totalCount - 1);
+        if (state.selectedEmployee?.id === action.payload) {
+          state.selectedEmployee = null;
+        }
+      })
+      .addCase(deleteEmployee.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || 'Failed to delete employee';
+      });
+
+    // Bulk Import
+    builder
+      .addCase(bulkImportEmployees.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(bulkImportEmployees.fulfilled, (state, action) => {
+        state.isLoading = false;
+        // Refresh employees list after bulk import
+        // The actual employees will be fetched via fetchEmployees
+      })
+      .addCase(bulkImportEmployees.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || 'Failed to import employees';
+      });
+  },
+});
+
+export const {
+  setSelectedEmployee,
+  setFilters,
+  clearFilters,
+  setCurrentPage,
+  setPageSize,
+  addEmployeeOptimistic,
+  updateEmployeeOptimistic,
+  removeEmployeeOptimistic,
+  clearError,
+} = employeesSlice.actions;
+
+export default employeesSlice.reducer;
+

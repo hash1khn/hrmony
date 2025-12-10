@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ReduxProvider } from "@/store/ReduxProvider";
 import { Toaster } from "@/components/ui/toaster";
 import VirtualHRAssistant from "@/components/VirtualHRAssistant";
 import "./globals.css";
@@ -31,10 +32,12 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <AuthProvider>
-          {children}
-          <VirtualHRAssistant />
-        </AuthProvider>
+        <ReduxProvider>
+          <AuthProvider>
+            {children}
+            <VirtualHRAssistant />
+          </AuthProvider>
+        </ReduxProvider>
         <Toaster />
         <Analytics />
       </body>

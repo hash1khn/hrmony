@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
 import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Mail, Phone, Calendar, UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react';
@@ -36,12 +36,24 @@ import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import EmployeeManagement from '@/components/EmployeeManagement';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchHRManagers, createHRManager, updateHRManager, deleteHRManager, setSelectedHRManager, setFilters as setHRManagerFilters, clearFilters as clearHRManagerFilters } from '@/store/slices/hrManagersSlice';
 
 export default function HRManagement() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables, role } = useTheme();
   const { toast } = useToast();
+  const dispatch = useAppDispatch();
   const [activeTab, setActiveTab] = useState("managers");
+  
+  // Redux state for HR Managers
+  const { hrManagers, isLoading: hrManagersLoading, error: hrManagersError, totalCount: hrManagersTotal, currentPage: hrManagersPage, pageSize: hrManagersPageSize } = useAppSelector((state) => state.hrManagers);
+  const selectedHRManager = useAppSelector((state) => state.hrManagers.selectedHRManager);
+  
+  // Local UI state
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showAddEmployee, setShowAddEmployee] = useState(false);
+  const [showBulkImport, setShowBulkImport] = useState(false);
   
   // Security: Only allow Admin access
   if (user?.role !== UserRole.ADMIN) {
@@ -56,179 +68,24 @@ export default function HRManagement() {
   }
   
   const isAdmin = true; // Only admins can reach this point
-  // HR Manager Management State (Admin only)
-  const [hrManagers, setHrManagers] = useState([
-    {
-      id: 1,
-      name: 'Sarah Johnson',
-      email: 'sarah.johnson@acme.com',
-      phone: '+1 (555) 123-4567',
-      department: 'Human Resources',
-      status: 'Active',
-      permissions: ['employees', 'leaves', 'attendance', 'payroll'],
-      lastActive: '2024-01-15',
-      createdBy: 'Admin'
-    },
-    {
-      id: 2,
-      name: 'Michael Chen',
-      email: 'michael.chen@acme.com',
-      phone: '+1 (555) 234-5678',
-      department: 'Operations',
-      status: 'Active',
-      permissions: ['employees', 'leaves', 'attendance'],
-      lastActive: '2024-01-14',
-      createdBy: 'Admin'
-    },
-    {
-      id: 3,
-      name: 'Lisa Rodriguez',
-      email: 'lisa.rodriguez@acme.com',
-      phone: '+1 (555) 345-6789',
-      department: 'Finance',
-      status: 'Inactive',
-      permissions: ['employees', 'payroll'],
-      lastActive: '2024-01-10',
-      createdBy: 'Admin'
-    }
-  ]);
 
-  // Employee Management State
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedDepartment, setSelectedDepartment] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("");
-  const [showAddEmployee, setShowAddEmployee] = useState(false);
-  const [showBulkImport, setShowBulkImport] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
-  const [showProfileDrawer, setShowProfileDrawer] = useState(false);
-
-  const employees = [
-    {
-      id: 1,
-      employeeId: "EMP001",
-      name: "John Doe",
-      email: "john@company.com",
-      department: "Engineering",
-      role: "Senior Developer",
-      status: "Active",
-      salary: 75000,
-      hireDate: "2022-01-15",
-      manager: "Sarah Johnson",
-      outgoing: false,
-    },
-    {
-      id: 2,
-      employeeId: "EMP002",
-      name: "Jane Smith",
-      email: "jane@company.com",
-      department: "Design",
-      role: "UI/UX Designer",
-      status: "Active",
-      salary: 65000,
-      hireDate: "2022-03-20",
-      manager: "Mike Davis",
-      outgoing: false,
-    },
-    {
-      id: 3,
-      employeeId: "EMP003",
-      name: "Bob Wilson",
-      email: "bob@company.com",
-      department: "Sales",
-      role: "Sales Manager",
-      status: "Active",
-      salary: 80000,
-      hireDate: "2021-11-10",
-      manager: "Lisa Wilson",
-      outgoing: false,
-    },
-    {
-      id: 4,
-      employeeId: "EMP004",
-      name: "Alice Brown",
-      email: "alice@company.com",
-      department: "Marketing",
-      role: "Marketing Lead",
-      status: "Active",
-      salary: 70000,
-      hireDate: "2022-05-01",
-      manager: "Robert Brown",
-      outgoing: false,
-    },
-    {
-      id: 5,
-      employeeId: "EMP005",
-      name: "David Lee",
-      email: "david@company.com",
-      department: "Engineering",
-      role: "Junior Developer",
-      status: "On Leave",
-      salary: 55000,
-      hireDate: "2023-02-15",
-      manager: "Sarah Johnson",
-      outgoing: false,
-    },
-    {
-      id: 6,
-      employeeId: "EMP006",
-      name: "Karen Hall",
-      email: "karen@company.com",
-      department: "Engineering",
-      role: "Backend Developer",
-      status: "Inactive",
-      salary: 68000,
-      hireDate: "2021-09-10",
-      manager: "Sarah Johnson",
-      outgoing: true,
-    },
-  ];
+  // Load HR Managers on mount and when filters change
+  useEffect(() => {
+    dispatch(fetchHRManagers({
+      page: hrManagersPage,
+      pageSize: hrManagersPageSize,
+    }));
+  }, [dispatch, hrManagersPage, hrManagersPageSize]);
 
   const [newHRManager, setNewHRManager] = useState({
-    name: '',
+    first_name: '',
+    last_name: '',
     email: '',
     phone: '',
-    department: '',
+    department_id: '',
+    position: 'HR Manager',
     permissions: [] as string[]
   });
-
-  const [selectedManager, setSelectedManager] = useState<{ 
-    id: number; 
-    name: string; 
-    email: string; 
-    phone: string; 
-    department: string; 
-    status: string; 
-    permissions: string[]; 
-    lastActive: string; 
-    createdBy: string; 
-  } | null>(null);
-  const [showCreateForm, setShowCreateForm] = useState(false);
-
-  // Employee filtering logic
-  const filteredEmployees = employees.filter((employee) => {
-    const matchesSearch =
-      employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.department.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesDepartment =
-      selectedDepartment === "" ||
-      selectedDepartment === "All" ||
-      employee.department === selectedDepartment;
-    const matchesStatus =
-      selectedStatus === "" ||
-      selectedStatus === "All" ||
-      employee.status === selectedStatus;
-
-    return matchesSearch && matchesDepartment && matchesStatus;
-  });
-
-  // Employee statistics
-  const totalEmployees = employees.length;
-  const activeEmployees = employees.filter((e) => e.status === "Active").length;
-  const onLeave = employees.filter((e) => e.status === "On Leave").length;
-  const newThisMonth = employees.filter(
-    (e) => new Date(e.hireDate).getMonth() === new Date().getMonth()
-  ).length;
 
   const availablePermissions = [
     { id: 'employees', name: 'Employee Management', description: 'Add, edit, and manage employees' },
@@ -253,26 +110,63 @@ export default function HRManagement() {
   ];
   const statuses = ["All", "Active", "Inactive", "On Leave"];
 
-  const addHRManager = () => {
-    if (newHRManager.name && newHRManager.email) {
-      const manager = {
-        id: hrManagers.length + 1,
-        ...newHRManager,
-        status: 'Active',
-        lastActive: new Date().toISOString().split('T')[0],
-        createdBy: 'Admin'
+  const handleCreateHRManager = async () => {
+    if (!newHRManager.first_name || !newHRManager.last_name || !newHRManager.email) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields (First Name, Last Name, and Email).",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!newHRManager.department_id) {
+      toast({
+        title: "Error",
+        description: "Please select a department.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const hrManagerData: any = {
+        email: newHRManager.email,
+        first_name: newHRManager.first_name,
+        last_name: newHRManager.last_name,
+        role: 'hr_manager',
+        department_id: parseInt(newHRManager.department_id),
+        position: newHRManager.position,
+        hire_date: new Date().toISOString().split('T')[0],
+        employment_status: 'employed',
+        ismanager: false,
       };
-      setHrManagers([...hrManagers, manager]);
-      setNewHRManager({ name: '', email: '', phone: '', department: '', permissions: [] });
+
+      // Only add optional fields if they have values
+      if (newHRManager.phone && newHRManager.phone.trim() !== '') {
+        hrManagerData.phone = newHRManager.phone;
+      }
+
+      console.log('Creating HR manager with:', JSON.stringify(hrManagerData, null, 2));
+      const result = await dispatch(createHRManager(hrManagerData)).unwrap();
+
+      console.log('HR Manager created successfully:', result);
+
+      setNewHRManager({ first_name: '', last_name: '', email: '', phone: '', department_id: '', position: 'HR Manager', permissions: [] });
       setShowCreateForm(false);
       toast({
         title: "HR Manager Created",
-        description: `${newHRManager.name} has been added as an HR Manager successfully.`,
+        description: `${newHRManager.first_name} ${newHRManager.last_name} has been added as an HR Manager successfully.`,
       });
-    } else {
+      
+      // Refresh the list
+      dispatch(fetchHRManagers({ page: hrManagersPage, pageSize: hrManagersPageSize }));
+    } catch (error: any) {
+      console.error('Create HR manager error:', error);
       toast({
         title: "Error",
-        description: "Please fill in all required fields (Name and Email).",
+        description: error.message || "Failed to create HR Manager",
+        variant: "destructive",
       });
     }
   };
@@ -383,7 +277,7 @@ export default function HRManagement() {
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-foreground">
-                      {hrManagers.filter(m => new Date(m.lastActive) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length}
+                      {hrManagers.filter(m => m.lastActive && new Date(m.lastActive) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length}
                     </p>
                     <p className="text-sm text-foreground/70">Active This Week</p>
                   </div>
@@ -424,6 +318,12 @@ export default function HRManagement() {
 
         {/* HR Managers Tab */}
         <TabsContent value="managers" className="space-y-6">
+          {hrManagersError && (
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>{hrManagersError}</AlertDescription>
+            </Alert>
+          )}
           <motion.div
             key="managers"
             initial={{ opacity: 0, x: -20 }}
@@ -433,129 +333,156 @@ export default function HRManagement() {
           >
             <Card>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Manager ID</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Contact</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Permissions</TableHead>
-                    <TableHead className={`text-center ${themeClasses.primaryText} font-semibold`}>View</TableHead>
-                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {hrManagers.map((manager) => (
-                    <TableRow key={manager.id}>
-                      <TableCell>
-                        <div className="font-mono text-sm text-muted-foreground">
-                          HR{manager.id.toString().padStart(3, '0')}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="w-8 h-8">
-                            <AvatarImage src={`https://api.dicebear.com/7.x/initials/svg?seed=${manager.name}`} />
-                            <AvatarFallback className="text-xs">
-                              {manager.name.split(' ').map((n: string) => n[0]).join('')}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <div className="font-medium">{manager.name}</div>
-                            <div className="text-sm text-foreground/70">
-                              Last active: {manager.lastActive}
+              {hrManagersLoading && (
+                <div className="p-8 text-center">
+                  <p className="text-muted-foreground">Loading HR Managers...</p>
+                </div>
+              )}
+              {!hrManagersLoading && (
+                <Table>
+                  <TableHeader>
+                    <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Manager ID</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Contact</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Permissions</TableHead>
+                      <TableHead className={`text-center ${themeClasses.primaryText} font-semibold`}>View</TableHead>
+                      <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {hrManagers.map((manager) => (
+                      <TableRow key={manager.id}>
+                        <TableCell>
+                          <div className="font-mono text-sm text-muted-foreground">
+                            HR{manager.id.toString().padStart(3, '0')}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar className="w-8 h-8">
+                              <AvatarImage src={`https://api.dicebear.com/7.x/initials/svg?seed=${manager.name}`} />
+                              <AvatarFallback className="text-xs">
+                                {manager.name.split(' ').map((n: string) => n[0]).join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="font-medium">{manager.name}</div>
+                              <div className="text-sm text-foreground/70">
+                                Last active: {manager.lastActive}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 text-sm">
-                            <Mail className="w-4 h-4" />
-                            {manager.email}
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 text-sm">
+                              <Mail className="w-4 h-4" />
+                              {manager.email}
+                            </div>
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <Phone className="w-4 h-4" />
+                              {manager.phone}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Phone className="w-4 h-4" />
-                            {manager.phone}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{manager.department}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              manager.status === "Active" 
+                                ? "default" 
+                                : manager.status === "Inactive"
+                                ? "destructive"
+                                : "secondary"
+                            }
+                          >
+                            {manager.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1 max-w-xs">
+                            {manager.permissions.slice(0, 2).map((permission) => (
+                              <Badge key={permission} variant="secondary" className="text-xs">
+                                {availablePermissions.find(p => p.id === permission)?.name || permission}
+                              </Badge>
+                            ))}
+                            {manager.permissions.length > 2 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{manager.permissions.length - 2} more
+                              </Badge>
+                            )}
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{manager.department}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            manager.status === "Active" 
-                              ? "default" 
-                              : manager.status === "Inactive"
-                              ? "destructive"
-                              : "secondary"
-                          }
-                        >
-                          {manager.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1 max-w-xs">
-                          {manager.permissions.slice(0, 2).map((permission) => (
-                            <Badge key={permission} variant="secondary" className="text-xs">
-                              {availablePermissions.find(p => p.id === permission)?.name || permission}
-                            </Badge>
-                          ))}
-                          {manager.permissions.length > 2 && (
-                            <Badge variant="outline" className="text-xs">
-                              +{manager.permissions.length - 2} more
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSelectedManager(manager)}
-                          className={`hover:${theme.primary}/10`}
-                        >
-                          <Eye className={`w-4 h-4 ${themeClasses.primaryIcon}`} />
-                        </Button>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => setSelectedManager(manager)}>
-                              <Eye className="w-4 h-4 mr-2" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setSelectedManager(manager)}>
-                              <Edit className="w-4 h-4 mr-2" />
-                              Edit Manager
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                              <Download className="w-4 h-4 mr-2" />
-                              Export Data
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="text-red-600">
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              Delete Manager
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => dispatch(setSelectedHRManager(manager))}
+                            className={`hover:${theme.primary}/10`}
+                          >
+                            <Eye className={`w-4 h-4 ${themeClasses.primaryIcon}`} />
+                          </Button>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => dispatch(setSelectedHRManager(manager))}>
+                                <Eye className="w-4 h-4 mr-2" />
+                                View Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => dispatch(setSelectedHRManager(manager))}>
+                                <Edit className="w-4 h-4 mr-2" />
+                                Edit Manager
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem>
+                                <Download className="w-4 h-4 mr-2" />
+                                Export Data
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                className="text-red-600"
+                                onClick={async () => {
+                                  if (confirm(`Are you sure you want to delete ${manager.name}?`)) {
+                                    try {
+                                      await dispatch(deleteHRManager(manager.id)).unwrap();
+                                      toast({
+                                        title: "HR Manager Deleted",
+                                        description: `${manager.name} has been deleted successfully.`,
+                                      });
+                                      dispatch(fetchHRManagers({ page: hrManagersPage, pageSize: hrManagersPageSize }));
+                                    } catch (error: any) {
+                                      toast({
+                                        title: "Error",
+                                        description: error.message || "Failed to delete HR Manager",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }
+                                }}
+                              >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Delete Manager
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
           </motion.div>
@@ -634,12 +561,21 @@ export default function HRManagement() {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
+                <Label htmlFor="first_name">First Name</Label>
                 <Input
-                  id="name"
-                  value={newHRManager.name}
-                  onChange={(e) => setNewHRManager({...newHRManager, name: e.target.value})}
-                  placeholder="Enter full name"
+                  id="first_name"
+                  value={newHRManager.first_name}
+                  onChange={(e) => setNewHRManager({...newHRManager, first_name: e.target.value})}
+                  placeholder="Enter first name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="last_name">Last Name</Label>
+                <Input
+                  id="last_name"
+                  value={newHRManager.last_name}
+                  onChange={(e) => setNewHRManager({...newHRManager, last_name: e.target.value})}
+                  placeholder="Enter last name"
                 />
               </div>
               <div className="space-y-2">
@@ -662,18 +598,23 @@ export default function HRManagement() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="department">Department</Label>
-                <select
-                  id="department"
-                  className="w-full px-3 py-2 border border-input rounded-md"
-                  value={newHRManager.department}
-                  onChange={(e) => setNewHRManager({...newHRManager, department: e.target.value})}
-                >
-                  <option value="">Select department</option>
-                  {hrDepartments.map(dept => (
-                    <option key={dept} value={dept}>{dept}</option>
-                  ))}
-                </select>
+                <Label htmlFor="department_id">Department ID</Label>
+                <Input
+                  id="department_id"
+                  type="number"
+                  value={newHRManager.department_id}
+                  onChange={(e) => setNewHRManager({...newHRManager, department_id: e.target.value})}
+                  placeholder="Enter department ID"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="position">Position</Label>
+                <Input
+                  id="position"
+                  value={newHRManager.position}
+                  onChange={(e) => setNewHRManager({...newHRManager, position: e.target.value})}
+                  placeholder="Enter position"
+                />
               </div>
             </div>
 
@@ -707,8 +648,8 @@ export default function HRManagement() {
             >
               Cancel
             </Button>
-            <Button onClick={addHRManager}>
-              Create HR Manager
+            <Button onClick={handleCreateHRManager} disabled={hrManagersLoading}>
+              {hrManagersLoading ? 'Creating...' : 'Create HR Manager'}
             </Button>
           </DialogFooter>
         </DialogContent>
