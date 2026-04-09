@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from "framer-motion";
 import { 
   DollarSign,
@@ -26,7 +26,8 @@ import {
   Plus,
   RefreshCw,
   Printer,
-  Users
+  Users,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -70,25 +71,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { format } from 'date-fns';
-
-type PayrollStatus = 'pending' | 'processed' | 'paid';
-
-interface Payroll {
-  id: number;
-  employee_id: number; // References employees.user_id (integer) per schema
-  // The following fields come from joins (employees -> users -> departments)
-  employeeName: string; // From users.first_name + users.last_name
-  department: string; // From departments.name via employees.department_id
-  position: string; // From employees.position
-  periodStart: string; // Maps to period_start (date)
-  periodEnd: string; // Maps to period_end (date)
-  grossSalary: number; // Maps to gross_salary (numeric)
-  deductions: number; // Maps to deductions (numeric)
-  netSalary: number; // Maps to net_salary (numeric)
-  paidDate: string | null; // Maps to paid_date (date, nullable)
-  status: PayrollStatus; // Maps to status (payroll_status enum: 'pending', 'processed', 'paid')
-  avatar: string; // From users.image_url
-}
+import { usePayroll } from '@/hooks/usePayroll';
+import { apiClient } from '@/lib/api';
+import type { Payroll, CreatePayrollDto, PayrollStatus } from '@/types/payroll.types';
+import type { Employee } from '@/types/employee.types';
 
 export default function AdminPayroll() {
   const { user } = useAuth();
@@ -105,6 +91,15 @@ export default function AdminPayroll() {
       </div>
     );
   }
+
+  const { payrolls, isLoading, createPayroll, updatePayroll, deletePayroll } = usePayroll();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+
+  useEffect(() => {
+    apiClient.searchEmployees({ limit: 200 }).then((res) => {
+      if (res?.data?.items) setEmployees(res.data.items as Employee[]);
+    }).catch(() => {});
+  }, []);
 
   // State management
   const [searchTerm, setSearchTerm] = useState("");
@@ -130,133 +125,29 @@ export default function AdminPayroll() {
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  // Sample payroll data (aligned with schema: payrolls table)
-  const payrollData: Payroll[] = [
-    {
-      id: 1,
-      employee_id: 1, // References employees.user_id (integer)
-      employeeName: "John Doe",
-      department: "Engineering",
-      position: "Senior Developer",
-      periodStart: "2024-01-01",
-      periodEnd: "2024-01-31",
-      grossSalary: 8500,
-      deductions: 1200,
-      netSalary: 7300,
-      paidDate: "2024-02-05",
-      status: "paid",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=John%20Doe"
-    },
-    {
-      id: 2,
-      employee_id: 2,
-      employeeName: "Jane Smith",
-      department: "Design",
-      position: "UI/UX Designer",
-      periodStart: "2024-01-01",
-      periodEnd: "2024-01-31",
-      grossSalary: 7200,
-      deductions: 1050,
-      netSalary: 6150,
-      paidDate: "2024-02-05",
-      status: "paid",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Jane%20Smith"
-    },
-    {
-      id: 3,
-      employee_id: 3,
-      employeeName: "Bob Wilson",
-      department: "Sales",
-      position: "Sales Manager",
-      periodStart: "2024-01-01",
-      periodEnd: "2024-01-31",
-      grossSalary: 6800,
-      deductions: 980,
-      netSalary: 5820,
-      paidDate: null,
-      status: "processed",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Bob%20Wilson"
-    },
-    {
-      id: 4,
-      employee_id: 4,
-      employeeName: "Alice Brown",
-      department: "Marketing",
-      position: "Marketing Lead",
-      periodStart: "2024-01-01",
-      periodEnd: "2024-01-31",
-      grossSalary: 7500,
-      deductions: 1100,
-      netSalary: 6400,
-      paidDate: null,
-      status: "pending",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Alice%20Brown"
-    },
-    {
-      id: 5,
-      employee_id: 5,
-      employeeName: "David Lee",
-      department: "Engineering",
-      position: "Junior Developer",
-      periodStart: "2024-01-01",
-      periodEnd: "2024-01-31",
-      grossSalary: 5500,
-      deductions: 800,
-      netSalary: 4700,
-      paidDate: null,
-      status: "pending",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=David%20Lee"
-    },
-    {
-      id: 6,
-      employee_id: 6,
-      employeeName: "Sarah Johnson",
-      department: "HR",
-      position: "HR Manager",
-      periodStart: "2024-01-01",
-      periodEnd: "2024-01-31",
-      grossSalary: 9200,
-      deductions: 1350,
-      netSalary: 7850,
-      paidDate: "2024-02-05",
-      status: "paid",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Sarah%20Johnson"
-    },
-  ];
-
-  // Calculate statistics
-  const totalPayroll = payrollData.reduce((sum, p) => sum + p.netSalary, 0);
-  const pendingPayroll = payrollData.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.netSalary, 0);
-  const processedPayroll = payrollData.filter(p => p.status === 'processed').reduce((sum, p) => sum + p.netSalary, 0);
-  const paidPayroll = payrollData.filter(p => p.status === 'paid').reduce((sum, p) => sum + p.netSalary, 0);
+  // Calculate statistics from real data
+  const totalPayroll = payrolls.reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
+  const pendingPayroll = payrolls.filter(p => p.status === 'pending').reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
+  const processedPayroll = payrolls.filter(p => p.status === 'processed').reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
+  const paidPayroll = payrolls.filter(p => p.status === 'paid').reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
   
   const stats = {
     totalPayroll,
     pendingPayroll,
     processedPayroll,
     paidPayroll,
-    totalEmployees: payrollData.length,
-    pendingCount: payrollData.filter(p => p.status === 'pending').length,
-    processedCount: payrollData.filter(p => p.status === 'processed').length,
-    paidCount: payrollData.filter(p => p.status === 'paid').length,
-    avgSalary: Math.round(totalPayroll / payrollData.length),
+    totalEmployees: payrolls.length,
+    pendingCount: payrolls.filter(p => p.status === 'pending').length,
+    processedCount: payrolls.filter(p => p.status === 'processed').length,
+    paidCount: payrolls.filter(p => p.status === 'paid').length,
+    avgSalary: payrolls.length > 0 ? Math.round(totalPayroll / payrolls.length) : 0,
     pendingPercentage: totalPayroll > 0 ? (pendingPayroll / totalPayroll) * 100 : 0,
     processedPercentage: totalPayroll > 0 ? (processedPayroll / totalPayroll) * 100 : 0,
     paidPercentage: totalPayroll > 0 ? (paidPayroll / totalPayroll) * 100 : 0,
   };
 
-  // Get unique departments
-  const departments = Array.from(new Set(payrollData.map(p => p.department)));
-
-  // Sample employees list (in real app, fetch from API)
-  const employees = [
-    { id: 1, name: "John Doe", department: "Engineering", position: "Senior Developer" },
-    { id: 2, name: "Jane Smith", department: "Design", position: "UI/UX Designer" },
-    { id: 3, name: "Bob Wilson", department: "Sales", position: "Sales Manager" },
-    { id: 4, name: "Alice Brown", department: "Marketing", position: "Marketing Lead" },
-    { id: 5, name: "David Lee", department: "Engineering", position: "Junior Developer" },
-    { id: 6, name: "Sarah Johnson", department: "HR", position: "HR Manager" },
-  ];
+  // Get unique departments from real data
+  const departments = Array.from(new Set(payrolls.map(p => p.department).filter(Boolean) as string[]));
 
   // Calculate net salary automatically
   const calculateNetSalary = () => {
@@ -340,7 +231,7 @@ export default function AdminPayroll() {
   };
 
   // Handle process payroll submission
-  const handleProcessPayrollSubmit = () => {
+  const handleProcessPayrollSubmit = async () => {
     if (!validateProcessPayrollForm()) {
       toast({
         title: "Validation Error",
@@ -350,26 +241,41 @@ export default function AdminPayroll() {
       return;
     }
 
-    // Here you would make an API call to create the payroll record
-    // For now, just show success message
-    toast({
-      title: "Payroll Processed",
-      description: `Payroll processed successfully for employee ID ${processPayrollForm.employee_id}`,
-    });
-
-    // Reset form and close modal
-    setProcessPayrollForm({
-      employee_id: "",
-      period_start: "",
-      period_end: "",
-      gross_salary: "",
-      deductions: "",
-      net_salary: "",
-      paid_date: "",
-      status: "pending",
-    });
-    setFormErrors({});
-    setShowProcessPayrollModal(false);
+    try {
+      const dto: CreatePayrollDto = {
+        employee_id: parseInt(processPayrollForm.employee_id),
+        period_start: processPayrollForm.period_start,
+        period_end: processPayrollForm.period_end,
+        gross_salary: parseFloat(processPayrollForm.gross_salary),
+        deductions: parseFloat(processPayrollForm.deductions),
+        net_salary: parseFloat(processPayrollForm.net_salary),
+        ...(processPayrollForm.paid_date ? { paid_date: processPayrollForm.paid_date } : {}),
+        status: processPayrollForm.status,
+      };
+      await createPayroll(dto);
+      toast({
+        title: "Payroll Processed",
+        description: `Payroll created successfully.`,
+      });
+      setProcessPayrollForm({
+        employee_id: "",
+        period_start: "",
+        period_end: "",
+        gross_salary: "",
+        deductions: "",
+        net_salary: "",
+        paid_date: "",
+        status: "pending",
+      });
+      setFormErrors({});
+      setShowProcessPayrollModal(false);
+    } catch {
+      toast({
+        title: "Error",
+        description: "Failed to process payroll. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   // Reset form when modal closes
@@ -388,15 +294,17 @@ export default function AdminPayroll() {
     setShowProcessPayrollModal(false);
   };
 
-  // Filter payroll data
-  const filteredPayroll = payrollData.filter(payroll => {
+  // Filter payroll data from real API
+  const filteredPayroll = payrolls.filter(payroll => {
+    const name = payroll.employeeName ?? '';
+    const dept = payroll.department ?? '';
     const matchesSearch = 
-      payroll.employeeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       payroll.employee_id.toString().includes(searchTerm.toLowerCase()) ||
-      payroll.department.toLowerCase().includes(searchTerm.toLowerCase());
+      dept.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesStatus = selectedStatus === "all" || payroll.status === selectedStatus;
-    const matchesDepartment = selectedDepartment === "all" || payroll.department === selectedDepartment;
+    const matchesDepartment = selectedDepartment === "all" || dept === selectedDepartment;
     
     return matchesSearch && matchesStatus && matchesDepartment;
   });
@@ -515,14 +423,14 @@ export default function AdminPayroll() {
             <tbody>
               ${filteredPayroll.map(p => `
                 <tr>
-                  <td>${p.employeeName}</td>
-                  <td>${p.department}</td>
-                  <td>${format(new Date(p.periodStart), 'MMM dd')} - ${format(new Date(p.periodEnd), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(p.grossSalary)}</td>
+                  <td>${p.employeeName ?? ''}</td>
+                  <td>${p.department ?? ''}</td>
+                  <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
+                  <td>${formatCurrency(p.gross_salary)}</td>
                   <td>${formatCurrency(p.deductions)}</td>
-                  <td><strong>${formatCurrency(p.netSalary)}</strong></td>
+                  <td><strong>${formatCurrency(p.net_salary)}</strong></td>
                   <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
-                  <td>${p.paidDate ? format(new Date(p.paidDate), 'MMM dd, yyyy') : '-'}</td>
+                  <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -605,14 +513,14 @@ export default function AdminPayroll() {
             <tbody>
               ${filteredPayroll.map(p => `
                 <tr>
-                  <td>${p.employeeName}</td>
-                  <td>${p.department}</td>
-                  <td>${format(new Date(p.periodStart), 'MMM dd')} - ${format(new Date(p.periodEnd), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(p.grossSalary)}</td>
+                  <td>${p.employeeName ?? ''}</td>
+                  <td>${p.department ?? ''}</td>
+                  <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
+                  <td>${formatCurrency(p.gross_salary)}</td>
                   <td>${formatCurrency(p.deductions)}</td>
-                  <td><strong>${formatCurrency(p.netSalary)}</strong></td>
+                  <td><strong>${formatCurrency(p.net_salary)}</strong></td>
                   <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
-                  <td>${p.paidDate ? format(new Date(p.paidDate), 'MMM dd, yyyy') : '-'}</td>
+                  <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -846,8 +754,8 @@ export default function AdminPayroll() {
           <CardContent>
             <div className="space-y-2">
               {departments.slice(0, 3).map(dept => {
-                const deptCount = payrollData.filter(p => p.department === dept).length;
-                const deptTotal = payrollData.filter(p => p.department === dept).reduce((sum, p) => sum + p.netSalary, 0);
+                const deptCount = payrolls.filter(p => p.department === dept).length;
+                const deptTotal = payrolls.filter(p => p.department === dept).reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
                 return (
                   <div key={dept} className="flex items-center justify-between">
                     <span className="text-sm font-medium">{dept}</span>
@@ -934,6 +842,11 @@ export default function AdminPayroll() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -967,43 +880,43 @@ export default function AdminPayroll() {
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="w-10 h-10">
-                            <AvatarImage src={payroll.avatar} alt={payroll.employeeName} />
-                            <AvatarFallback>{payroll.employeeName.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={payroll.avatar} alt={payroll.employeeName ?? ''} />
+                            <AvatarFallback>{(payroll.employeeName ?? 'U').charAt(0)}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <div className="font-medium">{payroll.employeeName}</div>
+                            <div className="font-medium">{payroll.employeeName ?? '-'}</div>
                             <div className="text-sm text-muted-foreground">ID: {payroll.employee_id}</div>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{payroll.department}</div>
-                          <div className="text-sm text-muted-foreground">{payroll.position}</div>
+                          <div className="font-medium">{payroll.department ?? '-'}</div>
+                          <div className="text-sm text-muted-foreground">{payroll.position ?? '-'}</div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="text-sm">
-                          <div>{format(new Date(payroll.periodStart), 'MMM dd')}</div>
-                          <div className="text-muted-foreground">to {format(new Date(payroll.periodEnd), 'MMM dd, yyyy')}</div>
+                          <div>{format(new Date(payroll.period_start), 'MMM dd')}</div>
+                          <div className="text-muted-foreground">to {format(new Date(payroll.period_end), 'MMM dd, yyyy')}</div>
                         </div>
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatCurrency(payroll.grossSalary)}
+                        {formatCurrency(payroll.gross_salary)}
                       </TableCell>
                       <TableCell className="text-right text-red-600 dark:text-red-400">
                         -{formatCurrency(payroll.deductions)}
                       </TableCell>
                       <TableCell className="text-right font-bold text-lg">
-                        {formatCurrency(payroll.netSalary)}
+                        {formatCurrency(payroll.net_salary)}
                       </TableCell>
                       <TableCell>
                         {getStatusBadge(payroll.status)}
                       </TableCell>
                       <TableCell>
-                        {payroll.paidDate ? (
+                        {payroll.paid_date ? (
                           <div className="text-sm">
-                            {format(new Date(payroll.paidDate), 'MMM dd, yyyy')}
+                            {format(new Date(payroll.paid_date), 'MMM dd, yyyy')}
                           </div>
                         ) : (
                           <span className="text-muted-foreground text-sm">-</span>
@@ -1021,10 +934,19 @@ export default function AdminPayroll() {
                               <Eye className="w-4 h-4 mr-2" />
                               View Details
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Edit className="w-4 h-4 mr-2" />
-                              Edit
-                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {payroll.status === 'pending' && (
+                              <DropdownMenuItem onClick={() => updatePayroll(payroll.id, { status: 'processed' })}>
+                                <Clock className="w-4 h-4 mr-2" />
+                                Mark as Processed
+                              </DropdownMenuItem>
+                            )}
+                            {payroll.status === 'processed' && (
+                              <DropdownMenuItem onClick={() => updatePayroll(payroll.id, { status: 'paid', paid_date: new Date().toISOString().split('T')[0] })}>
+                                <CheckCircle2 className="w-4 h-4 mr-2" />
+                                Mark as Paid
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem>
                               <FileText className="w-4 h-4 mr-2" />
@@ -1034,6 +956,14 @@ export default function AdminPayroll() {
                               <Download className="w-4 h-4 mr-2" />
                               Download PDF
                             </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-red-600 dark:text-red-400"
+                              onClick={() => deletePayroll(payroll.id)}
+                            >
+                              <XCircle className="w-4 h-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -1042,6 +972,7 @@ export default function AdminPayroll() {
                 )}
               </TableBody>
             </Table>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -1054,19 +985,19 @@ export default function AdminPayroll() {
               <DialogHeader>
                 <DialogTitle>Payroll Details</DialogTitle>
                 <DialogDescription>
-                  Complete payroll information for {selectedPayroll.employeeName}
+                  Complete payroll information for {selectedPayroll.employeeName ?? `Employee #${selectedPayroll.employee_id}`}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-6 mt-4">
                 <div className="flex items-center gap-4 pb-4 border-b">
                   <Avatar className="w-16 h-16">
-                    <AvatarImage src={selectedPayroll.avatar} alt={selectedPayroll.employeeName} />
-                    <AvatarFallback>{selectedPayroll.employeeName.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={selectedPayroll.avatar} alt={selectedPayroll.employeeName ?? ''} />
+                    <AvatarFallback>{(selectedPayroll.employeeName ?? 'U').charAt(0)}</AvatarFallback>
                   </Avatar>
                   <div>
-                    <h3 className="text-xl font-bold">{selectedPayroll.employeeName}</h3>
-                    <p className="text-muted-foreground">{selectedPayroll.position}</p>
-                    <p className="text-sm text-muted-foreground">{selectedPayroll.department}</p>
+                    <h3 className="text-xl font-bold">{selectedPayroll.employeeName ?? '-'}</h3>
+                    <p className="text-muted-foreground">{selectedPayroll.position ?? '-'}</p>
+                    <p className="text-sm text-muted-foreground">{selectedPayroll.department ?? '-'}</p>
                   </div>
                 </div>
 
@@ -1074,7 +1005,7 @@ export default function AdminPayroll() {
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Period</label>
                     <p className="text-base font-medium">
-                      {format(new Date(selectedPayroll.periodStart), 'MMM dd, yyyy')} - {format(new Date(selectedPayroll.periodEnd), 'MMM dd, yyyy')}
+                      {format(new Date(selectedPayroll.period_start), 'MMM dd, yyyy')} - {format(new Date(selectedPayroll.period_end), 'MMM dd, yyyy')}
                     </p>
                   </div>
                   <div>
@@ -1086,7 +1017,7 @@ export default function AdminPayroll() {
                 <div className="space-y-3 pt-4 border-t">
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Gross Salary</span>
-                    <span className="font-semibold text-lg">{formatCurrency(selectedPayroll.grossSalary)}</span>
+                    <span className="font-semibold text-lg">{formatCurrency(selectedPayroll.gross_salary)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Deductions</span>
@@ -1094,15 +1025,15 @@ export default function AdminPayroll() {
                   </div>
                   <div className="flex justify-between items-center pt-3 border-t">
                     <span className="font-bold text-lg">Net Salary</span>
-                    <span className="font-bold text-2xl text-primary">{formatCurrency(selectedPayroll.netSalary)}</span>
+                    <span className="font-bold text-2xl text-primary">{formatCurrency(selectedPayroll.net_salary)}</span>
                   </div>
                 </div>
 
-                {selectedPayroll.paidDate && (
+                {selectedPayroll.paid_date && (
                   <div className="pt-4 border-t">
                     <label className="text-sm font-medium text-muted-foreground">Paid Date</label>
                     <p className="text-base font-medium">
-                      {format(new Date(selectedPayroll.paidDate), 'MMMM dd, yyyy')}
+                      {format(new Date(selectedPayroll.paid_date), 'MMMM dd, yyyy')}
                     </p>
                   </div>
                 )}
@@ -1117,7 +1048,13 @@ export default function AdminPayroll() {
                     Download PDF
                   </Button>
                   {selectedPayroll.status === 'processed' && (
-                    <Button className={`flex-1 ${theme.primary}`}>
+                    <Button
+                      className={`flex-1 ${theme.primary}`}
+                      onClick={() => {
+                        updatePayroll(selectedPayroll.id, { status: 'paid', paid_date: new Date().toISOString().split('T')[0] });
+                        setShowPayrollModal(false);
+                      }}
+                    >
                       <CreditCard className="w-4 h-4 mr-2" />
                       Mark as Paid
                     </Button>
@@ -1158,7 +1095,7 @@ export default function AdminPayroll() {
                       <div className="flex flex-col">
                         <span className="font-medium">{emp.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          {emp.department} • {emp.position}
+                          {emp.department}{emp.position ? ` • ${emp.position}` : ''}
                         </span>
                       </div>
                     </SelectItem>
