@@ -49,6 +49,13 @@ import {
   MyAttendanceResponse,
   PaginatedAttendanceResponse,
 } from "@/types/attendance.types";
+import {
+  Payroll,
+  CreatePayrollDto,
+  UpdatePayrollDto,
+  PayrollQueryDto,
+  PaginatedPayrollResponse,
+} from "@/types/payroll.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -1026,6 +1033,70 @@ class ApiClient {
     return this.request<PaginatedAttendanceResponse>(endpoint, {
       method: "GET",
     });
+  }
+
+  // Payroll API methods
+  async createPayroll(
+    data: CreatePayrollDto
+  ): Promise<ApiResponse<Payroll>> {
+    return this.request<Payroll>("/payroll/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getPayrolls(
+    query?: PayrollQueryDto
+  ): Promise<ApiResponse<PaginatedPayrollResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.employee_id)
+      params.append("employee_id", query.employee_id.toString());
+    if (query?.department_id)
+      params.append("department_id", query.department_id.toString());
+    if (query?.period_start) params.append("period_start", query.period_start);
+    if (query?.period_end) params.append("period_end", query.period_end);
+
+    const endpoint = `/payroll/search${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    return this.request<PaginatedPayrollResponse>(endpoint, { method: "GET" });
+  }
+
+  async getPayrollById(id: number): Promise<ApiResponse<Payroll>> {
+    return this.request<Payroll>(`/payroll/one/${id}`, { method: "GET" });
+  }
+
+  async updatePayroll(
+    id: number,
+    data: UpdatePayrollDto
+  ): Promise<ApiResponse<Payroll>> {
+    return this.request<Payroll>(`/payroll/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deletePayroll(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/delete/${id}`, { method: "DELETE" });
+  }
+
+  async getMyPayrolls(
+    query?: PayrollQueryDto
+  ): Promise<ApiResponse<PaginatedPayrollResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.status) params.append("status", query.status);
+    if (query?.period_start) params.append("period_start", query.period_start);
+    if (query?.period_end) params.append("period_end", query.period_end);
+
+    const endpoint = `/payroll/my${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    return this.request<PaginatedPayrollResponse>(endpoint, { method: "GET" });
   }
 }
 
