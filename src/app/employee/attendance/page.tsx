@@ -163,6 +163,25 @@ export default function EmployeeAttendance() {
     }
   };
 
+  const exportToCSV = () => {
+    const headers = ["Date", "Check In", "Check Out", "Hours", "Status", "Late Minutes", "Notes"];
+    const rows = attendances.map(record => {
+      const date = new Date(record.date).toLocaleDateString();
+      const ci = record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
+      const co = record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
+      const hours = calculateHours(record.check_in_time, record.check_out_time);
+      return [date, ci, co, hours, record.status || "-", record.late_minutes ?? 0, record.notes || ""];
+    });
+    const csv = [headers, ...rows].map(row => row.map(v => `"${v}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `my_attendance_${viewType}_${selectedDate}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const getStatusBadge = (status: AttendanceStatus) => {
     switch (status) {
       case AttendanceStatus.PRESENT:
@@ -223,9 +242,9 @@ export default function EmployeeAttendance() {
             Mark your attendance and view your attendance history
           </p>
         </div>
-        <Button variant="outline" className={themeClasses.secondaryButton}>
+        <Button variant="outline" className={themeClasses.secondaryButton} onClick={exportToCSV}>
           <Download className="w-4 h-4 mr-2" />
-          Export Report
+          Export CSV
         </Button>
       </div>
 

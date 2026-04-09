@@ -20,7 +20,10 @@ import {
   UserCheck,
   UserX,
   Timer,
-  MapPin
+  MapPin,
+  ChevronLeft,
+  ChevronRight,
+  FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,8 +54,9 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
-import { useAttendances, useAttendanceActions } from '@/hooks/useAttendance';
+import { useAttendances } from '@/hooks/useAttendance';
 import { useDepartments } from '@/hooks/useDepartments';
+import { useShifts } from '@/hooks/useShifts';
 import { AttendanceQueryDto, AttendanceStatus, AttendanceAction } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
 import {
@@ -74,6 +78,7 @@ export default function HRManagerAttendance() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState<number | undefined>(undefined);
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus | undefined>(undefined);
+  const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
   const [dateFrom, setDateFrom] = useState<string>(
     new Date().toISOString().split('T')[0]
   );
@@ -81,25 +86,29 @@ export default function HRManagerAttendance() {
     new Date().toISOString().split('T')[0]
   );
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | undefined>(undefined);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageLimit = 20;
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [selectedAttendance, setSelectedAttendance] = useState<any>(null);
   const [updateReason, setUpdateReason] = useState("");
   const [updateCheckIn, setUpdateCheckIn] = useState("");
   const [updateCheckOut, setUpdateCheckOut] = useState("");
 
-  // Fetch departments
+  // Fetch departments & shifts
   const { departments } = useDepartments();
+  const { shifts } = useShifts();
 
   // Build query for attendance (memoized to prevent unnecessary re-renders)
   const attendanceQuery: AttendanceQueryDto = useMemo(() => ({
     department_id: selectedDepartment,
     status: selectedStatus,
     employee_id: selectedEmployeeId,
+    shift_id: selectedShiftId,
     from: dateFrom,
     to: dateTo,
-    page: 1,
-    limit: 100,
-  }), [selectedDepartment, selectedStatus, selectedEmployeeId, dateFrom, dateTo]);
+    page: currentPage,
+    limit: pageLimit,
+  }), [selectedDepartment, selectedStatus, selectedEmployeeId, selectedShiftId, dateFrom, dateTo, currentPage]);
 
   // Fetch attendances
   const { 
@@ -110,8 +119,6 @@ export default function HRManagerAttendance() {
     fetchAttendances,
     updateAttendance 
   } = useAttendances(attendanceQuery);
-
-  const { checkIn, checkOut, isLoading: isActionLoading } = useAttendanceActions();
 
   // Filter attendances by search term
   const filteredAttendance = attendances.filter((record) => {
@@ -150,6 +157,33 @@ export default function HRManagerAttendance() {
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
     return `${diffHours}h ${diffMinutes}m`;
+  };
+
+  const getDeptName = (deptId: number | null | undefined) => {
+    if (!deptId) return "N/A";
+    return departments.find(d => d.id === deptId)?.name || `Dept #${deptId}`;
+  };
+
+  const exportToCSV = () => {
+    const headers = ["Employee", "Department", "Date", "Check In", "Check Out", "Hours", "Status", "Late Minutes"];
+    const rows = filteredAttendance.map(record => {
+      const employee = record.employees?.users_employees_user_idTousers;
+      const name = employee ? `${employee.first_name} ${employee.last_name}` : "Unknown";
+      const dept = getDeptName(record.employees?.department_id);
+      const date = new Date(record.date).toLocaleDateString();
+      const ci = record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
+      const co = record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
+      const hours = calculateHours(record.check_in_time, record.check_out_time);
+      return [name, dept, date, ci, co, hours, record.status || "-", record.late_minutes ?? 0];
+    });
+    const csv = [headers, ...rows].map(row => row.map(v => `"${v}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `attendance_${dateFrom}_to_${dateTo}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleUpdateAttendance = async () => {
@@ -225,13 +259,9 @@ export default function HRManagerAttendance() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className={themeClasses.secondaryButton}>
+          <Button variant="outline" className={themeClasses.secondaryButton} onClick={exportToCSV}>
             <Download className="w-4 h-4 mr-2" />
-            Export Report
-          </Button>
-          <Button className={themeClasses.primaryButton}>
-            <Calendar className="w-4 h-4 mr-2" />
-            Generate Report
+            Export CSV
           </Button>
         </div>
       </div>
@@ -487,25 +517,35 @@ export default function HRManagerAttendance() {
                   <select
                     className="px-3 py-2 border border-input rounded-md min-w-[120px] bg-background"
                     value={selectedStatus || ""}
-                    onChange={(e) => setSelectedStatus(e.target.value ? e.target.value as AttendanceStatus : undefined)}
+                    onChange={(e) => { setSelectedStatus(e.target.value ? e.target.value as AttendanceStatus : undefined); setCurrentPage(1); }}
                   >
                     <option value="">All Statuses</option>
                     {Object.values(AttendanceStatus).map((status) => (
                       <option key={status} value={status}>{status.replace('_', ' ').toUpperCase()}</option>
                     ))}
                   </select>
+                  <select
+                    className="px-3 py-2 border border-input rounded-md min-w-[140px] bg-background"
+                    value={selectedShiftId || ""}
+                    onChange={(e) => { setSelectedShiftId(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
+                  >
+                    <option value="">All Shifts</option>
+                    {shifts.map((shift) => (
+                      <option key={shift.id} value={shift.id}>{shift.name}</option>
+                    ))}
+                  </select>
                   <Input
                     type="date"
                     className="px-3 py-2 border border-input rounded-md min-w-[150px]"
                     value={dateFrom}
-                    onChange={(e) => setDateFrom(e.target.value)}
+                    onChange={(e) => { setDateFrom(e.target.value); setCurrentPage(1); }}
                     placeholder="From Date"
                   />
                   <Input
                     type="date"
                     className="px-3 py-2 border border-input rounded-md min-w-[150px]"
                     value={dateTo}
-                    onChange={(e) => setDateTo(e.target.value)}
+                    onChange={(e) => { setDateTo(e.target.value); setCurrentPage(1); }}
                     placeholder="To Date"
                   />
                 </div>
@@ -513,7 +553,7 @@ export default function HRManagerAttendance() {
                   <p className="text-sm text-red-600">{error}</p>
                 )}
                 <p className="text-sm text-muted-foreground">
-                  Showing {filteredAttendance.length} of {totalEmployees} records
+                  Showing {filteredAttendance.length} of {pagination.total} records
                   {isLoading && " (Loading...)"}
                 </p>
               </div>
@@ -576,9 +616,7 @@ export default function HRManagerAttendance() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <div>
-                              <div className="font-medium">Dept: {record.employees?.department_id || "N/A"}</div>
-                            </div>
+                            <span className="text-sm font-medium">{getDeptName(record.employees?.department_id)}</span>
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
@@ -633,6 +671,55 @@ export default function HRManagerAttendance() {
               </Table>
             </CardContent>
           </Card>
+
+          {/* Pagination */}
+          {pagination.pages > 1 && (
+            <div className="flex items-center justify-between px-2">
+              <p className="text-sm text-muted-foreground">
+                Page {pagination.page} of {pagination.pages} &mdash; {pagination.total} total records
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={!pagination.hasPrev || isLoading}
+                >
+                  <ChevronLeft className="w-4 h-4 mr-1" />
+                  Previous
+                </Button>
+                <div className="flex gap-1">
+                  {Array.from({ length: Math.min(pagination.pages, 7) }, (_, i) => {
+                    const page = pagination.pages <= 7 ? i + 1 :
+                      currentPage <= 4 ? i + 1 :
+                      currentPage >= pagination.pages - 3 ? pagination.pages - 6 + i :
+                      currentPage - 3 + i;
+                    return (
+                      <Button
+                        key={page}
+                        variant={page === currentPage ? "default" : "outline"}
+                        size="sm"
+                        className="w-8 h-8 p-0"
+                        onClick={() => setCurrentPage(page)}
+                        disabled={isLoading}
+                      >
+                        {page}
+                      </Button>
+                    );
+                  })}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.min(pagination.pages, p + 1))}
+                  disabled={!pagination.hasNext || isLoading}
+                >
+                  Next
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
+            </div>
+          )}
         </TabsContent>
 
         {/* Reports Tab */}
