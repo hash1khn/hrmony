@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,9 +25,11 @@ import {
   Twitter, 
   Instagram, 
   FileText, 
-  MessageSquare
+  MessageSquare,
+  ChevronRight,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useMyPayrolls } from "@/hooks/usePayroll";
 
 // Type definitions
 interface PayrollItem {
@@ -295,42 +298,60 @@ const ChartPlaceholderCard = ({ title, dropdown = false }: { title: string; drop
   </Card>
 );
 
-// --- Column 3: Payroll Summary Card ---
-const PayrollSummaryCard = ({ payroll, total }: { payroll: PayrollItem[]; total: number }) => (
-  <Card className="shadow-lg rounded-2xl">
-    <CardHeader className="flex flex-row items-center justify-between">
-      <CardTitle className="text-lg">Payroll Summary</CardTitle>
-      <Button variant="ghost" size="icon" className="text-gray-500">
-        <MoreHorizontal className="w-5 h-5" />
-      </Button>
-    </CardHeader>
-    <CardContent>
-      <div className="mb-4">
-        <span className="text-xs text-gray-500">Description</span>
-        <span className="float-right text-xs text-gray-500">Amount (USD/month)</span>
-      </div>
-      <div className="space-y-3">
-        {payroll.map((item: PayrollItem, index: number) => {
-          if (item.type === 'header') {
-            return <p key={index} className="text-sm font-semibold text-gray-800 pt-3">{item.item}</p>
-          }
-          return (
-            <div key={index} className="flex justify-between text-sm">
-              <span className="text-gray-600">{item.item}</span>
-              <span className="font-medium text-gray-800">
-                {item.amount ? `$${item.amount.toLocaleString()}` : '...'}
-              </span>
+// --- Column 3: Payroll Summary Card (live data) ---
+const PayrollSummaryCard = () => {
+  const { myPayrolls, isLoading } = useMyPayrolls();
+  const latest = myPayrolls[0] ?? null;
+
+  const fmtPKR = (v: number | null | undefined) =>
+    v == null ? '—' : `PKR ${Number(v).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const period = latest
+    ? new Date(latest.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    : null;
+
+  return (
+    <Card className="shadow-lg rounded-2xl">
+      <CardHeader className="flex flex-row items-center justify-between">
+        <CardTitle className="text-lg">Payroll Summary</CardTitle>
+        <Link href="/employee/payroll">
+          <Button variant="ghost" size="sm" className="text-xs gap-1 text-[hsl(var(--employee-primary))]">
+            View All <ChevronRight className="w-3 h-3" />
+          </Button>
+        </Link>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="space-y-3">
+            <div className="h-5 rounded bg-gray-100 animate-pulse" />
+            <div className="h-5 rounded bg-gray-100 animate-pulse w-4/5" />
+            <div className="h-5 rounded bg-gray-100 animate-pulse w-3/5" />
+          </div>
+        ) : !latest ? (
+          <p className="text-gray-400 text-sm py-4 text-center">No payslip available yet</p>
+        ) : (
+          <>
+            <p className="text-xs text-gray-400 mb-4">Latest: {period}</p>
+            <div className="space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Gross Salary</span>
+                <span className="font-medium text-gray-800">{fmtPKR(latest.gross_salary)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Total Deductions</span>
+                <span className="font-medium text-red-600">− {fmtPKR(latest.total_deductions ?? latest.deductions)}</span>
+              </div>
             </div>
-          )
-        })}
-      </div>
-      <div className="border-t border-gray-200 mt-5 pt-4 flex justify-between">
-        <span className="font-semibold text-gray-800">Total Monthly Value</span>
-        <span className="font-bold text-lg text-[hsl(var(--employee-accent))]">${total.toLocaleString()}</span>
-      </div>
-    </CardContent>
-  </Card>
-);
+            <div className="border-t border-gray-200 mt-5 pt-4 flex justify-between">
+              <span className="font-semibold text-gray-800">Net Salary</span>
+              <span className="font-bold text-lg text-[hsl(var(--employee-accent))]">{fmtPKR(latest.net_salary)}</span>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
 
 // --- Column 3: Other Placeholder Cards ---
 const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.ComponentType<{ className?: string }> }) => (
@@ -493,7 +514,7 @@ export default function EmployeeProfilePage() {
           transition={{ delay: 0.3, duration: 0.5 }}
           className="lg:col-span-2 space-y-6"
         >
-          <PayrollSummaryCard payroll={mergedEmployee.payroll} total={mergedEmployee.payrollTotal || 0} />
+          <PayrollSummaryCard />
           <PlaceholderCard title="Documents" icon={FileText} />
           <PlaceholderCard title="Internal Notes" icon={MessageSquare} />
         </motion.div>

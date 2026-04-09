@@ -51,6 +51,7 @@ import {
 } from "@/types/attendance.types";
 import {
   Payroll,
+  PayrollWithDetails,
   CreatePayrollDto,
   UpdatePayrollDto,
   PayrollQueryDto,
@@ -1097,6 +1098,10 @@ class ApiClient {
       params.toString() ? `?${params.toString()}` : ""
     }`;
     return this.request<PaginatedPayrollResponse>(endpoint, { method: "GET" });
+  }
+
+  async getMyPayrollById(id: number): Promise<ApiResponse<PayrollWithDetails>> {
+    return this.request<PayrollWithDetails>(`/payroll/my/${id}`, { method: "GET" });
   }
 }
 

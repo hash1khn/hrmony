@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { apiClient } from "@/lib/api";
 import {
   Payroll,
+  PayrollWithDetails,
   CreatePayrollDto,
   UpdatePayrollDto,
   PayrollQueryDto,
@@ -161,5 +162,14 @@ export function useMyPayrolls(query?: PayrollQueryDto) {
     isLoading,
     error,
     pagination,
+    getMyPayrollById: async (id: number): Promise<PayrollWithDetails | null> => {
+      try {
+        const response = await apiClient.getMyPayrollById(id);
+        return response?.data ?? null;
+      } catch (err) {
+        console.error('Error fetching payroll detail:', err);
+        return null;
+      }
+    },
   };
 }

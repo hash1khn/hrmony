@@ -10,6 +10,8 @@ export interface Payroll {
   net_salary: number;
   basic_salary: number | null;
   tax_amount: number | null;
+  total_earnings: number | null;
+  total_deductions: number | null;
   paid_date: string | null;
   status: PayrollStatus;
   notes: string | null;
@@ -20,6 +22,42 @@ export interface Payroll {
   department?: string;
   position?: string;
   avatar?: string;
+}
+
+export interface PayrollDetail {
+  id: number;
+  payroll_id: number;
+  type: 'earning' | 'deduction';
+  code: string;
+  name: string;
+  amount: number;
+  sort_order: number;
+  meta?: Record<string, any>;
+}
+
+export interface PayrollWithDetails extends Payroll {
+  details: PayrollDetail[];
+  payroll_run?: {
+    id: number;
+    status: string;
+    year: number;
+    month: number;
+  };
+}
+
+export interface PayslipViewModel {
+  employeeName: string;
+  employeeId: string;
+  designation: string;
+  department: string;
+  cnic?: string;
+  period: string;
+  earnings: { name: string; amount: number }[];
+  deductions: { name: string; amount: number }[];
+  totalEarnings: number;
+  totalDeductions: number;
+  netSalary: number;
+  grossSalary: number;
 }
 
 export interface CreatePayrollDto {
