@@ -95,19 +95,65 @@ export interface PayrollWithDetails extends Payroll {
   };
 }
 
+// ── Payslip View-Model (8-section layout) ─────────────────────────────────
+
 export interface PayslipViewModel {
+  /* Section 1 – Header */
+  companyName: string;
+  period: string;           // "June 2025"
+  periodStart: string;
+  periodEnd: string;
+
+  /* Section 2 – Employee Info */
   employeeName: string;
-  employeeId: string;
+  employeeId: string;       // employee code or user_id
   designation: string;
   department: string;
   cnic?: string;
-  period: string;
+  basicSalary: number;
+
+  /* Section 3 – Attendance Summary */
+  attendanceSummary: {
+    totalDays: number;
+    present: number;
+    absent: number;
+    late: number;
+    halfDay: number;
+    onLeave: number;
+    paidHalfDays: number;
+    paidLeaves: number;
+    unpaidLeaves: number;
+  };
+
+  /* Section 4 – Leave Balance */
+  leaveBalances: {
+    leaveType: string;
+    entitled: number;
+    used: number;
+    remaining: number;
+  }[];
+
+  /* Section 5 – Employee Package */
+  employeePackage: {
+    medicalInsuranceAmount: number;
+    medicalInsuranceLimit: number;
+    opdAmount: number;
+    opdBalance: number;
+  };
+
+  /* Section 6 – Allowances (org-level) */
+  allowances: { name: string; amount: number }[];
+  totalAllowances: number;
+
+  /* Section 7 – Earnings & Deductions */
   earnings: { name: string; amount: number }[];
-  deductions: { name: string; amount: number }[];
   totalEarnings: number;
+  deductions: { name: string; amount: number }[];
   totalDeductions: number;
-  netSalary: number;
+
+  /* Section 8 – Net Salary */
   grossSalary: number;
+  netSalary: number;
 }
 
 export interface CreatePayrollDto {

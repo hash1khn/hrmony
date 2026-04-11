@@ -18,8 +18,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchMyPayrolls, fetchMyPayrollById } from '@/store/slices/payrollSlice';
-import { PayrollWithDetails } from '@/types/payroll.types';
+import { PayrollWithDetails, PayslipViewModel } from '@/types/payroll.types';
 import { mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { apiClient } from '@/lib/api';
+import { AttendanceViewType } from '@/types/attendance.types';
 import PakistanPayslip from '@/components/PakistanPayslip';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -75,33 +77,67 @@ export default function EmployeePayrollPage() {
 
   const [selectedPayrollId, setSelectedPayrollId] = useState<number | null>(null);
   const [selectedPayroll, setSelectedPayroll] = useState<PayrollWithDetails | null>(null);
+  const [payslipVM, setPayslipVM] = useState<PayslipViewModel | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   const handleViewPayslip = async (id: number) => {
     setSelectedPayrollId(id);
     setDetailLoading(true);
-    const result = await dispatch(fetchMyPayrollById(id));
-    if (fetchMyPayrollById.fulfilled.match(result)) {
-      setSelectedPayroll(result.payload);
+    setPayslipVM(null);
+
+    try {
+      const result = await dispatch(fetchMyPayrollById(id));
+      if (!fetchMyPayrollById.fulfilled.match(result)) {
+        setSelectedPayroll(null);
+        return;
+      }
+
+      const payroll = result.payload as PayrollWithDetails;
+      setSelectedPayroll(payroll);
+
+      // Derive year/month from period
+      const periodDate = new Date(payroll.period_start);
+      const year = periodDate.getFullYear();
+      const month = periodDate.getMonth() + 1;
+      const monthlyDate = `${year}-${String(month).padStart(2, '0')}-01`;
+
+      // Fetch package, leave balances, and attendance in parallel
+      const [pkgRes, lbRes, attRes] = await Promise.allSettled([
+        apiClient.getEmployeePackage(payroll.employee_id),
+        apiClient.getLeaveBalances({ year }),
+        apiClient.getMyAttendance({ view: AttendanceViewType.MONTHLY, date: monthlyDate }),
+      ]);
+
+      const pkg = pkgRes.status === 'fulfilled' ? pkgRes.value?.data : null;
+      const leaveBalances = lbRes.status === 'fulfilled' ? (lbRes.value?.data ?? []) : [];
+      const attSummary = attRes.status === 'fulfilled' ? attRes.value?.data?.summary : null;
+
+      const employeeDetails = {
+        firstName: user?.first_name ?? '',
+        lastName: user?.last_name ?? '',
+        designation: payroll.position ?? '',
+        department: payroll.department ?? '',
+      };
+
+      const vm = mapToPayslipViewModel(payroll, employeeDetails, {
+        attendanceSummary: attSummary ?? undefined,
+        leaveBalances,
+        employeePackage: pkg,
+      });
+      setPayslipVM(vm);
+    } finally {
+      setDetailLoading(false);
     }
-    setDetailLoading(false);
   };
 
   const handleBack = () => {
     setSelectedPayrollId(null);
     setSelectedPayroll(null);
+    setPayslipVM(null);
   };
 
   // ── Detail view ──────────────────────────────────────────────────────────
   if (selectedPayrollId !== null) {
-    // Build employee details from auth context + joined payroll fields
-    const employeeDetails = {
-      firstName: user?.first_name ?? '',
-      lastName: user?.last_name ?? '',
-      designation: selectedPayroll?.position ?? '',
-      department: selectedPayroll?.department ?? '',
-    };
-
     return (
       <div style={cssVariables as React.CSSProperties} className="max-w-3xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
@@ -109,7 +145,7 @@ export default function EmployeePayrollPage() {
             <ArrowLeft className="w-4 h-4" />
             Back to Payslips
           </Button>
-          {selectedPayroll && !detailLoading && (
+          {payslipVM && !detailLoading && (
             <Button
               variant="outline"
               size="sm"
@@ -127,16 +163,13 @@ export default function EmployeePayrollPage() {
             <div className="h-48 rounded-xl bg-gray-100 animate-pulse" />
             <div className="h-64 rounded-xl bg-gray-100 animate-pulse" />
           </div>
-        ) : selectedPayroll ? (
+        ) : payslipVM ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <PakistanPayslip
-              payslip={mapToPayslipViewModel(selectedPayroll, employeeDetails)}
-              showPrintButton={false}
-            />
+            <PakistanPayslip data={payslipVM} />
           </motion.div>
         ) : (
           <Card className="shadow rounded-2xl">

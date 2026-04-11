@@ -1260,8 +1260,29 @@ class ApiClient {
     });
   }
 
+  async updateLoan(id: number, data: { monthly_deduction?: number; notes?: string }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/payroll/loans/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
   async cancelLoan(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/payroll/loans/${id}/cancel`, { method: "POST" });
+  }
+
+  // ── Employee Package ─────────────────────────────────────────────────────
+  async getEmployeePackage(employeeId: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/payroll/employee-package/${employeeId}`, { method: "GET" });
+  }
+
+  // ── Leave Balance ────────────────────────────────────────────────────────
+  async getLeaveBalances(query?: { employee_id?: number; year?: number }): Promise<ApiResponse<any[]>> {
+    const params = new URLSearchParams();
+    if (query?.employee_id) params.append("employee_id", String(query.employee_id));
+    if (query?.year) params.append("year", String(query.year));
+    const qs = params.toString();
+    return this.request<any[]>(`/leave/balance${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
 }
 

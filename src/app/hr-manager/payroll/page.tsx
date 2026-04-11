@@ -291,7 +291,7 @@ function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
         ) : payslip ? (
-          <PakistanPayslip payslip={payslip} showPrintButton />
+          <PakistanPayslip data={payslip} />
         ) : (
           <p className="text-center text-muted-foreground py-8">Could not load payslip data.</p>
         )}
