@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
@@ -36,6 +36,7 @@ import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, deleteEmployee, setSelectedEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
+import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { useDepartments } from '@/hooks/useDepartments';
 
 interface EmployeeManagementProps {
@@ -58,6 +59,14 @@ export default function EmployeeManagement({
   
   // Fetch departments from API
   const { departments: fetchedDepartments, isLoading: isLoadingDepartments } = useDepartments({ limit: 100 });
+
+  const departmentNameToId = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const d of fetchedDepartments) {
+      m[d.name.trim().toLowerCase()] = d.id;
+    }
+    return m;
+  }, [fetchedDepartments]);
   
   // Local UI state
   const [searchTerm, setSearchTerm] = useState("");
@@ -65,6 +74,8 @@ export default function EmployeeManagement({
   const [selectedStatus, setSelectedStatus] = useState("");
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
+  const [bulkImportWorking, setBulkImportWorking] = useState(false);
   const [showCredentialsDialog, setShowCredentialsDialog] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [createdEmployeeCredentials, setCreatedEmployeeCredentials] = useState<{
@@ -269,26 +280,56 @@ export default function EmployeeManagement({
   };
 
   // Handle bulk import
-  const handleBulkImport = async (file: File) => {
+  const downloadEmployeeImportTemplate = () => {
+    const blob = new Blob([EMPLOYEE_IMPORT_CSV_TEMPLATE], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'employee_import_template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const runBulkImport = async (file: File) => {
+    setBulkImportWorking(true);
     try {
-      await dispatch(bulkImportEmployees(file)).unwrap();
+      const result = await dispatch(
+        bulkImportEmployees({
+          file,
+          departmentNameToId,
+          importerIsAdmin: user?.role === UserRole.ADMIN,
+        }),
+      ).unwrap();
       toast({
-        title: "Import Started",
-        description: "Employee import process has been initiated.",
+        title: result.failed > 0 ? 'Import finished with warnings' : 'Import complete',
+        description: result.message,
+        variant: result.created === 0 ? 'destructive' : 'default',
       });
       setShowBulkImport(false);
-      dispatch(fetchEmployees({
-        page: currentPage,
-        pageSize: pageSize,
-        filters,
-      }));
+      setBulkImportFile(null);
+      dispatch(
+        fetchEmployees({
+          page: currentPage,
+          pageSize: pageSize,
+          filters,
+        }),
+      );
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error.message || "Bulk import is not yet implemented",
-        variant: "destructive",
+        title: 'Import failed',
+        description: error.message || 'Bulk import failed',
+        variant: 'destructive',
       });
+    } finally {
+      setBulkImportWorking(false);
     }
+  };
+
+  const handleBulkImportFileSelected = (file: File | undefined) => {
+    if (file) setBulkImportFile(file);
+    else setBulkImportFile(null);
   };
 
   // Employee statistics
@@ -818,7 +859,13 @@ export default function EmployeeManagement({
       </Dialog>
 
       {/* Bulk Import Dialog */}
-      <Dialog open={showBulkImport} onOpenChange={setShowBulkImport}>
+      <Dialog
+        open={showBulkImport}
+        onOpenChange={(open) => {
+          setShowBulkImport(open);
+          if (!open) setBulkImportFile(null);
+        }}
+      >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -826,46 +873,59 @@ export default function EmployeeManagement({
               Bulk Import Employees
             </DialogTitle>
             <DialogDescription>
-              Upload a CSV or Excel file to import multiple employees
+              Upload a CSV file. Rows are sent to the backend{' '}
+              <code className="text-xs">POST /employee/bulk-create</code> in batches of up to 100 (same rules as single create).
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="file">Select File</Label>
-              <Input 
-                id="file" 
-                type="file" 
-                accept=".csv,.xlsx" 
+              <Label htmlFor="bulk-import-file">Select CSV</Label>
+              <Input
+                id="bulk-import-file"
+                type="file"
+                accept=".csv,text/csv"
+                disabled={bulkImportWorking}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) {
-                    handleBulkImport(file);
-                  }
+                  handleBulkImportFileSelected(file);
                 }}
               />
             </div>
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                Bulk import is not yet implemented in the API. This feature will be available soon.
+                Required: email and name (column <code className="text-xs">name</code> or{' '}
+                <code className="text-xs">first_name</code> / <code className="text-xs">last_name</code>).
+                Optional: department_id or department (name must match your org), position, salary, hire_date,
+                user_role (employee or hr_manager; hr_manager requires admin).
               </AlertDescription>
             </Alert>
             <div className="p-4 bg-muted/50 rounded-lg">
               <p className="text-sm text-muted-foreground mb-2">
-                Download our template to ensure proper formatting:
+                Download the template (replace department_id with a real id from your org):
               </p>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" type="button" onClick={downloadEmployeeImportTemplate}>
                 <Download className="w-4 h-4 mr-2" />
                 Download Template CSV
               </Button>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowBulkImport(false)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowBulkImport(false);
+                setBulkImportFile(null);
+              }}
+              disabled={bulkImportWorking}
+            >
               Cancel
             </Button>
-            <Button onClick={() => setShowBulkImport(false)} disabled={isLoading}>
-              Close
+            <Button
+              onClick={() => bulkImportFile && runBulkImport(bulkImportFile)}
+              disabled={!bulkImportFile || bulkImportWorking}
+            >
+              {bulkImportWorking ? 'Importing…' : 'Upload & Import'}
             </Button>
           </DialogFooter>
         </DialogContent>

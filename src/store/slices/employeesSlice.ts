@@ -1,6 +1,72 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { Employee, EmployeeFilters, CreateEmployeeDto, UpdateEmployeeDto, EmployeeState } from '@/types/employee.types';
 import { apiClient } from '@/lib/api';
+import { csvTextToEmployeeRows } from '@/lib/csvEmployeeImport';
+
+export function buildCreateEmployeeApiPayload(employeeData: any): any {
+  const apiData: any = {
+    email: employeeData.email,
+    first_name: employeeData.first_name,
+    last_name: employeeData.last_name,
+  };
+
+  if (employeeData.phone !== undefined && employeeData.phone !== '') {
+    apiData.phone = employeeData.phone;
+  }
+  if (employeeData.department_id !== undefined) {
+    apiData.department_id = employeeData.department_id;
+  }
+  if (employeeData.position !== undefined && employeeData.position !== '') {
+    apiData.position = employeeData.position;
+  }
+  if (employeeData.hire_date !== undefined && employeeData.hire_date !== '') {
+    apiData.hire_date = employeeData.hire_date;
+  }
+  if (employeeData.salary !== undefined && employeeData.salary !== null) {
+    apiData.salary = employeeData.salary;
+  }
+  if (employeeData.manager_id !== undefined && employeeData.manager_id !== null) {
+    apiData.manager_id = employeeData.manager_id;
+  }
+  if (employeeData.ismanager !== undefined) {
+    apiData.ismanager = employeeData.ismanager;
+  }
+  if (employeeData.status !== undefined) {
+    const statusMap: Record<string, string> = {
+      Active: 'employed',
+      Inactive: 'terminated',
+      'On Leave': 'on_leave',
+      Terminated: 'terminated',
+    };
+    apiData.employment_status = statusMap[employeeData.status] || 'employed';
+  }
+  if (employeeData.role !== undefined && employeeData.role !== '') {
+    apiData.role = employeeData.role;
+  }
+
+  Object.keys(apiData).forEach((key) => {
+    if (
+      apiData[key] === undefined ||
+      (typeof apiData[key] === 'string' &&
+        apiData[key].trim() === '' &&
+        key !== 'email' &&
+        key !== 'first_name' &&
+        key !== 'last_name')
+    ) {
+      delete apiData[key];
+    }
+  });
+
+  return apiData;
+}
+
+export type BulkImportEmployeesArg =
+  | File
+  | {
+      file: File;
+      departmentNameToId?: Record<string, number>;
+      importerIsAdmin?: boolean;
+    };
 
 // Helper function to transform API response to Employee type
 const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
@@ -155,58 +221,7 @@ export const createEmployee = createAsyncThunk(
     phone?: string;
   }) | any) => {
     try {
-      // Transform to API format - Match exact Swagger specification
-      const apiData: any = {
-        email: employeeData.email,
-        first_name: employeeData.first_name,
-        last_name: employeeData.last_name,
-      };
-
-      // Optional fields - only include if provided
-      if (employeeData.phone !== undefined && employeeData.phone !== '') {
-        apiData.phone = employeeData.phone;
-      }
-      if (employeeData.department_id !== undefined) {
-        apiData.department_id = employeeData.department_id;
-      }
-      if (employeeData.position !== undefined && employeeData.position !== '') {
-        apiData.position = employeeData.position;
-      }
-      if (employeeData.hire_date !== undefined && employeeData.hire_date !== '') {
-        apiData.hire_date = employeeData.hire_date;
-      }
-      if (employeeData.salary !== undefined && employeeData.salary !== null) {
-        apiData.salary = employeeData.salary;
-      }
-      if (employeeData.manager_id !== undefined && employeeData.manager_id !== null) {
-        apiData.manager_id = employeeData.manager_id;
-      }
-      if (employeeData.ismanager !== undefined) {
-        apiData.ismanager = employeeData.ismanager;
-      }
-      if (employeeData.status !== undefined) {
-        // Map status to employment_status
-        const statusMap: Record<string, string> = {
-          'Active': 'employed',
-          'Inactive': 'terminated',
-          'On Leave': 'on_leave',
-          'Terminated': 'terminated',
-        };
-        apiData.employment_status = statusMap[employeeData.status] || 'employed';
-      }
-      if (employeeData.role !== undefined && employeeData.role !== '') {
-        apiData.role = employeeData.role;
-      }
-      if (employeeData.ismanager !== undefined) {
-        apiData.ismanager = employeeData.ismanager;
-      }
-
-      // Remove any undefined or empty string values (except for required fields)
-      Object.keys(apiData).forEach(key => {
-        if (apiData[key] === undefined || (typeof apiData[key] === 'string' && apiData[key].trim() === '' && key !== 'email' && key !== 'first_name' && key !== 'last_name')) {
-          delete apiData[key];
-        }
-      });
+      const apiData = buildCreateEmployeeApiPayload(employeeData);
 
       console.log('Creating employee with data:', JSON.stringify(apiData, null, 2));
       const response = await apiClient.createEmployee(apiData);
@@ -289,10 +304,69 @@ export const deleteEmployee = createAsyncThunk(
 
 export const bulkImportEmployees = createAsyncThunk(
   'employees/bulkImport',
-  async (file: File): Promise<{ message: string }> => {
-    // Bulk import is not implemented in the API yet
-    throw new Error('Bulk import is not yet implemented in the API');
-  }
+  async (payload: BulkImportEmployeesArg): Promise<{
+    created: number;
+    failed: number;
+    errors: string[];
+    message: string;
+  }> => {
+    const file = payload instanceof File ? payload : payload.file;
+    const departmentNameToId =
+      payload instanceof File ? {} : payload.departmentNameToId ?? {};
+    const importerIsAdmin =
+      payload instanceof File ? false : Boolean(payload.importerIsAdmin);
+
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.csv')) {
+      throw new Error(
+        'Bulk import supports CSV only. Save or export your spreadsheet as .csv.',
+      );
+    }
+
+    const text = await file.text();
+    const rows = csvTextToEmployeeRows(text, departmentNameToId, importerIsAdmin);
+
+    const employees = rows.map((row) => buildCreateEmployeeApiPayload(row));
+
+    const CHUNK_SIZE = 100;
+    const errors: string[] = [];
+    let created = 0;
+    let failed = 0;
+
+    for (let offset = 0; offset < employees.length; offset += CHUNK_SIZE) {
+      const chunk = employees.slice(offset, offset + CHUNK_SIZE);
+      const response = await apiClient.bulkCreateEmployees({ employees: chunk });
+      const summary = (response as { data?: { created: number; failed: number; results: Array<{ index: number; email: string; success: boolean; message?: string }> } })?.data;
+
+      if (!summary || typeof summary.created !== 'number') {
+        throw new Error('Invalid response from employee bulk-create API.');
+      }
+
+      created += summary.created;
+      failed += summary.failed;
+
+      for (const r of summary.results) {
+        if (!r.success) {
+          errors.push(
+            `Row ${offset + r.index + 1} (${r.email}): ${r.message || 'Failed'}`,
+          );
+        }
+      }
+    }
+
+    const message =
+      failed === 0
+        ? `Successfully imported ${created} employee(s).`
+        : `Imported ${created} employee(s); ${failed} row(s) failed.`;
+
+    if (created === 0 && failed > 0) {
+      throw new Error(
+        errors.slice(0, 5).join(' ') + (failed > 5 ? ` …and ${failed - 5} more.` : ''),
+      );
+    }
+
+    return { created, failed, errors, message };
+  },
 );
 
 // Employees Slice
@@ -423,19 +497,9 @@ const employeesSlice = createSlice({
         state.error = action.error.message || 'Failed to delete employee';
       });
 
-    // Bulk Import
+    // Bulk import: do not toggle global isLoading (avoids blanking the table during many API calls)
     builder
-      .addCase(bulkImportEmployees.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(bulkImportEmployees.fulfilled, (state, action) => {
-        state.isLoading = false;
-        // Refresh employees list after bulk import
-        // The actual employees will be fetched via fetchEmployees
-      })
       .addCase(bulkImportEmployees.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.error.message || 'Failed to import employees';
       });
   },

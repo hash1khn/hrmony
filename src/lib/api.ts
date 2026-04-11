@@ -416,6 +416,15 @@ class ApiClient {
     });
   }
 
+  async bulkCreateEmployees(data: {
+    employees: Record<string, unknown>[];
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>("/employee/bulk-create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
   // Penalty API methods
   async createPenalty(data: any): Promise<ApiResponse<any>> {
     return this.request<any>("/organization/penalty/create", {
