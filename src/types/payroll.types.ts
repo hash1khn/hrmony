@@ -149,3 +149,58 @@ export interface PaginatedPayrollResponse {
   items: Payroll[];
   pagination: PayrollPagination;
 }
+
+// ── Payroll Settings ───────────────────────────────────────────────────────
+export interface OrgPayrollSettings {
+  id?: number;
+  organization_id?: number;
+  default_working_days: number;
+  hours_per_day: number;
+  overtime_multiplier: number;
+  late_deduction_type: 'per_occurrence' | 'threshold';
+  late_deduction_amount: number;
+  late_threshold_count: number;
+}
+
+// ── Allowances ────────────────────────────────────────────────────────────
+export interface Allowance {
+  id: number;
+  organization_id: number;
+  name: string;
+  amount: number;
+  is_taxable: boolean;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface CreateAllowanceDto {
+  name: string;
+  amount: number;
+  is_taxable?: boolean;
+}
+
+// ── Loans ─────────────────────────────────────────────────────────────────
+export interface EmployeeLoan {
+  id: number;
+  employee_id: number;
+  organization_id: number;
+  loan_type: 'loan' | 'advance';
+  total_amount: number;
+  remaining_amount: number;
+  monthly_deduction: number;
+  status: 'active' | 'completed' | 'cancelled';
+  started_at: string;
+  completed_at: string | null;
+  notes: string | null;
+  created_at: string;
+  employeeName?: string;
+}
+
+export interface CreateLoanDto {
+  employee_id: number;
+  loan_type?: 'loan' | 'advance';
+  total_amount: number;
+  monthly_deduction: number;
+  started_at?: string;
+  notes?: string;
+}

@@ -61,6 +61,11 @@ import {
   PaginatedPayrollResponse,
   CreateRunDto,
   UpdateRunEmployeeDto,
+  OrgPayrollSettings,
+  Allowance,
+  CreateAllowanceDto,
+  EmployeeLoan,
+  CreateLoanDto,
 } from "@/types/payroll.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -1202,6 +1207,61 @@ class ApiClient {
 
   async markRunPaid(runId: number): Promise<ApiResponse<PayrollRun>> {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/mark-paid`, { method: "POST" });
+  }
+
+  // ── Payroll Settings ────────────────────────────────────────────────────
+  async getPayrollSettings(): Promise<ApiResponse<OrgPayrollSettings>> {
+    return this.request<OrgPayrollSettings>(`/organization/payroll-settings`, { method: "GET" });
+  }
+
+  async upsertPayrollSettings(data: Partial<OrgPayrollSettings>): Promise<ApiResponse<OrgPayrollSettings>> {
+    return this.request<OrgPayrollSettings>(`/organization/payroll-settings`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ── Allowances ───────────────────────────────────────────────────────────
+  async getOrgAllowances(): Promise<ApiResponse<Allowance[]>> {
+    return this.request<Allowance[]>(`/payroll/allowances`, { method: "GET" });
+  }
+
+  async createAllowance(data: CreateAllowanceDto): Promise<ApiResponse<Allowance>> {
+    return this.request<Allowance>(`/payroll/allowances`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateAllowance(id: number, data: Partial<CreateAllowanceDto>): Promise<ApiResponse<Allowance>> {
+    return this.request<Allowance>(`/payroll/allowances/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteAllowance(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/allowances/${id}`, { method: "DELETE" });
+  }
+
+  // ── Loans ────────────────────────────────────────────────────────────────
+  async getLoans(query?: { employee_id?: number; status?: string }): Promise<ApiResponse<any>> {
+    const params = new URLSearchParams();
+    if (query?.employee_id) params.append("employee_id", String(query.employee_id));
+    if (query?.status) params.append("status", query.status);
+    const qs = params.toString();
+    return this.request<any>(`/payroll/loans${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async createLoan(data: CreateLoanDto): Promise<ApiResponse<EmployeeLoan>> {
+    return this.request<EmployeeLoan>(`/payroll/loans`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async cancelLoan(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/loans/${id}/cancel`, { method: "POST" });
   }
 }
 

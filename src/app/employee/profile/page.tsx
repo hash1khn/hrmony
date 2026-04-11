@@ -73,6 +73,7 @@ interface Employee {
   workModel: string;
   gender: string;
   dob: string;
+  cnic?: string | null;
   social: Social;
   leaves: Leaves;
   payroll: PayrollItem[];
@@ -261,6 +262,17 @@ const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
         <div>
           <p className="text-xs text-gray-500">Address</p>
           <p className="font-medium text-sm text-gray-800">{employee.address}</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-4">
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--employee-primary))]/10 rounded-lg">
+          <FileText className="w-5 h-5 text-[hsl(var(--employee-primary))]" />
+        </div>
+        <div>
+          <p className="text-xs text-gray-500">CNIC</p>
+          <p className="font-medium text-sm text-gray-800">
+            {employee.cnic ?? <span className="text-gray-400 italic">Not provided</span>}
+          </p>
         </div>
       </div>
     </CardContent>

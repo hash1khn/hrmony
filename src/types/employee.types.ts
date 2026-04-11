@@ -18,6 +18,7 @@ export interface Employee {
   manager_id?: number;
   avatar?: string;
   outgoing?: boolean;
+  cnic?: string | null;
   created_at?: string;
   updated_at?: string;
 }

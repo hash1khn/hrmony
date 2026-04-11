@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { motion } from "framer-motion";
 import { 
   DollarSign,
@@ -80,19 +81,6 @@ import type { Employee } from '@/types/employee.types';
 export default function AdminPayroll() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
-  
-  // Security: Only allow Admin access
-  if (user?.role !== UserRole.ADMIN) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Card className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
-          <p className="text-gray-600">You don't have permission to access this page.</p>
-        </Card>
-      </div>
-    );
-  }
-
   const { payrolls, isLoading, createPayroll, updatePayroll, deletePayroll } = usePayroll();
   const { runs: payrollRuns, isLoading: runsLoading, submitForReview, releaseRun, cancelRun, markPaid } = usePayrollRuns();
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -126,6 +114,18 @@ export default function AdminPayroll() {
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  // Security: Only allow Admin access
+  if (user?.role !== UserRole.ADMIN) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card className="p-8 text-center">
+          <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
+          <p className="text-gray-600">You don&apos;t have permission to access this page.</p>
+        </Card>
+      </div>
+    );
+  }
 
   // Calculate statistics from real data
   const totalPayroll = payrolls.reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
@@ -1093,7 +1093,7 @@ export default function AdminPayroll() {
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">Configure tax slabs, allowances, and payroll calculation rules.</p>
               <Button asChild>
-                <a href="/admin/payroll/settings">Open Settings</a>
+                <Link href="/admin/payroll/settings">Open Settings</Link>
               </Button>
             </CardContent>
           </Card>
