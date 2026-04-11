@@ -74,3 +74,49 @@ export interface LeavePolicyWithType extends LeavePolicy {
   leave_types: LeaveType;
 }
 
+/** Backend `LEAVE_STATUS` values */
+export type LeaveApplicationStatusApi =
+  | "pending"
+  | "approved"
+  | "rejected";
+
+export interface LeaveListQueryParams {
+  employee_id?: number;
+  department_id?: number;
+  leave_type_id?: number;
+  status?: LeaveApplicationStatusApi;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface LeaveListPaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
+/** Row shape for HR leave management table (mapped from API) */
+export interface HrLeaveRequestRow {
+  id: number;
+  employeeId: string;
+  name: string;
+  contact: string;
+  department: string;
+  position: string;
+  leaveType: string;
+  startDate: string;
+  endDate: string;
+  totalDays: number;
+  reason: string;
+  status: "Pending" | "Approved" | "Rejected";
+  statusRaw: LeaveApplicationStatusApi;
+  submittedDate: string;
+  avatar: string;
+  manager: string;
+}
+

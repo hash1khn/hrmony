@@ -1,31 +1,25 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from "framer-motion";
-import { 
-  Calendar, 
-  Clock, 
-  User, 
-  CheckCircle, 
-  XCircle, 
-  AlertTriangle, 
+import {
+  Calendar,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
   Search,
-  Filter,
   Download,
   Eye,
   Edit,
   MoreHorizontal,
-  TrendingUp,
-  TrendingDown,
-  Users,
   CalendarDays,
-  Timer,
   FileText,
-  Send,
   Clock3,
-  AlertCircle,
   CheckCircle2,
-  X
+  X,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,185 +48,103 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from '@/contexts/AuthContext';
-import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { useLeaveTypes } from '@/hooks/useLeaveTypes';
+import { useDepartments } from '@/hooks/useDepartments';
+import { useHrLeaves } from '@/hooks/useHrLeaves';
+import type { HrLeaveRequestRow } from '@/types/leave.types';
+import { useToast } from '@/components/ui/use-toast';
+import { apiClient } from '@/lib/api';
 
 export default function HRManagerLeaveRequests() {
-  const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
+  const { toast } = useToast();
   const { leaveTypes, isLoading: leaveTypesLoading } = useLeaveTypes();
-  
-  // Ensure only HR Managers can access this page
-  // (removed in favor of layout-level AuthGuard)
+  const { departments: apiDepartments, isLoading: departmentsLoading } =
+    useDepartments({ limit: 100 });
 
-  // State management
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedDepartment, setSelectedDepartment] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("");
-  const [selectedType, setSelectedType] = useState("");
+  const [selectedDepartment, setSelectedDepartment] = useState("All");
+  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [selectedType, setSelectedType] = useState("All");
+  const [page, setPage] = useState(1);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
   const [showRejectionModal, setShowRejectionModal] = useState(false);
-  const [selectedRequest, setSelectedRequest] = useState<any>(null);
+  const [selectedRequest, setSelectedRequest] = useState<HrLeaveRequestRow | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
 
-  // Sample leave request data
-  const leaveRequests = [
-    {
-      id: 1,
-      employeeId: "EMP001",
-      name: "John Doe",
-      email: "john@company.com",
-      department: "Engineering",
-      position: "Senior Developer",
-      leaveType: "Annual Leave",
-      startDate: "2024-01-20",
-      endDate: "2024-01-25",
-      totalDays: 5,
-      reason: "Family vacation",
-      status: "Pending",
-      submittedDate: "2024-01-15",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=John%20Doe",
-      priority: "Normal",
-      manager: "Sarah Johnson",
-      remainingBalance: 15
-    },
-    {
-      id: 2,
-      employeeId: "EMP002",
-      name: "Jane Smith",
-      email: "jane@company.com",
-      department: "Design",
-      position: "UI/UX Designer",
-      leaveType: "Sick Leave",
-      startDate: "2024-01-18",
-      endDate: "2024-01-18",
-      totalDays: 1,
-      reason: "Medical appointment",
-      status: "Approved",
-      submittedDate: "2024-01-17",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Jane%20Smith",
-      priority: "High",
-      manager: "Mike Davis",
-      remainingBalance: 8
-    },
-    {
-      id: 3,
-      employeeId: "EMP003",
-      name: "Bob Wilson",
-      email: "bob@company.com",
-      department: "Sales",
-      position: "Sales Manager",
-      leaveType: "Personal Leave",
-      startDate: "2024-01-22",
-      endDate: "2024-01-24",
-      totalDays: 3,
-      reason: "Personal matters",
-      status: "Rejected",
-      submittedDate: "2024-01-16",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Bob%20Wilson",
-      priority: "Normal",
-      manager: "Lisa Wilson",
-      remainingBalance: 12,
-      rejectionReason: "Insufficient notice period"
-    },
-    {
-      id: 4,
-      employeeId: "EMP004",
-      name: "Alice Brown",
-      email: "alice@company.com",
-      department: "Marketing",
-      position: "Marketing Lead",
-      leaveType: "Maternity Leave",
-      startDate: "2024-02-01",
-      endDate: "2024-05-01",
-      totalDays: 90,
-      reason: "Maternity leave",
-      status: "Approved",
-      submittedDate: "2024-01-10",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Alice%20Brown",
-      priority: "High",
-      manager: "Robert Brown",
-      remainingBalance: 0
-    },
-    {
-      id: 5,
-      employeeId: "EMP005",
-      name: "David Lee",
-      email: "david@company.com",
-      department: "Engineering",
-      position: "Junior Developer",
-      leaveType: "Emergency Leave",
-      startDate: "2024-01-19",
-      endDate: "2024-01-19",
-      totalDays: 1,
-      reason: "Family emergency",
-      status: "Pending",
-      submittedDate: "2024-01-19",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=David%20Lee",
-      priority: "High",
-      manager: "Sarah Johnson",
-      remainingBalance: 10
-    },
-    {
-      id: 6,
-      employeeId: "EMP006",
-      name: "Karen Hall",
-      email: "karen@company.com",
-      department: "Engineering",
-      position: "Backend Developer",
-      leaveType: "Annual Leave",
-      startDate: "2024-02-15",
-      endDate: "2024-02-20",
-      totalDays: 6,
-      reason: "Holiday trip",
-      status: "Pending",
-      submittedDate: "2024-01-18",
-      avatar: "https://api.dicebear.com/7.x/initials/svg?seed=Karen%20Hall",
-      priority: "Normal",
-      manager: "Sarah Johnson",
-      remainingBalance: 18
+  const leaveQuery = useMemo(() => {
+    const q: {
+      department_id?: number;
+      leave_type_id?: number;
+      status?: "pending" | "approved" | "rejected";
+      page: number;
+      limit: number;
+    } = { page, limit: 100 };
+
+    if (selectedDepartment && selectedDepartment !== "All") {
+      const id = Number(selectedDepartment);
+      if (!Number.isNaN(id)) q.department_id = id;
     }
-  ];
+    if (selectedStatus && selectedStatus !== "All") {
+      const map: Record<string, "pending" | "approved" | "rejected"> = {
+        Pending: "pending",
+        Approved: "approved",
+        Rejected: "rejected",
+      };
+      const s = map[selectedStatus];
+      if (s) q.status = s;
+    }
+    if (selectedType && selectedType !== "All") {
+      const lt = leaveTypes.find((t) => t.name === selectedType);
+      if (lt) q.leave_type_id = lt.id;
+    }
+    return q;
+  }, [
+    page,
+    selectedDepartment,
+    selectedStatus,
+    selectedType,
+    leaveTypes,
+  ]);
 
-  const departments = ["All", "Engineering", "Design", "Sales", "Marketing", "HR", "Finance"];
+  const { rows: leaveRequests, pagination, isLoading, error, refetch } =
+    useHrLeaves(leaveQuery);
+
   const statuses = ["All", "Pending", "Approved", "Rejected"];
-  // Get leave types from API, with "All" option for filtering
-  const leaveTypeOptions = ["All", ...leaveTypes.map(lt => lt.name)];
-  const priorities = ["All", "High", "Normal", "Low"];
+  const leaveTypeOptions = ["All", ...leaveTypes.map((lt) => lt.name)];
 
-  // Filter leave requests
-  const filteredRequests = leaveRequests.filter((request) => {
-    const matchesSearch = 
-      request.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      request.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      request.employeeId.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesDepartment = 
-      selectedDepartment === "" || 
-      selectedDepartment === "All" || 
-      request.department === selectedDepartment;
-    
-    const matchesStatus = 
-      selectedStatus === "" || 
-      selectedStatus === "All" || 
-      request.status === selectedStatus;
+  useEffect(() => {
+    setPage(1);
+  }, [selectedDepartment, selectedStatus, selectedType]);
 
-    const matchesType = 
-      selectedType === "" || 
-      selectedType === "All" || 
-      request.leaveType === selectedType;
+  const filteredRequests = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return leaveRequests;
+    return leaveRequests.filter((request) => {
+      const matchesSearch =
+        request.name.toLowerCase().includes(q) ||
+        request.contact.toLowerCase().includes(q) ||
+        request.employeeId.toLowerCase().includes(q) ||
+        request.leaveType.toLowerCase().includes(q);
+      return matchesSearch;
+    });
+  }, [leaveRequests, searchTerm]);
 
-    return matchesSearch && matchesDepartment && matchesStatus && matchesType;
-  });
-
-  // Calculate statistics
-  const totalRequests = leaveRequests.length;
-  const pendingRequests = leaveRequests.filter(r => r.status === "Pending").length;
-  const approvedRequests = leaveRequests.filter(r => r.status === "Approved").length;
-  const rejectedRequests = leaveRequests.filter(r => r.status === "Rejected").length;
-  const highPriorityRequests = leaveRequests.filter(r => r.priority === "High" && r.status === "Pending").length;
+  const totalRequests = pagination?.total ?? leaveRequests.length;
+  const pendingRequests = leaveRequests.filter(
+    (r) => r.statusRaw === "pending"
+  ).length;
+  const approvedRequests = leaveRequests.filter(
+    (r) => r.statusRaw === "approved"
+  ).length;
+  const rejectedRequests = leaveRequests.filter(
+    (r) => r.statusRaw === "rejected"
+  ).length;
+  const showPageScopedStats = Boolean(
+    pagination && (pagination.hasNext || pagination.hasPrev)
+  );
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -247,27 +159,58 @@ export default function HRManagerLeaveRequests() {
     }
   };
 
-  const getPriorityBadge = (priority: string) => {
-    switch (priority) {
-      case "High":
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><AlertCircle className="w-3 h-3 mr-1" />High</Badge>;
-      case "Normal":
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">Normal</Badge>;
-      case "Low":
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100">Low</Badge>;
-      default:
-        return <Badge variant="secondary">{priority}</Badge>;
-    }
-  };
-
-  const handleApprove = (request: any) => {
+  const handleApprove = (request: HrLeaveRequestRow) => {
     setSelectedRequest(request);
     setShowApprovalModal(true);
   };
 
-  const handleReject = (request: any) => {
+  const handleReject = (request: HrLeaveRequestRow) => {
     setSelectedRequest(request);
     setShowRejectionModal(true);
+  };
+
+  const submitApprove = async () => {
+    if (!selectedRequest) return;
+    try {
+      setActionLoading(true);
+      await apiClient.approveLeave(selectedRequest.id, { status: "approved" });
+      toast({ title: "Leave updated", description: "The request was approved." });
+      setShowApprovalModal(false);
+      setSelectedRequest(null);
+      await refetch();
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Approval failed",
+        description: e instanceof Error ? e.message : "Could not approve leave.",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const submitReject = async () => {
+    if (!selectedRequest) return;
+    try {
+      setActionLoading(true);
+      await apiClient.approveLeave(selectedRequest.id, {
+        status: "rejected",
+        comments: rejectionReason.trim() || undefined,
+      });
+      toast({ title: "Leave updated", description: "The request was rejected." });
+      setShowRejectionModal(false);
+      setRejectionReason("");
+      setSelectedRequest(null);
+      await refetch();
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Rejection failed",
+        description: e instanceof Error ? e.message : "Could not reject leave.",
+      });
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   return (
@@ -366,14 +309,26 @@ export default function HRManagerLeaveRequests() {
                   <AlertTriangle className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-foreground">{highPriorityRequests}</p>
-                  <p className="text-sm text-foreground/70">High Priority</p>
+                  <p className="text-2xl font-bold text-foreground">{rejectedRequests}</p>
+                  <p className="text-sm text-foreground/70">Rejected</p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </motion.div>
       </div>
+
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {showPageScopedStats ? (
+        <p className="text-xs text-muted-foreground">
+          Pending, approved, and rejected counts reflect the current page of
+          results. Total counts all matching records.
+        </p>
+      ) : null}
 
       {/* Main Content Tabs */}
       <Tabs defaultValue="requests" className="space-y-6">
@@ -403,9 +358,13 @@ export default function HRManagerLeaveRequests() {
                     className="px-3 py-2 border border-input rounded-md min-w-[150px]"
                     value={selectedDepartment}
                     onChange={(e) => setSelectedDepartment(e.target.value)}
+                    disabled={departmentsLoading}
                   >
-                    {departments.map((dept) => (
-                      <option key={dept} value={dept}>{dept}</option>
+                    <option value="All">All departments</option>
+                    {apiDepartments.map((dept) => (
+                      <option key={dept.id} value={String(dept.id)}>
+                        {dept.name}
+                      </option>
                     ))}
                   </select>
                   <select
@@ -429,7 +388,21 @@ export default function HRManagerLeaveRequests() {
                   </select>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Showing {filteredRequests.length} of {totalRequests} requests
+                  {isLoading ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Loading…
+                    </span>
+                  ) : (
+                    <>
+                      Showing {filteredRequests.length} row
+                      {filteredRequests.length === 1 ? "" : "s"} (search) ·{" "}
+                      {totalRequests} total matching
+                      {pagination
+                        ? ` · page ${pagination.page} of ${pagination.pages || 1}`
+                        : ""}
+                    </>
+                  )}
                 </p>
               </div>
             </CardContent>
@@ -446,12 +419,28 @@ export default function HRManagerLeaveRequests() {
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Dates</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Duration</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Priority</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
                     <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {isLoading && leaveRequests.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="h-24 text-center">
+                        <Loader2 className="h-8 w-8 animate-spin mx-auto text-muted-foreground" />
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
+                  {!isLoading && filteredRequests.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={7}
+                        className="h-24 text-center text-muted-foreground"
+                      >
+                        No leave requests found.
+                      </TableCell>
+                    </TableRow>
+                  ) : null}
                   {filteredRequests.map((request) => (
                     <TableRow key={request.id}>
                       <TableCell>
@@ -487,14 +476,12 @@ export default function HRManagerLeaveRequests() {
                         </div>
                       </TableCell>
                       <TableCell>{getStatusBadge(request.status)}</TableCell>
-                      <TableCell>{getPriorityBadge(request.priority)}</TableCell>
                       <TableCell>
                         <div className="text-sm">{request.manager}</div>
-                        <div className="text-xs text-foreground/70">Balance: {request.remainingBalance} days</div>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center gap-2 justify-end">
-                          {request.status === "Pending" && (
+                          {request.statusRaw === "pending" && (
                             <>
                               <Button
                                 size="sm"
@@ -539,6 +526,33 @@ export default function HRManagerLeaveRequests() {
                   ))}
                 </TableBody>
               </Table>
+              {pagination && pagination.pages > 1 ? (
+                <div className="flex items-center justify-end gap-2 p-4 border-t">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasPrev || isLoading}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </Button>
+                  <span className="text-sm text-muted-foreground px-2">
+                    Page {pagination.page} / {pagination.pages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasNext || isLoading}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : null}
             </CardContent>
           </Card>
         </TabsContent>
@@ -668,17 +682,26 @@ export default function HRManagerLeaveRequests() {
                 <div className="text-sm text-green-600 mt-1">{selectedRequest.reason}</div>
               </div>
               <div className="flex justify-end gap-3">
-                <Button variant="outline" onClick={() => setShowApprovalModal(false)}>
-                  Cancel
-                </Button>
-                <Button 
-                  className="bg-green-600 hover:bg-green-700"
+                <Button
+                  variant="outline"
+                  disabled={actionLoading}
                   onClick={() => {
-                    // Handle approval logic here
                     setShowApprovalModal(false);
+                    setSelectedRequest(null);
                   }}
                 >
-                  Approve Request
+                  Cancel
+                </Button>
+                <Button
+                  className="bg-green-600 hover:bg-green-700"
+                  disabled={actionLoading}
+                  onClick={() => void submitApprove()}
+                >
+                  {actionLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    "Approve Request"
+                  )}
                 </Button>
               </div>
             </CardContent>
@@ -717,18 +740,27 @@ export default function HRManagerLeaveRequests() {
                 />
               </div>
               <div className="flex justify-end gap-3">
-                <Button variant="outline" onClick={() => setShowRejectionModal(false)}>
-                  Cancel
-                </Button>
-                <Button 
-                  variant="destructive"
+                <Button
+                  variant="outline"
+                  disabled={actionLoading}
                   onClick={() => {
-                    // Handle rejection logic here
                     setShowRejectionModal(false);
                     setRejectionReason("");
+                    setSelectedRequest(null);
                   }}
                 >
-                  Reject Request
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={actionLoading}
+                  onClick={() => void submitReject()}
+                >
+                  {actionLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    "Reject Request"
+                  )}
                 </Button>
               </div>
             </CardContent>

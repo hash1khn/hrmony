@@ -26,6 +26,8 @@ import {
   LeavePolicyWithType,
   CreateLeavePolicyDto,
   UpdateLeavePolicyDto,
+  LeaveListQueryParams,
+  LeaveListPaginationMeta,
 } from "@/types/leave.types";
 import {
   Employee,
@@ -403,6 +405,44 @@ class ApiClient {
   async deleteLeavePolicy(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/organization/leave-policy/delete/${id}`, {
       method: "DELETE",
+    });
+  }
+
+  /** List leave applications (HR/Admin see org; managers see team per backend rules). */
+  async getLeaves(
+    params?: LeaveListQueryParams
+  ): Promise<
+    ApiResponse<{ items: unknown[]; pagination: LeaveListPaginationMeta }>
+  > {
+    const searchParams = new URLSearchParams();
+    if (params?.employee_id != null)
+      searchParams.set("employee_id", String(params.employee_id));
+    if (params?.department_id != null)
+      searchParams.set("department_id", String(params.department_id));
+    if (params?.leave_type_id != null)
+      searchParams.set("leave_type_id", String(params.leave_type_id));
+    if (params?.status) searchParams.set("status", params.status);
+    if (params?.from) searchParams.set("from", params.from);
+    if (params?.to) searchParams.set("to", params.to);
+    if (params?.page != null) searchParams.set("page", String(params.page));
+    if (params?.limit != null) searchParams.set("limit", String(params.limit));
+    const q = searchParams.toString();
+    return this.request<{ items: unknown[]; pagination: LeaveListPaginationMeta }>(
+      `/leaves${q ? `?${q}` : ""}`,
+      { method: "GET" }
+    );
+  }
+
+  async approveLeave(
+    id: number,
+    body: {
+      status: "approved" | "rejected";
+      comments?: string;
+    }
+  ): Promise<ApiResponse<unknown>> {
+    return this.request<unknown>(`/leaves/${id}/approve`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
     });
   }
 
