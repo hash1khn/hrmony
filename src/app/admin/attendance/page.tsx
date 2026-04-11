@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from "framer-motion";
 import { 
   Clock, 
@@ -62,16 +62,24 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
-import { useAttendances } from '@/hooks/useAttendance';
-import { useDepartments } from '@/hooks/useDepartments';
 import { useShifts } from '@/hooks/useShifts';
 import { AttendanceQueryDto, AttendanceStatus } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchAttendances, updateAttendance as updateAttendanceThunk } from '@/store/slices/attendanceSlice';
+import { fetchDepartments } from '@/store/slices/organizationSlice';
 
 export default function AdminAttendance() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
+  const dispatch = useAppDispatch();
+
+  // Redux state
+  const attendances = useAppSelector((state) => state.attendance.attendances) ?? [];
+  const isLoading = useAppSelector((state) => state.attendance.isLoading);
+  const error = useAppSelector((state) => state.attendance.error) ?? null;
+  const pagination = useAppSelector((state) => state.attendance.pagination);
   
   // State management
   const [searchTerm, setSearchTerm] = useState("");
@@ -93,9 +101,13 @@ export default function AdminAttendance() {
   const [updateCheckIn, setUpdateCheckIn] = useState("");
   const [updateCheckOut, setUpdateCheckOut] = useState("");
 
-  // Fetch departments & shifts
-  const { departments } = useDepartments();
+  // Fetch departments from Redux & shifts from hook
+  const departments = useAppSelector((state) => state.organization.departments) ?? [];
   const { shifts } = useShifts();
+
+  useEffect(() => {
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
+  }, [dispatch]);
 
   // Build query for attendance (memoized to prevent unnecessary re-renders)
   const attendanceQuery: AttendanceQueryDto = useMemo(() => ({
@@ -109,15 +121,10 @@ export default function AdminAttendance() {
     limit: pageLimit,
   }), [selectedDepartment, selectedStatus, selectedEmployeeId, selectedShiftId, dateFrom, dateTo, currentPage]);
 
-  // Fetch attendances
-  const { 
-    attendances, 
-    isLoading, 
-    error, 
-    pagination,
-    fetchAttendances,
-    updateAttendance 
-  } = useAttendances(attendanceQuery);
+  // Fetch attendances via Redux
+  React.useEffect(() => {
+    dispatch(fetchAttendances(attendanceQuery));
+  }, [dispatch, attendanceQuery]);
 
   // Filter attendances by search term
   const filteredAttendance = attendances.filter((record) => {
@@ -207,7 +214,12 @@ export default function AdminAttendance() {
         updateData.check_out_time = new Date(updateCheckOut).toISOString();
       }
 
-      await updateAttendance(selectedAttendance.id, updateData);
+      const result = await dispatch(updateAttendanceThunk({ id: selectedAttendance.id, data: updateData }));
+      if (updateAttendanceThunk.rejected.match(result)) {
+        throw new Error((result.payload as string) || result.error.message || 'Failed to update attendance');
+      }
+      // Re-fetch to refresh data
+      dispatch(fetchAttendances(attendanceQuery));
       setShowUpdateModal(false);
       setUpdateReason("");
       setUpdateCheckIn("");

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from "framer-motion";
@@ -29,7 +29,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useMyPayrolls } from "@/hooks/usePayroll";
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchMyPayrolls } from '@/store/slices/payrollSlice';
 
 // Type definitions
 interface PayrollItem {
@@ -312,7 +313,14 @@ const ChartPlaceholderCard = ({ title, dropdown = false }: { title: string; drop
 
 // --- Column 3: Payroll Summary Card (live data) ---
 const PayrollSummaryCard = () => {
-  const { myPayrolls, isLoading } = useMyPayrolls();
+  const dispatch = useAppDispatch();
+  const myPayrolls = useAppSelector((state) => state.payroll.myPayrolls) ?? [];
+  const isLoading = useAppSelector((state) => state.payroll.isLoading);
+
+  useEffect(() => {
+    dispatch(fetchMyPayrolls(undefined));
+  }, [dispatch]);
+
   const latest = myPayrolls[0] ?? null;
 
   const fmtPKR = (v: number | null | undefined) =>

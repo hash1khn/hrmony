@@ -1,22 +1,17 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from "framer-motion";
 import { 
   Ticket,
   Search,
-  Filter,
   Plus,
   Clock,
-  User,
   AlertTriangle,
   CheckCircle,
-  XCircle,
   Edit,
   Eye,
   RefreshCw,
-  Calendar,
-  Tag,
   Flag,
   X,
   Send,
@@ -28,7 +23,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -63,7 +58,19 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
-import { apiClient } from '@/lib/api';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import {
+  fetchTickets,
+  fetchMyAssignedTickets,
+  fetchTicketById,
+  createTicket,
+  updateTicket,
+  assignTicket,
+  updateTicketStatus,
+  resolveTicket,
+  deleteTicket,
+  setSelectedTicket,
+} from '@/store/slices/ticketsSlice';
 import {
   Ticket as TicketType,
   CreateTicketDto,
@@ -78,42 +85,31 @@ import {
 } from '@/types/ticket.types';
 
 export default function HRManagerTickets() {
+  const dispatch = useAppDispatch();
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
 
-  // State management
-  const [tickets, setTickets] = useState<TicketType[]>([]);
-  const [assignedTickets, setAssignedTickets] = useState<TicketType[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedTicket, setSelectedTicket] = useState<TicketType | null>(null);
+  // Redux state
+  const tickets = useAppSelector(state => state.tickets.tickets ?? []);
+  const assignedTickets = useAppSelector(state => state.tickets.assignedTickets ?? []);
+  const selectedTicket = useAppSelector(state => state.tickets.selectedTicket ?? null);
+  const isLoading = useAppSelector(state => state.tickets.isLoading);
+  const pagination = useAppSelector(state => state.tickets.pagination);
+  const assignedPagination = useAppSelector(state => state.tickets.assignedPagination);
+
+  // UI state
+  const [activeTab, setActiveTab] = useState<'all' | 'assigned'>('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showResolveModal, setShowResolveModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [activeTab, setActiveTab] = useState<'all' | 'assigned'>('all');
-  
-  // Filter state
-  const [filters, setFilters] = useState<TicketQueryDto>({
-    page: 1,
-    limit: 10,
-    status: undefined,
-    priority: undefined,
-    category: undefined,
-    search: undefined,
-  });
 
-  // Pagination state
-  const [pagination, setPagination] = useState({
-    total: 0,
-    page: 1,
-    limit: 10,
-    totalPages: 0,
-  });
+  const [filters, setFilters] = useState<TicketQueryDto>({ page: 1, limit: 10 });
+  const [searchTerm, setSearchTerm] = useState('');
 
-  // Create ticket form state
   const [createForm, setCreateForm] = useState<CreateTicketDto>({
     title: '',
     description: '',
@@ -121,7 +117,6 @@ export default function HRManagerTickets() {
     priority: TICKET_PRIORITY.MEDIUM,
   });
 
-  // Edit ticket form state
   const [editForm, setEditForm] = useState<UpdateTicketDto>({
     title: '',
     description: '',
@@ -129,14 +124,10 @@ export default function HRManagerTickets() {
     category: TICKET_CATEGORY.OTHER,
   });
 
-  // Assign ticket form state
   const [assignUserId, setAssignUserId] = useState<number | null>(null);
-
-  // Resolve ticket form state
   const [resolution, setResolution] = useState('');
 
   // Debounced search
-  const [searchTerm, setSearchTerm] = useState('');
   useEffect(() => {
     const timer = setTimeout(() => {
       setFilters(prev => ({ ...prev, search: searchTerm || undefined, page: 1 }));
@@ -144,149 +135,63 @@ export default function HRManagerTickets() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch all tickets
-  const fetchTickets = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await apiClient.searchTickets(filters);
-      
-      if (response && response.data) {
-        let items: TicketType[] = [];
-        let meta = {
-          total: 0,
-          page: 1,
-          limit: 10,
-          totalPages: 0,
-        };
-
-        if (response.data.items) {
-          items = Array.isArray(response.data.items) ? response.data.items : [];
-        }
-
-        if (response.data.meta) {
-          meta = {
-            total: response.data.meta.total ?? 0,
-            page: response.data.meta.page ?? 1,
-            limit: response.data.meta.limit ?? 10,
-            totalPages: response.data.meta.totalPages ?? 0,
-          };
-        }
-        
-        setTickets(items);
-        setPagination(meta);
-      } else {
-        setTickets([]);
-        setPagination({
-          total: 0,
-          page: 1,
-          limit: 10,
-          totalPages: 0,
-        });
-      }
-    } catch (error: any) {
-      console.error('Failed to fetch tickets:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to load tickets. Please try again.",
-        variant: "destructive",
-      });
-      setTickets([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
-
-  // Fetch assigned tickets
-  const fetchAssignedTickets = useCallback(async () => {
-    try {
-      const response = await apiClient.getMyAssignedTickets({
+  // Fetch on tab/filter change
+  useEffect(() => {
+    if (activeTab === 'all') {
+      dispatch(fetchTickets(filters));
+    } else {
+      dispatch(fetchMyAssignedTickets({
         page: 1,
         limit: 10,
         status: filters.status,
         priority: filters.priority,
         category: filters.category,
         search: filters.search,
-      });
-      
-      if (response && response.data) {
-        const items = response.data.items || [];
-        setAssignedTickets(items);
-      } else {
-        setAssignedTickets([]);
-      }
-    } catch (error: any) {
-      console.error('Failed to fetch assigned tickets:', error);
-      setAssignedTickets([]);
+      }));
     }
-  }, [filters]);
+  }, [dispatch, activeTab, filters]);
 
-  useEffect(() => {
-    if (activeTab === 'all') {
-      fetchTickets();
-    } else {
-      fetchAssignedTickets();
+  const activePagination = activeTab === 'all' ? pagination : assignedPagination;
+
+  const refetchBoth = () => {
+    dispatch(fetchTickets(filters));
+    if (activeTab === 'assigned') {
+      dispatch(fetchMyAssignedTickets({
+        page: 1, limit: 10,
+        status: filters.status, priority: filters.priority,
+        category: filters.category, search: filters.search,
+      }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, filters]);
+  };
 
-  // Create ticket
+  // Handlers
   const handleCreateTicket = async () => {
     if (!createForm.title.trim() || !createForm.category) {
-      toast({
-        title: "Validation Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
+      toast({ title: "Validation Error", description: "Please fill in all required fields", variant: "destructive" });
       return;
     }
-
-    try {
-      const response = await apiClient.createTicket(createForm);
-      if (response.data) {
-        toast({
-          title: "Success",
-          description: "Ticket created successfully!",
-        });
-        setShowCreateModal(false);
-        setCreateForm({
-          title: '',
-          description: '',
-          category: TICKET_CATEGORY.OTHER,
-          priority: TICKET_PRIORITY.MEDIUM,
-        });
-        fetchTickets();
-      }
-    } catch (error: any) {
-      console.error('Failed to create ticket:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to create ticket. Please try again.",
-        variant: "destructive",
-      });
+    const result = await dispatch(createTicket(createForm));
+    if (createTicket.rejected.match(result)) {
+      toast({ title: "Error", description: result.error.message || "Failed to create ticket.", variant: "destructive" });
+      return;
     }
+    toast({ title: "Success", description: "Ticket created successfully!" });
+    setShowCreateModal(false);
+    setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
+    dispatch(fetchTickets(filters));
   };
 
-  // View ticket details
   const handleViewTicket = async (id: number) => {
-    try {
-      const response = await apiClient.getTicketById(id);
-      if (response.data) {
-        setSelectedTicket(response.data);
-        setShowDetailModal(true);
-      }
-    } catch (error: any) {
-      console.error('Failed to fetch ticket:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to load ticket details.",
-        variant: "destructive",
-      });
+    const result = await dispatch(fetchTicketById(id));
+    if (fetchTicketById.rejected.match(result)) {
+      toast({ title: "Error", description: result.error.message || "Failed to load ticket details.", variant: "destructive" });
+      return;
     }
+    setShowDetailModal(true);
   };
 
-  // Open edit modal
   const handleOpenEdit = (ticket: TicketType) => {
-    setSelectedTicket(ticket);
+    dispatch(setSelectedTicket(ticket));
     setEditForm({
       title: ticket.title,
       description: ticket.description || '',
@@ -296,147 +201,77 @@ export default function HRManagerTickets() {
     setShowEditModal(true);
   };
 
-  // Update ticket
   const handleUpdateTicket = async () => {
     if (!selectedTicket) return;
-
-    try {
-      const response = await apiClient.updateTicket(selectedTicket.id, editForm);
-      if (response.data) {
-        toast({
-          title: "Success",
-          description: "Ticket updated successfully!",
-        });
-        setShowEditModal(false);
-        setSelectedTicket(null);
-        fetchTickets();
-        if (activeTab === 'assigned') fetchAssignedTickets();
-      }
-    } catch (error: any) {
-      console.error('Failed to update ticket:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update ticket. Please try again.",
-        variant: "destructive",
-      });
+    const result = await dispatch(updateTicket({ id: selectedTicket.id, data: editForm }));
+    if (updateTicket.rejected.match(result)) {
+      toast({ title: "Error", description: result.error.message || "Failed to update ticket.", variant: "destructive" });
+      return;
     }
+    toast({ title: "Success", description: "Ticket updated successfully!" });
+    setShowEditModal(false);
+    dispatch(setSelectedTicket(null));
+    refetchBoth();
   };
 
-  // Assign ticket
   const handleAssignTicket = async () => {
     if (!selectedTicket || !assignUserId) {
-      toast({
-        title: "Validation Error",
-        description: "Please select a user to assign",
-        variant: "destructive",
-      });
+      toast({ title: "Validation Error", description: "Please select a user to assign", variant: "destructive" });
       return;
     }
-
-    try {
-      const response = await apiClient.assignTicket(selectedTicket.id, assignUserId);
-      if (response.data) {
-        toast({
-          title: "Success",
-          description: "Ticket assigned successfully!",
-        });
-        setShowAssignModal(false);
-        setAssignUserId(null);
-        setSelectedTicket(null);
-        fetchTickets();
-        if (activeTab === 'assigned') fetchAssignedTickets();
-      }
-    } catch (error: any) {
-      console.error('Failed to assign ticket:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to assign ticket. Please try again.",
-        variant: "destructive",
-      });
+    const result = await dispatch(assignTicket({ id: selectedTicket.id, assignedTo: assignUserId }));
+    if (assignTicket.rejected.match(result)) {
+      toast({ title: "Error", description: result.error.message || "Failed to assign ticket.", variant: "destructive" });
+      return;
     }
+    toast({ title: "Success", description: "Ticket assigned successfully!" });
+    setShowAssignModal(false);
+    setAssignUserId(null);
+    dispatch(setSelectedTicket(null));
+    dispatch(fetchTickets(filters));
   };
 
-  // Update status
   const handleUpdateStatus = async (ticketId: number, status: TICKET_STATUS) => {
-    try {
-      const response = await apiClient.updateTicketStatus(ticketId, status);
-      if (response.data) {
-        toast({
-          title: "Success",
-          description: "Ticket status updated successfully!",
-        });
-        fetchTickets();
-        if (activeTab === 'assigned') fetchAssignedTickets();
-      }
-    } catch (error: any) {
-      console.error('Failed to update status:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update ticket status.",
-        variant: "destructive",
-      });
+    const result = await dispatch(updateTicketStatus({ id: ticketId, status }));
+    if (updateTicketStatus.rejected.match(result)) {
+      toast({ title: "Error", description: result.error.message || "Failed to update ticket status.", variant: "destructive" });
+      return;
     }
+    toast({ title: "Success", description: "Ticket status updated successfully!" });
+    refetchBoth();
   };
 
-  // Resolve ticket
   const handleResolveTicket = async () => {
     if (!selectedTicket || !resolution.trim()) {
-      toast({
-        title: "Validation Error",
-        description: "Please provide a resolution",
-        variant: "destructive",
-      });
+      toast({ title: "Validation Error", description: "Please provide a resolution", variant: "destructive" });
       return;
     }
-
-    try {
-      const response = await apiClient.resolveTicket(selectedTicket.id, resolution);
-      if (response.data) {
-        toast({
-          title: "Success",
-          description: "Ticket resolved successfully!",
-        });
-        setShowResolveModal(false);
-        setResolution('');
-        setSelectedTicket(null);
-        fetchTickets();
-        if (activeTab === 'assigned') fetchAssignedTickets();
-      }
-    } catch (error: any) {
-      console.error('Failed to resolve ticket:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to resolve ticket. Please try again.",
-        variant: "destructive",
-      });
+    const result = await dispatch(resolveTicket({ id: selectedTicket.id, resolution }));
+    if (resolveTicket.rejected.match(result)) {
+      toast({ title: "Error", description: result.error.message || "Failed to resolve ticket.", variant: "destructive" });
+      return;
     }
+    toast({ title: "Success", description: "Ticket resolved successfully!" });
+    setShowResolveModal(false);
+    setResolution('');
+    dispatch(setSelectedTicket(null));
+    refetchBoth();
   };
 
-  // Delete ticket
   const handleDeleteTicket = async () => {
     if (!selectedTicket) return;
-
-    try {
-      await apiClient.deleteTicket(selectedTicket.id);
-      toast({
-        title: "Success",
-        description: "Ticket deleted successfully!",
-      });
-      setShowDeleteModal(false);
-      setSelectedTicket(null);
-      fetchTickets();
-      if (activeTab === 'assigned') fetchAssignedTickets();
-    } catch (error: any) {
-      console.error('Failed to delete ticket:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to delete ticket. Please try again.",
-        variant: "destructive",
-      });
+    const result = await dispatch(deleteTicket(selectedTicket.id));
+    if (deleteTicket.rejected.match(result)) {
+      toast({ title: "Error", description: result.error.message || "Failed to delete ticket.", variant: "destructive" });
+      return;
     }
+    toast({ title: "Success", description: "Ticket deleted successfully!" });
+    setShowDeleteModal(false);
+    dispatch(setSelectedTicket(null));
+    dispatch(fetchTickets(filters));
   };
 
-  // Status badge
+  // Display helpers
   const getStatusBadge = (status: TICKET_STATUS) => {
     switch (status) {
       case TICKET_STATUS.OPEN:
@@ -450,7 +285,6 @@ export default function HRManagerTickets() {
     }
   };
 
-  // Priority badge
   const getPriorityBadge = (priority: TICKET_PRIORITY) => {
     switch (priority) {
       case TICKET_PRIORITY.LOW:
@@ -466,28 +300,19 @@ export default function HRManagerTickets() {
     }
   };
 
-  // Format date
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-      year: 'numeric', 
-      month: 'short', 
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit',
     });
   };
 
-  // Clear filters
-  const clearFilters = () => {
-    setFilters({
-      page: 1,
-      limit: 10,
-    });
+  const handleClearFilters = () => {
+    setFilters({ page: 1, limit: 10 });
     setSearchTerm('');
   };
 
-  const displayTickets = activeTab === 'all' ? tickets : assignedTickets;
   const openCount = tickets.filter(t => t.status === TICKET_STATUS.OPEN).length;
   const inProgressCount = tickets.filter(t => t.status === TICKET_STATUS.IN_PROGRESS).length;
   const closedCount = tickets.filter(t => t.status === TICKET_STATUS.CLOSED).length;
@@ -498,14 +323,9 @@ export default function HRManagerTickets() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>Ticket Management</h1>
-          <p className="text-foreground/70 mt-2">
-            Manage and resolve all organization tickets
-          </p>
+          <p className="text-foreground/70 mt-2">Manage and resolve all organization tickets</p>
         </div>
-        <Button 
-          className={themeClasses.primaryButton}
-          onClick={() => setShowCreateModal(true)}
-        >
+        <Button className={themeClasses.primaryButton} onClick={() => setShowCreateModal(true)}>
           <Plus className="w-4 h-4 mr-2" />
           Create New Ticket
         </Button>
@@ -513,11 +333,7 @@ export default function HRManagerTickets() {
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
@@ -533,11 +349,7 @@ export default function HRManagerTickets() {
           </Card>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
@@ -553,11 +365,7 @@ export default function HRManagerTickets() {
           </Card>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
@@ -573,11 +381,7 @@ export default function HRManagerTickets() {
           </Card>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
@@ -618,13 +422,9 @@ export default function HRManagerTickets() {
                   </div>
                   <Select
                     value={filters.status || 'all'}
-                    onValueChange={(value) => 
-                      setFilters(prev => ({ ...prev, status: value === 'all' ? undefined : value as TICKET_STATUS, page: 1 }))
-                    }
+                    onValueChange={(v) => setFilters(prev => ({ ...prev, status: v === 'all' ? undefined : v as TICKET_STATUS, page: 1 }))}
                   >
-                    <SelectTrigger className="w-[150px]">
-                      <SelectValue placeholder="Status" />
-                    </SelectTrigger>
+                    <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Status</SelectItem>
                       <SelectItem value={TICKET_STATUS.OPEN}>Open</SelectItem>
@@ -634,13 +434,9 @@ export default function HRManagerTickets() {
                   </Select>
                   <Select
                     value={filters.priority || 'all'}
-                    onValueChange={(value) => 
-                      setFilters(prev => ({ ...prev, priority: value === 'all' ? undefined : value as TICKET_PRIORITY, page: 1 }))
-                    }
+                    onValueChange={(v) => setFilters(prev => ({ ...prev, priority: v === 'all' ? undefined : v as TICKET_PRIORITY, page: 1 }))}
                   >
-                    <SelectTrigger className="w-[150px]">
-                      <SelectValue placeholder="Priority" />
-                    </SelectTrigger>
+                    <SelectTrigger className="w-[150px]"><SelectValue placeholder="Priority" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Priority</SelectItem>
                       <SelectItem value={TICKET_PRIORITY.LOW}>Low</SelectItem>
@@ -651,13 +447,9 @@ export default function HRManagerTickets() {
                   </Select>
                   <Select
                     value={filters.category || 'all'}
-                    onValueChange={(value) => 
-                      setFilters(prev => ({ ...prev, category: value === 'all' ? undefined : value as TICKET_CATEGORY, page: 1 }))
-                    }
+                    onValueChange={(v) => setFilters(prev => ({ ...prev, category: v === 'all' ? undefined : v as TICKET_CATEGORY, page: 1 }))}
                   >
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Category" />
-                    </SelectTrigger>
+                    <SelectTrigger className="w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Categories</SelectItem>
                       {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -665,9 +457,8 @@ export default function HRManagerTickets() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" onClick={clearFilters}>
-                    <X className="w-4 h-4 mr-2" />
-                    Clear
+                  <Button variant="outline" onClick={handleClearFilters}>
+                    <X className="w-4 h-4 mr-2" />Clear
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground">
@@ -680,7 +471,7 @@ export default function HRManagerTickets() {
           {/* Tickets Table */}
           <Card>
             <CardContent className="p-0">
-              {loading ? (
+              {isLoading ? (
                 <div className="p-8 text-center">
                   <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-foreground/50" />
                   <p className="text-foreground/70">Loading tickets...</p>
@@ -690,8 +481,7 @@ export default function HRManagerTickets() {
                   <Ticket className="w-12 h-12 mx-auto mb-4 text-foreground/30" />
                   <p className="text-foreground/70 mb-4">No tickets found</p>
                   <Button onClick={() => setShowCreateModal(true)}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create Your First Ticket
+                    <Plus className="w-4 h-4 mr-2" />Create Your First Ticket
                   </Button>
                 </div>
               ) : (
@@ -711,46 +501,26 @@ export default function HRManagerTickets() {
                     {tickets.map((ticket) => (
                       <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge>
-                        </TableCell>
+                        <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                         <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
                         <TableCell>{getStatusBadge(ticket.status)}</TableCell>
                         <TableCell>
-                          {ticket.assigned_user ? (
-                            <span className="text-sm">{ticket.assigned_user.name}</span>
-                          ) : (
-                            <span className="text-sm text-muted-foreground">Unassigned</span>
-                          )}
+                          {ticket.assigned_user
+                            ? <span className="text-sm">{ticket.assigned_user.name}</span>
+                            : <span className="text-sm text-muted-foreground">Unassigned</span>
+                          }
                         </TableCell>
-                        <TableCell className="text-sm text-foreground/70">
-                          {formatDate(ticket.created_at)}
-                        </TableCell>
+                        <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleViewTicket(ticket.id)}
-                            >
+                            <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
                               <Eye className="w-4 h-4" />
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setSelectedTicket(ticket);
-                                setShowAssignModal(true);
-                              }}
-                            >
+                            <Button variant="ghost" size="sm" onClick={() => { dispatch(setSelectedTicket(ticket)); setShowAssignModal(true); }}>
                               <UserPlus className="w-4 h-4" />
                             </Button>
                             {ticket.status !== TICKET_STATUS.CLOSED && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleOpenEdit(ticket)}
-                              >
+                              <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(ticket)}>
                                 <Edit className="w-4 h-4" />
                               </Button>
                             )}
@@ -768,7 +538,7 @@ export default function HRManagerTickets() {
         <TabsContent value="assigned" className="space-y-6">
           <Card>
             <CardContent className="p-0">
-              {loading ? (
+              {isLoading ? (
                 <div className="p-8 text-center">
                   <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-foreground/50" />
                   <p className="text-foreground/70">Loading assigned tickets...</p>
@@ -794,41 +564,22 @@ export default function HRManagerTickets() {
                     {assignedTickets.map((ticket) => (
                       <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge>
-                        </TableCell>
+                        <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                         <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
                         <TableCell>{getStatusBadge(ticket.status)}</TableCell>
-                        <TableCell className="text-sm text-foreground/70">
-                          {formatDate(ticket.created_at)}
-                        </TableCell>
+                        <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleViewTicket(ticket.id)}
-                            >
+                            <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
                               <Eye className="w-4 h-4" />
                             </Button>
                             {ticket.status === TICKET_STATUS.OPEN && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleUpdateStatus(ticket.id, TICKET_STATUS.IN_PROGRESS)}
-                              >
+                              <Button variant="ghost" size="sm" onClick={() => handleUpdateStatus(ticket.id, TICKET_STATUS.IN_PROGRESS)}>
                                 <Clock className="w-4 h-4" />
                               </Button>
                             )}
                             {ticket.status !== TICKET_STATUS.CLOSED && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  setSelectedTicket(ticket);
-                                  setShowResolveModal(true);
-                                }}
-                              >
+                              <Button variant="ghost" size="sm" onClick={() => { dispatch(setSelectedTicket(ticket)); setShowResolveModal(true); }}>
                                 <CheckCircle2 className="w-4 h-4" />
                               </Button>
                             )}
@@ -845,23 +596,23 @@ export default function HRManagerTickets() {
       </Tabs>
 
       {/* Pagination */}
-      {pagination.totalPages > 1 && (
+      {activePagination.totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-foreground/70">
-            Page {pagination.page} of {pagination.totalPages}
+            Page {activePagination.page} of {activePagination.totalPages}
           </p>
           <div className="flex gap-2">
             <Button
               variant="outline"
-              disabled={pagination.page === 1}
-              onClick={() => setFilters(prev => ({ ...prev, page: prev.page! - 1 }))}
+              disabled={activePagination.page === 1}
+              onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) - 1 }))}
             >
               Previous
             </Button>
             <Button
               variant="outline"
-              disabled={pagination.page === pagination.totalPages}
-              onClick={() => setFilters(prev => ({ ...prev, page: prev.page! + 1 }))}
+              disabled={activePagination.page === activePagination.totalPages}
+              onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
             >
               Next
             </Button>
@@ -874,9 +625,7 @@ export default function HRManagerTickets() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Create New Ticket</DialogTitle>
-            <DialogDescription>
-              Submit a new support ticket for assistance
-            </DialogDescription>
+            <DialogDescription>Submit a new support ticket for assistance</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
@@ -888,20 +637,13 @@ export default function HRManagerTickets() {
                 onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })}
                 maxLength={255}
               />
-              <p className="text-xs text-foreground/50">
-                {createForm.title.length}/255 characters
-              </p>
+              <p className="text-xs text-foreground/50">{createForm.title.length}/255 characters</p>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="category">Category *</Label>
-                <Select
-                  value={createForm.category}
-                  onValueChange={(value) => setCreateForm({ ...createForm, category: value as TICKET_CATEGORY })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                <Select value={createForm.category} onValueChange={(v) => setCreateForm({ ...createForm, category: v as TICKET_CATEGORY })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
                       <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -911,13 +653,8 @@ export default function HRManagerTickets() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="priority">Priority</Label>
-                <Select
-                  value={createForm.priority}
-                  onValueChange={(value) => setCreateForm({ ...createForm, priority: value as TICKET_PRIORITY })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                <Select value={createForm.priority} onValueChange={(v) => setCreateForm({ ...createForm, priority: v as TICKET_PRIORITY })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
                       <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -938,12 +675,9 @@ export default function HRManagerTickets() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateModal(false)}>
-              Cancel
-            </Button>
+            <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
             <Button onClick={handleCreateTicket}>
-              <Send className="w-4 h-4 mr-2" />
-              Create Ticket
+              <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -958,9 +692,7 @@ export default function HRManagerTickets() {
                 <div className="flex items-center justify-between">
                   <div>
                     <DialogTitle className="text-2xl">{selectedTicket.title}</DialogTitle>
-                    <DialogDescription className="mt-2">
-                      Ticket #{selectedTicket.id}
-                    </DialogDescription>
+                    <DialogDescription className="mt-2">Ticket #{selectedTicket.id}</DialogDescription>
                   </div>
                   <div className="flex gap-2">
                     {getStatusBadge(selectedTicket.status)}
@@ -1001,9 +733,7 @@ export default function HRManagerTickets() {
                     <Label className="text-sm text-foreground/70">Resolution</Label>
                     <p className="mt-1 whitespace-pre-wrap">{selectedTicket.resolution}</p>
                     {selectedTicket.resolved_at && (
-                      <p className="text-xs text-foreground/50 mt-2">
-                        Resolved on {formatDate(selectedTicket.resolved_at)}
-                      </p>
+                      <p className="text-xs text-foreground/50 mt-2">Resolved on {formatDate(selectedTicket.resolved_at)}</p>
                     )}
                   </div>
                 )}
@@ -1020,39 +750,25 @@ export default function HRManagerTickets() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setShowDetailModal(false)}>
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to List
+                  <ArrowLeft className="w-4 h-4 mr-2" />Back to List
                 </Button>
                 {!selectedTicket.assigned_user && (
-                  <Button onClick={() => {
-                    setShowDetailModal(false);
-                    setShowAssignModal(true);
-                  }}>
-                    <UserPlus className="w-4 h-4 mr-2" />
-                    Assign Ticket
+                  <Button onClick={() => { setShowDetailModal(false); setShowAssignModal(true); }}>
+                    <UserPlus className="w-4 h-4 mr-2" />Assign Ticket
                   </Button>
                 )}
                 {selectedTicket.status === TICKET_STATUS.OPEN && (
                   <Button onClick={() => handleUpdateStatus(selectedTicket.id, TICKET_STATUS.IN_PROGRESS)}>
-                    <Clock className="w-4 h-4 mr-2" />
-                    Mark In Progress
+                    <Clock className="w-4 h-4 mr-2" />Mark In Progress
                   </Button>
                 )}
                 {selectedTicket.status !== TICKET_STATUS.CLOSED && (
-                  <Button onClick={() => {
-                    setShowDetailModal(false);
-                    setShowResolveModal(true);
-                  }}>
-                    <CheckCircle2 className="w-4 h-4 mr-2" />
-                    Resolve
+                  <Button onClick={() => { setShowDetailModal(false); setShowResolveModal(true); }}>
+                    <CheckCircle2 className="w-4 h-4 mr-2" />Resolve
                   </Button>
                 )}
-                <Button variant="destructive" onClick={() => {
-                  setShowDetailModal(false);
-                  setShowDeleteModal(true);
-                }}>
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Delete
+                <Button variant="destructive" onClick={() => { setShowDetailModal(false); setShowDeleteModal(true); }}>
+                  <Trash2 className="w-4 h-4 mr-2" />Delete
                 </Button>
               </DialogFooter>
             </>
@@ -1065,9 +781,7 @@ export default function HRManagerTickets() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Edit Ticket</DialogTitle>
-            <DialogDescription>
-              Update ticket information
-            </DialogDescription>
+            <DialogDescription>Update ticket information</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
@@ -1079,20 +793,13 @@ export default function HRManagerTickets() {
                 onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
                 maxLength={255}
               />
-              <p className="text-xs text-foreground/50">
-                {editForm.title?.length || 0}/255 characters
-              </p>
+              <p className="text-xs text-foreground/50">{editForm.title?.length || 0}/255 characters</p>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-category">Category *</Label>
-                <Select
-                  value={editForm.category}
-                  onValueChange={(value) => setEditForm({ ...editForm, category: value as TICKET_CATEGORY })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                <Select value={editForm.category} onValueChange={(v) => setEditForm({ ...editForm, category: v as TICKET_CATEGORY })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
                       <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -1102,13 +809,8 @@ export default function HRManagerTickets() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-priority">Priority</Label>
-                <Select
-                  value={editForm.priority}
-                  onValueChange={(value) => setEditForm({ ...editForm, priority: value as TICKET_PRIORITY })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                <Select value={editForm.priority} onValueChange={(v) => setEditForm({ ...editForm, priority: v as TICKET_PRIORITY })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
                       <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -1129,13 +831,8 @@ export default function HRManagerTickets() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditModal(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleUpdateTicket}>
-              <Send className="w-4 h-4 mr-2" />
-              Save Changes
-            </Button>
+            <Button variant="outline" onClick={() => setShowEditModal(false)}>Cancel</Button>
+            <Button onClick={handleUpdateTicket}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1145,9 +842,7 @@ export default function HRManagerTickets() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Assign Ticket</DialogTitle>
-            <DialogDescription>
-              Assign this ticket to a staff member (HR Manager or Admin)
-            </DialogDescription>
+            <DialogDescription>Assign this ticket to a staff member (HR Manager or Admin)</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
@@ -1159,19 +854,12 @@ export default function HRManagerTickets() {
                 value={assignUserId || ''}
                 onChange={(e) => setAssignUserId(e.target.value ? parseInt(e.target.value) : null)}
               />
-              <p className="text-xs text-foreground/50">
-                Note: Only HR Managers and Admins can be assigned
-              </p>
+              <p className="text-xs text-foreground/50">Note: Only HR Managers and Admins can be assigned</p>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAssignModal(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleAssignTicket}>
-              <UserPlus className="w-4 h-4 mr-2" />
-              Assign
-            </Button>
+            <Button variant="outline" onClick={() => setShowAssignModal(false)}>Cancel</Button>
+            <Button onClick={handleAssignTicket}><UserPlus className="w-4 h-4 mr-2" />Assign</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1181,9 +869,7 @@ export default function HRManagerTickets() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Resolve Ticket</DialogTitle>
-            <DialogDescription>
-              Provide resolution details for this ticket
-            </DialogDescription>
+            <DialogDescription>Provide resolution details for this ticket</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
@@ -1198,13 +884,8 @@ export default function HRManagerTickets() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowResolveModal(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleResolveTicket}>
-              <CheckCircle2 className="w-4 h-4 mr-2" />
-              Resolve Ticket
-            </Button>
+            <Button variant="outline" onClick={() => setShowResolveModal(false)}>Cancel</Button>
+            <Button onClick={handleResolveTicket}><CheckCircle2 className="w-4 h-4 mr-2" />Resolve Ticket</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1214,17 +895,12 @@ export default function HRManagerTickets() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete Ticket</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete this ticket? This action cannot be undone.
-            </DialogDescription>
+            <DialogDescription>Are you sure you want to delete this ticket? This action cannot be undone.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteModal(false)}>
-              Cancel
-            </Button>
+            <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
             <Button variant="destructive" onClick={handleDeleteTicket}>
-              <Trash2 className="w-4 h-4 mr-2" />
-              Delete
+              <Trash2 className="w-4 h-4 mr-2" />Delete
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -73,7 +73,17 @@ import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { format } from 'date-fns';
-import { usePayroll, usePayrollRuns } from '@/hooks/usePayroll';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import {
+  fetchPayrolls,
+  createPayroll as createPayrollThunk,
+  updatePayroll as updatePayrollThunk,
+  deletePayroll as deletePayrollThunk,
+  fetchPayrollRuns,
+  submitRunForReview,
+  releaseRun,
+  cancelRun,
+} from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
 import type { Payroll, CreatePayrollDto, PayrollStatus, PayrollRunStatus } from '@/types/payroll.types';
 import type { Employee } from '@/types/employee.types';
@@ -81,8 +91,17 @@ import type { Employee } from '@/types/employee.types';
 export default function AdminPayroll() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
-  const { payrolls, isLoading, createPayroll, updatePayroll, deletePayroll } = usePayroll();
-  const { runs: payrollRuns, isLoading: runsLoading, submitForReview, releaseRun, cancelRun, markPaid } = usePayrollRuns();
+  const dispatch = useAppDispatch();
+  const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
+  const isLoading = useAppSelector((state) => state.payroll.isLoading);
+  const payrollRuns = useAppSelector((state) => state.payroll.runs) ?? [];
+  const runsLoading = useAppSelector((state) => state.payroll.runsLoading);
+
+  useEffect(() => {
+    dispatch(fetchPayrolls(undefined));
+    dispatch(fetchPayrollRuns(undefined));
+  }, [dispatch]);
+
   const [employees, setEmployees] = useState<Employee[]>([]);
 
   useEffect(() => {
@@ -254,7 +273,7 @@ export default function AdminPayroll() {
         ...(processPayrollForm.paid_date ? { paid_date: processPayrollForm.paid_date } : {}),
         status: processPayrollForm.status,
       };
-      await createPayroll(dto);
+      await dispatch(createPayrollThunk(dto));
       toast({
         title: "Payroll Processed",
         description: `Payroll created successfully.`,
@@ -949,13 +968,13 @@ export default function AdminPayroll() {
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {payroll.status === 'pending' && (
-                              <DropdownMenuItem onClick={() => updatePayroll(payroll.id, { status: 'processed' })}>
+                              <DropdownMenuItem onClick={() => dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'processed' } }))}>
                                 <Clock className="w-4 h-4 mr-2" />
                                 Mark as Processed
                               </DropdownMenuItem>
                             )}
                             {payroll.status === 'processed' && (
-                              <DropdownMenuItem onClick={() => updatePayroll(payroll.id, { status: 'paid', paid_date: new Date().toISOString().split('T')[0] })}>
+                              <DropdownMenuItem onClick={() => dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'paid', paid_date: new Date().toISOString().split('T')[0] } }))}>
                                 <CheckCircle2 className="w-4 h-4 mr-2" />
                                 Mark as Paid
                               </DropdownMenuItem>
@@ -972,7 +991,7 @@ export default function AdminPayroll() {
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className="text-red-600 dark:text-red-400"
-                              onClick={() => deletePayroll(payroll.id)}
+                              onClick={() => dispatch(deletePayrollThunk(payroll.id))}
                             >
                               <XCircle className="w-4 h-4 mr-2" />
                               Delete
@@ -1054,19 +1073,19 @@ export default function AdminPayroll() {
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 {run.status === 'draft' && (
-                                  <DropdownMenuItem onClick={() => submitForReview(run.id)}>
+                                  <DropdownMenuItem onClick={() => dispatch(submitRunForReview(run.id))}>
                                     <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'in_review' && (
-                                  <DropdownMenuItem onClick={() => releaseRun(run.id)}>
+                                  <DropdownMenuItem onClick={() => dispatch(releaseRun(run.id))}>
                                     <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
                                   </DropdownMenuItem>
                                 )}
                                 {run.status !== 'released' && run.status !== 'cancelled' && (
                                   <>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-destructive" onClick={() => cancelRun(run.id)}>
+                                    <DropdownMenuItem className="text-destructive" onClick={() => dispatch(cancelRun(run.id))}>
                                       <XCircle className="mr-2 h-4 w-4" /> Cancel
                                     </DropdownMenuItem>
                                   </>
@@ -1175,7 +1194,7 @@ export default function AdminPayroll() {
                     <Button
                       className={`flex-1 ${theme.primary}`}
                       onClick={() => {
-                        updatePayroll(selectedPayroll.id, { status: 'paid', paid_date: new Date().toISOString().split('T')[0] });
+                        dispatch(updatePayrollThunk({ id: selectedPayroll.id, data: { status: 'paid', paid_date: new Date().toISOString().split('T')[0] } }));
                         setShowPayrollModal(false);
                       }}
                     >

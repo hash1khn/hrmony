@@ -54,13 +54,20 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
-import { useLeaveTypes } from '@/hooks/useLeaveTypes';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
 
 export default function EmployeeLeaveRequests() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
-  const { leaveTypes, isLoading: leaveTypesLoading } = useLeaveTypes();
+  const dispatch = useAppDispatch();
+  const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
+  const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
+  
+  React.useEffect(() => {
+    dispatch(fetchLeaveTypes());
+  }, [dispatch]);
   
   // State management
   const [searchTerm, setSearchTerm] = useState("");

@@ -49,19 +49,27 @@ import {
 } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useTheme } from '@/hooks/useTheme';
-import { useLeaveTypes } from '@/hooks/useLeaveTypes';
-import { useDepartments } from '@/hooks/useDepartments';
 import { useHrLeaves } from '@/hooks/useHrLeaves';
 import type { HrLeaveRequestRow } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
+import { fetchDepartments } from '@/store/slices/organizationSlice';
 
 export default function HRManagerLeaveRequests() {
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
-  const { leaveTypes, isLoading: leaveTypesLoading } = useLeaveTypes();
-  const { departments: apiDepartments, isLoading: departmentsLoading } =
-    useDepartments({ limit: 100 });
+  const dispatch = useAppDispatch();
+  const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
+  const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
+  const apiDepartments = useAppSelector((state) => state.organization.departments) ?? [];
+  const departmentsLoading = useAppSelector((state) => state.organization.isLoading);
+
+  React.useEffect(() => {
+    dispatch(fetchLeaveTypes());
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
+  }, [dispatch]);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");

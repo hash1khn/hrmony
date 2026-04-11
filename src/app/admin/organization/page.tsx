@@ -67,7 +67,7 @@ export default function OrganizationSetup() {
   useEffect(() => {
     dispatch(fetchOrganization());
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
-    dispatch(fetchPenalties());
+    dispatch(fetchPenalties(false));
     dispatch(fetchTaxSlabs());
   }, [dispatch]);
 
@@ -95,18 +95,7 @@ export default function OrganizationSetup() {
   }, [organization]);
 
   // Memoize query objects to prevent unnecessary re-renders
-  const departmentsQuery = useMemo(() => ({ page: 1, limit: 50 }), []);
   const shiftsQuery = useMemo(() => ({ page: 1, limit: 100 }), []);
-
-  // Department API integration
-  const {
-    departments = [],
-    isLoading: departmentsLoading,
-    error: departmentsError,
-    createDepartment,
-    updateDepartment,
-    deleteDepartment,
-  } = useDepartments(departmentsQuery);
 
   // Leave Types from Redux store
   const {
@@ -135,26 +124,6 @@ export default function OrganizationSetup() {
     sandwichMode: policy.sandwich_mode,
     excludeFromSandwich: policy.exclude_from_sandwich,
   }));
-
-  // Penalties API integration
-  const {
-    penalties: apiPenalties,
-    isLoading: penaltiesLoading,
-    error: penaltiesError,
-    fetchPenalties,
-    createPenalty: createPenaltyApi,
-    deletePenalty: deletePenaltyApi,
-  } = usePenalties();
-
-  // Tax Slabs API integration
-  const {
-    taxSlabs: apiTaxSlabs,
-    isLoading: taxSlabsLoading,
-    error: taxSlabsError,
-    fetchTaxSlabs,
-    createTaxSlab: createTaxSlabApi,
-    deleteTaxSlab: deleteTaxSlabApi,
-  } = useTaxSlabs();
 
   // Shifts API integration
   const {
@@ -189,7 +158,10 @@ export default function OrganizationSetup() {
           description: departmentForm.description || undefined,
         };
         
-        await createDepartment(departmentData);
+        const result = await dispatch(createDepartmentThunk(departmentData));
+        if (createDepartmentThunk.rejected.match(result)) {
+          throw new Error(result.payload as string);
+        }
         setDepartmentForm({ name: '', description: '' });
         setShowAddDepartment(false);
         toast({
@@ -227,7 +199,10 @@ export default function OrganizationSetup() {
           description: departmentForm.description || undefined,
         };
         
-        await updateDepartment(editingDepartment.id, updateData);
+        const result = await dispatch(updateDepartmentThunk({ id: editingDepartment.id, data: updateData }));
+        if (updateDepartmentThunk.rejected.match(result)) {
+          throw new Error(result.payload as string);
+        }
         setShowEditDepartment(false);
         setEditingDepartment(null);
         setDepartmentForm({ name: '', description: '' });
@@ -253,7 +228,10 @@ export default function OrganizationSetup() {
     const department = departments.find(dept => dept.id === departmentId);
     if (department) {
       try {
-        await deleteDepartment(departmentId);
+        const result = await dispatch(deleteDepartmentThunk(departmentId));
+        if (deleteDepartmentThunk.rejected.match(result)) {
+          throw new Error(result.payload as string);
+        }
         toast({
           title: "Department Deleted",
           description: `${department.name} department has been removed.`,
@@ -326,8 +304,10 @@ export default function OrganizationSetup() {
 
   const addPenalty = async (penaltyData: CreatePenaltyDto) => {
     try {
-      await createPenaltyApi(penaltyData);
-      await fetchPenalties();
+      const result = await dispatch(createPenaltyThunk(penaltyData));
+      if (createPenaltyThunk.rejected.match(result)) {
+        throw new Error(result.payload as string);
+      }
       toast({
         title: "Penalty Added",
         description: `${penaltyData.name} has been created successfully.`,
@@ -352,12 +332,14 @@ export default function OrganizationSetup() {
     isActive: boolean;
   }) => {
     try {
-      await createTaxSlabApi({
+      const result = await dispatch(createTaxSlabThunk({
         min_income: taxSlabData.minAmount,
         max_income: taxSlabData.maxAmount || undefined,
         tax_rate: taxSlabData.percentage,
-      });
-      await fetchTaxSlabs();
+      }));
+      if (createTaxSlabThunk.rejected.match(result)) {
+        throw new Error(result.payload as string);
+      }
       toast({
         title: "Tax Slab Added",
         description: `${taxSlabData.name} has been created successfully.`,
@@ -416,7 +398,10 @@ export default function OrganizationSetup() {
 
   const handleDeletePenalty = async (penaltyId: number) => {
     try {
-      await deletePenaltyApi(penaltyId);
+      const result = await dispatch(deletePenaltyThunk(penaltyId));
+      if (deletePenaltyThunk.rejected.match(result)) {
+        throw new Error(result.payload as string);
+      }
       toast({
         title: "Penalty Deleted",
         description: "Penalty has been removed successfully.",
@@ -432,7 +417,10 @@ export default function OrganizationSetup() {
 
   const handleDeleteTaxSlab = async (taxSlabId: number) => {
     try {
-      await deleteTaxSlabApi(taxSlabId);
+      const result = await dispatch(deleteTaxSlabThunk(taxSlabId));
+      if (deleteTaxSlabThunk.rejected.match(result)) {
+        throw new Error(result.payload as string);
+      }
       toast({
         title: "Tax Slab Deleted",
         description: "Tax slab has been removed successfully.",
@@ -473,14 +461,17 @@ export default function OrganizationSetup() {
     }
 
     try {
-      await updateOrganization(organization.id, {
+      const result = await dispatch(updateOrganizationThunk({ id: organization.id, data: {
         name: companyProfile.name,
         logo_url: companyProfile.logo_url,
         address: companyProfile.address,
         phone: companyProfile.phone,
         email: companyProfile.email,
         website: companyProfile.website,
-      });
+      }}));
+      if (updateOrganizationThunk.rejected.match(result)) {
+        throw new Error(result.payload as string);
+      }
 
       toast({
         title: "Success",

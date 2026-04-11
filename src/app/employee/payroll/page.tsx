@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -16,7 +16,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
-import { useMyPayrolls } from '@/hooks/usePayroll';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchMyPayrolls, fetchMyPayrollById } from '@/store/slices/payrollSlice';
 import { PayrollWithDetails } from '@/types/payroll.types';
 import { mapToPayslipViewModel } from '@/lib/payroll-mapper';
 import PakistanPayslip from '@/components/PakistanPayslip';
@@ -64,8 +65,13 @@ function ListSkeleton() {
 export default function EmployeePayrollPage() {
   const { user } = useAuth();
   const { cssVariables } = useTheme();
+  const dispatch = useAppDispatch();
+  const myPayrolls = useAppSelector((state) => state.payroll.myPayrolls) ?? [];
+  const isLoading = useAppSelector((state) => state.payroll.isLoading);
 
-  const { myPayrolls, isLoading, getMyPayrollById } = useMyPayrolls();
+  useEffect(() => {
+    dispatch(fetchMyPayrolls(undefined));
+  }, [dispatch]);
 
   const [selectedPayrollId, setSelectedPayrollId] = useState<number | null>(null);
   const [selectedPayroll, setSelectedPayroll] = useState<PayrollWithDetails | null>(null);
@@ -74,8 +80,10 @@ export default function EmployeePayrollPage() {
   const handleViewPayslip = async (id: number) => {
     setSelectedPayrollId(id);
     setDetailLoading(true);
-    const detail = await getMyPayrollById(id);
-    setSelectedPayroll(detail);
+    const result = await dispatch(fetchMyPayrollById(id));
+    if (fetchMyPayrollById.fulfilled.match(result)) {
+      setSelectedPayroll(result.payload);
+    }
     setDetailLoading(false);
   };
 

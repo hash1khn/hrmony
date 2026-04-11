@@ -53,7 +53,15 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
-import { usePayrollRuns } from '@/hooks/usePayroll';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import {
+  fetchPayrollRuns,
+  fetchPayrollRunById,
+  submitRunForReview,
+  releaseRun,
+  cancelRun,
+  markRunPaid,
+} from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
 import { mapToPayslipViewModel } from '@/lib/payroll-mapper';
 import PakistanPayslip from '@/components/PakistanPayslip';
@@ -676,18 +684,15 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function HRManagerPayroll() {
   const { toast } = useToast();
-  const {
-    runs,
-    isLoading,
-    selectedRun,
-    selectedRunLoading,
-    fetchRuns,
-    fetchRunById,
-    submitForReview,
-    releaseRun,
-    cancelRun,
-    markPaid,
-  } = usePayrollRuns();
+  const dispatch = useAppDispatch();
+  const runs = useAppSelector((state) => state.payroll.runs) ?? [];
+  const isLoading = useAppSelector((state) => state.payroll.runsLoading);
+  const selectedRun = useAppSelector((state) => state.payroll.selectedRun);
+  const selectedRunLoading = useAppSelector((state) => state.payroll.selectedRunLoading);
+
+  useEffect(() => {
+    dispatch(fetchPayrollRuns(undefined));
+  }, [dispatch]);
 
   const [view, setView] = useState<'list' | 'detail'>('list');
   const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
@@ -695,7 +700,7 @@ export default function HRManagerPayroll() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   useEffect(() => {
-    if (selectedRunId) fetchRunById(selectedRunId);
+    if (selectedRunId) dispatch(fetchPayrollRunById(selectedRunId));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRunId]);
 
@@ -710,12 +715,12 @@ export default function HRManagerPayroll() {
     try {
       setActionLoading(action);
       switch (action) {
-        case 'submit':  await submitForReview(runId); toast({ title: 'Run submitted for review.' }); break;
-        case 'release': await releaseRun(runId);      toast({ title: 'Payroll released successfully.' }); break;
-        case 'cancel':  await cancelRun(runId);       toast({ title: 'Payroll run cancelled.' }); break;
-        case 'paid':    await markPaid(runId);         toast({ title: 'Run marked as paid.' }); break;
+        case 'submit':  await dispatch(submitRunForReview(runId)); toast({ title: 'Run submitted for review.' }); break;
+        case 'release': await dispatch(releaseRun(runId));         toast({ title: 'Payroll released successfully.' }); break;
+        case 'cancel':  await dispatch(cancelRun(runId));          toast({ title: 'Payroll run cancelled.' }); break;
+        case 'paid':    await dispatch(markRunPaid(runId));         toast({ title: 'Run marked as paid.' }); break;
       }
-      if (view === 'detail' && selectedRunId) await fetchRunById(selectedRunId);
+      if (view === 'detail' && selectedRunId) await dispatch(fetchPayrollRunById(selectedRunId));
     } catch (err: any) {
       toast({ title: 'Error', description: err?.message ?? 'Operation failed.', variant: 'destructive' });
     } finally {
@@ -765,10 +770,10 @@ export default function HRManagerPayroll() {
         <RunDetail
           run={selectedRun ?? emptyRun}
           isLoading={selectedRunLoading}
-          onBack={() => { setView('list'); setSelectedRunId(null); fetchRuns(); }}
+          onBack={() => { setView('list'); setSelectedRunId(null); dispatch(fetchPayrollRuns(undefined)); }}
           onAction={(action) => handleAction(action)}
           actionLoading={actionLoading}
-          onRefresh={() => fetchRunById(selectedRunId)}
+          onRefresh={() => dispatch(fetchPayrollRunById(selectedRunId))}
         />
       )}
       <GenerateModal

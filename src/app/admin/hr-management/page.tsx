@@ -40,7 +40,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchHRManagers, createHRManager, updateHRManager, deleteHRManager, setSelectedHRManager, setFilters as setHRManagerFilters, clearFilters as clearHRManagerFilters } from '@/store/slices/hrManagersSlice';
 import { fetchEmployees, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
-import { useDepartments } from '@/hooks/useDepartments';
+import { fetchDepartments } from '@/store/slices/organizationSlice';
 
 export default function HRManagement() {
   const { user } = useAuth();
@@ -53,8 +53,13 @@ export default function HRManagement() {
   const { hrManagers, isLoading: hrManagersLoading, error: hrManagersError, totalCount: hrManagersTotal, currentPage: hrManagersPage, pageSize: hrManagersPageSize } = useAppSelector((state) => state.hrManagers);
   const selectedHRManager = useAppSelector((state) => state.hrManagers.selectedHRManager);
   
-  // Fetch departments from API
-  const { departments: fetchedDepartments, isLoading: isLoadingDepartments } = useDepartments({ limit: 100 });
+  // Fetch departments from Redux
+  const fetchedDepartments = useAppSelector((state) => state.organization.departments) ?? [];
+  const isLoadingDepartments = useAppSelector((state) => state.organization.isLoading);
+
+  useEffect(() => {
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
+  }, [dispatch]);
 
   const { currentPage: empPage, pageSize: empPageSize, filters: empFilters } = useAppSelector(
     (state) => state.employees,

@@ -45,7 +45,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
-import { useTaxSlabs, type TaxSlab, type CreateTaxSlabDto, type UpdateTaxSlabDto } from "@/hooks/useTaxSlabs";
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import {
+  fetchTaxSlabs,
+  createTaxSlab as createTaxSlabThunk,
+  updateTaxSlab as updateTaxSlabThunk,
+  deleteTaxSlab as deleteTaxSlabThunk,
+  type TaxSlab,
+  type CreateTaxSlabDto,
+  type UpdateTaxSlabDto,
+} from '@/store/slices/organizationSlice';
 import { apiClient } from "@/lib/api";
 import type {
   OrgPayrollSettings,
@@ -306,9 +315,15 @@ function LoanStatusBadge({ status }: { status: EmployeeLoan["status"] }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function PayrollSettingsPage() {
   const { toast } = useToast();
+  const dispatch = useAppDispatch();
 
-  // ── Tax Slabs ──────────────────────────────────────────────────────────────
-  const { taxSlabs, isLoading: taxLoading, createTaxSlab, updateTaxSlab, deleteTaxSlab } = useTaxSlabs();
+  // ── Tax Slabs from Redux ──────────────────────────────────────────────────
+  const taxSlabs = useAppSelector((state) => state.organization.taxSlabs) ?? [];
+  const taxLoading = useAppSelector((state) => state.organization.isLoading);
+
+  useEffect(() => {
+    dispatch(fetchTaxSlabs());
+  }, [dispatch]);
   const [taxModalOpen, setTaxModalOpen] = useState(false);
   const [editingSlab, setEditingSlab] = useState<TaxSlab | null>(null);
   const [taxSaving, setTaxSaving] = useState(false);
@@ -394,10 +409,12 @@ export default function PayrollSettingsPage() {
     try {
       setTaxSaving(true);
       if (editingSlab) {
-        await updateTaxSlab(editingSlab.id, data as UpdateTaxSlabDto);
+        const result = await dispatch(updateTaxSlabThunk({ id: editingSlab.id, data: data as UpdateTaxSlabDto }));
+        if (updateTaxSlabThunk.rejected.match(result)) throw new Error(result.payload as string);
         toast({ title: "Tax slab updated." });
       } else {
-        await createTaxSlab(data as CreateTaxSlabDto);
+        const result = await dispatch(createTaxSlabThunk(data as CreateTaxSlabDto));
+        if (createTaxSlabThunk.rejected.match(result)) throw new Error(result.payload as string);
         toast({ title: "Tax slab added." });
       }
       setTaxModalOpen(false);
@@ -411,7 +428,8 @@ export default function PayrollSettingsPage() {
   const handleDeleteTax = async (id: number) => {
     try {
       setDeletingTaxId(id);
-      await deleteTaxSlab(id);
+      const result = await dispatch(deleteTaxSlabThunk(id));
+      if (deleteTaxSlabThunk.rejected.match(result)) throw new Error(result.payload as string);
       toast({ title: "Tax slab deleted." });
     } catch {
       toast({ title: "Error", description: "Failed to delete tax slab.", variant: "destructive" });
