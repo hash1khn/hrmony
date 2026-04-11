@@ -49,6 +49,7 @@ const DashboardHeader = () => {
           "Attendance",
           "Leave Requests",
           "Tickets",
+          "Payroll",
           "Profile",
         ];
       case 'super_admin':
@@ -96,6 +97,7 @@ const DashboardHeader = () => {
           Attendance: "/employee/attendance",
           "Leave Requests": "/employee/leave-requests",
           Tickets: "/employee/tickets",
+          Payroll: "/employee/payroll",
           Profile: "/employee/profile",
         };
       case 'super_admin':
