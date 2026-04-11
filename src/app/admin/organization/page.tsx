@@ -15,14 +15,25 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
-import { useDepartments } from '@/hooks/useDepartments';
-import { useOrganization } from '@/hooks/useOrganization';
-import { useLeavePolicies } from '@/hooks/useLeavePolicies';
-import { useLeaveTypes } from '@/hooks/useLeaveTypes';
-import { usePenalties, CreatePenaltyDto } from '@/hooks/usePenalties';
-import { useTaxSlabs } from '@/hooks/useTaxSlabs';
 import { useShifts } from '@/hooks/useShifts';
 import { Department, CreateDepartmentDto, UpdateDepartmentDto } from '@/types/department.types';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchLeaveTypes, fetchLeavePolicies, deleteLeaveType as deleteLeaveTypeThunk, deleteLeavePolicy as deleteLeavePolicyThunk } from '@/store/slices/leaveSlice';
+import {
+  fetchOrganization,
+  updateOrganization as updateOrganizationThunk,
+  fetchDepartments,
+  createDepartment as createDepartmentThunk,
+  updateDepartment as updateDepartmentThunk,
+  deleteDepartment as deleteDepartmentThunk,
+  fetchPenalties,
+  createPenalty as createPenaltyThunk,
+  deletePenalty as deletePenaltyThunk,
+  fetchTaxSlabs,
+  createTaxSlab as createTaxSlabThunk,
+  deleteTaxSlab as deleteTaxSlabThunk,
+  CreatePenaltyDto,
+} from '@/store/slices/organizationSlice';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
@@ -31,16 +42,34 @@ import AddShiftModal from '@/components/AddShiftModal';
 
 export default function OrganizationSetup() {
   const { toast } = useToast();
+  const dispatch = useAppDispatch();
   const [currentStep, setCurrentStep] = useState('profile');
   
-  // Organization API integration
+  // Organization from Redux store
   const {
     organization,
+    departments = [],
+    penalties: apiPenalties,
+    taxSlabs: apiTaxSlabs,
     isLoading: organizationLoading,
     error: organizationError,
-    fetchOrganization,
-    updateOrganization,
-  } = useOrganization();
+  } = useAppSelector((state) => ({
+    ...state.organization,
+    departments: state.organization.departments ?? [],
+  }));
+  const departmentsLoading = organizationLoading;
+  const departmentsError = organizationError;
+  const penaltiesLoading = organizationLoading;
+  const penaltiesError = organizationError;
+  const taxSlabsLoading = organizationLoading;
+  const taxSlabsError = organizationError;
+
+  useEffect(() => {
+    dispatch(fetchOrganization());
+    dispatch(fetchDepartments({ page: 1, limit: 50 }));
+    dispatch(fetchPenalties());
+    dispatch(fetchTaxSlabs());
+  }, [dispatch]);
 
   const [companyProfile, setCompanyProfile] = useState({
     name: '',
@@ -79,23 +108,20 @@ export default function OrganizationSetup() {
     deleteDepartment,
   } = useDepartments(departmentsQuery);
 
-  // Leave Types API integration
+  // Leave Types from Redux store
   const {
     leaveTypes,
+    leavePolicies: apiLeavePolicies,
     isLoading: leaveTypesLoading,
     error: leaveTypesError,
-    fetchLeaveTypes,
-    deleteLeaveType: deleteLeaveTypeApi,
-  } = useLeaveTypes();
+  } = useAppSelector((state) => state.leave);
+  const leavePoliciesLoading = leaveTypesLoading;
+  const leavePoliciesError = leaveTypesError;
 
-  // Leave Policies API integration
-  const {
-    leavePolicies: apiLeavePolicies,
-    isLoading: leavePoliciesLoading,
-    error: leavePoliciesError,
-    fetchLeavePolicies,
-    deleteLeavePolicy: deleteLeavePolicyApi,
-  } = useLeavePolicies();
+  useEffect(() => {
+    dispatch(fetchLeaveTypes());
+    dispatch(fetchLeavePolicies());
+  }, [dispatch]);
 
   // Transform API data to frontend format
   const leavePolicies = apiLeavePolicies.map((policy) => ({
@@ -253,12 +279,15 @@ export default function OrganizationSetup() {
   }) => {
     // This will be handled by the modal's handleSubmit
     // Just refresh the list
-    await fetchLeavePolicies();
+    await dispatch(fetchLeavePolicies());
   };
 
   const handleDeletePolicy = async (policyId: number) => {
     try {
-      await deleteLeavePolicyApi(policyId);
+      const result = await dispatch(deleteLeavePolicyThunk(policyId));
+      if (deleteLeavePolicyThunk.rejected.match(result)) {
+        throw new Error(result.payload as string);
+      }
       toast({
         title: "Policy Deleted",
         description: "Leave policy has been removed successfully.",
@@ -276,7 +305,10 @@ export default function OrganizationSetup() {
     const leaveType = leaveTypes.find(lt => lt.id === leaveTypeId);
     if (leaveType) {
       try {
-        await deleteLeaveTypeApi(leaveTypeId);
+        const result = await dispatch(deleteLeaveTypeThunk(leaveTypeId));
+        if (deleteLeaveTypeThunk.rejected.match(result)) {
+          throw new Error(result.payload as string);
+        }
         toast({
           title: "Leave Type Deleted",
           description: `${leaveType.name} has been removed successfully.`,

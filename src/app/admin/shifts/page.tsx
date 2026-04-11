@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Clock, Plus, Edit, Trash2, Save, Search, Filter, MoreHorizontal, Loader2, Check, Calendar, User, Users, Building2, AlertTriangle } from 'lucide-react';
+import { Clock, Plus, Edit, Trash2, Search, MoreHorizontal, Loader2, Calendar, User, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,272 +14,138 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/components/ui/use-toast';
-import { useDepartments } from '@/hooks/useDepartments';
-import { useShifts, Shift, CreateShiftDto, UpdateShiftDto } from '@/hooks/useShifts';
-import { apiClient } from '@/lib/api';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import {
+  fetchShifts,
+  createShift,
+  updateShift,
+  deleteShift,
+  fetchShiftAssignments,
+  assignEmployeeToShift,
+  fetchShiftSchedules,
+  createShiftSchedule,
+  updateShiftSchedule,
+  deleteShiftSchedule,
+  clearError,
+  Shift,
+  CreateShiftDto,
+  UpdateShiftDto,
+  ShiftSchedule,
+} from '@/store/slices/shiftsSlice';
+import { fetchEmployees } from '@/store/slices/employeesSlice';
 import AddShiftModal from '@/components/AddShiftModal';
 
-interface ShiftAssignment {
-  id: number;
-  employee_id: number;
-  shift_id: number;
-  effective_from: string;
-  effective_to?: string | null;
-  created_at?: string;
-  employees?: {
-    user_id: number;
-    department_id: number;
-    position: string;
-    users_employees_user_idTousers?: {
-      id: number;
-      first_name: string;
-      last_name: string;
-    };
-  };
-  shifts?: {
-    id: number;
-    name: string;
-    start_time: string;
-    end_time: string;
-  };
-}
-
-interface ShiftSchedule {
-  id: number;
-  employee_id: number;
-  shift_id: number;
-  date: string;
-  employees?: {
-    id: number;
-    first_name: string;
-    last_name: string;
-    email: string;
-  };
-  shifts?: {
-    id: number;
-    name: string;
-    start_time: string;
-    end_time: string;
-  };
+// Derive a list of unique departments from loaded shifts so we avoid importing the old hook
+function useDerivedDepartments(shifts: Shift[]) {
+  return useMemo(() => {
+    const map = new Map<number, { id: number; name: string }>();
+    for (const s of shifts) {
+      if (s.department_id && s.departments) {
+        map.set(s.department_id, { id: s.department_id, name: s.departments.name });
+      }
+    }
+    return Array.from(map.values());
+  }, [shifts]);
 }
 
 export default function ShiftManagement() {
+  const dispatch = useAppDispatch();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState('shifts');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedDepartment, setSelectedDepartment] = useState<string>('all');
 
-  // Departments
-  const departmentsQuery = useMemo(() => ({ page: 1, limit: 50 }), []);
-  const {
-    departments = [],
-    isLoading: departmentsLoading,
-  } = useDepartments(departmentsQuery);
+  // ── Redux selectors ────────────────────────────────────────────────────────
+  const shifts        = useAppSelector((s) => s.shifts.shifts ?? []);
+  const assignments   = useAppSelector((s) => s.shifts.assignments ?? []);
+  const schedules     = useAppSelector((s) => s.shifts.schedules ?? []);
+  const shiftsLoading = useAppSelector((s) => s.shifts.isLoading);
+  const shiftsError   = useAppSelector((s) => s.shifts.error);
 
-  // Shifts
-  const shiftsQuery = useMemo(() => ({ 
-    page: 1, 
-    limit: 100,
-    search: searchTerm || undefined 
-  }), [searchTerm]);
-  
-  const {
-    shifts,
-    isLoading: shiftsLoading,
-    error: shiftsError,
-    fetchShifts,
-    createShift,
-    updateShift,
-    deleteShift,
-  } = useShifts(shiftsQuery);
+  const allEmployees    = useAppSelector((s) => s.employees.employees ?? []);
+  const employeesLoading = useAppSelector((s) => s.employees.isLoading);
 
-  // Shift Assignments
-  const [assignments, setAssignments] = useState<ShiftAssignment[]>([]);
-  const [assignmentsLoading, setAssignmentsLoading] = useState(false);
-  const [assignmentsError, setAssignmentsError] = useState<string | null>(null);
+  // ── Derived departments from shift data ────────────────────────────────────
+  const departments = useDerivedDepartments(shifts);
 
-  // Shift Schedules
-  const [schedules, setSchedules] = useState<ShiftSchedule[]>([]);
-  const [schedulesLoading, setSchedulesLoading] = useState(false);
-  const [schedulesError, setSchedulesError] = useState<string | null>(null);
+  // ── Local UI state ─────────────────────────────────────────────────────────
+  const [activeTab, setActiveTab]                     = useState('shifts');
+  const [searchTerm, setSearchTerm]                   = useState('');
+  const [selectedDepartment, setSelectedDepartment]   = useState<string>('all');
+  const [showAddShiftModal, setShowAddShiftModal]     = useState(false);
+  const [showEditShiftModal, setShowEditShiftModal]   = useState(false);
+  const [showAssignModal, setShowAssignModal]         = useState(false);
+  const [showScheduleModal, setShowScheduleModal]     = useState(false);
+  const [editingShift, setEditingShift]               = useState<Shift | null>(null);
+  const [editingSchedule, setEditingSchedule]         = useState<ShiftSchedule | null>(null);
+  const [assignmentsLoading, setAssignmentsLoading]   = useState(false);
+  const [schedulesLoading, setSchedulesLoading]       = useState(false);
 
-  // Employees (from departments)
-  const [allEmployees, setAllEmployees] = useState<any[]>([]);
-  const [employeesLoading, setEmployeesLoading] = useState(false);
-
-  // Modals
-  const [showAddShiftModal, setShowAddShiftModal] = useState(false);
-  const [showEditShiftModal, setShowEditShiftModal] = useState(false);
-  const [showAssignModal, setShowAssignModal] = useState(false);
-  const [showScheduleModal, setShowScheduleModal] = useState(false);
-  const [editingShift, setEditingShift] = useState<Shift | null>(null);
-  const [editingAssignment, setEditingAssignment] = useState<ShiftAssignment | null>(null);
-  const [editingSchedule, setEditingSchedule] = useState<ShiftSchedule | null>(null);
-
-  // Form states
   const [assignForm, setAssignForm] = useState({
-    employee_id: '',
-    shift_id: '',
-    start_date: '',
-    end_date: '',
+    employee_id: '', shift_id: '', start_date: '', end_date: '',
   });
-
   const [scheduleForm, setScheduleForm] = useState({
-    employee_id: '',
-    shift_id: '',
-    date: '',
+    employee_id: '', shift_id: '', date: '',
   });
 
-  // Fetch employees from all departments
+  // ── Initial loads ──────────────────────────────────────────────────────────
   useEffect(() => {
-    const fetchAllEmployees = async () => {
-      setEmployeesLoading(true);
-      try {
-        const employeePromises = departments.map(dept => 
-          apiClient.getDepartmentEmployees(dept.id)
-        );
-        const results = await Promise.all(employeePromises);
-        const allEmps = results.flatMap(result => {
-          const employees = result.data || [];
-          // Transform DepartmentEmployee to a simpler structure
-          return employees.map((emp: any) => ({
-            id: emp.user_id, // Use user_id as the id
-            user_id: emp.user_id,
-            first_name: emp.users_employees_user_idTousers?.first_name || '',
-            last_name: emp.users_employees_user_idTousers?.last_name || '',
-            email: emp.users_employees_user_idTousers?.email || '',
-            phone: emp.users_employees_user_idTousers?.phone || '',
-            position: emp.position,
-            department: emp.departments?.name || '',
-          }));
-        });
-        setAllEmployees(allEmps);
-      } catch (error) {
-        console.error('Error fetching employees:', error);
-      } finally {
-        setEmployeesLoading(false);
-      }
-    };
-
-    if (departments.length > 0) {
-      fetchAllEmployees();
-    }
-  }, [departments]);
-
-  // Fetch shift assignments
-  const fetchAssignments = async () => {
-    setAssignmentsLoading(true);
-    setAssignmentsError(null);
-    try {
-      const response = await apiClient.getShiftAssignments({ page: 1, limit: 100 });
-      if (response.data) {
-        // Handle paginated response
-        const items = Array.isArray(response.data) 
-          ? response.data 
-          : (response.data as any).items || [];
-        setAssignments(items);
-      }
-    } catch (error) {
-      setAssignmentsError(error instanceof Error ? error.message : 'Failed to fetch assignments');
-      console.error('Error fetching assignments:', error);
-    } finally {
-      setAssignmentsLoading(false);
-    }
-  };
-
-  // Fetch shift schedules
-  const fetchSchedules = async () => {
-    setSchedulesLoading(true);
-    setSchedulesError(null);
-    try {
-      const response = await apiClient.getShiftSchedules({ page: 1, limit: 100 });
-      if (response.data) {
-        // Handle paginated response
-        const items = Array.isArray(response.data) 
-          ? response.data 
-          : (response.data as any).items || [];
-        setSchedules(items);
-      }
-    } catch (error) {
-      setSchedulesError(error instanceof Error ? error.message : 'Failed to fetch schedules');
-      console.error('Error fetching schedules:', error);
-    } finally {
-      setSchedulesLoading(false);
-    }
-  };
+    dispatch(fetchShifts({ page: 1, limit: 100 }));
+    dispatch(fetchEmployees({ page: 1, pageSize: 200 }));
+  }, [dispatch]);
 
   useEffect(() => {
     if (activeTab === 'assignments') {
-      fetchAssignments();
+      setAssignmentsLoading(true);
+      dispatch(fetchShiftAssignments({ page: 1, limit: 100 })).finally(() => setAssignmentsLoading(false));
     } else if (activeTab === 'schedules') {
-      fetchSchedules();
+      setSchedulesLoading(true);
+      dispatch(fetchShiftSchedules({ page: 1, limit: 100 })).finally(() => setSchedulesLoading(false));
     }
-  }, [activeTab]);
+  }, [activeTab, dispatch]);
 
-  // Filter shifts
+  // Debounced search re-fetch
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      dispatch(fetchShifts({ page: 1, limit: 100, search: searchTerm || undefined }));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm, dispatch]);
+
+  // ── Filtered shifts ────────────────────────────────────────────────────────
   const filteredShifts = useMemo(() => {
-    let filtered = shifts;
-    
-    if (selectedDepartment !== 'all') {
-      const deptId = departments.find(d => d.name === selectedDepartment)?.id;
-      filtered = filtered.filter(shift => 
-        shift.department_id === deptId || 
-        (selectedDepartment === 'organization' && !shift.department_id)
-      );
-    }
-
-    return filtered;
+    if (selectedDepartment === 'all') return shifts;
+    if (selectedDepartment === 'organization') return shifts.filter((s) => !s.department_id);
+    const dept = departments.find((d) => d.name === selectedDepartment);
+    return shifts.filter((s) => s.department_id === dept?.id);
   }, [shifts, selectedDepartment, departments]);
 
-  // Handle shift operations
+  // ── Shift handlers ─────────────────────────────────────────────────────────
   const handleAddShift = async (shiftData: {
-    department: string;
-    shiftName: string;
-    startTime: string;
-    endTime: string;
-    workDays: string[];
-    description?: string;
-    isActive: boolean;
-    breakMinutes?: number;
-    graceTime?: number;
-    effectiveFrom?: string;
-    effectiveTo?: string;
+    department: string; shiftName: string; startTime: string; endTime: string;
+    workDays: string[]; description?: string; isActive: boolean;
+    breakMinutes?: number; graceTime?: number; effectiveFrom?: string; effectiveTo?: string;
   }) => {
-    try {
-      const department = departments.find(dept => dept.name === shiftData.department);
-      if (!department) {
-        throw new Error('Department not found');
-      }
-
-      const today = new Date().toISOString().split('T')[0];
-      const startDateTime = `${today}T${shiftData.startTime}:00Z`;
-      const endDateTime = `${today}T${shiftData.endTime}:00Z`;
-
-      await createShift({
-        name: shiftData.shiftName,
-        department_id: department.id,
-        start_time: startDateTime,
-        end_time: endDateTime,
-        is_active: shiftData.isActive,
-        break_minutes: shiftData.breakMinutes,
-        grace_time: shiftData.graceTime,
-        effective_from: shiftData.effectiveFrom || undefined,
-        effective_to: shiftData.effectiveTo || undefined,
-      });
-      
-      await fetchShifts();
-      toast({
-        title: "Shift Added",
-        description: `${shiftData.shiftName} has been created successfully.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create shift",
-        variant: "destructive",
-      });
-      throw error;
+    const department = departments.find((d) => d.name === shiftData.department);
+    if (!department) {
+      toast({ title: 'Error', description: 'Department not found', variant: 'destructive' });
+      throw new Error('Department not found');
     }
+    const today = new Date().toISOString().split('T')[0];
+    const dto: CreateShiftDto = {
+      name: shiftData.shiftName,
+      department_id: department.id,
+      start_time: `${today}T${shiftData.startTime}:00Z`,
+      end_time: `${today}T${shiftData.endTime}:00Z`,
+      is_active: shiftData.isActive,
+      break_minutes: shiftData.breakMinutes,
+      grace_time: shiftData.graceTime,
+      effective_from: shiftData.effectiveFrom || undefined,
+      effective_to: shiftData.effectiveTo || undefined,
+    };
+    const result = await dispatch(createShift(dto));
+    if (createShift.rejected.match(result)) {
+      toast({ title: 'Error', description: result.error.message ?? 'Failed to create shift', variant: 'destructive' });
+      throw new Error(result.error.message);
+    }
+    toast({ title: 'Shift Added', description: `${shiftData.shiftName} has been created successfully.` });
   };
 
   const handleEditShift = (shift: Shift) => {
@@ -288,211 +154,117 @@ export default function ShiftManagement() {
   };
 
   const handleUpdateShift = async (shiftData: {
-    department: string;
-    shiftName: string;
-    startTime: string;
-    endTime: string;
-    workDays: string[];
-    description?: string;
-    isActive: boolean;
-    breakMinutes?: number;
-    graceTime?: number;
-    effectiveFrom?: string;
-    effectiveTo?: string;
+    department: string; shiftName: string; startTime: string; endTime: string;
+    workDays: string[]; description?: string; isActive: boolean;
+    breakMinutes?: number; graceTime?: number; effectiveFrom?: string; effectiveTo?: string;
   }) => {
     if (!editingShift) return;
-
-    try {
-      const department = departments.find(dept => dept.name === shiftData.department);
-      const today = new Date().toISOString().split('T')[0];
-      const startDateTime = `${today}T${shiftData.startTime}:00Z`;
-      const endDateTime = `${today}T${shiftData.endTime}:00Z`;
-
-      const updateData: UpdateShiftDto = {
-        name: shiftData.shiftName,
-        department_id: department?.id || null,
-        start_time: startDateTime,
-        end_time: endDateTime,
-        is_active: shiftData.isActive,
-        break_minutes: shiftData.breakMinutes,
-        grace_time: shiftData.graceTime,
-        effective_from: shiftData.effectiveFrom || undefined,
-        effective_to: shiftData.effectiveTo || undefined,
-      };
-
-      await updateShift(editingShift.id, updateData);
-      await fetchShifts();
-      setShowEditShiftModal(false);
-      setEditingShift(null);
-      toast({
-        title: "Shift Updated",
-        description: `${shiftData.shiftName} has been updated successfully.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to update shift",
-        variant: "destructive",
-      });
+    const department = departments.find((d) => d.name === shiftData.department);
+    const today = new Date().toISOString().split('T')[0];
+    const dto: UpdateShiftDto = {
+      name: shiftData.shiftName,
+      department_id: department?.id ?? null,
+      start_time: `${today}T${shiftData.startTime}:00Z`,
+      end_time: `${today}T${shiftData.endTime}:00Z`,
+      is_active: shiftData.isActive,
+      break_minutes: shiftData.breakMinutes,
+      grace_time: shiftData.graceTime,
+      effective_from: shiftData.effectiveFrom || undefined,
+      effective_to: shiftData.effectiveTo || undefined,
+    };
+    const result = await dispatch(updateShift({ id: editingShift.id, data: dto }));
+    if (updateShift.rejected.match(result)) {
+      toast({ title: 'Error', description: result.error.message ?? 'Failed to update shift', variant: 'destructive' });
+      return;
     }
+    setShowEditShiftModal(false);
+    setEditingShift(null);
+    toast({ title: 'Shift Updated', description: `${shiftData.shiftName} has been updated successfully.` });
   };
 
   const handleDeleteShift = async (shiftId: number) => {
-    try {
-      await deleteShift(shiftId);
-      toast({
-        title: "Shift Deleted",
-        description: "Shift has been removed successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete shift",
-        variant: "destructive",
-      });
+    const result = await dispatch(deleteShift(shiftId));
+    if (deleteShift.rejected.match(result)) {
+      toast({ title: 'Error', description: result.error.message ?? 'Failed to delete shift', variant: 'destructive' });
+      return;
     }
+    toast({ title: 'Shift Deleted', description: 'Shift has been removed successfully.' });
   };
 
-  // Handle assignment operations
+  // ── Assignment handlers ────────────────────────────────────────────────────
   const handleAssignEmployee = async () => {
     if (!assignForm.employee_id || !assignForm.shift_id || !assignForm.start_date) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
+      toast({ title: 'Error', description: 'Please fill in all required fields', variant: 'destructive' });
       return;
     }
-
-    try {
-      // Convert date to ISO 8601 format
-      const effectiveFrom = new Date(assignForm.start_date).toISOString();
-      const effectiveTo = assignForm.end_date 
-        ? new Date(assignForm.end_date).toISOString() 
-        : undefined;
-
-      await apiClient.assignEmployeeToShift({
-        employee_id: parseInt(assignForm.employee_id),
-        shift_id: parseInt(assignForm.shift_id),
-        effective_from: effectiveFrom,
-        effective_to: effectiveTo,
-      });
-
-      await fetchAssignments();
-      setShowAssignModal(false);
-      setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
-      toast({
-        title: "Employee Assigned",
-        description: "Employee has been assigned to shift successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to assign employee",
-        variant: "destructive",
-      });
+    const result = await dispatch(assignEmployeeToShift({
+      employee_id: parseInt(assignForm.employee_id),
+      shift_id: parseInt(assignForm.shift_id),
+      effective_from: new Date(assignForm.start_date).toISOString(),
+      effective_to: assignForm.end_date ? new Date(assignForm.end_date).toISOString() : undefined,
+    }));
+    if (assignEmployeeToShift.rejected.match(result)) {
+      toast({ title: 'Error', description: result.error.message ?? 'Failed to assign employee', variant: 'destructive' });
+      return;
     }
+    setShowAssignModal(false);
+    setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
+    toast({ title: 'Employee Assigned', description: 'Employee has been assigned to shift successfully.' });
   };
 
-  // Handle schedule operations
+  // ── Schedule handlers ──────────────────────────────────────────────────────
   const handleCreateSchedule = async () => {
     if (!scheduleForm.employee_id || !scheduleForm.shift_id || !scheduleForm.date) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
+      toast({ title: 'Error', description: 'Please fill in all required fields', variant: 'destructive' });
       return;
     }
-
-    try {
-      // Convert date to ISO 8601 format (YYYY-MM-DD)
-      const scheduleDate = new Date(scheduleForm.date).toISOString().split('T')[0];
-      
-      await apiClient.createShiftSchedule({
-        employee_id: parseInt(scheduleForm.employee_id),
-        shift_id: parseInt(scheduleForm.shift_id),
-        date: scheduleDate,
-      });
-
-      await fetchSchedules();
-      setShowScheduleModal(false);
-      setScheduleForm({ employee_id: '', shift_id: '', date: '' });
-      toast({
-        title: "Schedule Created",
-        description: "Shift schedule override has been created successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create schedule",
-        variant: "destructive",
-      });
+    const result = await dispatch(createShiftSchedule({
+      employee_id: parseInt(scheduleForm.employee_id),
+      shift_id: parseInt(scheduleForm.shift_id),
+      date: new Date(scheduleForm.date).toISOString().split('T')[0],
+    }));
+    if (createShiftSchedule.rejected.match(result)) {
+      toast({ title: 'Error', description: result.error.message ?? 'Failed to create schedule', variant: 'destructive' });
+      return;
     }
+    setShowScheduleModal(false);
+    setScheduleForm({ employee_id: '', shift_id: '', date: '' });
+    toast({ title: 'Schedule Created', description: 'Shift schedule override has been created successfully.' });
   };
 
   const handleUpdateSchedule = async () => {
     if (!editingSchedule) return;
-
-    try {
-      const updateData: any = {};
-      if (scheduleForm.shift_id) {
-        updateData.shift_id = parseInt(scheduleForm.shift_id);
-      }
-      if (scheduleForm.date) {
-        // Convert date to ISO 8601 format (YYYY-MM-DD)
-        updateData.date = new Date(scheduleForm.date).toISOString().split('T')[0];
-      }
-
-      await apiClient.updateShiftSchedule(editingSchedule.id, updateData);
-
-      await fetchSchedules();
-      setShowScheduleModal(false);
-      setEditingSchedule(null);
-      setScheduleForm({ employee_id: '', shift_id: '', date: '' });
-      toast({
-        title: "Schedule Updated",
-        description: "Shift schedule has been updated successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to update schedule",
-        variant: "destructive",
-      });
+    const data: { shift_id?: number; date?: string } = {};
+    if (scheduleForm.shift_id) data.shift_id = parseInt(scheduleForm.shift_id);
+    if (scheduleForm.date) data.date = new Date(scheduleForm.date).toISOString().split('T')[0];
+    const result = await dispatch(updateShiftSchedule({ id: editingSchedule.id, data }));
+    if (updateShiftSchedule.rejected.match(result)) {
+      toast({ title: 'Error', description: result.error.message ?? 'Failed to update schedule', variant: 'destructive' });
+      return;
     }
+    setShowScheduleModal(false);
+    setEditingSchedule(null);
+    setScheduleForm({ employee_id: '', shift_id: '', date: '' });
+    toast({ title: 'Schedule Updated', description: 'Shift schedule has been updated successfully.' });
   };
 
   const handleDeleteSchedule = async (scheduleId: number) => {
-    try {
-      await apiClient.deleteShiftSchedule(scheduleId);
-      await fetchSchedules();
-      toast({
-        title: "Schedule Deleted",
-        description: "Shift schedule has been removed successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete schedule",
-        variant: "destructive",
-      });
+    const result = await dispatch(deleteShiftSchedule(scheduleId));
+    if (deleteShiftSchedule.rejected.match(result)) {
+      toast({ title: 'Error', description: result.error.message ?? 'Failed to delete schedule', variant: 'destructive' });
+      return;
     }
+    toast({ title: 'Schedule Deleted', description: 'Shift schedule has been removed successfully.' });
   };
 
-  const formatTime = (timeString: string) => {
-    const date = new Date(timeString);
-    return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-  };
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  const formatTime = (timeString: string) =>
+    new Date(timeString).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', { 
-      year: 'numeric', 
-      month: 'short', 
-      day: 'numeric' 
-    });
-  };
+  const formatDate = (dateString: string) =>
+    new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -501,6 +273,18 @@ export default function ShiftManagement() {
           <p className="text-foreground/70 mt-2">Manage shifts, assignments, and schedule overrides</p>
         </div>
       </div>
+
+      {shiftsError && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            {shiftsError}
+            <Button variant="ghost" size="sm" className="ml-2" onClick={() => dispatch(clearError())}>
+              Dismiss
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-3">
@@ -530,9 +314,7 @@ export default function ShiftManagement() {
                       <SelectItem value="all">All Departments</SelectItem>
                       <SelectItem value="organization">Organization Level</SelectItem>
                       {departments.map((dept) => (
-                        <SelectItem key={dept.id} value={dept.name}>
-                          {dept.name}
-                        </SelectItem>
+                        <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -554,14 +336,6 @@ export default function ShiftManagement() {
                   />
                   <Search className="w-4 h-4 text-muted-foreground" />
                 </div>
-
-                {shiftsError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>{shiftsError}</AlertDescription>
-                  </Alert>
-                )}
-
                 <div className="rounded-md border">
                   <Table>
                     <TableHeader>
@@ -605,9 +379,7 @@ export default function ShiftManagement() {
                             </TableCell>
                             <TableCell>
                               {shift.department_id ? (
-                                <Badge variant="secondary">
-                                  {shift.departments?.name || 'Unknown'}
-                                </Badge>
+                                <Badge variant="secondary">{shift.departments?.name ?? 'Unknown'}</Badge>
                               ) : (
                                 <Badge variant="outline">Organization Level</Badge>
                               )}
@@ -618,28 +390,20 @@ export default function ShiftManagement() {
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              {shift.break_minutes !== undefined && shift.break_minutes !== null ? (
-                                <span className="text-sm">{shift.break_minutes} min</span>
-                              ) : (
-                                <span className="text-sm text-muted-foreground">-</span>
-                              )}
+                              {shift.break_minutes != null
+                                ? <span className="text-sm">{shift.break_minutes} min</span>
+                                : <span className="text-sm text-muted-foreground">-</span>}
                             </TableCell>
                             <TableCell>
-                              {shift.grace_time !== undefined && shift.grace_time !== null ? (
-                                <span className="text-sm">{shift.grace_time} min</span>
-                              ) : (
-                                <span className="text-sm text-muted-foreground">-</span>
-                              )}
+                              {shift.grace_time != null
+                                ? <span className="text-sm">{shift.grace_time} min</span>
+                                : <span className="text-sm text-muted-foreground">-</span>}
                             </TableCell>
                             <TableCell>
                               {shift.effective_from || shift.effective_to ? (
                                 <div className="text-xs space-y-1">
-                                  {shift.effective_from && (
-                                    <div>From: {formatDate(shift.effective_from)}</div>
-                                  )}
-                                  {shift.effective_to && (
-                                    <div>To: {formatDate(shift.effective_to)}</div>
-                                  )}
+                                  {shift.effective_from && <div>From: {formatDate(shift.effective_from)}</div>}
+                                  {shift.effective_to && <div>To: {formatDate(shift.effective_to)}</div>}
                                 </div>
                               ) : (
                                 <span className="text-sm text-muted-foreground">-</span>
@@ -664,7 +428,7 @@ export default function ShiftManagement() {
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Shift
                                   </DropdownMenuItem>
-                                  <DropdownMenuItem 
+                                  <DropdownMenuItem
                                     onClick={() => handleDeleteShift(shift.id)}
                                     className="text-red-600"
                                   >
@@ -698,7 +462,6 @@ export default function ShiftManagement() {
                   <CardDescription>Assign employees to shifts</CardDescription>
                 </div>
                 <Button onClick={() => {
-                  setEditingAssignment(null);
                   setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
                   setShowAssignModal(true);
                 }}>
@@ -708,24 +471,17 @@ export default function ShiftManagement() {
               </div>
             </CardHeader>
             <CardContent>
-              {assignmentsError && (
-                <Alert variant="destructive" className="mb-4">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>{assignmentsError}</AlertDescription>
-                </Alert>
-              )}
-
               <div className="rounded-md border">
                 <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Employee</TableHead>
-                        <TableHead>Shift</TableHead>
-                        <TableHead>Shift Time</TableHead>
-                        <TableHead>Assignment Period</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Employee</TableHead>
+                      <TableHead>Shift</TableHead>
+                      <TableHead>Shift Time</TableHead>
+                      <TableHead>Assignment Period</TableHead>
+                      <TableHead className="text-right">Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
                   <TableBody>
                     {assignmentsLoading ? (
                       <TableRow>
@@ -752,7 +508,7 @@ export default function ShiftManagement() {
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline">
-                              {assignment.shifts?.name || `Shift #${assignment.shift_id}`}
+                              {assignment.shifts?.name ?? `Shift #${assignment.shift_id}`}
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -767,14 +523,10 @@ export default function ShiftManagement() {
                           <TableCell>
                             {assignment.effective_from || assignment.effective_to ? (
                               <div className="text-xs space-y-1">
-                                {assignment.effective_from && (
-                                  <div>From: {formatDate(assignment.effective_from)}</div>
-                                )}
-                                {assignment.effective_to ? (
-                                  <div>To: {formatDate(assignment.effective_to)}</div>
-                                ) : (
-                                  <Badge variant="secondary" className="text-xs">Ongoing</Badge>
-                                )}
+                                {assignment.effective_from && <div>From: {formatDate(assignment.effective_from)}</div>}
+                                {assignment.effective_to
+                                  ? <div>To: {formatDate(assignment.effective_to)}</div>
+                                  : <Badge variant="secondary" className="text-xs">Ongoing</Badge>}
                               </div>
                             ) : (
                               <span className="text-sm text-muted-foreground">-</span>
@@ -816,13 +568,6 @@ export default function ShiftManagement() {
               </div>
             </CardHeader>
             <CardContent>
-              {schedulesError && (
-                <Alert variant="destructive" className="mb-4">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>{schedulesError}</AlertDescription>
-                </Alert>
-              )}
-
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
@@ -854,13 +599,13 @@ export default function ShiftManagement() {
                       schedules.map((schedule) => (
                         <TableRow key={schedule.id}>
                           <TableCell className="font-medium">
-                            {schedule.employees 
+                            {schedule.employees
                               ? `${schedule.employees.first_name} ${schedule.employees.last_name}`
                               : `Employee #${schedule.employee_id}`}
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline">
-                              {schedule.shifts?.name || `Shift #${schedule.shift_id}`}
+                              {schedule.shifts?.name ?? `Shift #${schedule.shift_id}`}
                             </Badge>
                           </TableCell>
                           <TableCell>{formatDate(schedule.date)}</TableCell>
@@ -893,7 +638,7 @@ export default function ShiftManagement() {
                                   <Edit className="mr-2 h-4 w-4" />
                                   Edit Schedule
                                 </DropdownMenuItem>
-                                <DropdownMenuItem 
+                                <DropdownMenuItem
                                   onClick={() => handleDeleteSchedule(schedule.id)}
                                   className="text-red-600"
                                 >
@@ -923,34 +668,34 @@ export default function ShiftManagement() {
           setEditingShift(null);
         }}
         onAddShift={editingShift ? handleUpdateShift : handleAddShift}
-        existingShifts={shifts.map(shift => ({
+        existingShifts={shifts.map((shift) => ({
           id: shift.id,
-          department: shift.departments?.name || 'Unknown',
+          department: shift.departments?.name ?? 'Unknown',
           shiftName: shift.name,
           startTime: formatTime(shift.start_time),
           endTime: formatTime(shift.end_time),
           workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
           description: '',
-          isActive: shift.is_active || false,
+          isActive: shift.is_active ?? false,
           breakMinutes: shift.break_minutes,
           graceTime: shift.grace_time,
           effectiveFrom: shift.effective_from ? new Date(shift.effective_from).toISOString().split('T')[0] : undefined,
-          effectiveTo: shift.effective_to ? new Date(shift.effective_to).toISOString().split('T')[0] : undefined
+          effectiveTo: shift.effective_to ? new Date(shift.effective_to).toISOString().split('T')[0] : undefined,
         }))}
         departments={departments}
         editingShift={editingShift ? {
           id: editingShift.id,
-          department: editingShift.departments?.name || 'Unknown',
+          department: editingShift.departments?.name ?? 'Unknown',
           shiftName: editingShift.name,
           startTime: formatTime(editingShift.start_time),
           endTime: formatTime(editingShift.end_time),
           workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
           description: '',
-          isActive: editingShift.is_active || false,
+          isActive: editingShift.is_active ?? false,
           breakMinutes: editingShift.break_minutes,
           graceTime: editingShift.grace_time,
           effectiveFrom: editingShift.effective_from ? new Date(editingShift.effective_from).toISOString().split('T')[0] : undefined,
-          effectiveTo: editingShift.effective_to ? new Date(editingShift.effective_to).toISOString().split('T')[0] : undefined
+          effectiveTo: editingShift.effective_to ? new Date(editingShift.effective_to).toISOString().split('T')[0] : undefined,
         } : null}
       />
 
@@ -966,12 +711,8 @@ export default function ShiftManagement() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Employee *</Label>
-              <Select value={assignForm.employee_id} onValueChange={(value) => 
-                setAssignForm({ ...assignForm, employee_id: value })
-              }>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select employee" />
-                </SelectTrigger>
+              <Select value={assignForm.employee_id} onValueChange={(value) => setAssignForm({ ...assignForm, employee_id: value })}>
+                <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
                 <SelectContent>
                   {employeesLoading ? (
                     <SelectItem value="loading" disabled>Loading employees...</SelectItem>
@@ -979,8 +720,8 @@ export default function ShiftManagement() {
                     <SelectItem value="none" disabled>No employees found</SelectItem>
                   ) : (
                     allEmployees.map((emp) => (
-                      <SelectItem key={emp.id || emp.user_id} value={(emp.id || emp.user_id)?.toString() || ''}>
-                        {emp.first_name} {emp.last_name} {emp.email ? `(${emp.email})` : ''}
+                      <SelectItem key={emp.id} value={emp.id.toString()}>
+                        {emp.name} {emp.email ? `(${emp.email})` : ''}
                       </SelectItem>
                     ))
                   )}
@@ -989,16 +730,12 @@ export default function ShiftManagement() {
             </div>
             <div className="space-y-2">
               <Label>Shift *</Label>
-              <Select value={assignForm.shift_id} onValueChange={(value) => 
-                setAssignForm({ ...assignForm, shift_id: value })
-              }>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select shift" />
-                </SelectTrigger>
+              <Select value={assignForm.shift_id} onValueChange={(value) => setAssignForm({ ...assignForm, shift_id: value })}>
+                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
-                      {shift.name} ({shift.departments?.name || 'Organization'})
+                      {shift.name} ({shift.departments?.name ?? 'Organization'})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1006,28 +743,16 @@ export default function ShiftManagement() {
             </div>
             <div className="space-y-2">
               <Label>Start Date *</Label>
-              <Input
-                type="date"
-                value={assignForm.start_date}
-                onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })}
-              />
+              <Input type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
             </div>
             <div className="space-y-2">
               <Label>End Date (Optional)</Label>
-              <Input
-                type="date"
-                value={assignForm.end_date}
-                onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })}
-              />
+              <Input type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAssignModal(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleAssignEmployee}>
-              Assign Employee
-            </Button>
+            <Button variant="outline" onClick={() => setShowAssignModal(false)}>Cancel</Button>
+            <Button onClick={handleAssignEmployee}>Assign Employee</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1036,24 +761,16 @@ export default function ShiftManagement() {
       <Dialog open={showScheduleModal} onOpenChange={setShowScheduleModal}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {editingSchedule ? 'Edit Shift Schedule' : 'Create Shift Schedule Override'}
-            </DialogTitle>
+            <DialogTitle>{editingSchedule ? 'Edit Shift Schedule' : 'Create Shift Schedule Override'}</DialogTitle>
             <DialogDescription>
-              {editingSchedule 
-                ? 'Update the shift schedule override'
-                : 'Create a one-time shift override for an employee'}
+              {editingSchedule ? 'Update the shift schedule override' : 'Create a one-time shift override for an employee'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Employee *</Label>
-              <Select value={scheduleForm.employee_id} onValueChange={(value) => 
-                setScheduleForm({ ...scheduleForm, employee_id: value })
-              }>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select employee" />
-                </SelectTrigger>
+              <Select value={scheduleForm.employee_id} onValueChange={(value) => setScheduleForm({ ...scheduleForm, employee_id: value })}>
+                <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
                 <SelectContent>
                   {employeesLoading ? (
                     <SelectItem value="loading" disabled>Loading employees...</SelectItem>
@@ -1061,8 +778,8 @@ export default function ShiftManagement() {
                     <SelectItem value="none" disabled>No employees found</SelectItem>
                   ) : (
                     allEmployees.map((emp) => (
-                      <SelectItem key={emp.id || emp.user_id} value={(emp.id || emp.user_id)?.toString() || ''}>
-                        {emp.first_name} {emp.last_name} {emp.email ? `(${emp.email})` : ''}
+                      <SelectItem key={emp.id} value={emp.id.toString()}>
+                        {emp.name} {emp.email ? `(${emp.email})` : ''}
                       </SelectItem>
                     ))
                   )}
@@ -1071,16 +788,12 @@ export default function ShiftManagement() {
             </div>
             <div className="space-y-2">
               <Label>Shift *</Label>
-              <Select value={scheduleForm.shift_id} onValueChange={(value) => 
-                setScheduleForm({ ...scheduleForm, shift_id: value })
-              }>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select shift" />
-                </SelectTrigger>
+              <Select value={scheduleForm.shift_id} onValueChange={(value) => setScheduleForm({ ...scheduleForm, shift_id: value })}>
+                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
-                      {shift.name} ({shift.departments?.name || 'Organization'})
+                      {shift.name} ({shift.departments?.name ?? 'Organization'})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1088,11 +801,7 @@ export default function ShiftManagement() {
             </div>
             <div className="space-y-2">
               <Label>Date *</Label>
-              <Input
-                type="date"
-                value={scheduleForm.date}
-                onChange={(e) => setScheduleForm({ ...scheduleForm, date: e.target.value })}
-              />
+              <Input type="date" value={scheduleForm.date} onChange={(e) => setScheduleForm({ ...scheduleForm, date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
@@ -1100,9 +809,7 @@ export default function ShiftManagement() {
               setShowScheduleModal(false);
               setEditingSchedule(null);
               setScheduleForm({ employee_id: '', shift_id: '', date: '' });
-            }}>
-              Cancel
-            </Button>
+            }}>Cancel</Button>
             <Button onClick={editingSchedule ? handleUpdateSchedule : handleCreateSchedule}>
               {editingSchedule ? 'Update' : 'Create'} Schedule
             </Button>
@@ -1112,4 +819,3 @@ export default function ShiftManagement() {
     </div>
   );
 }
-

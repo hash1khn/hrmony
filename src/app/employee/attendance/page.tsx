@@ -38,13 +38,22 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
-import { useMyAttendance, useAttendanceActions } from '@/hooks/useAttendance';
-import { AttendanceViewType, AttendanceStatus } from '@/types/attendance.types';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchMyAttendance, markAttendance } from '@/store/slices/attendanceSlice';
+import { AttendanceViewType, AttendanceStatus, AttendanceAction } from '@/types/attendance.types';
 
 export default function EmployeeAttendance() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
+  const dispatch = useAppDispatch();
+
+  // Redux state
+  const attendances = useAppSelector((state) => state.attendance.myAttendances) ?? [];
+  const summary = useAppSelector((state) => state.attendance.mySummary) ?? null;
+  const isLoading = useAppSelector((state) => state.attendance.isLoading);
+  const error = useAppSelector((state) => state.attendance.error) ?? null;
+  const viewInfo = useAppSelector((state) => state.attendance.myViewInfo) ?? null;
   
   // State management
   const [viewType, setViewType] = useState<AttendanceViewType>(AttendanceViewType.MONTHLY);
@@ -52,6 +61,7 @@ export default function EmployeeAttendance() {
     new Date().toISOString().split('T')[0]
   );
   const [location, setLocation] = useState<string>("Office");
+  const [isActionLoading, setIsActionLoading] = useState(false);
   
   // Memoize query to prevent unnecessary re-renders
   const attendanceQuery = useMemo(() => ({
@@ -60,18 +70,10 @@ export default function EmployeeAttendance() {
     limit: 100,
   }), [viewType, selectedDate]);
   
-  // Fetch attendance data
-  const { 
-    attendances, 
-    summary, 
-    isLoading, 
-    error, 
-    viewInfo,
-    markAttendance,
-    fetchMyAttendance 
-  } = useMyAttendance(attendanceQuery);
-
-  const { checkIn, checkOut, isLoading: isActionLoading } = useAttendanceActions();
+  // Fetch attendance data via Redux
+  useEffect(() => {
+    dispatch(fetchMyAttendance(attendanceQuery));
+  }, [dispatch, attendanceQuery]);
 
   // Get today's attendance record
   const today = new Date().toISOString().split('T')[0];
@@ -126,10 +128,15 @@ export default function EmployeeAttendance() {
   // Handle check in
   const handleCheckIn = async () => {
     try {
-      await checkIn({
+      setIsActionLoading(true);
+      const result = await dispatch(markAttendance({
+        action: AttendanceAction.CHECK_IN,
         notes: location !== "Office" ? `Location: ${location}` : undefined,
-      });
-      await fetchMyAttendance();
+      }));
+      if (markAttendance.rejected.match(result)) {
+        throw new Error(result.error.message || 'Failed to check in');
+      }
+      dispatch(fetchMyAttendance(attendanceQuery));
       toast({
         title: "Checked In Successfully",
         description: `You checked in at ${getCurrentTime()}`,
@@ -140,16 +147,23 @@ export default function EmployeeAttendance() {
         description: err instanceof Error ? err.message : "Failed to check in",
         variant: "destructive",
       });
+    } finally {
+      setIsActionLoading(false);
     }
   };
 
   // Handle check out
   const handleCheckOut = async () => {
     try {
-      await checkOut({
+      setIsActionLoading(true);
+      const result = await dispatch(markAttendance({
+        action: AttendanceAction.CHECK_OUT,
         notes: location !== "Office" ? `Location: ${location}` : undefined,
-      });
-      await fetchMyAttendance();
+      }));
+      if (markAttendance.rejected.match(result)) {
+        throw new Error(result.error.message || 'Failed to check out');
+      }
+      dispatch(fetchMyAttendance(attendanceQuery));
       toast({
         title: "Checked Out Successfully",
         description: `You checked out at ${getCurrentTime()}`,
@@ -160,6 +174,8 @@ export default function EmployeeAttendance() {
         description: err instanceof Error ? err.message : "Failed to check out",
         variant: "destructive",
       });
+    } finally {
+      setIsActionLoading(false);
     }
   };
 
