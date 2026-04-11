@@ -67,13 +67,14 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { format } from 'date-fns';
-import { usePayroll } from '@/hooks/usePayroll';
+import { usePayroll, usePayrollRuns } from '@/hooks/usePayroll';
 import { apiClient } from '@/lib/api';
-import type { Payroll, CreatePayrollDto, PayrollStatus } from '@/types/payroll.types';
+import type { Payroll, CreatePayrollDto, PayrollStatus, PayrollRunStatus } from '@/types/payroll.types';
 import type { Employee } from '@/types/employee.types';
 
 export default function AdminPayroll() {
@@ -93,6 +94,7 @@ export default function AdminPayroll() {
   }
 
   const { payrolls, isLoading, createPayroll, updatePayroll, deletePayroll } = usePayroll();
+  const { runs: payrollRuns, isLoading: runsLoading, submitForReview, releaseRun, cancelRun, markPaid } = usePayrollRuns();
   const [employees, setEmployees] = useState<Employee[]>([]);
 
   useEffect(() => {
@@ -592,6 +594,17 @@ export default function AdminPayroll() {
         </motion.div>
       </div>
 
+      {/* ── Tab Navigation ─────────────────────────────────────────────── */}
+      <Tabs defaultValue="records" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="records">Payroll Records</TabsTrigger>
+          <TabsTrigger value="runs">Payroll Runs</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+
+        {/* ── Tab: Payroll Records ──────────────────────────────────────── */}
+        <TabsContent value="records" className="space-y-8">
+
       {/* KPI Cards - Dashboard Style (Big Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
         {/* Total Payroll Card */}
@@ -976,6 +989,117 @@ export default function AdminPayroll() {
           </div>
         </CardContent>
       </Card>
+
+        </TabsContent>{/* end records tab */}
+
+        {/* ── Tab: Payroll Runs ─────────────────────────────────────────── */}
+        <TabsContent value="runs" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-semibold">Payroll Runs</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">Monthly payroll batches — generate, review, and release.</p>
+            </div>
+          </div>
+          {runsLoading && payrollRuns.length === 0 ? (
+            <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+          ) : payrollRuns.length === 0 ? (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+                <DollarSign className="h-12 w-12 mb-4 opacity-30" />
+                <p className="font-medium text-lg">No payroll runs yet</p>
+                <p className="text-sm mt-1">HR Manager can generate a payroll run from their portal.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Period</TableHead>
+                      <TableHead className="text-right">Employees</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {payrollRuns.map((run) => {
+                      const count = run._count?.payrolls ?? run.payrolls?.length ?? 0;
+                      const month = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][run.month - 1];
+                      const statusColors: Record<string, string> = {
+                        draft: 'bg-gray-100 text-gray-700',
+                        in_review: 'bg-amber-100 text-amber-800',
+                        released: 'bg-green-100 text-green-800',
+                        cancelled: 'bg-red-100 text-red-700',
+                      };
+                      return (
+                        <TableRow key={run.id}>
+                          <TableCell className="font-medium">{month} {run.year}</TableCell>
+                          <TableCell className="text-right">{count}</TableCell>
+                          <TableCell>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${statusColors[run.status] ?? ''}`}>
+                              {run.status.replace('_', ' ')}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {new Date(run.created_at).toLocaleDateString()}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                {run.status === 'draft' && (
+                                  <DropdownMenuItem onClick={() => submitForReview(run.id)}>
+                                    <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
+                                  </DropdownMenuItem>
+                                )}
+                                {run.status === 'in_review' && (
+                                  <DropdownMenuItem onClick={() => releaseRun(run.id)}>
+                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
+                                  </DropdownMenuItem>
+                                )}
+                                {run.status !== 'released' && run.status !== 'cancelled' && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem className="text-destructive" onClick={() => cancelRun(run.id)}>
+                                      <XCircle className="mr-2 h-4 w-4" /> Cancel
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        {/* ── Tab: Settings ────────────────────────────────────────────── */}
+        <TabsContent value="settings">
+          <Card className="max-w-lg">
+            <CardHeader>
+              <CardTitle>Payroll Settings</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-muted-foreground">Configure tax slabs, allowances, and payroll calculation rules.</p>
+              <Button asChild>
+                <a href="/admin/payroll/settings">Open Settings</a>
+              </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+      </Tabs>{/* end tab root */}
 
       {/* Payroll Detail Modal */}
       <Dialog open={showPayrollModal} onOpenChange={setShowPayrollModal}>

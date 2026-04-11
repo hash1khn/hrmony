@@ -1,39 +1,25 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from "framer-motion";
-import { 
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  Clock,
+import {
+  Plus,
+  ArrowLeft,
+  Eye,
+  Pencil,
+  Loader2,
+  AlertCircle,
   CheckCircle2,
   XCircle,
-  AlertCircle,
-  Calendar,
-  Download,
-  Search,
-  Filter,
-  Eye,
-  Edit,
+  DollarSign,
   MoreHorizontal,
-  User,
-  Users,
-  Building2,
-  CreditCard,
-  FileText,
-  ArrowRight,
-  Sparkles,
-  Plus,
+  Trash2,
   RefreshCw,
-  Printer,
-  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Table,
   TableBody,
@@ -43,11 +29,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Select,
@@ -56,1132 +50,732 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from '@/contexts/AuthContext';
-import { useTheme } from '@/hooks/useTheme';
-import { format } from 'date-fns';
 import { useToast } from "@/components/ui/use-toast";
-import { usePayroll } from '@/hooks/usePayroll';
+import { usePayrollRuns } from '@/hooks/usePayroll';
 import { apiClient } from '@/lib/api';
-import type { Payroll, CreatePayrollDto, PayrollStatus } from '@/types/payroll.types';
-import type { Employee } from '@/types/employee.types';
+import { mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import PakistanPayslip from '@/components/PakistanPayslip';
+import type {
+  PayrollRun,
+  PayrollRunSummaryItem,
+  PayrollRunStatus,
+  CreateRunDto,
+  UpdateRunEmployeeDto,
+  PayrollDetail,
+} from '@/types/payroll.types';
 
-export default function HRManagerPayroll() {
-  const { user } = useAuth();
-  const { theme, themeClasses, cssVariables } = useTheme();
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const fmt = (n: number) =>
+  new Intl.NumberFormat('en-PK', { minimumFractionDigits: 0 }).format(n);
+
+// ─── Status badge ─────────────────────────────────────────────────────────────
+function RunStatusBadge({ status }: { status: PayrollRunStatus }) {
+  switch (status) {
+    case 'draft':
+      return <Badge variant="secondary">Draft</Badge>;
+    case 'in_review':
+      return <Badge className="bg-amber-100 text-amber-800 border-amber-200">In Review</Badge>;
+    case 'released':
+      return <Badge className="bg-green-100 text-green-800 border-green-200">Released</Badge>;
+    case 'cancelled':
+      return <Badge variant="destructive">Cancelled</Badge>;
+    default:
+      return <Badge variant="outline">{status}</Badge>;
+  }
+}
+
+function periodLabel(run: PayrollRun) {
+  return `${MONTHS[run.month - 1]} ${run.year}`;
+}
+
+// ─── Edit Lines Modal ─────────────────────────────────────────────────────────
+interface EditLine {
+  type: 'earning' | 'deduction';
+  code: string;
+  name: string;
+  amount: number;
+}
+
+interface EditLinesModalProps {
+  open: boolean;
+  runId: number;
+  employee: PayrollRunSummaryItem;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesModalProps) {
   const { toast } = useToast();
-
-  const { payrolls, isLoading, createPayroll, updatePayroll, deletePayroll } = usePayroll();
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [lines, setLines] = useState<EditLine[]>([]);
+  const [notes, setNotes] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [loadingLines, setLoadingLines] = useState(false);
 
   useEffect(() => {
-    apiClient.searchEmployees({ limit: 200 }).then((res) => {
-      if (res?.data?.items) setEmployees(res.data.items as Employee[]);
-    }).catch(() => {});
-  }, []);
+    if (!open) return;
+    setLoadingLines(true);
+    apiClient.getRunEmployee(runId, employee.employee_id)
+      .then((res) => {
+        const details: PayrollDetail[] = res?.data?.details ?? [];
+        setLines(
+          details.map((d) => ({
+            type: d.type,
+            code: d.code,
+            name: d.name,
+            amount: d.amount,
+          })),
+        );
+        setNotes(res?.data?.notes ?? '');
+      })
+      .catch(() => setLines([]))
+      .finally(() => setLoadingLines(false));
+  }, [open, runId, employee.employee_id]);
 
-  // State management
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState<string>("all");
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("all");
-  const [showPayrollModal, setShowPayrollModal] = useState(false);
-  const [selectedPayroll, setSelectedPayroll] = useState<Payroll | null>(null);
-  const [showProcessPayrollModal, setShowProcessPayrollModal] = useState(false);
+  const totalEarnings = lines.filter((l) => l.type === 'earning').reduce((s, l) => s + Number(l.amount), 0);
+  const totalDeductions = lines.filter((l) => l.type === 'deduction').reduce((s, l) => s + Number(l.amount), 0);
+  const net = totalEarnings - totalDeductions;
 
-  // Process Payroll Form State (aligned with schema)
-  const [processPayrollForm, setProcessPayrollForm] = useState({
-    employee_id: "",
-    period_start: "",
-    period_end: "",
-    gross_salary: "",
-    deductions: "",
-    net_salary: "",
-    paid_date: "",
-    status: "pending" as PayrollStatus,
-  });
-
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-
-  // Calculate statistics from real data
-  const totalPayroll = payrolls.reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
-  const pendingPayroll = payrolls.filter(p => p.status === 'pending').reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
-  const processedPayroll = payrolls.filter(p => p.status === 'processed').reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
-  const paidPayroll = payrolls.filter(p => p.status === 'paid').reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
-  
-  const stats = {
-    totalPayroll,
-    pendingPayroll,
-    processedPayroll,
-    paidPayroll,
-    totalEmployees: payrolls.length,
-    pendingCount: payrolls.filter(p => p.status === 'pending').length,
-    processedCount: payrolls.filter(p => p.status === 'processed').length,
-    paidCount: payrolls.filter(p => p.status === 'paid').length,
-    pendingPercentage: totalPayroll > 0 ? (pendingPayroll / totalPayroll) * 100 : 0,
-    processedPercentage: totalPayroll > 0 ? (processedPayroll / totalPayroll) * 100 : 0,
-    paidPercentage: totalPayroll > 0 ? (paidPayroll / totalPayroll) * 100 : 0,
+  const updateLine = (idx: number, field: keyof EditLine, value: string | number) => {
+    setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, [field]: value } : l)));
   };
 
-  // Handle form input changes
-  const handleProcessPayrollChange = (field: string, value: string) => {
-    setProcessPayrollForm(prev => ({ ...prev, [field]: value }));
-    setFormErrors(prev => ({ ...prev, [field]: "" }));
-    
-    // Auto-calculate net salary when gross or deductions change
-    if (field === "gross_salary" || field === "deductions") {
-      setTimeout(() => {
-        const gross = parseFloat(field === "gross_salary" ? value : processPayrollForm.gross_salary) || 0;
-        const deductions = parseFloat(field === "deductions" ? value : processPayrollForm.deductions) || 0;
-        const net = Math.max(0, gross - deductions);
-        setProcessPayrollForm(prev => ({ ...prev, net_salary: net.toString() }));
-      }, 0);
-    }
-  };
-
-  // Validate form according to schema
-  const validateProcessPayrollForm = (): boolean => {
-    const errors: Record<string, string> = {};
-
-    if (!processPayrollForm.employee_id) {
-      errors.employee_id = "Employee is required";
-    }
-
-    if (!processPayrollForm.period_start) {
-      errors.period_start = "Period start date is required";
-    } else {
-      const startDate = new Date(processPayrollForm.period_start);
-      if (startDate > new Date()) {
-        errors.period_start = "Period start date cannot be in the future";
-      }
-    }
-
-    if (!processPayrollForm.period_end) {
-      errors.period_end = "Period end date is required";
-    } else {
-      const endDate = new Date(processPayrollForm.period_end);
-      const startDate = processPayrollForm.period_start ? new Date(processPayrollForm.period_start) : null;
-      if (startDate && endDate < startDate) {
-        errors.period_end = "Period end date must be after start date";
-      }
-    }
-
-    const grossSalary = parseFloat(processPayrollForm.gross_salary);
-    if (!processPayrollForm.gross_salary || isNaN(grossSalary)) {
-      errors.gross_salary = "Gross salary is required";
-    } else if (grossSalary < 0) {
-      errors.gross_salary = "Gross salary must be greater than or equal to 0";
-    }
-
-    const deductions = parseFloat(processPayrollForm.deductions);
-    if (!processPayrollForm.deductions || isNaN(deductions)) {
-      errors.deductions = "Deductions are required";
-    } else if (deductions < 0) {
-      errors.deductions = "Deductions must be greater than or equal to 0";
-    }
-
-    const netSalary = parseFloat(processPayrollForm.net_salary);
-    if (isNaN(netSalary) || netSalary < 0) {
-      errors.net_salary = "Net salary must be calculated and greater than or equal to 0";
-    }
-
-    if (processPayrollForm.paid_date) {
-      const paidDate = new Date(processPayrollForm.paid_date);
-      if (isNaN(paidDate.getTime())) {
-        errors.paid_date = "Invalid paid date format";
-      }
-    }
-
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  // Handle process payroll submission
-  const handleProcessPayrollSubmit = async () => {
-    if (!validateProcessPayrollForm()) {
-      toast({
-        title: "Validation Error",
-        description: "Please fix the errors in the form",
-        variant: "destructive",
-      });
-      return;
-    }
-
+  const handleSave = async () => {
     try {
-      const dto: CreatePayrollDto = {
-        employee_id: parseInt(processPayrollForm.employee_id),
-        period_start: processPayrollForm.period_start,
-        period_end: processPayrollForm.period_end,
-        gross_salary: parseFloat(processPayrollForm.gross_salary),
-        deductions: parseFloat(processPayrollForm.deductions),
-        net_salary: parseFloat(processPayrollForm.net_salary),
-        ...(processPayrollForm.paid_date ? { paid_date: processPayrollForm.paid_date } : {}),
-        status: processPayrollForm.status,
-      };
-      await createPayroll(dto);
-      toast({
-        title: "Payroll Processed",
-        description: `Payroll created successfully.`,
-      });
-      setProcessPayrollForm({
-        employee_id: "",
-        period_start: "",
-        period_end: "",
-        gross_salary: "",
-        deductions: "",
-        net_salary: "",
-        paid_date: "",
-        status: "pending",
-      });
-      setFormErrors({});
-      setShowProcessPayrollModal(false);
-    } catch {
-      toast({
-        title: "Error",
-        description: "Failed to process payroll. Please try again.",
-        variant: "destructive",
-      });
+      setIsSaving(true);
+      const payload: UpdateRunEmployeeDto = { lines, notes: notes || undefined };
+      await apiClient.updateRunEmployee(runId, employee.employee_id, payload);
+      toast({ title: 'Payroll updated successfully.' });
+      onSaved();
+      onClose();
+    } catch (err: any) {
+      toast({ title: 'Error', description: err?.message ?? 'Failed to update payroll.', variant: 'destructive' });
+    } finally {
+      setIsSaving(false);
     }
-  };
-
-  // Reset form when modal closes
-  const handleCloseProcessPayrollModal = () => {
-    setProcessPayrollForm({
-      employee_id: "",
-      period_start: "",
-      period_end: "",
-      gross_salary: "",
-      deductions: "",
-      net_salary: "",
-      paid_date: "",
-      status: "pending",
-    });
-    setFormErrors({});
-    setShowProcessPayrollModal(false);
-  };
-
-  // Filter payroll data from real API
-  const filteredPayroll = payrolls.filter(payroll => {
-    const name = payroll.employeeName ?? '';
-    const dept = payroll.department ?? '';
-    const matchesSearch = 
-      name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      payroll.employee_id.toString().includes(searchTerm.toLowerCase()) ||
-      dept.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = selectedStatus === "all" || payroll.status === selectedStatus;
-    
-    return matchesSearch && matchesStatus;
-  });
-
-  const getStatusBadge = (status: PayrollStatus) => {
-    switch (status) {
-      case 'paid':
-        return (
-          <Badge className="bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400">
-            <CheckCircle2 className="w-3 h-3 mr-1" />
-            Paid
-          </Badge>
-        );
-      case 'processed':
-        return (
-          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400">
-            <Clock className="w-3 h-3 mr-1" />
-            Processed
-          </Badge>
-        );
-      case 'pending':
-        return (
-          <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:text-yellow-400">
-            <AlertCircle className="w-3 h-3 mr-1" />
-            Pending
-          </Badge>
-        );
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  const handleViewPayroll = (payroll: Payroll) => {
-    setSelectedPayroll(payroll);
-    setShowPayrollModal(true);
-  };
-
-  // Handle Print - Navigate to print page
-  const handlePrint = () => {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
-
-    const printContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Payroll Report - Print</title>
-          <style>
-            @media print {
-              @page { margin: 1cm; }
-              body { font-family: Arial, sans-serif; }
-            }
-            body { font-family: Arial, sans-serif; padding: 20px; }
-            h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background-color: #f2f2f2; font-weight: bold; }
-            .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin: 20px 0; }
-            .stat-card { border: 1px solid #ddd; padding: 15px; border-radius: 5px; }
-            .stat-value { font-size: 24px; font-weight: bold; margin: 10px 0; }
-            .header { margin-bottom: 30px; }
-            .date { color: #666; margin-top: 10px; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h1>Payroll Report</h1>
-            <div class="date">Generated: ${new Date().toLocaleString()}</div>
-          </div>
-          
-          <div class="stats">
-            <div class="stat-card">
-              <div>Total Payroll</div>
-              <div class="stat-value">${formatCurrency(stats.totalPayroll)}</div>
-              <div>${stats.totalEmployees} employees</div>
-            </div>
-            <div class="stat-card">
-              <div>Pending</div>
-              <div class="stat-value">${formatCurrency(stats.pendingPayroll)}</div>
-              <div>${stats.pendingCount} payments</div>
-            </div>
-            <div class="stat-card">
-              <div>Processed</div>
-              <div class="stat-value">${formatCurrency(stats.processedPayroll)}</div>
-              <div>${stats.processedCount} ready</div>
-            </div>
-            <div class="stat-card">
-              <div>Paid</div>
-              <div class="stat-value">${formatCurrency(stats.paidPayroll)}</div>
-              <div>${stats.paidCount} completed</div>
-            </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th>Employee</th>
-                <th>Department</th>
-                <th>Period</th>
-                <th>Gross Salary</th>
-                <th>Deductions</th>
-                <th>Net Salary</th>
-                <th>Status</th>
-                <th>Paid Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${filteredPayroll.map(p => `
-                <tr>
-                  <td>${p.employeeName ?? ''}</td>
-                  <td>${p.department ?? ''}</td>
-                  <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(p.gross_salary)}</td>
-                  <td>${formatCurrency(p.deductions)}</td>
-                  <td><strong>${formatCurrency(p.net_salary)}</strong></td>
-                  <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
-                  <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </body>
-      </html>
-    `;
-
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-    }, 250);
-  };
-
-  // Handle PDF Export
-  const handleExportPDF = () => {
-    const printContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Payroll Report</title>
-          <style>
-            @page { margin: 1cm; size: A4 landscape; }
-            body { font-family: Arial, sans-serif; padding: 20px; }
-            h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; }
-            th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
-            th { background-color: #f2f2f2; font-weight: bold; }
-            .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0; }
-            .stat-card { border: 1px solid #ddd; padding: 12px; border-radius: 5px; }
-            .stat-value { font-size: 20px; font-weight: bold; margin: 8px 0; }
-            .header { margin-bottom: 20px; }
-            .date { color: #666; margin-top: 8px; font-size: 12px; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h1>Payroll Report - PDF Export</h1>
-            <div class="date">Generated: ${new Date().toLocaleString()}</div>
-          </div>
-          
-          <div class="stats">
-            <div class="stat-card">
-              <div>Total Payroll</div>
-              <div class="stat-value">${formatCurrency(stats.totalPayroll)}</div>
-              <div>${stats.totalEmployees} employees</div>
-            </div>
-            <div class="stat-card">
-              <div>Pending</div>
-              <div class="stat-value">${formatCurrency(stats.pendingPayroll)}</div>
-              <div>${stats.pendingCount} payments</div>
-            </div>
-            <div class="stat-card">
-              <div>Processed</div>
-              <div class="stat-value">${formatCurrency(stats.processedPayroll)}</div>
-              <div>${stats.processedCount} ready</div>
-            </div>
-            <div class="stat-card">
-              <div>Paid</div>
-              <div class="stat-value">${formatCurrency(stats.paidPayroll)}</div>
-              <div>${stats.paidCount} completed</div>
-            </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th>Employee</th>
-                <th>Department</th>
-                <th>Period</th>
-                <th>Gross Salary</th>
-                <th>Deductions</th>
-                <th>Net Salary</th>
-                <th>Status</th>
-                <th>Paid Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${filteredPayroll.map(p => `
-                <tr>
-                  <td>${p.employeeName ?? ''}</td>
-                  <td>${p.department ?? ''}</td>
-                  <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(p.gross_salary)}</td>
-                  <td>${formatCurrency(p.deductions)}</td>
-                  <td><strong>${formatCurrency(p.net_salary)}</strong></td>
-                  <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
-                  <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </body>
-      </html>
-    `;
-
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
-
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.focus();
-    
-    setTimeout(() => {
-      printWindow.print();
-      toast({
-        title: "PDF Export",
-        description: "Use your browser's 'Save as PDF' option in the print dialog",
-      });
-    }, 250);
   };
 
   return (
-    <div className="space-y-8" style={cssVariables}>
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <div className="flex items-center gap-3 mb-2">
-            <div className={`w-12 h-12 ${theme.primary} rounded-xl flex items-center justify-center`}>
-              <DollarSign className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>
-                Payroll Management
-              </h1>
-              <p className="text-foreground/70 mt-1">
-                Manage employee salaries, deductions, and payments
-              </p>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="flex items-center gap-2"
-        >
-          <Button variant="outline" size="sm" onClick={handleExportPDF}>
-            <Download className="w-4 h-4 mr-2" />
-            Export
-          </Button>
-          <Button variant="outline" size="sm" onClick={handlePrint}>
-            <Printer className="w-4 h-4 mr-2" />
-            Print
-          </Button>
-          <Button 
-            className={theme.primary} 
-            size="sm"
-            onClick={() => setShowProcessPayrollModal(true)}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Process Payroll
-          </Button>
-        </motion.div>
-      </div>
-
-      {/* KPI Cards - Dashboard Style (Big Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
-        {/* Total Payroll Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
-        >
-          <div className="relative z-10 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
-                  <DollarSign className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Total Payroll</p>
-                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
-                    {formatCurrency(stats.totalPayroll)}
-                  </h3>
-                </div>
-              </div>
-              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
-                {stats.totalEmployees} employees
-              </span>
-            </div>
-            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
-              <div 
-                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/80`}
-                style={{ width: '100%' }}
-              />
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Pending Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
-        >
-          <div className="relative z-10 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
-                  <AlertCircle className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Pending</p>
-                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
-                    {formatCurrency(stats.pendingPayroll)}
-                  </h3>
-                </div>
-              </div>
-              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
-                {stats.pendingCount}
-              </span>
-            </div>
-            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
-              <div 
-                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/60`}
-                style={{ width: `${stats.pendingPercentage}%` }}
-              />
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Processed Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
-        >
-          <div className="relative z-10 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
-                  <Clock className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Processed</p>
-                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
-                    {formatCurrency(stats.processedPayroll)}
-                  </h3>
-                </div>
-              </div>
-              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
-                {stats.processedCount}
-              </span>
-            </div>
-            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
-              <div 
-                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/70`}
-                style={{ width: `${stats.processedPercentage}%` }}
-              />
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Paid Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
-        >
-          <div className="relative z-10 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
-                  <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Paid</p>
-                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
-                    {formatCurrency(stats.paidPayroll)}
-                  </h3>
-                </div>
-              </div>
-              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
-                {stats.paidCount}
-              </span>
-            </div>
-            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
-              <div 
-                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/80`}
-                style={{ width: `${stats.paidPercentage}%` }}
-              />
-            </div>
-          </div>
-        </motion.div>
-      </div>
-
-      {/* Filters and Search */}
-      <Card className="frosted-glass">
-        <CardContent className="p-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder="Search by employee name, ID, or department..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-              <SelectTrigger className="w-full md:w-[180px]">
-                <Filter className="w-4 h-4 mr-2" />
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="processed">Processed</SelectItem>
-                <SelectItem value="paid">Paid</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-              <SelectTrigger className="w-full md:w-[180px]">
-                <Calendar className="w-4 h-4 mr-2" />
-                <SelectValue placeholder="Select period" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Periods</SelectItem>
-                <SelectItem value="current">Current Month</SelectItem>
-                <SelectItem value="last">Last Month</SelectItem>
-                <SelectItem value="quarter">This Quarter</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Payroll Table */}
-      <Card className="frosted-glass overflow-hidden">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Payroll Records</CardTitle>
-              <CardDescription>
-                {filteredPayroll.length} payroll record{filteredPayroll.length !== 1 ? 's' : ''} found
-              </CardDescription>
-            </div>
-            <Button variant="outline" size="sm">
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Refresh
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Edit Payroll Lines</DialogTitle>
+          <DialogDescription>{employee.employeeName ?? `Employee #${employee.employee_id}`}</DialogDescription>
+        </DialogHeader>
+        {loadingLines ? (
+          <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        ) : (
+          <div className="space-y-4">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead>Period</TableHead>
-                  <TableHead className="text-right">Gross Salary</TableHead>
-                  <TableHead className="text-right">Deductions</TableHead>
-                  <TableHead className="text-right">Net Salary</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Paid Date</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead className="text-right">Amount (PKR)</TableHead>
+                  <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPayroll.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                      No payroll records found
+                {lines.map((line, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell>
+                      <Select value={line.type} onValueChange={(v) => updateLine(idx, 'type', v)}>
+                        <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="earning">Earning</SelectItem>
+                          <SelectItem value="deduction">Deduction</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Input className="h-8" value={line.name} onChange={(e) => updateLine(idx, 'name', e.target.value)} />
+                    </TableCell>
+                    <TableCell>
+                      <Input className="h-8 text-right" type="number" min={0} value={line.amount}
+                        onChange={(e) => updateLine(idx, 'amount', parseFloat(e.target.value) || 0)} />
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive"
+                        onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </TableCell>
                   </TableRow>
-                ) : (
-                  filteredPayroll.map((payroll, index) => (
-                    <motion.tr
-                      key={payroll.id}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.05 }}
-                      className="hover:bg-muted/50 transition-colors"
-                    >
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="w-10 h-10">
-                            <AvatarImage src={payroll.avatar} alt={payroll.employeeName ?? ''} />
-                            <AvatarFallback>{(payroll.employeeName ?? 'U').charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <div className="font-medium">{payroll.employeeName ?? '-'}</div>
-                            <div className="text-sm text-muted-foreground">ID: {payroll.employee_id}</div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{payroll.department ?? '-'}</div>
-                          <div className="text-sm text-muted-foreground">{payroll.position ?? '-'}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <div>{format(new Date(payroll.period_start), 'MMM dd')}</div>
-                          <div className="text-muted-foreground">to {format(new Date(payroll.period_end), 'MMM dd, yyyy')}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right font-medium">
-                        {formatCurrency(payroll.gross_salary)}
-                      </TableCell>
-                      <TableCell className="text-right text-red-600 dark:text-red-400">
-                        -{formatCurrency(payroll.deductions)}
-                      </TableCell>
-                      <TableCell className="text-right font-bold text-lg">
-                        {formatCurrency(payroll.net_salary)}
-                      </TableCell>
-                      <TableCell>
-                        {getStatusBadge(payroll.status)}
-                      </TableCell>
-                      <TableCell>
-                        {payroll.paid_date ? (
-                          <div className="text-sm">
-                            {format(new Date(payroll.paid_date), 'MMM dd, yyyy')}
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground text-sm">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleViewPayroll(payroll)}>
-                              <Eye className="w-4 h-4 mr-2" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {payroll.status === 'pending' && (
-                              <DropdownMenuItem onClick={() => updatePayroll(payroll.id, { status: 'processed' })}>
-                                <Clock className="w-4 h-4 mr-2" />
-                                Mark as Processed
-                              </DropdownMenuItem>
-                            )}
-                            {payroll.status === 'processed' && (
-                              <DropdownMenuItem onClick={() => updatePayroll(payroll.id, { status: 'paid', paid_date: new Date().toISOString().split('T')[0] })}>
-                                <CheckCircle2 className="w-4 h-4 mr-2" />
-                                Mark as Paid
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                              <FileText className="w-4 h-4 mr-2" />
-                              Generate Payslip
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Download className="w-4 h-4 mr-2" />
-                              Download PDF
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="text-red-600 dark:text-red-400"
-                              onClick={() => deletePayroll(payroll.id)}
-                            >
-                              <XCircle className="w-4 h-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </motion.tr>
-                  ))
-                )}
+                ))}
               </TableBody>
             </Table>
+            <Button variant="outline" size="sm"
+              onClick={() => setLines((prev) => [...prev, { type: 'earning', code: 'CUSTOM', name: '', amount: 0 }])}>
+              <Plus className="mr-2 h-4 w-4" /> Add Line
+            </Button>
+            <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Total Earnings</span>
+                <span className="font-medium text-green-700">PKR {fmt(totalEarnings)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Total Deductions</span>
+                <span className="font-medium text-red-600">PKR {fmt(totalDeductions)}</span>
+              </div>
+              <div className="flex justify-between border-t pt-1">
+                <span className="font-semibold">Net Salary</span>
+                <span className="font-bold">PKR {fmt(net)}</span>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Notes (optional)</Label>
+              <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Any remarks…" />
+            </div>
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={isSaving}>Cancel</Button>
+          <Button onClick={handleSave} disabled={isSaving || loadingLines}>
+            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save Changes
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Payslip Preview Modal ────────────────────────────────────────────────────
+interface PayslipModalProps {
+  open: boolean;
+  runId: number;
+  employee: PayrollRunSummaryItem;
+  onClose: () => void;
+}
+
+function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
+  const [payslipData, setPayslipData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setLoading(true);
+    apiClient.getRunEmployee(runId, employee.employee_id)
+      .then((res) => setPayslipData(res?.data ?? null))
+      .catch(() => setPayslipData(null))
+      .finally(() => setLoading(false));
+  }, [open, runId, employee.employee_id]);
+
+  const payslip = useMemo(() => {
+    if (!payslipData) return null;
+    const nameParts = (employee.employeeName ?? '').split(' ');
+    return mapToPayslipViewModel(payslipData, {
+      firstName: nameParts[0] ?? '',
+      lastName: nameParts.slice(1).join(' '),
+      designation: employee.position,
+      department: employee.department,
+    });
+  }, [payslipData, employee]);
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Payslip Preview</DialogTitle></DialogHeader>
+        {loading ? (
+          <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        ) : payslip ? (
+          <PakistanPayslip payslip={payslip} showPrintButton />
+        ) : (
+          <p className="text-center text-muted-foreground py-8">Could not load payslip data.</p>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Run Detail View ──────────────────────────────────────────────────────────
+interface RunDetailProps {
+  run: PayrollRun;
+  isLoading: boolean;
+  onBack: () => void;
+  onAction: (action: 'submit' | 'release' | 'cancel' | 'paid') => void;
+  actionLoading: string | null;
+  onRefresh: () => void;
+}
+
+function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh }: RunDetailProps) {
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [payslipModalOpen, setPayslipModalOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState<PayrollRunSummaryItem | null>(null);
+  const [payslipEmployee, setPayslipEmployee] = useState<PayrollRunSummaryItem | null>(null);
+  const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
+
+  const payrolls: PayrollRunSummaryItem[] = run.payrolls ?? [];
+  const totalNet = payrolls.reduce((s, p) => s + Number(p.net_salary), 0);
+  const canEdit = run.status === 'draft' || run.status === 'in_review';
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <Button variant="ghost" onClick={onBack} className="gap-1.5">
+          <ArrowLeft className="h-4 w-4" /> Back to Runs
+        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          {run.status === 'draft' && (
+            <Button size="sm" variant="outline" onClick={() => onAction('submit')} disabled={!!actionLoading}>
+              {actionLoading === 'submit' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Submit for Review
+            </Button>
+          )}
+          {run.status === 'in_review' && (
+            <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white"
+              onClick={() => setConfirmReleaseOpen(true)} disabled={!!actionLoading}>
+              {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Release Payroll
+            </Button>
+          )}
+          {run.status === 'released' && (
+            <Button size="sm" variant="outline" onClick={() => onAction('paid')} disabled={!!actionLoading}>
+              {actionLoading === 'paid' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Mark as Paid
+            </Button>
+          )}
+          {run.status !== 'released' && run.status !== 'cancelled' && (
+            <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive"
+              onClick={() => onAction('cancel')} disabled={!!actionLoading}>
+              {actionLoading === 'cancel' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Cancel Run
+            </Button>
+          )}
+          <Button variant="ghost" size="icon" onClick={onRefresh} disabled={isLoading}>
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <CardTitle className="text-2xl">{periodLabel(run)}</CardTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Created {run.created_at ? new Date(run.created_at).toLocaleDateString() : ''}
+                {run.notes && ` · ${run.notes}`}
+              </p>
+            </div>
+            <RunStatusBadge status={run.status} />
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+            <div>
+              <p className="text-muted-foreground">Employees</p>
+              <p className="font-semibold">{payrolls.length}</p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Total Net</p>
+              <p className="font-semibold">PKR {fmt(totalNet)}</p>
+            </div>
+            {run.submitted_at && (
+              <div>
+                <p className="text-muted-foreground">Submitted</p>
+                <p className="font-semibold">{new Date(run.submitted_at).toLocaleDateString()}</p>
+              </div>
+            )}
+            {run.released_at && (
+              <div>
+                <p className="text-muted-foreground">Released</p>
+                <p className="font-semibold">{new Date(run.released_at).toLocaleDateString()}</p>
+              </div>
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* Payroll Detail Modal */}
-      <Dialog open={showPayrollModal} onOpenChange={setShowPayrollModal}>
-        <DialogContent className="max-w-2xl">
-          {selectedPayroll && (
-            <>
-              <DialogHeader>
-                <DialogTitle>Payroll Details</DialogTitle>
-                <DialogDescription>
-                  Complete payroll information for {selectedPayroll.employeeName ?? `Employee #${selectedPayroll.employee_id}`}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-6 mt-4">
-                <div className="flex items-center gap-4 pb-4 border-b">
-                  <Avatar className="w-16 h-16">
-                    <AvatarImage src={selectedPayroll.avatar} alt={selectedPayroll.employeeName ?? ''} />
-                    <AvatarFallback>{(selectedPayroll.employeeName ?? 'U').charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <h3 className="text-xl font-bold">{selectedPayroll.employeeName ?? '-'}</h3>
-                    <p className="text-muted-foreground">{selectedPayroll.position ?? '-'}</p>
-                    <p className="text-sm text-muted-foreground">{selectedPayroll.department ?? '-'}</p>
-                  </div>
-                </div>
+      {isLoading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : payrolls.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground">
+          <DollarSign className="h-10 w-10 mx-auto mb-3 opacity-30" />
+          <p>No employee payrolls found in this run.</p>
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="pt-4 p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Employee</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead className="text-right">Gross</TableHead>
+                  <TableHead className="text-right">Deductions</TableHead>
+                  <TableHead className="text-right">Net</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {payrolls.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">
+                      {p.employeeName ?? `Employee #${p.employee_id}`}
+                      {p.position && <span className="block text-xs text-muted-foreground">{p.position}</span>}
+                    </TableCell>
+                    <TableCell>{p.department ?? '—'}</TableCell>
+                    <TableCell className="text-right">PKR {fmt(Number(p.gross_salary))}</TableCell>
+                    <TableCell className="text-right text-red-600">PKR {fmt(Number(p.total_deductions ?? 0))}</TableCell>
+                    <TableCell className="text-right font-semibold">PKR {fmt(Number(p.net_salary))}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        {canEdit && (
+                          <Button variant="ghost" size="icon" className="h-8 w-8"
+                            onClick={() => { setEditingEmployee(p); setEditModalOpen(true); }}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        )}
+                        <Button variant="ghost" size="icon" className="h-8 w-8"
+                          onClick={() => { setPayslipEmployee(p); setPayslipModalOpen(true); }}>
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Period</label>
-                    <p className="text-base font-medium">
-                      {format(new Date(selectedPayroll.period_start), 'MMM dd, yyyy')} - {format(new Date(selectedPayroll.period_end), 'MMM dd, yyyy')}
-                    </p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Status</label>
-                    <div className="mt-1">{getStatusBadge(selectedPayroll.status)}</div>
-                  </div>
-                </div>
+      {editingEmployee && (
+        <EditLinesModal open={editModalOpen} runId={run.id} employee={editingEmployee}
+          onClose={() => setEditModalOpen(false)} onSaved={onRefresh} />
+      )}
+      {payslipEmployee && (
+        <PayslipModal open={payslipModalOpen} runId={run.id} employee={payslipEmployee}
+          onClose={() => setPayslipModalOpen(false)} />
+      )}
 
-                <div className="space-y-3 pt-4 border-t">
-                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Gross Salary</span>
-                    <span className="font-semibold text-lg">{formatCurrency(selectedPayroll.gross_salary)}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Deductions</span>
-                    <span className="font-semibold text-red-600 dark:text-red-400">-{formatCurrency(selectedPayroll.deductions)}</span>
-                  </div>
-                  <div className="flex justify-between items-center pt-3 border-t">
-                    <span className="font-bold text-lg">Net Salary</span>
-                    <span className="font-bold text-2xl text-primary">{formatCurrency(selectedPayroll.net_salary)}</span>
-                  </div>
-                </div>
-
-                {selectedPayroll.paid_date && (
-                  <div className="pt-4 border-t">
-                    <label className="text-sm font-medium text-muted-foreground">Paid Date</label>
-                    <p className="text-base font-medium">
-                      {format(new Date(selectedPayroll.paid_date), 'MMMM dd, yyyy')}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex gap-2 pt-4">
-                  <Button variant="outline" className="flex-1">
-                    <FileText className="w-4 h-4 mr-2" />
-                    Generate Payslip
-                  </Button>
-                  <Button variant="outline" className="flex-1">
-                    <Download className="w-4 h-4 mr-2" />
-                    Download PDF
-                  </Button>
-                  {selectedPayroll.status === 'processed' && (
-                    <Button
-                      className={`flex-1 ${theme.primary}`}
-                      onClick={() => {
-                        updatePayroll(selectedPayroll.id, { status: 'paid', paid_date: new Date().toISOString().split('T')[0] });
-                        setShowPayrollModal(false);
-                      }}
-                    >
-                      <CreditCard className="w-4 h-4 mr-2" />
-                      Mark as Paid
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Process Payroll Modal */}
-      <Dialog open={showProcessPayrollModal} onOpenChange={handleCloseProcessPayrollModal}>
-        <DialogContent className="max-w-2xl">
+      <Dialog open={confirmReleaseOpen} onOpenChange={setConfirmReleaseOpen}>
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Process Payroll</DialogTitle>
+            <DialogTitle>Release Payroll</DialogTitle>
             <DialogDescription>
-              Create a new payroll record for an employee
+              Are you sure you want to release payroll for <strong>{periodLabel(run)}</strong>?
             </DialogDescription>
           </DialogHeader>
-
-          <div className="space-y-6 py-4">
-            {/* Employee Selection */}
-            <div className="space-y-2">
-              <Label htmlFor="employee_id">
-                Employee <span className="text-red-500">*</span>
-              </Label>
-              <Select
-                value={processPayrollForm.employee_id}
-                onValueChange={(value) => handleProcessPayrollChange("employee_id", value)}
-              >
-                <SelectTrigger className={formErrors.employee_id ? "border-red-500" : ""}>
-                  <SelectValue placeholder="Select an employee" />
-                </SelectTrigger>
-                <SelectContent>
-                  {employees.map((emp) => (
-                    <SelectItem key={emp.id} value={emp.id.toString()}>
-                      <div className="flex flex-col">
-                        <span className="font-medium">{emp.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {emp.department}{emp.position ? ` • ${emp.position}` : ''}
-                        </span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {formErrors.employee_id && (
-                <p className="text-sm text-red-500">{formErrors.employee_id}</p>
-              )}
-            </div>
-
-            {/* Period Dates */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="period_start">
-                  Start Date <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="period_start"
-                  type="date"
-                  value={processPayrollForm.period_start}
-                  onChange={(e) => handleProcessPayrollChange("period_start", e.target.value)}
-                  max={new Date().toISOString().split("T")[0]}
-                  className={formErrors.period_start ? "border-red-500" : ""}
-                />
-                {formErrors.period_start && (
-                  <p className="text-sm text-red-500">{formErrors.period_start}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="period_end">
-                  End Date <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="period_end"
-                  type="date"
-                  value={processPayrollForm.period_end}
-                  onChange={(e) => handleProcessPayrollChange("period_end", e.target.value)}
-                  min={processPayrollForm.period_start || undefined}
-                  max={new Date().toISOString().split("T")[0]}
-                  className={formErrors.period_end ? "border-red-500" : ""}
-                />
-                {formErrors.period_end && (
-                  <p className="text-sm text-red-500">{formErrors.period_end}</p>
-                )}
-              </div>
-            </div>
-
-            {/* Salary Information */}
-            <div className="space-y-4 pt-2 border-t">
-              <div className="space-y-2">
-                <Label htmlFor="gross_salary">
-                  Gross Salary <span className="text-red-500">*</span>
-                </Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
-                  <Input
-                    id="gross_salary"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    value={processPayrollForm.gross_salary}
-                    onChange={(e) => handleProcessPayrollChange("gross_salary", e.target.value)}
-                    className={`pl-8 ${formErrors.gross_salary ? "border-red-500" : ""}`}
-                  />
-                </div>
-                {formErrors.gross_salary && (
-                  <p className="text-sm text-red-500">{formErrors.gross_salary}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="deductions">
-                  Deductions <span className="text-red-500">*</span>
-                </Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
-                  <Input
-                    id="deductions"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    value={processPayrollForm.deductions}
-                    onChange={(e) => handleProcessPayrollChange("deductions", e.target.value)}
-                    className={`pl-8 ${formErrors.deductions ? "border-red-500" : ""}`}
-                  />
-                </div>
-                {formErrors.deductions && (
-                  <p className="text-sm text-red-500">{formErrors.deductions}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="net_salary">
-                  Net Salary <span className="text-red-500">*</span>
-                </Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
-                  <Input
-                    id="net_salary"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={processPayrollForm.net_salary}
-                    readOnly
-                    className="pl-8 bg-muted font-semibold"
-                  />
-                </div>
-                {formErrors.net_salary && (
-                  <p className="text-sm text-red-500">{formErrors.net_salary}</p>
-                )}
-              </div>
-            </div>
-
-            {/* Additional Information */}
-            <div className="grid grid-cols-2 gap-4 pt-2 border-t">
-              <div className="space-y-2">
-                <Label htmlFor="paid_date">Paid Date</Label>
-                <Input
-                  id="paid_date"
-                  type="date"
-                  value={processPayrollForm.paid_date}
-                  onChange={(e) => handleProcessPayrollChange("paid_date", e.target.value)}
-                  max={new Date().toISOString().split("T")[0]}
-                  className={formErrors.paid_date ? "border-red-500" : ""}
-                />
-                {formErrors.paid_date && (
-                  <p className="text-sm text-red-500">{formErrors.paid_date}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="status">Status</Label>
-                <Select
-                  value={processPayrollForm.status}
-                  onValueChange={(value) => handleProcessPayrollChange("status", value as PayrollStatus)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="processed">Processed</SelectItem>
-                    <SelectItem value="paid">Paid</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-
+          <p className="text-sm text-muted-foreground">
+            This will make payslips visible to all employees. This action cannot be undone.
+          </p>
           <DialogFooter>
-            <Button variant="outline" onClick={handleCloseProcessPayrollModal}>
-              Cancel
-            </Button>
-            <Button 
-              className={theme.primary} 
-              onClick={handleProcessPayrollSubmit}
-            >
-              Process Payroll
+            <Button variant="outline" onClick={() => setConfirmReleaseOpen(false)}>Cancel</Button>
+            <Button className="bg-green-600 hover:bg-green-700 text-white"
+              onClick={() => { setConfirmReleaseOpen(false); onAction('release'); }}
+              disabled={!!actionLoading}>
+              {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Confirm Release
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+// ─── Runs List View ───────────────────────────────────────────────────────────
+interface RunsListProps {
+  runs: PayrollRun[];
+  isLoading: boolean;
+  onViewRun: (id: number) => void;
+  onSubmit: (id: number) => void;
+  onRelease: (id: number) => void;
+  onCancel: (id: number) => void;
+  onMarkPaid: (id: number) => void;
+  actionLoading: string | null;
+  onGenerate: () => void;
+}
+
+function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold text-foreground">Payroll Management</h1>
+          <p className="text-muted-foreground mt-1">Generate, review, and release monthly payroll runs.</p>
+        </div>
+        <Button onClick={onGenerate}><Plus className="mr-2 h-4 w-4" /> Generate Payroll</Button>
+      </div>
+
+      {isLoading && runs.length === 0 ? (
+        <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+      ) : runs.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+            <DollarSign className="h-12 w-12 mb-4 opacity-30" />
+            <p className="font-medium text-lg">No payroll runs yet</p>
+            <p className="text-sm mt-1">Click "Generate Payroll" to create your first run.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Period</TableHead>
+                  <TableHead className="text-right">Employees</TableHead>
+                  <TableHead className="text-right">Total Net</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {runs.map((run) => {
+                  const payrolls = run.payrolls ?? [];
+                  const count = run._count?.payrolls ?? payrolls.length;
+                  const totalNet = payrolls.reduce((s, p) => s + Number(p.net_salary), 0);
+                  return (
+                    <TableRow key={run.id}>
+                      <TableCell className="font-medium">{periodLabel(run)}</TableCell>
+                      <TableCell className="text-right">{count}</TableCell>
+                      <TableCell className="text-right">{totalNet > 0 ? `PKR ${fmt(totalNet)}` : '—'}</TableCell>
+                      <TableCell><RunStatusBadge status={run.status} /></TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {new Date(run.created_at).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => onViewRun(run.id)}>
+                              <Eye className="mr-2 h-4 w-4" /> View
+                            </DropdownMenuItem>
+                            {run.status === 'draft' && (
+                              <DropdownMenuItem onClick={() => onSubmit(run.id)}>
+                                <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
+                              </DropdownMenuItem>
+                            )}
+                            {run.status === 'in_review' && (
+                              <DropdownMenuItem onClick={() => onRelease(run.id)}>
+                                <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release Payroll
+                              </DropdownMenuItem>
+                            )}
+                            {run.status === 'released' && (
+                              <DropdownMenuItem onClick={() => onMarkPaid(run.id)}>
+                                <DollarSign className="mr-2 h-4 w-4" /> Mark as Paid
+                              </DropdownMenuItem>
+                            )}
+                            {run.status !== 'released' && run.status !== 'cancelled' && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="text-destructive" onClick={() => onCancel(run.id)}>
+                                  <XCircle className="mr-2 h-4 w-4" /> Cancel Run
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// ─── Generate Modal ───────────────────────────────────────────────────────────
+interface GenerateModalProps {
+  open: boolean;
+  onClose: () => void;
+  onGenerated: (run: PayrollRun) => void;
+}
+
+function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
+  const { toast } = useToast();
+  const now = new Date();
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [notes, setNotes] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleGenerate = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const data: CreateRunDto = { year, month, notes: notes || undefined };
+      const response = await apiClient.createPayrollRun(data);
+      if (response?.data) {
+        toast({ title: `Payroll run for ${MONTHS[month - 1]} ${year} created.` });
+        setNotes('');
+        onGenerated(response.data);
+      }
+    } catch (err: any) {
+      setError(err?.message ?? 'Failed to generate payroll run.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Generate Payroll</DialogTitle>
+          <DialogDescription>Create a new payroll run for a specific month and year.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Month</Label>
+              <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {MONTHS.map((m, i) => (
+                    <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Year</Label>
+              <Input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} min={2020} max={2100} />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Notes (optional)</Label>
+            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Q1 bonus included" />
+          </div>
+          {error && (
+            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+              <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={isLoading}>Cancel</Button>
+          <Button onClick={handleGenerate} disabled={isLoading}>
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Generate
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
+export default function HRManagerPayroll() {
+  const { toast } = useToast();
+  const {
+    runs,
+    isLoading,
+    selectedRun,
+    selectedRunLoading,
+    fetchRuns,
+    fetchRunById,
+    submitForReview,
+    releaseRun,
+    cancelRun,
+    markPaid,
+  } = usePayrollRuns();
+
+  const [view, setView] = useState<'list' | 'detail'>('list');
+  const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (selectedRunId) fetchRunById(selectedRunId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRunId]);
+
+  const navigateToRun = (id: number) => {
+    setSelectedRunId(id);
+    setView('detail');
+  };
+
+  const handleAction = async (action: 'submit' | 'release' | 'cancel' | 'paid', id?: number) => {
+    const runId = id ?? selectedRunId;
+    if (!runId) return;
+    try {
+      setActionLoading(action);
+      switch (action) {
+        case 'submit':  await submitForReview(runId); toast({ title: 'Run submitted for review.' }); break;
+        case 'release': await releaseRun(runId);      toast({ title: 'Payroll released successfully.' }); break;
+        case 'cancel':  await cancelRun(runId);       toast({ title: 'Payroll run cancelled.' }); break;
+        case 'paid':    await markPaid(runId);         toast({ title: 'Run marked as paid.' }); break;
+      }
+      if (view === 'detail' && selectedRunId) await fetchRunById(selectedRunId);
+    } catch (err: any) {
+      toast({ title: 'Error', description: err?.message ?? 'Operation failed.', variant: 'destructive' });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const emptyRun: PayrollRun = {
+    id: selectedRunId ?? 0,
+    organization_id: 0,
+    year: 0,
+    month: 0,
+    period_start: '',
+    period_end: '',
+    status: 'draft',
+    created_by: 0,
+    submitted_at: null,
+    released_at: null,
+    released_by: null,
+    cancelled_at: null,
+    notes: null,
+    created_at: '',
+    payrolls: [],
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="space-y-6"
+    >
+      {view === 'list' && (
+        <RunsList
+          runs={runs}
+          isLoading={isLoading}
+          onViewRun={navigateToRun}
+          onSubmit={(id) => handleAction('submit', id)}
+          onRelease={(id) => handleAction('release', id)}
+          onCancel={(id) => handleAction('cancel', id)}
+          onMarkPaid={(id) => handleAction('paid', id)}
+          actionLoading={actionLoading}
+          onGenerate={() => setIsGenerateModalOpen(true)}
+        />
+      )}
+      {view === 'detail' && selectedRunId && (
+        <RunDetail
+          run={selectedRun ?? emptyRun}
+          isLoading={selectedRunLoading}
+          onBack={() => { setView('list'); setSelectedRunId(null); fetchRuns(); }}
+          onAction={(action) => handleAction(action)}
+          actionLoading={actionLoading}
+          onRefresh={() => fetchRunById(selectedRunId)}
+        />
+      )}
+      <GenerateModal
+        open={isGenerateModalOpen}
+        onClose={() => setIsGenerateModalOpen(false)}
+        onGenerated={(run) => { setIsGenerateModalOpen(false); navigateToRun(run.id); }}
+      />
+    </motion.div>
   );
 }

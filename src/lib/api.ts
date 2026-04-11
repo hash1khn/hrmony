@@ -52,10 +52,13 @@ import {
 import {
   Payroll,
   PayrollWithDetails,
+  PayrollRun,
   CreatePayrollDto,
   UpdatePayrollDto,
   PayrollQueryDto,
   PaginatedPayrollResponse,
+  CreateRunDto,
+  UpdateRunEmployeeDto,
 } from "@/types/payroll.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -1102,6 +1105,54 @@ class ApiClient {
 
   async getMyPayrollById(id: number): Promise<ApiResponse<PayrollWithDetails>> {
     return this.request<PayrollWithDetails>(`/payroll/my/${id}`, { method: "GET" });
+  }
+
+  // Payroll Runs API methods
+  async createPayrollRun(data: CreateRunDto): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>("/payroll/runs", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getPayrollRuns(query?: { page?: number; limit?: number; status?: string }): Promise<ApiResponse<any>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", query.page.toString());
+    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.status) params.append("status", query.status);
+    const endpoint = `/payroll/runs${params.toString() ? `?${params.toString()}` : ""}`;
+    return this.request<any>(endpoint, { method: "GET" });
+  }
+
+  async getPayrollRunById(runId: number): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}`, { method: "GET" });
+  }
+
+  async getRunEmployee(runId: number, employeeId: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/payroll/runs/${runId}/employees/${employeeId}`, { method: "GET" });
+  }
+
+  async updateRunEmployee(runId: number, employeeId: number, data: UpdateRunEmployeeDto): Promise<ApiResponse<any>> {
+    return this.request<any>(`/payroll/runs/${runId}/employees/${employeeId}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async submitRunForReview(runId: number): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/submit-review`, { method: "POST" });
+  }
+
+  async releaseRun(runId: number): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/release`, { method: "POST" });
+  }
+
+  async cancelRun(runId: number): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/cancel`, { method: "POST" });
+  }
+
+  async markRunPaid(runId: number): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/mark-paid`, { method: "POST" });
   }
 }
 

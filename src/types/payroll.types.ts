@@ -1,5 +1,55 @@
 export type PayrollStatus = 'pending' | 'processed' | 'paid';
 
+export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'cancelled';
+
+export interface PayrollRun {
+  id: number;
+  organization_id: number;
+  year: number;
+  month: number;
+  period_start: string;
+  period_end: string;
+  status: PayrollRunStatus;
+  created_by: number;
+  submitted_at: string | null;
+  released_at: string | null;
+  released_by: number | null;
+  cancelled_at: string | null;
+  notes: string | null;
+  created_at: string;
+  payrolls?: PayrollRunSummaryItem[];
+  _count?: { payrolls: number };
+}
+
+export interface PayrollRunSummaryItem {
+  id: number;
+  employee_id: number;
+  gross_salary: number;
+  total_earnings: number | null;
+  total_deductions: number | null;
+  net_salary: number;
+  status: PayrollStatus;
+  employeeName?: string;
+  department?: string;
+  position?: string;
+}
+
+export interface CreateRunDto {
+  year: number;
+  month: number;
+  notes?: string;
+}
+
+export interface UpdateRunEmployeeDto {
+  lines?: Array<{
+    type: 'earning' | 'deduction';
+    code: string;
+    name: string;
+    amount: number;
+  }>;
+  notes?: string;
+}
+
 export interface Payroll {
   id: number;
   employee_id: number;
