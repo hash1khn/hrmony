@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchEmployeeById, setSelectedEmployee, updateEmployee, deleteEmployee } from '@/store/slices/employeesSlice';
+import { fetchDepartments } from '@/store/slices/organizationSlice';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
@@ -11,7 +12,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Trash2 } from 'lucide-react';
-import { useDepartments } from '@/hooks/useDepartments';
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -370,8 +370,13 @@ export default function EmployeeDetailPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   
-  // Fetch departments for edit form
-  const { departments: fetchedDepartments, isLoading: isLoadingDepartments } = useDepartments({ limit: 100 });
+  // Fetch departments from Redux
+  const fetchedDepartments = useAppSelector((state) => state.organization.departments) ?? [];
+  const isLoadingDepartments = useAppSelector((state) => state.organization.isLoading);
+
+  useEffect(() => {
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
+  }, [dispatch]);
   
   // Edit form state
   const [editForm, setEditForm] = useState({

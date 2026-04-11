@@ -12,8 +12,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
-import { useLeaveTypes } from '@/hooks/useLeaveTypes';
-import { useLeavePolicies } from '@/hooks/useLeavePolicies';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { createLeavePolicy } from '@/store/slices/leaveSlice';
 import { CreateLeavePolicyDto } from '@/types/leave.types';
 
 interface LeavePolicy {
@@ -38,8 +38,10 @@ interface AddPolicyModalProps {
 
 export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingPolicies = [] }: AddPolicyModalProps) {
   const { toast } = useToast();
-  const { leaveTypes, isLoading: leaveTypesLoading } = useLeaveTypes();
-  const { createLeavePolicy, isLoading: policiesLoading } = useLeavePolicies();
+  const dispatch = useAppDispatch();
+  const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
+  const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
+  const policiesLoading = false;
   
   const [formData, setFormData] = useState({
     leaveTypeId: '',
@@ -118,7 +120,11 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         exclude_from_sandwich: formData.excludeFromSandwich,
       };
 
-      const newPolicy = await createLeavePolicy(leavePolicyData);
+      const result = await dispatch(createLeavePolicy(leavePolicyData));
+      if (createLeavePolicy.rejected.match(result)) {
+        throw new Error(result.error.message || 'Failed to create leave policy');
+      }
+      const newPolicy = result.payload;
 
       // Transform to frontend format and call callback
       const policyForFrontend = {

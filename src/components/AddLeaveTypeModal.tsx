@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
-import { useLeaveTypes } from '@/hooks/useLeaveTypes';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { createLeaveType } from '@/store/slices/leaveSlice';
 import { CreateLeaveTypeDto } from '@/types/leave.types';
 
 interface AddLeaveTypeModalProps {
@@ -27,7 +28,8 @@ export default function AddLeaveTypeModal({
   existingLeaveTypes = [] 
 }: AddLeaveTypeModalProps) {
   const { toast } = useToast();
-  const { createLeaveType, isLoading } = useLeaveTypes();
+  const dispatch = useAppDispatch();
+  const isLoading = useAppSelector((state) => state.leave.isLoading);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -84,7 +86,10 @@ export default function AddLeaveTypeModal({
           : undefined,
       };
 
-      await createLeaveType(leaveTypeData);
+      const result = await dispatch(createLeaveType(leaveTypeData));
+      if (createLeaveType.rejected.match(result)) {
+        throw new Error(result.error.message || 'Failed to create leave type');
+      }
       
       toast({
         title: "Leave Type Created Successfully",

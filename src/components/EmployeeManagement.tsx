@@ -37,7 +37,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, deleteEmployee, setSelectedEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
-import { useDepartments } from '@/hooks/useDepartments';
+import { fetchDepartments } from '@/store/slices/organizationSlice';
 
 interface EmployeeManagementProps {
   showHeader?: boolean;
@@ -57,8 +57,13 @@ export default function EmployeeManagement({
   // Redux state
   const { employees, isLoading, error, totalCount, currentPage, pageSize, filters } = useAppSelector((state) => state.employees);
   
-  // Fetch departments from API
-  const { departments: fetchedDepartments, isLoading: isLoadingDepartments } = useDepartments({ limit: 100 });
+  // Fetch departments from Redux
+  const fetchedDepartments = useAppSelector((state) => state.organization.departments) ?? [];
+  const isLoadingDepartments = useAppSelector((state) => state.organization.isLoading);
+
+  useEffect(() => {
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
+  }, [dispatch]);
 
   const departmentNameToId = useMemo(() => {
     const m: Record<string, number> = {};
