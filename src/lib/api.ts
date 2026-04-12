@@ -235,6 +235,13 @@ class ApiClient {
     this.removeToken();
   }
 
+  async forgotPassword(email: string): Promise<ApiResponse<null>> {
+    return this.request<null>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  }
+
   // Generic methods for other API calls
   async get<T>(endpoint: string): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, { method: "GET" });
