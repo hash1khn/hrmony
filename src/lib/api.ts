@@ -1175,8 +1175,8 @@ class ApiClient {
     return this.request<PaginatedPayrollResponse>(endpoint, { method: "GET" });
   }
 
-  async getPayrollById(id: number): Promise<ApiResponse<Payroll>> {
-    return this.request<Payroll>(`/payroll/one/${id}`, { method: "GET" });
+  async getPayrollById(id: number): Promise<ApiResponse<PayrollWithDetails>> {
+    return this.request<PayrollWithDetails>(`/payroll/one/${id}`, { method: "GET" });
   }
 
   async updatePayroll(

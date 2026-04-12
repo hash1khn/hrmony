@@ -88,7 +88,10 @@ import {
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
-import type { Payroll, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
+import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
+import { mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import PakistanPayslip from '@/components/PakistanPayslip';
+import { apiClient } from '@/lib/api';
 
 export default function AdminPayroll() {
   const { user } = useAuth();
@@ -141,6 +144,12 @@ export default function AdminPayroll() {
   const [calcLoading, setCalcLoading] = useState(false);
   const [calcResult, setCalcResult] = useState<any>(null);
   const [calcWarnings, setCalcWarnings] = useState<string[]>([]);
+
+  // Payslip modal state
+  const [showPayslipModal, setShowPayslipModal] = useState(false);
+  const [payslipLoading, setPayslipLoading] = useState(false);
+  const [payslipRecord, setPayslipRecord] = useState<PayrollWithDetails | null>(null);
+  const [payslipSourcePayroll, setPayslipSourcePayroll] = useState<Payroll | null>(null);
 
   // Security: Only allow Admin access
   if (user?.role !== UserRole.ADMIN) {
@@ -430,6 +439,22 @@ export default function AdminPayroll() {
   const handleViewPayroll = (payroll: Payroll) => {
     setSelectedPayroll(payroll);
     setShowPayrollModal(true);
+  };
+
+  // Open payslip preview modal — fetches full details then renders PakistanPayslip
+  const handleGeneratePayslip = async (payroll: Payroll) => {
+    setPayslipSourcePayroll(payroll);
+    setPayslipRecord(null);
+    setShowPayslipModal(true);
+    setPayslipLoading(true);
+    try {
+      const res = await apiClient.getPayrollById(payroll.id);
+      if (res?.data) setPayslipRecord(res.data as PayrollWithDetails);
+    } catch {
+      // leave payslipRecord null — modal shows error state
+    } finally {
+      setPayslipLoading(false);
+    }
   };
 
   // Handle Print - Navigate to print page
@@ -1040,11 +1065,11 @@ export default function AdminPayroll() {
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleGeneratePayslip(payroll)}>
                               <FileText className="w-4 h-4 mr-2" />
                               Generate Payslip
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => { handleGeneratePayslip(payroll); }}>
                               <Download className="w-4 h-4 mr-2" />
                               Download PDF
                             </DropdownMenuItem>
@@ -1275,11 +1300,11 @@ export default function AdminPayroll() {
                 )}
 
                 <div className="flex gap-2 pt-4">
-                  <Button variant="outline" className="flex-1">
+                  <Button variant="outline" className="flex-1" onClick={() => { setShowPayrollModal(false); handleGeneratePayslip(selectedPayroll); }}>
                     <FileText className="w-4 h-4 mr-2" />
                     Generate Payslip
                   </Button>
-                  <Button variant="outline" className="flex-1">
+                  <Button variant="outline" className="flex-1" onClick={() => { setShowPayrollModal(false); handleGeneratePayslip(selectedPayroll); }}>
                     <Download className="w-4 h-4 mr-2" />
                     Download PDF
                   </Button>
@@ -1583,6 +1608,62 @@ export default function AdminPayroll() {
               Process Payroll
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Payslip Preview Modal */}
+      <Dialog open={showPayslipModal} onOpenChange={(v) => !v && setShowPayslipModal(false)}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Payslip</DialogTitle>
+            {payslipSourcePayroll && (
+              <DialogDescription>
+                {payslipSourcePayroll.employeeName ?? `Employee #${payslipSourcePayroll.employee_id}`}
+                {' · '}
+                {payslipSourcePayroll.period_start
+                  ? format(new Date(payslipSourcePayroll.period_start), 'MMMM yyyy')
+                  : ''}
+              </DialogDescription>
+            )}
+          </DialogHeader>
+
+          {payslipLoading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : payslipRecord ? (
+            <>
+              <div id="payslip-print-area">
+                <PakistanPayslip
+                  data={mapToPayslipViewModel(
+                    payslipRecord,
+                    (() => {
+                      const name = (payslipRecord as any).employeeName ?? payslipSourcePayroll?.employeeName ?? '';
+                      const parts = name.split(' ');
+                      return {
+                        firstName: parts[0] ?? '',
+                        lastName: parts.slice(1).join(' '),
+                        designation: (payslipRecord as any).position ?? payslipSourcePayroll?.position ?? '',
+                        department: (payslipRecord as any).department ?? payslipSourcePayroll?.department ?? '',
+                      };
+                    })(),
+                  )}
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t">
+                <Button variant="outline" onClick={() => setShowPayslipModal(false)}>Close</Button>
+                <Button onClick={() => window.print()}>
+                  <Printer className="w-4 h-4 mr-2" />
+                  Print / Download PDF
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-3">
+              <AlertCircle className="h-8 w-8 opacity-50" />
+              <p>Could not load payslip data.</p>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

@@ -624,9 +624,11 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
       const data: CreateRunDto = { year, month, notes: notes || undefined };
       const response = await apiClient.createPayrollRun(data);
       if (response?.data) {
+        // Backend returns { run, processed, failed, warnings } — extract the run object
+        const run = (response.data as any).run ?? response.data;
         toast({ title: `Payroll run for ${MONTHS[month - 1]} ${year} created.` });
         setNotes('');
-        onGenerated(response.data);
+        onGenerated(run);
       }
     } catch (err: any) {
       setError(err?.message ?? 'Failed to generate payroll run.');
