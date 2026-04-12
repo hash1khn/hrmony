@@ -1408,7 +1408,7 @@ class ApiClient {
     if (query?.employee_id) params.append("employee_id", String(query.employee_id));
     if (query?.year) params.append("year", String(query.year));
     const qs = params.toString();
-    return this.request<any[]>(`/leave/balance${qs ? `?${qs}` : ""}`, { method: "GET" });
+    return this.request<any[]>(`/leaves/balance${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
 
   async updateLeaveBalance(data: { employee_id: number; leave_type_id: number; year: number; balance: number }): Promise<ApiResponse<any>> {
