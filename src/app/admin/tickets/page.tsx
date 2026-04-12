@@ -62,7 +62,6 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchTickets,
   fetchMyAssignedTickets,
-  fetchTicketById,
   createTicket,
   updateTicket,
   assignTicket,
@@ -181,12 +180,8 @@ export default function AdminTickets() {
     dispatch(fetchTickets(filters));
   };
 
-  const handleViewTicket = async (id: number) => {
-    const result = await dispatch(fetchTicketById(id));
-    if (fetchTicketById.rejected.match(result)) {
-      toast({ title: "Error", description: result.error.message || "Failed to load ticket details.", variant: "destructive" });
-      return;
-    }
+  const handleViewTicket = (ticket: TicketType) => {
+    dispatch(setSelectedTicket(ticket));
     setShowDetailModal(true);
   };
 
@@ -499,7 +494,7 @@ export default function AdminTickets() {
                   </TableHeader>
                   <TableBody>
                     {tickets.map((ticket) => (
-                      <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
+                      <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
                         <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                         <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
@@ -513,7 +508,7 @@ export default function AdminTickets() {
                         <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                            <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
+                            <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket)}>
                               <Eye className="w-4 h-4" />
                             </Button>
                             <Button variant="ghost" size="sm" onClick={() => { dispatch(setSelectedTicket(ticket)); setShowAssignModal(true); }}>
@@ -562,7 +557,7 @@ export default function AdminTickets() {
                   </TableHeader>
                   <TableBody>
                     {assignedTickets.map((ticket) => (
-                      <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
+                      <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
                         <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                         <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
@@ -570,7 +565,7 @@ export default function AdminTickets() {
                         <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                            <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
+                            <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket)}>
                               <Eye className="w-4 h-4" />
                             </Button>
                             {ticket.status === TICKET_STATUS.OPEN && (

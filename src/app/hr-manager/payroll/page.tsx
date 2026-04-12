@@ -646,44 +646,65 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+    <Dialog open={open} onOpenChange={(v) => { if (!v && !isLoading) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Generate Payroll</DialogTitle>
           <DialogDescription>Create a new payroll run for a specific month and year.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Month</Label>
-              <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {MONTHS.map((m, i) => (
-                    <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+
+        {/* ── Loading overlay ── */}
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center gap-4 py-10">
+            <div className="relative">
+              <div className="h-16 w-16 rounded-full border-4 border-muted" />
+              <div className="absolute inset-0 h-16 w-16 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+              <DollarSign className="absolute inset-0 m-auto h-6 w-6 text-primary" />
             </div>
-            <div className="space-y-2">
-              <Label>Year</Label>
-              <Input type="number" value={year} onChange={handleYearChange} min={2020} max={2100} />
+            <div className="text-center space-y-1">
+              <p className="font-semibold text-foreground">Generating Payroll…</p>
+              <p className="text-sm text-muted-foreground">
+                Calculating salaries for {MONTHS[month - 1]} {year}.<br />
+                This may take a few seconds.
+              </p>
             </div>
           </div>
-          <div className="space-y-2">
-            <Label>Notes (optional)</Label>
-            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Q1 bonus included" />
-          </div>
-          {error && (
-            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
-              <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+        ) : (
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Month</Label>
+                <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {MONTHS.map((m, i) => (
+                      <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Year</Label>
+                <Input type="number" value={year} onChange={handleYearChange} min={2020} max={2100} />
+              </div>
             </div>
-          )}
-        </div>
+            <div className="space-y-2">
+              <Label>Notes (optional)</Label>
+              <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Q1 bonus included" />
+            </div>
+            {error && (
+              <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+                <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+              </div>
+            )}
+          </div>
+        )}
+
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isLoading}>Cancel</Button>
           <Button onClick={handleGenerate} disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Generate
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+            {isLoading ? 'Generating…' : 'Generate'}
           </Button>
         </DialogFooter>
       </DialogContent>
