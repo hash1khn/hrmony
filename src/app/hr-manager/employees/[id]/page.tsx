@@ -361,6 +361,7 @@ export default function EmployeeDetailPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { toast } = useToast();
+  const { user } = useAuth();
   const employeeId = parseInt(params.id as string);
   
   // Get employee from Redux store
@@ -495,7 +496,6 @@ export default function EmployeeDetailPage() {
       });
       
       // Navigate back to employee list
-      const { user } = useAuth();
       const backRoute = user?.role === UserRole.ADMIN 
         ? '/admin/employees' 
         : '/hr-manager/employee-management';

@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -66,7 +67,7 @@ const CalendarCard = () => {
     meeting: "bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 shadow-blue-100/50",
   };
 
-  const eventIcons: Record<string, JSX.Element> = {
+  const eventIcons: Record<string, React.ReactElement> = {
     birthday: <Cake className="w-4 h-4 text-pink-600" />,
     holiday: <Palmtree className="w-4 h-4 text-green-600" />,
     meeting: <Users className="w-4 h-4 text-blue-600" />,
