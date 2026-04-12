@@ -125,7 +125,8 @@ export const fetchEmployees = createAsyncThunk(
   async (params?: { page?: number; pageSize?: number; filters?: EmployeeFilters }) => {
     try {
       const page = params?.page || 1;
-      const limit = params?.pageSize || 10;
+      const requestedLimit = params?.pageSize || 10;
+      const limit = Math.min(Math.max(requestedLimit, 1), 100);
       const filters = params?.filters || {};
 
       // Map EmployeeFilters to API query parameters

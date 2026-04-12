@@ -22,12 +22,15 @@ import {
   deleteShift,
   fetchShiftAssignments,
   assignEmployeeToShift,
+  updateShiftAssignment,
+  deleteShiftAssignment,
   fetchShiftSchedules,
   createShiftSchedule,
   updateShiftSchedule,
   deleteShiftSchedule,
   clearError,
   Shift,
+  ShiftAssignment,
   CreateShiftDto,
   UpdateShiftDto,
   ShiftSchedule,
@@ -72,8 +75,11 @@ export default function ShiftManagement() {
   const [showAddShiftModal, setShowAddShiftModal]     = useState(false);
   const [showEditShiftModal, setShowEditShiftModal]   = useState(false);
   const [showAssignModal, setShowAssignModal]         = useState(false);
+  const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
+  const [showEditAssignModal, setShowEditAssignModal] = useState(false);
   const [showScheduleModal, setShowScheduleModal]     = useState(false);
   const [editingShift, setEditingShift]               = useState<Shift | null>(null);
+  const [editingAssignment, setEditingAssignment]     = useState<ShiftAssignment | null>(null);
   const [editingSchedule, setEditingSchedule]         = useState<ShiftSchedule | null>(null);
   const [assignmentsLoading, setAssignmentsLoading]   = useState(false);
   const [schedulesLoading, setSchedulesLoading]       = useState(false);
@@ -81,6 +87,10 @@ export default function ShiftManagement() {
   const [assignForm, setAssignForm] = useState({
     employee_id: '', shift_id: '', start_date: '', end_date: '',
   });
+  const [bulkAssignForm, setBulkAssignForm] = useState({
+    shift_id: '', start_date: '', end_date: '',
+  });
+  const [selectedBulkEmployeeIds, setSelectedBulkEmployeeIds] = useState<number[]>([]);
   const [scheduleForm, setScheduleForm] = useState({
     employee_id: '', shift_id: '', date: '',
   });
@@ -88,7 +98,7 @@ export default function ShiftManagement() {
   // ── Initial loads ──────────────────────────────────────────────────────────
   useEffect(() => {
     dispatch(fetchShifts({ page: 1, limit: 100 }));
-    dispatch(fetchEmployees({ page: 1, pageSize: 200 }));
+    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
   }, [dispatch]);
 
   useEffect(() => {
@@ -210,6 +220,90 @@ export default function ShiftManagement() {
     setShowAssignModal(false);
     setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
     toast({ title: 'Employee Assigned', description: 'Employee has been assigned to shift successfully.' });
+    dispatch(fetchShiftAssignments({ page: 1, limit: 100 }));
+  };
+
+  const handleBulkAssignEmployees = async () => {
+    if (!bulkAssignForm.shift_id || !bulkAssignForm.start_date || selectedBulkEmployeeIds.length === 0) {
+      toast({ title: 'Error', description: 'Please select employees, shift, and start date', variant: 'destructive' });
+      return;
+    }
+
+    const results = await Promise.all(
+      selectedBulkEmployeeIds.map((employeeId) =>
+        dispatch(assignEmployeeToShift({
+          employee_id: employeeId,
+          shift_id: parseInt(bulkAssignForm.shift_id),
+          effective_from: new Date(bulkAssignForm.start_date).toISOString(),
+          effective_to: bulkAssignForm.end_date ? new Date(bulkAssignForm.end_date).toISOString() : undefined,
+        }))
+      )
+    );
+
+    const successCount = results.filter((action) => !assignEmployeeToShift.rejected.match(action)).length;
+    const failedCount = results.length - successCount;
+
+    setShowBulkAssignModal(false);
+    setBulkAssignForm({ shift_id: '', start_date: '', end_date: '' });
+    setSelectedBulkEmployeeIds([]);
+    dispatch(fetchShiftAssignments({ page: 1, limit: 100 }));
+
+    if (failedCount > 0) {
+      toast({
+        title: 'Bulk assign completed with warnings',
+        description: `${successCount} assigned, ${failedCount} failed.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    toast({ title: 'Bulk assign successful', description: `${successCount} employees assigned successfully.` });
+  };
+
+  const openEditAssignmentModal = (assignment: ShiftAssignment) => {
+    setEditingAssignment(assignment);
+    setAssignForm({
+      employee_id: assignment.employee_id.toString(),
+      shift_id: assignment.shift_id.toString(),
+      start_date: assignment.effective_from ? new Date(assignment.effective_from).toISOString().split('T')[0] : '',
+      end_date: assignment.effective_to ? new Date(assignment.effective_to).toISOString().split('T')[0] : '',
+    });
+    setShowEditAssignModal(true);
+  };
+
+  const handleUpdateAssignment = async () => {
+    if (!editingAssignment || !assignForm.shift_id || !assignForm.start_date) {
+      toast({ title: 'Error', description: 'Shift and start date are required', variant: 'destructive' });
+      return;
+    }
+
+    const result = await dispatch(updateShiftAssignment({
+      id: editingAssignment.id,
+      data: {
+        shift_id: parseInt(assignForm.shift_id),
+        effective_from: new Date(assignForm.start_date).toISOString(),
+        effective_to: assignForm.end_date ? new Date(assignForm.end_date).toISOString() : undefined,
+      },
+    }));
+
+    if (updateShiftAssignment.rejected.match(result)) {
+      toast({ title: 'Error', description: result.error.message ?? 'Failed to update assignment', variant: 'destructive' });
+      return;
+    }
+
+    setShowEditAssignModal(false);
+    setEditingAssignment(null);
+    setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
+    toast({ title: 'Assignment Updated', description: 'Employee assignment updated successfully.' });
+  };
+
+  const handleDeleteAssignment = async (assignmentId: number) => {
+    const result = await dispatch(deleteShiftAssignment(assignmentId));
+    if (deleteShiftAssignment.rejected.match(result)) {
+      toast({ title: 'Error', description: result.error.message ?? 'Failed to delete assignment', variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Assignment Deleted', description: 'Employee assignment removed successfully.' });
   };
 
   // ── Schedule handlers ──────────────────────────────────────────────────────
@@ -461,13 +555,22 @@ export default function ShiftManagement() {
                   </CardTitle>
                   <CardDescription>Assign employees to shifts</CardDescription>
                 </div>
-                <Button onClick={() => {
-                  setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
-                  setShowAssignModal(true);
-                }}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Assign Employee
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" onClick={() => {
+                    setBulkAssignForm({ shift_id: '', start_date: '', end_date: '' });
+                    setSelectedBulkEmployeeIds([]);
+                    setShowBulkAssignModal(true);
+                  }}>
+                    Bulk Assign
+                  </Button>
+                  <Button onClick={() => {
+                    setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
+                    setShowAssignModal(true);
+                  }}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Assign Employee
+                  </Button>
+                </div>
               </div>
             </CardHeader>
             <CardContent>
@@ -480,18 +583,19 @@ export default function ShiftManagement() {
                       <TableHead>Shift Time</TableHead>
                       <TableHead>Assignment Period</TableHead>
                       <TableHead className="text-right">Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {assignmentsLoading ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8">
+                        <TableCell colSpan={6} className="text-center py-8">
                           <Loader2 className="w-4 h-4 animate-spin mx-auto" />
                         </TableCell>
                       </TableRow>
                     ) : assignments.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8">
+                        <TableCell colSpan={6} className="text-center py-8">
                           <div className="flex flex-col items-center gap-2">
                             <User className="w-8 h-8 text-muted-foreground" />
                             <p className="text-muted-foreground">No assignments found</p>
@@ -534,6 +638,30 @@ export default function ShiftManagement() {
                           </TableCell>
                           <TableCell className="text-right">
                             <Badge variant="outline">Active</Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => openEditAssignmentModal(assignment)}>
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Edit Assignment
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => handleDeleteAssignment(assignment.id)}
+                                  className="text-red-600"
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete Assignment
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </TableCell>
                         </TableRow>
                       ))
@@ -753,6 +881,123 @@ export default function ShiftManagement() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAssignModal(false)}>Cancel</Button>
             <Button onClick={handleAssignEmployee}>Assign Employee</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Assign Employees Modal */}
+      <Dialog open={showBulkAssignModal} onOpenChange={setShowBulkAssignModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Bulk Assign Employees</DialogTitle>
+            <DialogDescription>
+              Assign multiple employees to the same shift and period in one action
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Select Employees *</Label>
+              <div className="max-h-44 overflow-y-auto rounded-md border p-3 space-y-2">
+                {employeesLoading ? (
+                  <p className="text-sm text-muted-foreground">Loading employees...</p>
+                ) : allEmployees.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No employees found</p>
+                ) : (
+                  allEmployees.map((emp) => (
+                    <label key={emp.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={selectedBulkEmployeeIds.includes(emp.id)}
+                        onChange={(e) => {
+                          setSelectedBulkEmployeeIds((prev) =>
+                            e.target.checked
+                              ? [...prev, emp.id]
+                              : prev.filter((id) => id !== emp.id)
+                          );
+                        }}
+                      />
+                      <span>{emp.name} {emp.email ? `(${emp.email})` : ''}</span>
+                    </label>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Shift *</Label>
+              <Select value={bulkAssignForm.shift_id} onValueChange={(value) => setBulkAssignForm({ ...bulkAssignForm, shift_id: value })}>
+                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectContent>
+                  {shifts.map((shift) => (
+                    <SelectItem key={shift.id} value={shift.id.toString()}>
+                      {shift.name} ({shift.departments?.name ?? 'Organization'})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Start Date *</Label>
+              <Input type="date" value={bulkAssignForm.start_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, start_date: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>End Date (Optional)</Label>
+              <Input type="date" value={bulkAssignForm.end_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, end_date: e.target.value })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowBulkAssignModal(false)}>Cancel</Button>
+            <Button onClick={handleBulkAssignEmployees}>Assign Selected</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Assignment Modal */}
+      <Dialog open={showEditAssignModal} onOpenChange={setShowEditAssignModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Assignment</DialogTitle>
+            <DialogDescription>
+              Update assignment shift and effective dates
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Employee</Label>
+              <Input
+                value={allEmployees.find((e) => e.id.toString() === assignForm.employee_id)?.name ?? `Employee #${assignForm.employee_id}`}
+                disabled
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Shift *</Label>
+              <Select value={assignForm.shift_id} onValueChange={(value) => setAssignForm({ ...assignForm, shift_id: value })}>
+                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectContent>
+                  {shifts.map((shift) => (
+                    <SelectItem key={shift.id} value={shift.id.toString()}>
+                      {shift.name} ({shift.departments?.name ?? 'Organization'})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Start Date *</Label>
+              <Input type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>End Date (Optional)</Label>
+              <Input type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setShowEditAssignModal(false);
+              setEditingAssignment(null);
+            }}>
+              Cancel
+            </Button>
+            <Button onClick={handleUpdateAssignment}>Update Assignment</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
