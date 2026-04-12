@@ -92,6 +92,8 @@ export interface ApplicationScreening {
   match_score_percent: string | number;
   matched_skills: string[];
   missing_skills: string[];
+  transferable_skills: string[];
+  ramp_up_verdict: string | null;
   summary_verdict: string;
   created_at: string;
   updated_at: string;

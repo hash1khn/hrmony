@@ -19,6 +19,8 @@ import {
   XCircle,
   Clock,
   Star,
+  Zap,
+  ArrowRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -95,6 +97,7 @@ export default function HRManagerRecruitment() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
   const [candidatePage, setCandidatePage] = useState(1);
+  const [candidateDetail, setCandidateDetail] = useState<import('@/types/job.types').Candidate | null>(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -431,51 +434,57 @@ export default function HRManagerRecruitment() {
                         ? `${c.users.first_name} ${c.users.last_name}`
                         : c.candidate_email ?? c.original_file_name ?? `Candidate #${c.id}`;
                       return (
-                      <TableRow key={c.id}>
-                        <TableCell className="font-medium">
-                          <div>
-                            <p>{displayName}</p>
-                            {c.original_file_name && (
-                              <p className="text-xs text-muted-foreground truncate max-w-[180px]">{c.original_file_name}</p>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>{c.candidate_email ?? '—'}</TableCell>
-                        <TableCell>
-                          <span className={scoreColor(score)}>
-                            {score != null ? `${Number(score)}%` : '—'}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1 max-w-xs">
-                            {matchedSkills.slice(0, 3).map((skill) => (
-                              <Badge key={skill} variant="secondary" className="text-xs">{skill}</Badge>
-                            ))}
-                            {matchedSkills.length > 3 && (
-                              <Badge variant="outline" className="text-xs">+{matchedSkills.length - 3}</Badge>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>{getApplicationStatusBadge(c.status)}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              variant="ghost" size="icon" title="Shortlist"
-                              disabled={c.status === APPLICATION_STATUS.SHORTLISTED}
-                              onClick={() => handleStatusChange(selectedJob!.id, c.id, APPLICATION_STATUS.SHORTLISTED)}
-                            >
-                              <CheckCircle className="w-4 h-4 text-green-600" />
-                            </Button>
-                            <Button
-                              variant="ghost" size="icon" title="Reject"
-                              disabled={c.status === APPLICATION_STATUS.REJECTED}
-                              onClick={() => handleStatusChange(selectedJob!.id, c.id, APPLICATION_STATUS.REJECTED)}
-                            >
-                              <XCircle className="w-4 h-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                        <TableRow key={c.id}>
+                          <TableCell className="font-medium">
+                            <div>
+                              <p>{displayName}</p>
+                              {c.original_file_name && (
+                                <p className="text-xs text-muted-foreground truncate max-w-[180px]">{c.original_file_name}</p>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>{c.candidate_email ?? '—'}</TableCell>
+                          <TableCell>
+                            <span className={scoreColor(score)}>
+                              {score != null ? `${Number(score)}%` : '—'}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1 max-w-xs">
+                              {matchedSkills.slice(0, 3).map((skill) => (
+                                <Badge key={skill} variant="secondary" className="text-xs">{skill}</Badge>
+                              ))}
+                              {matchedSkills.length > 3 && (
+                                <Badge variant="outline" className="text-xs">+{matchedSkills.length - 3}</Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>{getApplicationStatusBadge(c.status)}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost" size="icon" title="View AI analysis"
+                                onClick={() => setCandidateDetail(c)}
+                              >
+                                <Eye className="w-4 h-4 text-muted-foreground" />
+                              </Button>
+                              <Button
+                                variant="ghost" size="icon" title="Shortlist"
+                                disabled={c.status === APPLICATION_STATUS.SHORTLISTED}
+                                onClick={() => handleStatusChange(selectedJob!.id, c.id, APPLICATION_STATUS.SHORTLISTED)}
+                              >
+                                <CheckCircle className="w-4 h-4 text-green-600" />
+                              </Button>
+                              <Button
+                                variant="ghost" size="icon" title="Reject"
+                                disabled={c.status === APPLICATION_STATUS.REJECTED}
+                                onClick={() => handleStatusChange(selectedJob!.id, c.id, APPLICATION_STATUS.REJECTED)}
+                              >
+                                <XCircle className="w-4 h-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
                       );
                     })
                   )}
@@ -640,6 +649,162 @@ export default function HRManagerRecruitment() {
               {isUploadingResumes ? 'Uploading...' : `Upload ${selectedFiles.length > 0 ? `(${selectedFiles.length})` : ''}`}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Candidate AI Detail Modal ── */}
+      <Dialog open={!!candidateDetail} onOpenChange={(open) => { if (!open) setCandidateDetail(null); }}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          {candidateDetail && (() => {
+            const s = candidateDetail.application_screenings;
+            const score = s?.match_score_percent != null ? Number(s.match_score_percent) : null;
+            const displayName = candidateDetail.users
+              ? `${candidateDetail.users.first_name} ${candidateDetail.users.last_name}`
+              : candidateDetail.candidate_email ?? candidateDetail.original_file_name ?? `Candidate #${candidateDetail.id}`;
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Users className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-lg leading-tight">{displayName}</p>
+                      {candidateDetail.original_file_name && (
+                        <p className="text-sm text-muted-foreground font-normal">{candidateDetail.original_file_name}</p>
+                      )}
+                    </div>
+                  </DialogTitle>
+                </DialogHeader>
+
+                <div className="space-y-6 pt-2">
+                  {/* Score + Status row */}
+                  <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/40">
+                    <div className="text-center">
+                      <p className="text-3xl font-bold leading-none"
+                        style={{ color: score == null ? undefined : score >= 75 ? '#16a34a' : score >= 50 ? '#d97706' : '#dc2626' }}>
+                        {score != null ? `${score}%` : '—'}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">Match Score</p>
+                    </div>
+                    <div className="h-10 w-px bg-border" />
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Status</p>
+                      {getApplicationStatusBadge(candidateDetail.status)}
+                    </div>
+                    {candidateDetail.candidate_email && (
+                      <>
+                        <div className="h-10 w-px bg-border" />
+                        <div>
+                          <p className="text-xs text-muted-foreground mb-1">Email</p>
+                          <p className="text-sm font-medium">{candidateDetail.candidate_email}</p>
+                        </div>
+                      </>
+                    )}
+                    {candidateDetail.screened_at && (
+                      <>
+                        <div className="h-10 w-px bg-border ml-auto" />
+                        <div className="text-right">
+                          <p className="text-xs text-muted-foreground mb-1">Screened</p>
+                          <p className="text-xs">{new Date(candidateDetail.screened_at).toLocaleString()}</p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {s ? (
+                    <>
+                      {/* Matched Skills */}
+                      {(s.matched_skills ?? []).length > 0 && (
+                        <div>
+                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                            <CheckCircle className="w-4 h-4 text-green-600" /> Matched Skills
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {s.matched_skills.map((sk) => (
+                              <Badge key={sk} className="bg-green-100 text-green-800 hover:bg-green-100">{sk}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Missing Skills */}
+                      {(s.missing_skills ?? []).length > 0 && (
+                        <div>
+                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                            <XCircle className="w-4 h-4 text-red-500" /> Missing Skills
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {s.missing_skills.map((sk) => (
+                              <Badge key={sk} variant="outline" className="border-red-200 text-red-700">{sk}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Transferable Skills */}
+                      {(s.transferable_skills ?? []).length > 0 && (
+                        <div>
+                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                            <Zap className="w-4 h-4 text-yellow-500" /> Transferable Skills
+                          </p>
+                          <div className="space-y-2">
+                            {s.transferable_skills.map((sk, i) => (
+                              <div key={i} className="flex items-start gap-2 p-2 rounded-md bg-yellow-50 border border-yellow-100">
+                                <ArrowRight className="w-3.5 h-3.5 mt-0.5 text-yellow-600 flex-shrink-0" />
+                                <p className="text-sm text-yellow-900">{sk}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Ramp-up */}
+                      {s.ramp_up_verdict && (
+                        <div className="p-4 rounded-lg border border-blue-100 bg-blue-50">
+                          <p className="text-sm font-semibold mb-1 flex items-center gap-2 text-blue-800">
+                            <Clock className="w-4 h-4" /> Ramp-up Assessment
+                          </p>
+                          <p className="text-sm text-blue-900">{s.ramp_up_verdict}</p>
+                        </div>
+                      )}
+
+                      {/* AI Summary */}
+                      {s.summary_verdict && (
+                        <div className="p-4 rounded-lg border bg-muted/30">
+                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                            <Star className="w-4 h-4 text-primary" /> AI Summary
+                          </p>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{s.summary_verdict}</p>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-6">No screening data available for this candidate.</p>
+                  )}
+
+                  {/* Actions */}
+                  <div className="flex justify-end gap-2 pt-2 border-t">
+                    <Button
+                      variant="outline"
+                      className="gap-2"
+                      disabled={candidateDetail.status === APPLICATION_STATUS.REJECTED}
+                      onClick={() => { handleStatusChange(selectedJob!.id, candidateDetail.id, APPLICATION_STATUS.REJECTED); setCandidateDetail(null); }}
+                    >
+                      <XCircle className="w-4 h-4 text-destructive" /> Reject
+                    </Button>
+                    <Button
+                      className="gap-2"
+                      disabled={candidateDetail.status === APPLICATION_STATUS.SHORTLISTED}
+                      onClick={() => { handleStatusChange(selectedJob!.id, candidateDetail.id, APPLICATION_STATUS.SHORTLISTED); setCandidateDetail(null); }}
+                    >
+                      <CheckCircle className="w-4 h-4" /> Shortlist
+                    </Button>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </div>
