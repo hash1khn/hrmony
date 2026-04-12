@@ -390,6 +390,22 @@ export default function PayrollSettingsPage() {
     setSettings((prev) => (prev ? { ...prev, [key]: value } : { default_working_days: 26, hours_per_day: 8, overtime_multiplier: 1.5, late_deduction_type: "per_occurrence", late_deduction_amount: 0, late_threshold_count: 3, [key]: value }));
   };
 
+  const settingsNumberField = <K extends keyof OrgPayrollSettings>(
+    key: K,
+    fallback: number,
+  ) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const raw = e.target.value;
+      if (raw === '') {
+        settingsField(key, fallback as OrgPayrollSettings[K]);
+        return;
+      }
+
+      const parsed = Number(raw);
+      if (Number.isNaN(parsed)) return;
+      settingsField(key, parsed as OrgPayrollSettings[K]);
+    };
+
   const handleSaveSettings = async () => {
     if (!settings) return;
     try {
@@ -543,7 +559,7 @@ export default function PayrollSettingsPage() {
                     <Input
                       type="number" min={1} max={31}
                       value={currentSettings.default_working_days}
-                      onChange={(e) => settingsField("default_working_days", Number(e.target.value))}
+                      onChange={settingsNumberField("default_working_days", 26)}
                     />
                   </div>
                   <div className="space-y-2">
@@ -551,7 +567,7 @@ export default function PayrollSettingsPage() {
                     <Input
                       type="number" min={1} max={24}
                       value={currentSettings.hours_per_day}
-                      onChange={(e) => settingsField("hours_per_day", Number(e.target.value))}
+                      onChange={settingsNumberField("hours_per_day", 8)}
                     />
                   </div>
                   <div className="space-y-2">
@@ -559,7 +575,7 @@ export default function PayrollSettingsPage() {
                     <Input
                       type="number" min={1} max={5} step={0.1}
                       value={currentSettings.overtime_multiplier}
-                      onChange={(e) => settingsField("overtime_multiplier", Number(e.target.value))}
+                      onChange={settingsNumberField("overtime_multiplier", 1.5)}
                     />
                   </div>
                 </div>
@@ -581,9 +597,9 @@ export default function PayrollSettingsPage() {
                     <div className="space-y-2">
                       <Label>Late Deduction Amount (PKR)</Label>
                       <Input
-                        type="number" min={0}
+                        type="number" min={0} step={0.01}
                         value={currentSettings.late_deduction_amount}
-                        onChange={(e) => settingsField("late_deduction_amount", Number(e.target.value))}
+                        onChange={settingsNumberField("late_deduction_amount", 0)}
                       />
                     </div>
                   )}
@@ -593,7 +609,7 @@ export default function PayrollSettingsPage() {
                       <Input
                         type="number" min={1}
                         value={currentSettings.late_threshold_count}
-                        onChange={(e) => settingsField("late_threshold_count", Number(e.target.value))}
+                        onChange={settingsNumberField("late_threshold_count", 3)}
                       />
                     </div>
                   )}
