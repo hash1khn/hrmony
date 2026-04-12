@@ -3,6 +3,9 @@ import { apiClient } from '@/lib/api';
 import {
   Organization,
   UpdateOrganizationDto,
+  Holiday,
+  CreateHolidayDto,
+  UpdateHolidayDto,
 } from '@/types/organization.types';
 import {
   Department,
@@ -68,6 +71,8 @@ export interface OrganizationState {
   departments: Department[];
   penalties: Penalty[];
   taxSlabs: TaxSlab[];
+  holidays: Holiday[];
+  holidaysLoading: boolean;
   isLoading: boolean;
   error: string | null;
 }
@@ -77,6 +82,8 @@ const initialState: OrganizationState = {
   departments: [],
   penalties: [],
   taxSlabs: [],
+  holidays: [],
+  holidaysLoading: false,
   isLoading: false,
   error: null,
 };
@@ -316,7 +323,55 @@ export const deleteTaxSlab = createAsyncThunk(
     }
   },
 );
+// ─── Holiday Thunks ──────────────────────────────────────────────────────────────────────
+export const fetchHolidays = createAsyncThunk(
+  'organization/fetchHolidays',
+  async (query: { year?: number } | undefined, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getHolidays(query);
+      const items = response?.data?.items ?? response?.data ?? [];
+      return Array.isArray(items) ? (items as Holiday[]) : [];
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch holidays');
+    }
+  },
+);
 
+export const createHoliday = createAsyncThunk(
+  'organization/createHoliday',
+  async (data: CreateHolidayDto, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.createHoliday(data);
+      return (response?.data as Holiday) ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to create holiday');
+    }
+  },
+);
+
+export const updateHoliday = createAsyncThunk(
+  'organization/updateHoliday',
+  async ({ id, data }: { id: number; data: UpdateHolidayDto }, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.updateHoliday(id, data);
+      return (response?.data as Holiday) ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to update holiday');
+    }
+  },
+);
+
+export const deleteHoliday = createAsyncThunk(
+  'organization/deleteHoliday',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      await apiClient.deleteHoliday(id);
+      return id;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to delete holiday');
+    }
+  },
+);
 // ─── Slice ────────────────────────────────────────────────────────────────────
 
 const organizationSlice = createSlice({
@@ -468,6 +523,38 @@ const organizationSlice = createSlice({
       })
       .addCase(deleteTaxSlab.rejected, (state, action) => {
         state.error = (action.payload as string) ?? 'Failed to delete tax slab';
+      })
+
+    // ── Holidays ──────────────────────────────────────────────────────────────────
+      .addCase(fetchHolidays.pending, (state) => { state.holidaysLoading = true; })
+      .addCase(fetchHolidays.fulfilled, (state, action) => {
+        state.holidaysLoading = false;
+        state.holidays = action.payload;
+      })
+      .addCase(fetchHolidays.rejected, (state) => { state.holidaysLoading = false; })
+
+      .addCase(createHoliday.fulfilled, (state, action) => {
+        if (action.payload) state.holidays.unshift(action.payload);
+      })
+      .addCase(createHoliday.rejected, (state, action) => {
+        state.error = (action.payload as string) ?? 'Failed to create holiday';
+      })
+
+      .addCase(updateHoliday.fulfilled, (state, action) => {
+        if (action.payload) {
+          const idx = state.holidays.findIndex((h) => h.id === action.payload!.id);
+          if (idx !== -1) state.holidays[idx] = action.payload;
+        }
+      })
+      .addCase(updateHoliday.rejected, (state, action) => {
+        state.error = (action.payload as string) ?? 'Failed to update holiday';
+      })
+
+      .addCase(deleteHoliday.fulfilled, (state, action) => {
+        state.holidays = state.holidays.filter((h) => h.id !== action.payload);
+      })
+      .addCase(deleteHoliday.rejected, (state, action) => {
+        state.error = (action.payload as string) ?? 'Failed to delete holiday';
       });
   },
 });

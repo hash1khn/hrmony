@@ -1276,6 +1276,87 @@ class ApiClient {
     return this.request<any>(`/payroll/employee-package/${employeeId}`, { method: "GET" });
   }
 
+  async upsertEmployeePackage(employeeId: number, data: Record<string, number>): Promise<ApiResponse<any>> {
+    return this.request<any>(`/payroll/employee-package/${employeeId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ── Employee Allowance Assignments ────────────────────────────────────────
+  async assignAllowance(data: { employee_id: number; allowance_id: number; custom_amount?: number }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/payroll/allowances/assign`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getEmployeeAllowances(employeeId: number): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>(`/payroll/allowances/employee/${employeeId}`, { method: "GET" });
+  }
+
+  async revokeEmployeeAllowance(assignmentId: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/allowances/assignment/${assignmentId}`, { method: "DELETE" });
+  }
+
+  // ── Bonuses ───────────────────────────────────────────────────────────────
+  async createBonus(data: { employee_id: number; bonus_type?: string; amount: number; year: number; month?: number; notes?: string }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/payroll/bonus`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getEmployeeBonuses(employeeId: number, year?: number, month?: number): Promise<ApiResponse<any[]>> {
+    const params = new URLSearchParams();
+    if (year) params.append("year", String(year));
+    if (month) params.append("month", String(month));
+    const qs = params.toString();
+    return this.request<any[]>(`/payroll/bonus/${employeeId}${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async deleteBonus(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/bonus/${id}`, { method: "DELETE" });
+  }
+
+  // ── Calculate Payroll ─────────────────────────────────────────────────────
+  async calculatePayroll(data: { employee_id: number; year: number; month: number }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/payroll/calculate`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ── Holidays ──────────────────────────────────────────────────────────────
+  async createHoliday(data: { name: string; date: string; description?: string; is_recurring?: boolean }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/holiday/create`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getHolidays(query?: { page?: number; limit?: number; year?: number; month?: number; search?: string }): Promise<ApiResponse<any>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", String(query.page));
+    if (query?.limit) params.append("limit", String(query.limit));
+    if (query?.year) params.append("year", String(query.year));
+    if (query?.month) params.append("month", String(query.month));
+    if (query?.search) params.append("search", query.search);
+    const qs = params.toString();
+    return this.request<any>(`/organization/holiday/search${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async updateHoliday(id: number, data: { name?: string; date?: string; description?: string; is_recurring?: boolean }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/holiday/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteHoliday(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/holiday/delete/${id}`, { method: "DELETE" });
+  }
+
   // ── Leave Balance ────────────────────────────────────────────────────────
   async getLeaveBalances(query?: { employee_id?: number; year?: number }): Promise<ApiResponse<any[]>> {
     const params = new URLSearchParams();
@@ -1283,6 +1364,23 @@ class ApiClient {
     if (query?.year) params.append("year", String(query.year));
     const qs = params.toString();
     return this.request<any[]>(`/leave/balance${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async updateLeaveBalance(data: { employee_id: number; leave_type_id: number; year: number; balance: number }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/leaves/balance`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // ── Leave Report ──────────────────────────────────────────────────────────
+  async getLeaveReport(query?: { year?: number; month?: number; department_id?: number }): Promise<ApiResponse<any>> {
+    const params = new URLSearchParams();
+    if (query?.year) params.append("year", String(query.year));
+    if (query?.month) params.append("month", String(query.month));
+    if (query?.department_id) params.append("department_id", String(query.department_id));
+    const qs = params.toString();
+    return this.request<any>(`/leaves/report${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
 }
 

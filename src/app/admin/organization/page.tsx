@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Building2, Users, Clock, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
+import { Building2, Users, Clock, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,12 +28,19 @@ import {
   deleteDepartment as deleteDepartmentThunk,
   fetchPenalties,
   createPenalty as createPenaltyThunk,
+  updatePenalty as updatePenaltyThunk,
   deletePenalty as deletePenaltyThunk,
   fetchTaxSlabs,
   createTaxSlab as createTaxSlabThunk,
   deleteTaxSlab as deleteTaxSlabThunk,
+  fetchHolidays,
+  createHoliday as createHolidayThunk,
+  updateHoliday as updateHolidayThunk,
+  deleteHoliday as deleteHolidayThunk,
   CreatePenaltyDto,
+  UpdatePenaltyDto,
 } from '@/store/slices/organizationSlice';
+import { Holiday, CreateHolidayDto, UpdateHolidayDto } from '@/types/organization.types';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
@@ -51,6 +58,8 @@ export default function OrganizationSetup() {
     departments = [],
     penalties: apiPenalties,
     taxSlabs: apiTaxSlabs,
+    holidays: apiHolidays,
+    holidaysLoading,
     isLoading: organizationLoading,
     error: organizationError,
   } = useAppSelector((state) => ({
@@ -69,6 +78,7 @@ export default function OrganizationSetup() {
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
     dispatch(fetchPenalties(false));
     dispatch(fetchTaxSlabs());
+    dispatch(fetchHolidays());
   }, [dispatch]);
 
   const [companyProfile, setCompanyProfile] = useState({
@@ -141,6 +151,22 @@ export default function OrganizationSetup() {
   const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
   const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
+
+  // Edit Penalty state
+  const [showEditPenaltyModal, setShowEditPenaltyModal] = useState(false);
+  const [editingPenalty, setEditingPenalty] = useState<typeof apiPenalties[0] | null>(null);
+  const [editPenaltyForm, setEditPenaltyForm] = useState<UpdatePenaltyDto>({
+    name: '', description: '', amount: undefined, penalty_type: undefined, is_active: true
+  });
+  const [penaltySaving, setPenaltySaving] = useState(false);
+
+  // Holiday state
+  const [showHolidayModal, setShowHolidayModal] = useState(false);
+  const [editingHoliday, setEditingHoliday] = useState<Holiday | null>(null);
+  const [holidaySaving, setHolidaySaving] = useState(false);
+  const [holidayForm, setHolidayForm] = useState<CreateHolidayDto>({
+    name: '', date: '', description: '', is_recurring: false
+  });
 
 
   // Department modal states
@@ -396,6 +422,86 @@ export default function OrganizationSetup() {
     }
   };
 
+  const handleEditPenalty = (penalty: typeof apiPenalties[0]) => {
+    setEditingPenalty(penalty);
+    setEditPenaltyForm({
+      name: penalty.name,
+      description: penalty.description || '',
+      amount: penalty.amount ? Number(penalty.amount) : undefined,
+      penalty_type: penalty.penalty_type,
+      is_active: penalty.is_active,
+    });
+    setShowEditPenaltyModal(true);
+  };
+
+  const handleUpdatePenalty = async () => {
+    if (!editingPenalty) return;
+    setPenaltySaving(true);
+    try {
+      const result = await dispatch(updatePenaltyThunk({ id: editingPenalty.id, data: editPenaltyForm }));
+      if (updatePenaltyThunk.rejected.match(result)) {
+        throw new Error(result.payload as string);
+      }
+      setShowEditPenaltyModal(false);
+      setEditingPenalty(null);
+      toast({ title: 'Penalty Updated', description: `${editPenaltyForm.name} has been updated successfully.` });
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to update penalty', variant: 'destructive' });
+    } finally {
+      setPenaltySaving(false);
+    }
+  };
+
+  const handleOpenHolidayModal = (holiday?: Holiday) => {
+    if (holiday) {
+      setEditingHoliday(holiday);
+      setHolidayForm({
+        name: holiday.name,
+        date: holiday.date.split('T')[0],
+        description: holiday.description || '',
+        is_recurring: holiday.is_recurring,
+      });
+    } else {
+      setEditingHoliday(null);
+      setHolidayForm({ name: '', date: '', description: '', is_recurring: false });
+    }
+    setShowHolidayModal(true);
+  };
+
+  const handleSaveHoliday = async () => {
+    if (!holidayForm.name.trim() || !holidayForm.date) {
+      toast({ title: 'Error', description: 'Name and date are required.', variant: 'destructive' });
+      return;
+    }
+    setHolidaySaving(true);
+    try {
+      if (editingHoliday) {
+        const result = await dispatch(updateHolidayThunk({ id: editingHoliday.id, data: holidayForm as UpdateHolidayDto }));
+        if (updateHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
+        toast({ title: 'Holiday Updated', description: `${holidayForm.name} has been updated.` });
+      } else {
+        const result = await dispatch(createHolidayThunk(holidayForm));
+        if (createHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
+        toast({ title: 'Holiday Added', description: `${holidayForm.name} has been added.` });
+      }
+      setShowHolidayModal(false);
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to save holiday', variant: 'destructive' });
+    } finally {
+      setHolidaySaving(false);
+    }
+  };
+
+  const handleDeleteHoliday = async (holidayId: number) => {
+    try {
+      const result = await dispatch(deleteHolidayThunk(holidayId));
+      if (deleteHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
+      toast({ title: 'Holiday Deleted', description: 'Holiday has been removed.' });
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to delete holiday', variant: 'destructive' });
+    }
+  };
+
   const handleDeletePenalty = async (penaltyId: number) => {
     try {
       const result = await dispatch(deletePenaltyThunk(penaltyId));
@@ -493,7 +599,8 @@ export default function OrganizationSetup() {
     { id: 'leave-policies', label: 'Leave Policies', icon: Clock },
     { id: 'penalties', label: 'Penalties', icon: AlertTriangle },
     { id: 'tax-slabs', label: 'Tax Slabs', icon: Calculator },
-    { id: 'shifts', label: 'Shifts', icon: Settings }
+    { id: 'shifts', label: 'Shifts', icon: Settings },
+    { id: 'holidays', label: 'Holidays', icon: CalendarDays }
   ];
 
   const getStepStatus = (stepId: string, index: number) => {
@@ -1203,7 +1310,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleEditPenalty(penalty)}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Penalty
                                   </DropdownMenuItem>
@@ -1471,6 +1578,113 @@ export default function OrganizationSetup() {
           </Card>
         </TabsContent>
 
+        {/* Holidays Tab */}
+        <TabsContent value="holidays" className="space-y-6">
+          <Card className="frosted-glass">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CalendarDays className="w-5 h-5" />
+                Public Holidays
+              </CardTitle>
+              <CardDescription>Manage company holidays that apply to all employees</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="flex justify-end">
+                  <Button onClick={() => handleOpenHolidayModal()}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Holiday
+                  </Button>
+                </div>
+
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Holiday Name</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Recurring</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {holidaysLoading ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8">
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Loading holidays...
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : apiHolidays.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8">
+                            <div className="flex flex-col items-center gap-2">
+                              <CalendarDays className="w-8 h-8 text-muted-foreground" />
+                              <p className="text-muted-foreground">No holidays found</p>
+                              <p className="text-sm text-muted-foreground">Add your first public holiday</p>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        apiHolidays.map((holiday) => (
+                          <TableRow key={holiday.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center">
+                                  <CalendarDays className="w-4 h-4 text-amber-600" />
+                                </div>
+                                {holiday.name}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">
+                                {new Date(holiday.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="max-w-xs truncate">{holiday.description || '-'}</TableCell>
+                            <TableCell>
+                              <Badge variant={holiday.is_recurring ? 'default' : 'secondary'}>
+                                {holiday.is_recurring ? 'Yes' : 'No'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => handleOpenHolidayModal(holiday)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit Holiday
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => handleDeleteHoliday(holiday.id)}
+                                    className="text-red-600"
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete Holiday
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
           </Tabs>
         </div>
       </div>
@@ -1623,6 +1837,135 @@ export default function OrganizationSetup() {
           isActive: true
         }))}
       />
+
+      {/* Edit Penalty Modal */}
+      <Dialog open={showEditPenaltyModal} onOpenChange={setShowEditPenaltyModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit className="w-5 h-5 text-primary" />
+              Edit Penalty
+            </DialogTitle>
+            <DialogDescription>Update penalty details</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Penalty Name</Label>
+              <Input
+                value={editPenaltyForm.name || ''}
+                onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, name: e.target.value })}
+                placeholder="Enter penalty name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Type</Label>
+              <Select
+                value={editPenaltyForm.penalty_type || ''}
+                onValueChange={(v) => setEditPenaltyForm({ ...editPenaltyForm, penalty_type: v as UpdatePenaltyDto['penalty_type'] })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="deduction">Deduction</SelectItem>
+                  <SelectItem value="warning">Warning</SelectItem>
+                  <SelectItem value="suspension">Suspension</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Amount</Label>
+              <Input
+                type="number"
+                value={editPenaltyForm.amount ?? ''}
+                onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, amount: e.target.value ? Number(e.target.value) : undefined })}
+                placeholder="0.00"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input
+                value={editPenaltyForm.description || ''}
+                onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, description: e.target.value })}
+                placeholder="Optional description"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="penalty-active"
+                checked={editPenaltyForm.is_active ?? true}
+                onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, is_active: e.target.checked })}
+              />
+              <Label htmlFor="penalty-active">Active</Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditPenaltyModal(false)}>Cancel</Button>
+            <Button onClick={handleUpdatePenalty} disabled={penaltySaving}>
+              {penaltySaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+              Update Penalty
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add / Edit Holiday Modal */}
+      <Dialog open={showHolidayModal} onOpenChange={(v) => !v && setShowHolidayModal(false)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CalendarDays className="w-5 h-5 text-primary" />
+              {editingHoliday ? 'Edit Holiday' : 'Add Holiday'}
+            </DialogTitle>
+            <DialogDescription>
+              {editingHoliday ? 'Update holiday details' : 'Add a new public holiday'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Holiday Name <span className="text-red-500">*</span></Label>
+              <Input
+                value={holidayForm.name}
+                onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })}
+                placeholder="e.g. Eid ul Fitr"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Date <span className="text-red-500">*</span></Label>
+              <Input
+                type="date"
+                value={holidayForm.date}
+                onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input
+                value={holidayForm.description || ''}
+                onChange={(e) => setHolidayForm({ ...holidayForm, description: e.target.value })}
+                placeholder="Optional description"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="holiday-recurring"
+                checked={!!holidayForm.is_recurring}
+                onChange={(e) => setHolidayForm({ ...holidayForm, is_recurring: e.target.checked })}
+              />
+              <Label htmlFor="holiday-recurring">Recurring annually</Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowHolidayModal(false)}>Cancel</Button>
+            <Button onClick={handleSaveHoliday} disabled={holidaySaving}>
+              {holidaySaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+              {editingHoliday ? 'Update Holiday' : 'Add Holiday'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Add Shift Modal */}
       <AddShiftModal

@@ -9,6 +9,13 @@ import type {
   PayrollQueryDto,
   PayrollPagination,
   CreateRunDto,
+  Bonus,
+  CreateBonusDto,
+  EmployeePackage,
+  UpsertPackageDto,
+  EmployeeAllowance,
+  AssignAllowanceDto,
+  CalculatePayrollDto,
 } from '@/types/payroll.types';
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -24,6 +31,15 @@ export interface PayrollState {
   isLoading: boolean;
   runsLoading: boolean;
   error: string | null;
+  // Bonuses
+  bonuses: Bonus[];
+  bonusesLoading: boolean;
+  // Employee Package
+  employeePackage: EmployeePackage | null;
+  packageLoading: boolean;
+  // Employee Allowance Assignments
+  employeeAllowances: EmployeeAllowance[];
+  empAllowancesLoading: boolean;
 }
 
 const initialState: PayrollState = {
@@ -37,6 +53,12 @@ const initialState: PayrollState = {
   isLoading: false,
   runsLoading: false,
   error: null,
+  bonuses: [],
+  bonusesLoading: false,
+  employeePackage: null,
+  packageLoading: false,
+  employeeAllowances: [],
+  empAllowancesLoading: false,
 };
 
 // ─── Payroll Thunks ───────────────────────────────────────────────────────────
@@ -219,7 +241,117 @@ export const markRunPaid = createAsyncThunk(
     }
   },
 );
+// ─── Calculate Payroll ────────────────────────────────────────────────────────────────────
+export const calculatePayroll = createAsyncThunk(
+  'payroll/calculatePayroll',
+  async (data: CalculatePayrollDto, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.calculatePayroll(data);
+      return response?.data ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to calculate payroll');
+    }
+  },
+);
 
+// ─── Bonus Thunks ──────────────────────────────────────────────────────────────────────────
+export const fetchEmployeeBonuses = createAsyncThunk(
+  'payroll/fetchEmployeeBonuses',
+  async ({ employeeId, year, month }: { employeeId: number; year?: number; month?: number }, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getEmployeeBonuses(employeeId, year, month);
+      return Array.isArray(response?.data) ? (response.data as Bonus[]) : [];
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch bonuses');
+    }
+  },
+);
+
+export const createBonus = createAsyncThunk(
+  'payroll/createBonus',
+  async (data: CreateBonusDto, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.createBonus(data);
+      return (response?.data as Bonus) ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to create bonus');
+    }
+  },
+);
+
+export const deleteBonus = createAsyncThunk(
+  'payroll/deleteBonus',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      await apiClient.deleteBonus(id);
+      return id;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to delete bonus');
+    }
+  },
+);
+
+// ─── Employee Package Thunks ──────────────────────────────────────────────────────────────
+export const fetchEmployeePackage = createAsyncThunk(
+  'payroll/fetchEmployeePackage',
+  async (employeeId: number, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getEmployeePackage(employeeId);
+      return (response?.data as EmployeePackage) ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch employee package');
+    }
+  },
+);
+
+export const upsertEmployeePackage = createAsyncThunk(
+  'payroll/upsertEmployeePackage',
+  async ({ employeeId, data }: { employeeId: number; data: UpsertPackageDto }, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.upsertEmployeePackage(employeeId, data as Record<string, number>);
+      return (response?.data as EmployeePackage) ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to save employee package');
+    }
+  },
+);
+
+// ─── Employee Allowance Assignment Thunks ─────────────────────────────────────────────
+export const fetchEmployeeAllowances = createAsyncThunk(
+  'payroll/fetchEmployeeAllowances',
+  async (employeeId: number, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getEmployeeAllowances(employeeId);
+      return Array.isArray(response?.data) ? (response.data as EmployeeAllowance[]) : [];
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch employee allowances');
+    }
+  },
+);
+
+export const assignAllowanceToEmployee = createAsyncThunk(
+  'payroll/assignAllowanceToEmployee',
+  async (data: AssignAllowanceDto, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.assignAllowance(data);
+      return (response?.data as EmployeeAllowance) ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to assign allowance');
+    }
+  },
+);
+
+export const revokeEmployeeAllowance = createAsyncThunk(
+  'payroll/revokeEmployeeAllowance',
+  async (assignmentId: number, { rejectWithValue }) => {
+    try {
+      await apiClient.revokeEmployeeAllowance(assignmentId);
+      return assignmentId;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to revoke allowance');
+    }
+  },
+);
 // ─── Helper ───────────────────────────────────────────────────────────────────
 
 const updateRunInState = (state: PayrollState, updated: PayrollRun | null) => {
@@ -341,6 +473,65 @@ const payrollSlice = createSlice({
       })
       .addCase(markRunPaid.fulfilled, (state, action) => {
         updateRunInState(state, action.payload);
+      })
+
+    // ── Bonuses ─────────────────────────────────────────────────────────────────────
+      .addCase(fetchEmployeeBonuses.pending, (state) => { state.bonusesLoading = true; })
+      .addCase(fetchEmployeeBonuses.fulfilled, (state, action) => {
+        state.bonusesLoading = false;
+        state.bonuses = action.payload;
+      })
+      .addCase(fetchEmployeeBonuses.rejected, (state) => { state.bonusesLoading = false; })
+
+      .addCase(createBonus.fulfilled, (state, action) => {
+        if (action.payload) state.bonuses.unshift(action.payload);
+      })
+      .addCase(createBonus.rejected, (state, action) => {
+        state.error = (action.payload as string) ?? 'Failed to create bonus';
+      })
+
+      .addCase(deleteBonus.fulfilled, (state, action) => {
+        state.bonuses = state.bonuses.filter((b) => b.id !== action.payload);
+      })
+      .addCase(deleteBonus.rejected, (state, action) => {
+        state.error = (action.payload as string) ?? 'Failed to delete bonus';
+      })
+
+    // ── Employee Package ───────────────────────────────────────────────────────────
+      .addCase(fetchEmployeePackage.pending, (state) => { state.packageLoading = true; })
+      .addCase(fetchEmployeePackage.fulfilled, (state, action) => {
+        state.packageLoading = false;
+        state.employeePackage = action.payload;
+      })
+      .addCase(fetchEmployeePackage.rejected, (state) => { state.packageLoading = false; })
+
+      .addCase(upsertEmployeePackage.fulfilled, (state, action) => {
+        if (action.payload) state.employeePackage = action.payload;
+      })
+      .addCase(upsertEmployeePackage.rejected, (state, action) => {
+        state.error = (action.payload as string) ?? 'Failed to save package';
+      })
+
+    // ── Employee Allowance Assignments ────────────────────────────────────────────
+      .addCase(fetchEmployeeAllowances.pending, (state) => { state.empAllowancesLoading = true; })
+      .addCase(fetchEmployeeAllowances.fulfilled, (state, action) => {
+        state.empAllowancesLoading = false;
+        state.employeeAllowances = action.payload;
+      })
+      .addCase(fetchEmployeeAllowances.rejected, (state) => { state.empAllowancesLoading = false; })
+
+      .addCase(assignAllowanceToEmployee.fulfilled, (state, action) => {
+        if (action.payload) state.employeeAllowances.unshift(action.payload);
+      })
+      .addCase(assignAllowanceToEmployee.rejected, (state, action) => {
+        state.error = (action.payload as string) ?? 'Failed to assign allowance';
+      })
+
+      .addCase(revokeEmployeeAllowance.fulfilled, (state, action) => {
+        state.employeeAllowances = state.employeeAllowances.filter((a) => a.id !== action.payload);
+      })
+      .addCase(revokeEmployeeAllowance.rejected, (state, action) => {
+        state.error = (action.payload as string) ?? 'Failed to revoke allowance';
       });
   },
 });

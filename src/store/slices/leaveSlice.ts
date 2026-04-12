@@ -16,6 +16,10 @@ export interface LeaveState {
   selectedLeaveType: LeaveType | null;
   leavePolicies: LeavePolicyWithType[];
   selectedLeavePolicy: LeavePolicyWithType | null;
+  leaveBalances: any[];
+  leaveBalancesLoading: boolean;
+  leaveReport: any | null;
+  leaveReportLoading: boolean;
   isLoading: boolean;
   error: string | null;
 }
@@ -25,6 +29,10 @@ const initialState: LeaveState = {
   selectedLeaveType: null,
   leavePolicies: [],
   selectedLeavePolicy: null,
+  leaveBalances: [],
+  leaveBalancesLoading: false,
+  leaveReport: null,
+  leaveReportLoading: false,
   isLoading: false,
   error: null,
 };
@@ -162,7 +170,42 @@ export const deleteLeavePolicy = createAsyncThunk(
     }
   }
 );
+// ─── Leave Balance Thunks ─────────────────────────────────────────────────────────────────────
+export const fetchLeaveBalances = createAsyncThunk(
+  'leave/fetchLeaveBalances',
+  async (query: { employee_id?: number; year?: number } | undefined, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getLeaveBalances(query);
+      return Array.isArray(response?.data) ? response.data : [];
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch leave balances');
+    }
+  },
+);
 
+export const updateLeaveBalance = createAsyncThunk(
+  'leave/updateLeaveBalance',
+  async (data: { employee_id: number; leave_type_id: number; year: number; balance: number }, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.updateLeaveBalance(data);
+      return response?.data ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to update leave balance');
+    }
+  },
+);
+
+export const fetchLeaveReport = createAsyncThunk(
+  'leave/fetchLeaveReport',
+  async (query: { year?: number; month?: number; department_id?: number } | undefined, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getLeaveReport(query);
+      return response?.data ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch leave report');
+    }
+  },
+);
 // ─── Slice ────────────────────────────────────────────────────────────────────
 
 const leaveSlice = createSlice({
@@ -331,6 +374,37 @@ const leaveSlice = createSlice({
         state.isLoading = false;
         state.error = action.error.message ?? 'Failed to delete leave policy';
       });
+
+    // fetchLeaveBalances
+    builder
+      .addCase(fetchLeaveBalances.pending, (state) => { state.leaveBalancesLoading = true; })
+      .addCase(fetchLeaveBalances.fulfilled, (state, action) => {
+        state.leaveBalancesLoading = false;
+        state.leaveBalances = action.payload;
+      })
+      .addCase(fetchLeaveBalances.rejected, (state) => { state.leaveBalancesLoading = false; });
+
+    // updateLeaveBalance
+    builder
+      .addCase(updateLeaveBalance.fulfilled, (state, action) => {
+        // Refresh balance in state if present
+        if (action.payload) {
+          const idx = state.leaveBalances.findIndex(
+            (b) => b.employee_id === action.payload.employee_id && b.leave_type_id === action.payload.leave_type_id,
+          );
+          if (idx !== -1) state.leaveBalances[idx] = action.payload;
+          else state.leaveBalances.unshift(action.payload);
+        }
+      });
+
+    // fetchLeaveReport
+    builder
+      .addCase(fetchLeaveReport.pending, (state) => { state.leaveReportLoading = true; })
+      .addCase(fetchLeaveReport.fulfilled, (state, action) => {
+        state.leaveReportLoading = false;
+        state.leaveReport = action.payload;
+      })
+      .addCase(fetchLeaveReport.rejected, (state) => { state.leaveReportLoading = false; });
   },
 });
 

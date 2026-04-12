@@ -250,3 +250,82 @@ export interface CreateLoanDto {
   started_at?: string;
   notes?: string;
 }
+
+export interface UpdateLoanDto {
+  monthly_deduction?: number;
+  notes?: string;
+}
+
+// ── Employee Allowance Assignment ─────────────────────────────────────────
+export interface AssignAllowanceDto {
+  employee_id: number;
+  allowance_id: number;
+  custom_amount?: number;
+}
+
+export interface EmployeeAllowance {
+  id: number;
+  employee_id: number;
+  allowance_id: number;
+  custom_amount?: number | null;
+  is_active: boolean;
+  created_at: string;
+  allowance?: Allowance;
+  employeeName?: string;
+}
+
+// ── Employee Package ──────────────────────────────────────────────────────
+export interface EmployeePackage {
+  id?: number;
+  employee_id: number;
+  base_salary: number;
+  medical_insurance_amount: number;
+  medical_insurance_limit: number;
+  opd_amount: number;
+  opd_balance: number;
+  created_at?: string;
+  updated_at?: string;
+  employeeName?: string;
+}
+
+export interface UpsertPackageDto {
+  base_salary?: number;
+  medical_insurance_amount?: number;
+  medical_insurance_limit?: number;
+  opd_amount?: number;
+  opd_balance?: number;
+}
+
+// ── Bonus ─────────────────────────────────────────────────────────────────
+export type BonusType = 'performance' | 'festival' | 'annual' | 'other';
+
+export interface Bonus {
+  id: number;
+  employee_id: number;
+  organization_id: number;
+  bonus_type: BonusType;
+  amount: number;
+  year: number;
+  month?: number | null;
+  notes?: string | null;
+  is_paid: boolean;
+  paid_at?: string | null;
+  created_at: string;
+  employeeName?: string;
+}
+
+export interface CreateBonusDto {
+  employee_id: number;
+  bonus_type?: BonusType;
+  amount: number;
+  year: number;
+  month?: number;
+  notes?: string;
+}
+
+// ── Calculate Payroll ─────────────────────────────────────────────────────
+export interface CalculatePayrollDto {
+  employee_id: number;
+  year: number;
+  month: number;
+}

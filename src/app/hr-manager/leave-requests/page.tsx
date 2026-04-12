@@ -48,13 +48,28 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useTheme } from '@/hooks/useTheme';
 import { useHrLeaves } from '@/hooks/useHrLeaves';
 import type { HrLeaveRequestRow } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
+import { fetchLeaveTypes, fetchLeaveBalances, updateLeaveBalance as updateLeaveBalanceThunk, fetchLeaveReport } from '@/store/slices/leaveSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 
 export default function HRManagerLeaveRequests() {
@@ -65,10 +80,31 @@ export default function HRManagerLeaveRequests() {
   const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
   const apiDepartments = useAppSelector((state) => state.organization.departments) ?? [];
   const departmentsLoading = useAppSelector((state) => state.organization.isLoading);
+  const leaveBalances = useAppSelector((state) => state.leave.leaveBalances) ?? [];
+  const leaveBalancesLoading = useAppSelector((state) => state.leave.leaveBalancesLoading);
+  const leaveReport = useAppSelector((state) => state.leave.leaveReport);
+  const leaveReportLoading = useAppSelector((state) => state.leave.leaveReportLoading);
+
+  // Adjust Balance modal state
+  const [showAdjustBalanceModal, setShowAdjustBalanceModal] = useState(false);
+  const [adjustBalanceForm, setAdjustBalanceForm] = useState({
+    employee_id: '',
+    leave_type_id: '',
+    year: new Date().getFullYear(),
+    balance: 0,
+  });
+  const [adjustBalanceSaving, setAdjustBalanceSaving] = useState(false);
+
+  // Report filter state
+  const [reportYear, setReportYear] = useState(new Date().getFullYear());
+  const [reportMonth, setReportMonth] = useState<number | undefined>(undefined);
+  const [reportDeptId, setReportDeptId] = useState<string>('');
 
   React.useEffect(() => {
     dispatch(fetchLeaveTypes());
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
+    dispatch(fetchLeaveBalances());
+    dispatch(fetchLeaveReport());
   }, [dispatch]);
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -175,6 +211,40 @@ export default function HRManagerLeaveRequests() {
   const handleReject = (request: HrLeaveRequestRow) => {
     setSelectedRequest(request);
     setShowRejectionModal(true);
+  };
+
+  const handleAdjustBalance = async () => {
+    if (!adjustBalanceForm.employee_id || !adjustBalanceForm.leave_type_id) {
+      toast({ title: 'Error', description: 'Employee and leave type are required.', variant: 'destructive' });
+      return;
+    }
+    setAdjustBalanceSaving(true);
+    try {
+      const result = await dispatch(updateLeaveBalanceThunk({
+        employee_id: Number(adjustBalanceForm.employee_id),
+        leave_type_id: Number(adjustBalanceForm.leave_type_id),
+        year: adjustBalanceForm.year,
+        balance: adjustBalanceForm.balance,
+      }));
+      if (updateLeaveBalanceThunk.rejected.match(result)) {
+        throw new Error(result.payload as string);
+      }
+      toast({ title: 'Balance Updated', description: 'Employee leave balance has been adjusted.' });
+      setShowAdjustBalanceModal(false);
+      dispatch(fetchLeaveBalances());
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to update balance', variant: 'destructive' });
+    } finally {
+      setAdjustBalanceSaving(false);
+    }
+  };
+
+  const handleFetchReport = () => {
+    dispatch(fetchLeaveReport({
+      year: reportYear,
+      month: reportMonth,
+      department_id: reportDeptId ? Number(reportDeptId) : undefined,
+    }));
   };
 
   const submitApprove = async () => {
@@ -591,46 +661,166 @@ export default function HRManagerLeaveRequests() {
 
         {/* Reports Tab */}
         <TabsContent value="reports" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle>Leave Summary Report</CardTitle>
-                <CardDescription>Monthly leave summary and trends</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button className={`w-full ${themeClasses.primaryButton}`}>
-                  <Download className="w-4 h-4 mr-2" />
+          {/* Leave Report Section */}
+          <Card className="frosted-glass">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Leave Report</CardTitle>
+                  <CardDescription>Filter and view leave data by year, month, or department</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap gap-3 items-end">
+                <div className="space-y-1">
+                  <Label>Year</Label>
+                  <Input
+                    type="number"
+                    className="w-28"
+                    value={reportYear}
+                    onChange={(e) => setReportYear(Number(e.target.value))}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label>Month (optional)</Label>
+                  <Select
+                    value={reportMonth ? String(reportMonth) : 'all'}
+                    onValueChange={(v) => setReportMonth(v === 'all' ? undefined : Number(v))}
+                  >
+                    <SelectTrigger className="w-36">
+                      <SelectValue placeholder="All months" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Months</SelectItem>
+                      {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m, i) => (
+                        <SelectItem key={i+1} value={String(i+1)}>{m}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>Department (optional)</Label>
+                  <Select
+                    value={reportDeptId || 'all'}
+                    onValueChange={(v) => setReportDeptId(v === 'all' ? '' : v)}
+                  >
+                    <SelectTrigger className="w-44">
+                      <SelectValue placeholder="All departments" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Departments</SelectItem>
+                      {apiDepartments.map((dept) => (
+                        <SelectItem key={dept.id} value={String(dept.id)}>{dept.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button onClick={handleFetchReport} disabled={leaveReportLoading}>
+                  {leaveReportLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
                   Generate Report
                 </Button>
-              </CardContent>
-            </Card>
+              </div>
 
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle>Department Analysis</CardTitle>
-                <CardDescription>Department-wise leave patterns</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button className={`w-full ${themeClasses.primaryButton}`}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Generate Report
-                </Button>
-              </CardContent>
-            </Card>
+              {leaveReport && (
+                <div className="rounded-md border mt-4">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Employee</TableHead>
+                        <TableHead>Leave Type</TableHead>
+                        <TableHead>Days Taken</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {Array.isArray(leaveReport) && leaveReport.length > 0 ? (
+                        leaveReport.map((row: any, idx: number) => (
+                          <TableRow key={idx}>
+                            <TableCell>{row.employee_name || row.employee_id || '-'}</TableCell>
+                            <TableCell>{row.leave_type || '-'}</TableCell>
+                            <TableCell>{row.days_taken ?? row.total_days ?? '-'}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{row.status || '-'}</Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center py-4 text-muted-foreground">
+                            No report data. Click Generate Report to load.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle>Employee Leave Balance</CardTitle>
-                <CardDescription>Individual employee leave balances</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button className={`w-full ${themeClasses.primaryButton}`}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Generate Report
+          {/* Employee Leave Balances Section */}
+          <Card className="frosted-glass">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Employee Leave Balances</CardTitle>
+                  <CardDescription>View and adjust individual employee leave balances</CardDescription>
+                </div>
+                <Button onClick={() => setShowAdjustBalanceModal(true)}>
+                  <Edit className="w-4 h-4 mr-2" />
+                  Adjust Balance
                 </Button>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Employee</TableHead>
+                      <TableHead>Leave Type</TableHead>
+                      <TableHead>Year</TableHead>
+                      <TableHead>Balance (days)</TableHead>
+                      <TableHead>Used (days)</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {leaveBalancesLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8">
+                          <div className="flex items-center justify-center gap-2">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Loading balances...
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ) : leaveBalances.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                          No leave balance records found.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      leaveBalances.map((bal: any, idx: number) => (
+                        <TableRow key={idx}>
+                          <TableCell>{bal.employee_name || bal.employee_id || '-'}</TableCell>
+                          <TableCell>{bal.leave_type_name || bal.leave_type_id || '-'}</TableCell>
+                          <TableCell>{bal.year || '-'}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{bal.balance ?? '-'} days</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">{bal.used_days ?? bal.days_used ?? '-'} days</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Settings Tab */}
@@ -667,6 +857,70 @@ export default function HRManagerLeaveRequests() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Adjust Balance Modal */}
+      <Dialog open={showAdjustBalanceModal} onOpenChange={(v) => !v && setShowAdjustBalanceModal(false)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit className="w-5 h-5 text-primary" />
+              Adjust Leave Balance
+            </DialogTitle>
+            <DialogDescription>Manually update an employee's leave balance for a specific year</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Employee ID <span className="text-red-500">*</span></Label>
+              <Input
+                type="number"
+                placeholder="Enter employee ID"
+                value={adjustBalanceForm.employee_id}
+                onChange={(e) => setAdjustBalanceForm({ ...adjustBalanceForm, employee_id: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Leave Type <span className="text-red-500">*</span></Label>
+              <Select
+                value={adjustBalanceForm.leave_type_id}
+                onValueChange={(v) => setAdjustBalanceForm({ ...adjustBalanceForm, leave_type_id: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select leave type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {leaveTypes.map((lt) => (
+                    <SelectItem key={lt.id} value={String(lt.id)}>{lt.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Year <span className="text-red-500">*</span></Label>
+              <Input
+                type="number"
+                value={adjustBalanceForm.year}
+                onChange={(e) => setAdjustBalanceForm({ ...adjustBalanceForm, year: Number(e.target.value) })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>New Balance (days) <span className="text-red-500">*</span></Label>
+              <Input
+                type="number"
+                step="0.5"
+                value={adjustBalanceForm.balance}
+                onChange={(e) => setAdjustBalanceForm({ ...adjustBalanceForm, balance: Number(e.target.value) })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAdjustBalanceModal(false)}>Cancel</Button>
+            <Button onClick={handleAdjustBalance} disabled={adjustBalanceSaving}>
+              {adjustBalanceSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Save Balance
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Approval Modal */}
       {showApprovalModal && selectedRequest && (
