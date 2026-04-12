@@ -4,6 +4,9 @@ This document describes the authentication system implemented in the HRMony fron
 
 ## Features Implemented
 
+
+
+
 ### 1. Authentication Context
 
 - **File**: `src/contexts/AuthContext.tsx`
