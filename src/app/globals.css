@@ -305,20 +305,100 @@
     background: white;
   }
 
+  /* ── Superadmin: Red theme ─────────────────────────────────────── */
   .bg-gradient-superadmin {
     background: white;
+    --primary: var(--superadmin-primary);
+    --primary-foreground: var(--superadmin-primary-foreground);
+    --accent: var(--superadmin-accent);
+    --accent-foreground: var(--superadmin-accent-foreground);
+    --ring: var(--superadmin-primary);
+    --sidebar-primary: var(--superadmin-primary);
+    --sidebar-primary-foreground: var(--superadmin-primary-foreground);
+    --sidebar-accent: var(--superadmin-accent);
+    --sidebar-accent-foreground: var(--superadmin-accent-foreground);
+    --sidebar-ring: var(--superadmin-primary);
+    --theme-primary: var(--superadmin-primary);
+    --theme-secondary: var(--superadmin-secondary);
+    --theme-accent: var(--superadmin-accent);
+    --icon-primary: var(--superadmin-primary);
+    --icon-secondary: var(--superadmin-accent);
+    --icon-accent: var(--superadmin-accent);
+    --button-hover-primary: var(--superadmin-accent);
+    --button-hover-secondary: var(--superadmin-accent);
+    --button-hover-accent: var(--superadmin-accent);
   }
 
+  /* ── Admin: Slate-blue theme (default — no overrides needed) ───── */
   .bg-gradient-admin {
     background: white;
+    --primary: var(--admin-primary);
+    --primary-foreground: var(--admin-primary-foreground);
+    --accent: var(--admin-accent);
+    --accent-foreground: var(--admin-accent-foreground);
+    --ring: var(--admin-primary);
+    --sidebar-primary: var(--admin-primary);
+    --sidebar-primary-foreground: var(--admin-primary-foreground);
+    --sidebar-accent: var(--admin-accent);
+    --sidebar-accent-foreground: var(--admin-accent-foreground);
+    --sidebar-ring: var(--admin-primary);
+    --theme-primary: var(--admin-primary);
+    --theme-secondary: var(--admin-secondary);
+    --theme-accent: var(--admin-accent);
+    --icon-primary: var(--admin-primary);
+    --icon-secondary: var(--admin-accent);
+    --icon-accent: var(--admin-accent);
+    --button-hover-primary: var(--admin-accent);
+    --button-hover-secondary: var(--admin-accent);
+    --button-hover-accent: var(--admin-accent);
   }
 
+  /* ── HR Manager: Purple theme ──────────────────────────────────── */
   .bg-gradient-hr-manager {
     background: white;
+    --primary: var(--hr-manager-primary);
+    --primary-foreground: var(--hr-manager-primary-foreground);
+    --accent: var(--hr-manager-accent);
+    --accent-foreground: var(--hr-manager-accent-foreground);
+    --ring: var(--hr-manager-primary);
+    --sidebar-primary: var(--hr-manager-primary);
+    --sidebar-primary-foreground: var(--hr-manager-primary-foreground);
+    --sidebar-accent: var(--hr-manager-accent);
+    --sidebar-accent-foreground: var(--hr-manager-accent-foreground);
+    --sidebar-ring: var(--hr-manager-primary);
+    --theme-primary: var(--hr-manager-primary);
+    --theme-secondary: var(--hr-manager-secondary);
+    --theme-accent: var(--hr-manager-accent);
+    --icon-primary: var(--hr-manager-primary);
+    --icon-secondary: var(--hr-manager-accent);
+    --icon-accent: var(--hr-manager-accent);
+    --button-hover-primary: var(--hr-manager-accent);
+    --button-hover-secondary: var(--hr-manager-accent);
+    --button-hover-accent: var(--hr-manager-accent);
   }
 
+  /* ── Employee: Green theme ─────────────────────────────────────── */
   .bg-gradient-employee {
     background: white;
+    --primary: var(--employee-primary);
+    --primary-foreground: var(--employee-primary-foreground);
+    --accent: var(--employee-accent);
+    --accent-foreground: var(--employee-accent-foreground);
+    --ring: var(--employee-primary);
+    --sidebar-primary: var(--employee-primary);
+    --sidebar-primary-foreground: var(--employee-primary-foreground);
+    --sidebar-accent: var(--employee-accent);
+    --sidebar-accent-foreground: var(--employee-accent-foreground);
+    --sidebar-ring: var(--employee-primary);
+    --theme-primary: var(--employee-primary);
+    --theme-secondary: var(--employee-secondary);
+    --theme-accent: var(--employee-accent);
+    --icon-primary: var(--employee-primary);
+    --icon-secondary: var(--employee-accent);
+    --icon-accent: var(--employee-accent);
+    --button-hover-primary: var(--employee-accent);
+    --button-hover-secondary: var(--employee-accent);
+    --button-hover-accent: var(--employee-accent);
   }
 
   /* OPTIMIZED: Reduced blur and simplified shadows */

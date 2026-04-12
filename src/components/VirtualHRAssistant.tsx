@@ -153,9 +153,9 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
               </div>
               <div>
                 <p className="text-white font-semibold text-sm">{assistantName}</p>
-                <Badge className="text-[10px] px-1.5 py-0 bg-white/20 text-white border-0">
-                  Powered by Gemini AI
-                </Badge>
+                {/* <Badge className="text-[10px] px-1.5 py-0 bg-white/20 text-white border-0">
+                     by Gemini AI
+                </Badge> */}
               </div>
             </div>
             <Button
