@@ -56,6 +56,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
+import { fetchMyLeaves, submitLeaveRequest, cancelMyLeave, fetchMyLeaveBalances } from '@/store/slices/leaveSlice';
 
 export default function EmployeeLeaveRequests() {
   const { user } = useAuth();
@@ -64,9 +65,14 @@ export default function EmployeeLeaveRequests() {
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
   const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
+  const myLeaves = useAppSelector((state) => state.leave.myLeaves) ?? [];
+  const myLeavesLoading = useAppSelector((state) => state.leave.myLeavesLoading);
+  const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
   
   React.useEffect(() => {
     dispatch(fetchLeaveTypes());
+    dispatch(fetchMyLeaves(undefined));
+    dispatch(fetchMyLeaveBalances(undefined));
   }, [dispatch]);
   
   // State management
@@ -75,122 +81,61 @@ export default function EmployeeLeaveRequests() {
   const [selectedType, setSelectedType] = useState("");
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
   const [newRequest, setNewRequest] = useState({
-    leaveType: "",
+    leaveTypeId: "",
     startDate: "",
     endDate: "",
     reason: "",
   });
 
-  // Sample leave request data (in real app, this would come from API)
-  const leaveRequests = [
-    {
-      id: 1,
-      leaveType: "Annual Leave",
-      startDate: "2024-01-20",
-      endDate: "2024-01-25",
-      totalDays: 5,
-      reason: "Family vacation",
-      status: "Pending",
-      submittedDate: "2024-01-15",
-      manager: "Sarah Johnson",
-      rejectionReason: null,
-    },
-    {
-      id: 2,
-      leaveType: "Sick Leave",
-      startDate: "2024-01-18",
-      endDate: "2024-01-18",
-      totalDays: 1,
-      reason: "Medical appointment",
-      status: "Approved",
-      submittedDate: "2024-01-17",
-      manager: "Sarah Johnson",
-      rejectionReason: null,
-    },
-    {
-      id: 3,
-      leaveType: "Personal Leave",
-      startDate: "2024-01-22",
-      endDate: "2024-01-24",
-      totalDays: 3,
-      reason: "Personal matters",
-      status: "Rejected",
-      submittedDate: "2024-01-16",
-      manager: "Sarah Johnson",
-      rejectionReason: "Insufficient notice period",
-    },
-    {
-      id: 4,
-      leaveType: "Annual Leave",
-      startDate: "2024-02-15",
-      endDate: "2024-02-20",
-      totalDays: 6,
-      reason: "Holiday trip",
-      status: "Pending",
-      submittedDate: "2024-01-18",
-      manager: "Sarah Johnson",
-      rejectionReason: null,
-    },
-    {
-      id: 5,
-      leaveType: "Sick Leave",
-      startDate: "2024-01-10",
-      endDate: "2024-01-10",
-      totalDays: 1,
-      reason: "Feeling unwell",
-      status: "Approved",
-      submittedDate: "2024-01-10",
-      manager: "Sarah Johnson",
-      rejectionReason: null,
-    },
-  ];
+  // Use real API data
+  const leaveRequests = myLeaves;
 
-  // Leave balance data
-  const leaveBalance = {
-    annualLeave: 15,
-    sickLeave: 8,
-    personalLeave: 5,
-    emergencyLeave: 3,
-    totalUsed: 6,
-    totalRemaining: 25,
-  };
+  // Leave balance derived from API data
+  const leaveBalance = React.useMemo(() => {
+    const totalUsed = myLeaveBalances.reduce((sum: number, b: any) => sum + (b.used_days ?? 0), 0);
+    const totalAllowed = myLeaveBalances.reduce((sum: number, b: any) => sum + (b.allowed_days ?? b.balance ?? 0), 0);
+    const totalRemaining = myLeaveBalances.reduce((sum: number, b: any) => {
+      const balance = b.balance ?? (b.allowed_days ?? 0) - (b.used_days ?? 0);
+      return sum + balance;
+    }, 0);
+    return { totalUsed, totalRemaining, totalAllowed };
+  }, [myLeaveBalances]);
 
   // Get leave types from API, with "All" option for filtering
   const leaveTypeOptions = ["All", ...leaveTypes.map(lt => lt.name)];
-  const statuses = ["All", "Pending", "Approved", "Rejected"];
+  const statuses = ["All", "pending", "approved", "rejected"];
+
+  // Helper to normalise status capitalisation for display
+  const normaliseStatus = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
   // Filter leave requests
-  const filteredRequests = leaveRequests.filter((request) => {
-    const matchesSearch = 
-      request.leaveType.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      request.reason.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = 
-      selectedStatus === "" || 
-      selectedStatus === "All" || 
-      request.status === selectedStatus;
-
-    const matchesType = 
-      selectedType === "" || 
-      selectedType === "All" || 
-      request.leaveType === selectedType;
-
+  const filteredRequests = leaveRequests.filter((request: any) => {
+    const typeName = request.leave_types?.name ?? '';
+    const matchesSearch =
+      typeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (request.reason ?? '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      !selectedStatus || selectedStatus === 'All' ||
+      (request.status ?? '').toLowerCase() === selectedStatus.toLowerCase();
+    const matchesType =
+      !selectedType || selectedType === 'All' || typeName === selectedType;
     return matchesSearch && matchesStatus && matchesType;
   });
 
   // Calculate statistics
   const totalRequests = leaveRequests.length;
-  const pendingRequests = leaveRequests.filter(r => r.status === "Pending").length;
-  const approvedRequests = leaveRequests.filter(r => r.status === "Approved").length;
-  const rejectedRequests = leaveRequests.filter(r => r.status === "Rejected").length;
+  const pendingRequests = leaveRequests.filter((r: any) => r.status === 'pending').length;
+  const approvedRequests = leaveRequests.filter((r: any) => r.status === 'approved').length;
+  const rejectedRequests = leaveRequests.filter((r: any) => r.status === 'rejected').length;
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "Pending":
+    const s = status?.toLowerCase();
+    switch (s) {
+      case "pending":
         return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock3 className="w-3 h-3 mr-1" />Pending</Badge>;
-      case "Approved":
+      case "approved":
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle2 className="w-3 h-3 mr-1" />Approved</Badge>;
-      case "Rejected":
+      case "rejected":
         return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><X className="w-3 h-3 mr-1" />Rejected</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
@@ -207,29 +152,26 @@ export default function EmployeeLeaveRequests() {
     });
   };
 
-  const handleSubmitNewRequest = () => {
-    if (!newRequest.leaveType || !newRequest.startDate || !newRequest.endDate || !newRequest.reason) {
-      toast({
-        title: "Validation Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
+  const handleSubmitNewRequest = async () => {
+    if (!newRequest.leaveTypeId || !newRequest.startDate || !newRequest.endDate || !newRequest.reason) {
+      toast({ title: "Validation Error", description: "Please fill in all required fields", variant: "destructive" });
       return;
     }
-
-    // In real app, this would call an API
-    toast({
-      title: "Leave Request Submitted",
-      description: "Your leave request has been submitted for approval",
-    });
-
+    const result = await dispatch(submitLeaveRequest({
+      leave_type_id: Number(newRequest.leaveTypeId),
+      start_date: newRequest.startDate,
+      end_date: newRequest.endDate,
+      reason: newRequest.reason,
+    }));
+    if (submitLeaveRequest.rejected.match(result)) {
+      toast({ title: "Error", description: (result.payload as string) || "Failed to submit request", variant: "destructive" });
+      return;
+    }
+    toast({ title: "Leave Request Submitted", description: "Your leave request has been submitted for approval" });
     setShowNewRequestModal(false);
-    setNewRequest({
-      leaveType: "",
-      startDate: "",
-      endDate: "",
-      reason: "",
-    });
+    setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "" });
+    dispatch(fetchMyLeaves(undefined));
+    dispatch(fetchMyLeaveBalances(undefined));
   };
 
   const calculateDays = () => {
@@ -418,54 +360,64 @@ export default function EmployeeLeaveRequests() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredRequests.map((request) => (
+                  {myLeavesLoading ? (
+                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">Loading...</TableCell></TableRow>
+                  ) : filteredRequests.length === 0 ? (
+                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">No leave requests found</TableCell></TableRow>
+                  ) : filteredRequests.map((request: any) => (
                     <TableRow key={request.id}>
                       <TableCell>
-                        <div className="font-medium">{request.leaveType}</div>
+                        <div className="font-medium">{request.leave_types?.name ?? '-'}</div>
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-mono text-sm">{formatDate(request.startDate)}</div>
-                          <div className="font-mono text-sm text-foreground/70">to {formatDate(request.endDate)}</div>
+                          <div className="font-mono text-sm">{formatDate(request.start_date)}</div>
+                          <div className="font-mono text-sm text-foreground/70">to {formatDate(request.end_date)}</div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <CalendarDays className="w-4 h-4 text-foreground/50" />
-                          <span className="font-medium">{request.totalDays} days</span>
+                          <span className="font-medium">{request.days_taken ?? '-'} days</span>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="max-w-xs truncate" title={request.reason}>
-                          {request.reason}
+                          {request.reason ?? '-'}
                         </div>
                       </TableCell>
                       <TableCell>{getStatusBadge(request.status)}</TableCell>
                       <TableCell>
-                        <div className="text-sm">{formatDate(request.submittedDate)}</div>
+                        <div className="text-sm">{formatDate(request.created_at)}</div>
                       </TableCell>
                       <TableCell>
-                        <div className="text-sm">{request.manager}</div>
+                        <div className="text-sm">
+                          {request.users ? `${request.users.first_name ?? ''} ${request.users.last_name ?? ''}`.trim() || '-' : '-'}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center gap-2 justify-end">
-                          {request.status === "Pending" && (
+                          {request.status === 'pending' && (
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => {
-                                toast({
-                                  title: "Request Cancelled",
-                                  description: "Your leave request has been cancelled",
-                                });
+                              onClick={async () => {
+                                const result = await dispatch(cancelMyLeave(request.id));
+                                if (cancelMyLeave.rejected.match(result)) {
+                                  toast({ title: 'Error', description: 'Failed to cancel leave', variant: 'destructive' });
+                                } else {
+                                  toast({ title: 'Cancelled', description: 'Leave request cancelled' });
+                                  dispatch(fetchMyLeaves(undefined));
+                                  dispatch(fetchMyLeaveBalances(undefined));
+                                }
                               }}
                             >
                               <X className="w-4 h-4" />
                             </Button>
                           )}
-                          {request.status === "Rejected" && request.rejectionReason && (
-                            <div className="text-xs text-red-600 max-w-xs" title={request.rejectionReason}>
-                              {request.rejectionReason}
+                          {request.status === 'rejected' && request.comments && (
+                            <div className="text-xs text-red-600 max-w-xs" title={request.comments}>
+                              {request.comments}
                             </div>
                           )}
                         </div>
@@ -481,45 +433,24 @@ export default function EmployeeLeaveRequests() {
         {/* Leave Balance Tab */}
         <TabsContent value="balance" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="text-lg">Annual Leave</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold text-foreground mb-2">{leaveBalance.annualLeave}</div>
-                <p className="text-sm text-foreground/70">days remaining</p>
-              </CardContent>
-            </Card>
-
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="text-lg">Sick Leave</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold text-foreground mb-2">{leaveBalance.sickLeave}</div>
-                <p className="text-sm text-foreground/70">days remaining</p>
-              </CardContent>
-            </Card>
-
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="text-lg">Personal Leave</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold text-foreground mb-2">{leaveBalance.personalLeave}</div>
-                <p className="text-sm text-foreground/70">days remaining</p>
-              </CardContent>
-            </Card>
-
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="text-lg">Emergency Leave</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold text-foreground mb-2">{leaveBalance.emergencyLeave}</div>
-                <p className="text-sm text-foreground/70">days remaining</p>
-              </CardContent>
-            </Card>
+            {myLeaveBalances.length === 0 ? (
+              <div className="col-span-4 text-center py-8 text-foreground/50">No leave balance data available</div>
+            ) : myLeaveBalances.map((b: any) => (
+              <Card key={b.id ?? b.leave_type_id} className="frosted-glass">
+                <CardHeader>
+                  <CardTitle className="text-lg">{b.leave_types?.name ?? b.leave_type_name ?? 'Leave'}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-foreground mb-2">
+                    {b.balance ?? ((b.allowed_days ?? 0) - (b.used_days ?? 0))}
+                  </div>
+                  <p className="text-sm text-foreground/70">days remaining</p>
+                  {b.used_days != null && (
+                    <p className="text-xs text-foreground/50 mt-1">{b.used_days} used of {b.allowed_days ?? '-'}</p>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
           </div>
 
           <Card className="frosted-glass">
@@ -530,15 +461,11 @@ export default function EmployeeLeaveRequests() {
             <CardContent>
               <div className="space-y-4">
                 <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-                  <span className="text-sm font-medium text-foreground/80">Total Leave Days</span>
-                  <span className="text-xl font-bold">{leaveBalance.totalRemaining + leaveBalance.totalUsed}</span>
-                </div>
-                <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-                  <span className="text-sm font-medium text-foreground/80">Used</span>
+                  <span className="text-sm font-medium text-foreground/80">Total Used</span>
                   <span className="text-xl font-bold text-red-600">{leaveBalance.totalUsed}</span>
                 </div>
                 <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-                  <span className="text-sm font-medium text-foreground/80">Remaining</span>
+                  <span className="text-sm font-medium text-foreground/80">Total Remaining</span>
                   <span className="text-xl font-bold text-green-600">{leaveBalance.totalRemaining}</span>
                 </div>
               </div>
@@ -562,13 +489,13 @@ export default function EmployeeLeaveRequests() {
               <select
                 id="leaveType"
                 className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                value={newRequest.leaveType}
-                onChange={(e) => setNewRequest({ ...newRequest, leaveType: e.target.value })}
+                value={newRequest.leaveTypeId}
+                onChange={(e) => setNewRequest({ ...newRequest, leaveTypeId: e.target.value })}
                 disabled={leaveTypesLoading}
               >
                 <option value="">Select leave type</option>
                 {leaveTypes.map((leaveType) => (
-                  <option key={leaveType.id} value={leaveType.name}>
+                  <option key={leaveType.id} value={leaveType.id}>
                     {leaveType.name}
                   </option>
                 ))}

@@ -235,6 +235,13 @@ class ApiClient {
     this.removeToken();
   }
 
+  async forgotPassword(email: string): Promise<ApiResponse<null>> {
+    return this.request<null>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  }
+
   // Generic methods for other API calls
   async get<T>(endpoint: string): Promise<ApiResponse<T>> {
     return this.request<T>(endpoint, { method: "GET" });
@@ -459,7 +466,44 @@ class ApiClient {
     });
   }
 
+  async applyLeave(data: {
+    leave_type_id: number;
+    start_date: string;
+    end_date: string;
+    reason?: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>("/leaves/apply", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getMyLeaves(params?: {
+    status?: string;
+    from?: string;
+    to?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<ApiResponse<any>> {
+    const qs = new URLSearchParams();
+    if (params?.status) qs.set("status", params.status);
+    if (params?.from) qs.set("from", params.from);
+    if (params?.to) qs.set("to", params.to);
+    if (params?.page != null) qs.set("page", String(params.page));
+    if (params?.limit != null) qs.set("limit", String(params.limit));
+    const q = qs.toString();
+    return this.request<any>(`/leaves/my${q ? `?${q}` : ""}`, { method: "GET" });
+  }
+
+  async cancelLeave(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/leaves/${id}`, { method: "DELETE" });
+  }
+
   // Employee API methods - Base URL: /api/employee
+  async getMyEmployee(): Promise<ApiResponse<any>> {
+    return this.request<any>("/employee/me", { method: "GET" });
+  }
+
   async createEmployee(
     data: any
   ): Promise<ApiResponse<any>> {
@@ -1371,7 +1415,7 @@ class ApiClient {
     if (query?.employee_id) params.append("employee_id", String(query.employee_id));
     if (query?.year) params.append("year", String(query.year));
     const qs = params.toString();
-    return this.request<any[]>(`/leave/balance${qs ? `?${qs}` : ""}`, { method: "GET" });
+    return this.request<any[]>(`/leaves/balance${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
 
   async updateLeaveBalance(data: { employee_id: number; leave_type_id: number; year: number; balance: number }): Promise<ApiResponse<any>> {

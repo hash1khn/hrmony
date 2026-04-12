@@ -31,6 +31,8 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchMyPayrolls } from '@/store/slices/payrollSlice';
+import { fetchMyEmployee } from '@/store/slices/employeesSlice';
+import { fetchMyLeaveBalances } from '@/store/slices/leaveSlice';
 
 // Type definitions
 interface PayrollItem {
@@ -81,71 +83,41 @@ interface Employee {
   payrollTotal?: number;
 }
 
-// Mock function to get employee data - in production, this would fetch from API
-const getEmployeeData = (userId: string | undefined): Employee | undefined => {
-  if (!userId) return undefined;
-  
-  // Mock employee data - in production, fetch from API using userId
-  const employees: Employee[] = [
-    {
-      id: "1",
-      name: "Mia Torres",
-      email: "mia.torres@company.com",
-      phone: "+62 812-3456-7890",
-      department: "Human Resources",
-      role: "HR Officer",
-      manager: "Jane Smith",
-      salary: "$3,200",
-      status: "Active",
-      hireDate: "2023-02-14",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Mia",
-      address: "Jl. Melati No. 45, Sleman, Yogyakarta, Indonesia",
-      employmentType: "Full-Time",
-      workModel: "Hybrid",
-      gender: "Female",
-      dob: "1993-03-28",
-      social: {
-        linkedin: "#",
-        twitter: "#",
-        instagram: "#",
-      },
-      leaves: {
-        all: { taken: 14, total: 20 },
-        annual: { taken: 10, total: 16 },
-        casual: { taken: 8, total: 24 },
-        sick: { taken: 3, total: 8 },
-      },
-      payroll: [
-        { item: "Base Salary", amount: 3200, type: "description" as const },
-        { item: "Allowances", type: "header" as const },
-        { item: "Transportation", amount: 120, type: "item" as const },
-        { item: "Meal", amount: 110, type: "item" as const },
-        { item: "Internet (Hybrid)", amount: 70, type: "item" as const },
-        { item: "Benefits", type: "header" as const },
-        { item: "Health Insurance", amount: 120, type: "item" as const },
-        { item: "Life Insurance", amount: 40, type: "item" as const },
-        { item: "Company Device", amount: 65, type: "item" as const },
-        { item: "Training Program", amount: 80, type: "item" as const },
-        { item: "Fitness Membership", amount: 50, type: "item" as const },
-      ]
-    },
-  ];
-  
-  // For demo purposes, return first employee if userId matches, or create from user data
-  const emp = employees.find(emp => emp.id === userId) || (userId ? {
-    ...employees[0],
-    id: userId,
-    email: "employee@company.com", // Will be overridden by user data
-  } : undefined);
-  
-  if (emp) {
-    const totalValue = emp.payroll
-      .filter(item => typeof item.amount === 'number')
-      .reduce((sum, item) => sum + (item.amount || 0), 0);
-    return { ...emp, payrollTotal: totalValue };
-  }
-  return undefined;
-};
+// Helper to map raw API employee data to the Employee interface
+function mapApiToEmployee(raw: any, overrides: Partial<Employee> = {}): Employee {
+  const userData = raw?.users_employees_user_idTousers ?? {};
+  const dept = raw?.departments ?? {};
+  const firstName = userData.first_name ?? '';
+  const lastName = userData.last_name ?? '';
+  const statusMap: Record<string, string> = {
+    employed: 'Active', probation: 'Active', on_leave: 'On Leave',
+    resigned: 'Terminated', terminated: 'Terminated',
+  };
+  return {
+    id: String(raw?.user_id ?? userData.id ?? ''),
+    name: `${firstName} ${lastName}`.trim() || 'Unknown',
+    email: userData.email ?? '',
+    phone: userData.phone ?? '',
+    department: dept.name ?? '',
+    role: raw?.position ?? userData.role ?? '',
+    manager: '',
+    salary: raw?.salary != null ? `PKR ${Number(raw.salary).toLocaleString('en-PK')}` : '',
+    status: statusMap[raw?.employment_status ?? ''] ?? 'Active',
+    hireDate: raw?.hire_date ? new Date(raw.hire_date).toISOString().split('T')[0] : '',
+    avatar: userData.image_url ?? '',
+    address: '',
+    employmentType: raw?.employment_status === 'on_leave' ? 'On Leave' : 'Full-Time',
+    workModel: 'On-site',
+    gender: userData.gender ?? '',
+    dob: userData.date_of_birth ? new Date(userData.date_of_birth).toISOString().split('T')[0] : '',
+    cnic: userData.cnic ?? null,
+    social: { linkedin: '#', twitter: '#', instagram: '#' },
+    leaves: { all: { taken: 0, total: 0 }, annual: { taken: 0, total: 0 }, casual: { taken: 0, total: 0 }, sick: { taken: 0, total: 0 } },
+    payroll: [],
+    payrollTotal: 0,
+    ...overrides,
+  };
+}
 
 // --- Column 1: Employee Profile Card ---
 const EmployeeProfileCard = ({ employee }: { employee: Employee }) => (
@@ -395,19 +367,47 @@ const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.Com
 export default function EmployeeProfilePage() {
   const router = useRouter();
   const { user } = useAuth();
-  const employee = getEmployeeData(user?.id);
-  
+  const dispatch = useAppDispatch();
+  const rawEmployee = useAppSelector((state) => state.employees.myEmployee);
+  const myEmployeeLoading = useAppSelector((state) => state.employees.myEmployeeLoading);
+  const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
+
   const [isEditing, setIsEditing] = useState(false);
 
-  // Merge user data with employee data
-  const mergedEmployee = employee ? {
-    ...employee,
-    email: user?.email || employee.email,
-    name: user?.first_name && user?.last_name 
-      ? `${user.first_name} ${user.last_name}` 
-      : employee.name,
-    phone: user?.phone || employee.phone,
-  } : undefined;
+  useEffect(() => {
+    dispatch(fetchMyEmployee());
+    dispatch(fetchMyLeaveBalances(undefined));
+  }, [dispatch]);
+
+  // Map leave balances to the leaves structure used by Leave KPIs
+  const builtLeaves = React.useMemo(() => {
+    const find = (keywords: string[]) => {
+      const b = myLeaveBalances.find((b: any) =>
+        keywords.some(k => (b.leave_types?.name ?? b.leave_type_name ?? '').toLowerCase().includes(k))
+      );
+      return { taken: b?.used_days ?? 0, total: (b?.allowed_days ?? b?.balance ?? 0) + (b?.used_days ?? 0) };
+    };
+    const totalUsed = myLeaveBalances.reduce((s: number, b: any) => s + (b.used_days ?? 0), 0);
+    const totalAllowed = myLeaveBalances.reduce((s: number, b: any) => s + ((b.allowed_days ?? 0) + (b.used_days ?? 0)), 0);
+    return {
+      all: { taken: totalUsed, total: totalAllowed },
+      annual: find(['annual']),
+      casual: find(['casual']),
+      sick: find(['sick']),
+    };
+  }, [myLeaveBalances]);
+
+  // Build the merged employee from API data + auth user
+  const mergedEmployee: Employee | undefined = rawEmployee
+    ? mapApiToEmployee(rawEmployee, {
+        email: user?.email || '',
+        name: user?.first_name && user?.last_name
+          ? `${user.first_name} ${user.last_name}`
+          : `${rawEmployee?.users_employees_user_idTousers?.first_name ?? ''} ${rawEmployee?.users_employees_user_idTousers?.last_name ?? ''}`.trim(),
+        phone: user?.phone || rawEmployee?.users_employees_user_idTousers?.phone || '',
+        leaves: builtLeaves,
+      })
+    : undefined;
 
   // Loading / Error state
   if (!user) {
@@ -425,6 +425,16 @@ export default function EmployeeProfilePage() {
             </Button>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  if (myEmployeeLoading) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="space-y-4">
+          {[1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl bg-gray-100 animate-pulse" />)}
+        </div>
       </div>
     );
   }

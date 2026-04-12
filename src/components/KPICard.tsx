@@ -11,7 +11,7 @@ interface KPICardProps {
   value: string | number;
   description: string;
   trend?: string;
-  interactiveImage?: "users" | "managers" | "calendar" | "requests" | "payroll" | "custom";
+  interactiveImage?: "users" | "managers" | "calendar" | "requests" | "payroll" | "custom" | "departments" | "leave-requests";
   customImage?: React.ReactNode;
   onClick?: () => void;
   animate?: boolean;

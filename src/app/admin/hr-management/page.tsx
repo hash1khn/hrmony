@@ -85,20 +85,6 @@ export default function HRManagement() {
     password: string;
     name: string;
   } | null>(null);
-  
-  // Security: Only allow Admin access
-  if (user?.role !== UserRole.ADMIN) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Card className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
-          <p className="text-gray-600">You don't have permission to access this page.</p>
-        </Card>
-      </div>
-    );
-  }
-  
-  const isAdmin = true; // Only admins can reach this point
 
   // Load HR Managers on mount and when filters change
   useEffect(() => {
@@ -109,6 +95,7 @@ export default function HRManagement() {
   }, [dispatch, hrManagersPage, hrManagersPageSize]);
 
   const [newHRManager, setNewHRManager] = useState({
+
     first_name: '',
     last_name: '',
     email: '',
@@ -118,6 +105,20 @@ export default function HRManagement() {
     salary: '',
     hire_date: new Date().toISOString().split('T')[0],
   });
+
+  // Security: Only allow Admin access
+  if (user?.role !== UserRole.ADMIN) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card className="p-8 text-center">
+          <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
+          <p className="text-gray-600">You don&apos;t have permission to access this page.</p>
+        </Card>
+      </div>
+    );
+  }
+
+  const isAdmin = true; // Only admins can reach this point
 
   const availablePermissions = [
     { id: 'employees', name: 'Employee Management', description: 'Add, edit, and manage employees' },

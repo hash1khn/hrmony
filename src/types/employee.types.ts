@@ -58,6 +58,8 @@ export interface EmployeeState {
   totalCount: number;
   currentPage: number;
   pageSize: number;
+  myEmployee: any | null;
+  myEmployeeLoading: boolean;
 }
 
 

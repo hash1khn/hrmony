@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { Bell, Settings, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -159,9 +160,9 @@ const DashboardHeader = () => {
           ...cssVariables
         }}
       >
-        <div className="grid grid-cols-3 items-center w-full px-4 lg:px-8">
+        <div className="grid grid-cols-3 items-center w-full px-4 lg:px-6 xl:px-8">
           {/* Left Section - Logo - Visible only at top */}
-          <div className="flex items-center justify-start">
+          <div className="flex items-center justify-start -ml-1 lg:-ml-2">
             <AnimatePresence mode="wait">
               {!isScrolled && (
                 <motion.div
@@ -174,14 +175,7 @@ const DashboardHeader = () => {
                   }}
                   className="pointer-events-auto"
                 >
-                  <div 
-                    className="px-6 py-4 bg-white/10 backdrop-blur-md border border-white/10 rounded-full"
-                    style={{
-                      boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
-                    }}
-                  >
-                    <h1 className="text-xl font-normal text-gray-800">HRMony</h1>
-            </div>
+                  <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-[4.25rem] w-auto" />
                 </motion.div>
               )}
             </AnimatePresence>

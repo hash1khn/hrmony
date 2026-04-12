@@ -22,6 +22,12 @@ export interface LeaveState {
   leaveReportLoading: boolean;
   isLoading: boolean;
   error: string | null;
+  // Employee own leaves
+  myLeaves: any[];
+  myLeavesLoading: boolean;
+  myLeavesPagination: { page: number; limit: number; total: number; pages: number };
+  myLeaveBalances: any[];
+  myLeaveBalancesLoading: boolean;
 }
 
 const initialState: LeaveState = {
@@ -35,6 +41,11 @@ const initialState: LeaveState = {
   leaveReportLoading: false,
   isLoading: false,
   error: null,
+  myLeaves: [],
+  myLeavesLoading: false,
+  myLeavesPagination: { page: 1, limit: 10, total: 0, pages: 0 },
+  myLeaveBalances: [],
+  myLeaveBalancesLoading: false,
 };
 
 // ─── Leave Type Thunks ────────────────────────────────────────────────────────
@@ -206,6 +217,57 @@ export const fetchLeaveReport = createAsyncThunk(
     }
   },
 );
+// ─── Employee Leave Thunks ────────────────────────────────────────────────────
+
+export const fetchMyLeaves = createAsyncThunk(
+  'leave/fetchMyLeaves',
+  async (params: { status?: string; from?: string; to?: string; page?: number; limit?: number } | undefined, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getMyLeaves(params);
+      return response?.data ?? { items: [], pagination: { page: 1, limit: 10, total: 0, pages: 0 } };
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch leaves');
+    }
+  }
+);
+
+export const submitLeaveRequest = createAsyncThunk(
+  'leave/submitLeaveRequest',
+  async (data: { leave_type_id: number; start_date: string; end_date: string; reason?: string }, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.applyLeave(data);
+      if (response?.data) return response.data;
+      throw new Error('No data returned');
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to submit leave request');
+    }
+  }
+);
+
+export const cancelMyLeave = createAsyncThunk(
+  'leave/cancelMyLeave',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      await apiClient.cancelLeave(id);
+      return id;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to cancel leave');
+    }
+  }
+);
+
+export const fetchMyLeaveBalances = createAsyncThunk(
+  'leave/fetchMyLeaveBalances',
+  async (year: number | undefined, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getLeaveBalances({ year });
+      return Array.isArray(response?.data) ? response.data : [];
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch leave balances');
+    }
+  }
+);
+
 // ─── Slice ────────────────────────────────────────────────────────────────────
 
 const leaveSlice = createSlice({
@@ -405,6 +467,40 @@ const leaveSlice = createSlice({
         state.leaveReport = action.payload;
       })
       .addCase(fetchLeaveReport.rejected, (state) => { state.leaveReportLoading = false; });
+
+    // fetchMyLeaves
+    builder
+      .addCase(fetchMyLeaves.pending, (state) => { state.myLeavesLoading = true; })
+      .addCase(fetchMyLeaves.fulfilled, (state, action) => {
+        state.myLeavesLoading = false;
+        state.myLeaves = action.payload.items ?? [];
+        if (action.payload.pagination) {
+          state.myLeavesPagination = action.payload.pagination;
+        }
+      })
+      .addCase(fetchMyLeaves.rejected, (state) => { state.myLeavesLoading = false; });
+
+    // submitLeaveRequest
+    builder
+      .addCase(submitLeaveRequest.fulfilled, (state, action) => {
+        state.myLeaves.unshift(action.payload);
+        state.myLeavesPagination.total += 1;
+      });
+
+    // cancelMyLeave
+    builder
+      .addCase(cancelMyLeave.fulfilled, (state, action) => {
+        state.myLeaves = state.myLeaves.filter(l => l.id !== action.payload);
+      });
+
+    // fetchMyLeaveBalances
+    builder
+      .addCase(fetchMyLeaveBalances.pending, (state) => { state.myLeaveBalancesLoading = true; })
+      .addCase(fetchMyLeaveBalances.fulfilled, (state, action) => {
+        state.myLeaveBalancesLoading = false;
+        state.myLeaveBalances = action.payload;
+      })
+      .addCase(fetchMyLeaveBalances.rejected, (state) => { state.myLeaveBalancesLoading = false; });
   },
 });
 

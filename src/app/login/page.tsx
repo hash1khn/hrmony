@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +39,10 @@ export default function LoginPage() {
     <div className="fixed inset-0 w-full bg-white">
       <div className="h-full flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-2xl">
+          <div className="mb-6 flex justify-center">
+            <Image src="/logo.svg" alt="HRMony" width={275} height={145} className="h-20 w-auto" />
+          </div>
+
           {/* Login Form */}
           <div className="frosted-glass rounded-3xl p-10 shadow-2xl">
             <div className="text-center mb-8">
@@ -145,38 +150,6 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            {/* Divider */}
-            <div className="my-6 flex items-center gap-4">
-              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent"></div>
-              <span className="text-sm text-gray-500">or</span>
-              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent"></div>
-            </div>
-
-            {/* Sign Up Link */}
-            <div className="text-center">
-              <p className="text-gray-600">
-                Don&apos;t have an account?{" "}
-                <Link
-                  href="/signup"
-                  className="text-primary hover:text-primary/80 font-medium transition-colors"
-                >
-                  Sign up for free
-                </Link>
-              </p>
-            </div>
-
-            {/* Footer Links */}
-            <div className="mt-8 text-center space-y-2">
-              <div className="flex items-center justify-center gap-4 text-sm text-gray-600">
-                <Link href="/privacy" className="hover:text-gray-800 transition-colors">
-                  Privacy Policy
-                </Link>
-                <span>•</span>
-                <Link href="/terms" className="hover:text-gray-800 transition-colors">
-                  Terms of Service
-                </Link>
-              </div>
-            </div>
           </div>
         </div>
       </div>

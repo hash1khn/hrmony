@@ -125,19 +125,9 @@ export const fetchDepartments = createAsyncThunk(
   async (query: DepartmentQueryDto | undefined, { rejectWithValue }) => {
     try {
       const response = await apiClient.getDepartments(query);
-      let departmentsData: Department[] = [];
-
-      if (response) {
-        if (response.data && Array.isArray(response.data)) {
-          departmentsData = response.data;
-        } else if ((response as any).pagination) {
-          departmentsData = Array.isArray(response.data) ? response.data : [];
-        } else if (Array.isArray(response)) {
-          departmentsData = response;
-        }
-      }
-
-      return Array.isArray(departmentsData) ? departmentsData : [];
+      // Backend returns SerializePaginatedResponse: { data: { items: [], pagination: {} } }
+      const items = (response?.data as any)?.items ?? response?.data ?? [];
+      return Array.isArray(items) ? (items as Department[]) : [];
     } catch (err: unknown) {
       return rejectWithValue(
         err instanceof Error ? err.message : 'Failed to fetch departments',
