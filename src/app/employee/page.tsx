@@ -16,20 +16,6 @@ const EmployeeDashboard = () => {
         <WelcomeBanner />
       </div>
 
-      {/* Role Badge */}
-      <div className="flex items-center gap-2">
-        <Badge 
-          className="px-3 py-1 text-sm font-medium"
-          style={{
-            backgroundColor: 'hsl(var(--employee-primary))',
-            color: 'hsl(var(--employee-primary-foreground))'
-          }}
-        >
-          Employee Role
-        </Badge>
-        <span className="text-sm text-muted-foreground">Green Theme</span>
-      </div>
-
       {/* Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="frosted-glass">

@@ -115,6 +115,8 @@ const initialState: EmployeeState = {
   totalCount: 0,
   currentPage: 1,
   pageSize: 10,
+  myEmployee: null,
+  myEmployeeLoading: false,
 };
 
 // Async Thunks for API calls
@@ -191,6 +193,19 @@ export const fetchEmployees = createAsyncThunk(
       console.error('Fetch employees error:', error);
       const errorMessage = error?.message || error?.response?.data?.message || 'Failed to fetch employees';
       throw new Error(errorMessage);
+    }
+  }
+);
+
+export const fetchMyEmployee = createAsyncThunk(
+  'employees/fetchMyEmployee',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getMyEmployee();
+      // Return raw data so profile page can access all nested fields (cnic, dob, etc.)
+      return response?.data ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch profile');
     }
   }
 );
@@ -502,6 +517,15 @@ const employeesSlice = createSlice({
       .addCase(bulkImportEmployees.rejected, (state, action) => {
         state.error = action.error.message || 'Failed to import employees';
       });
+
+    // Fetch My Employee (own profile)
+    builder
+      .addCase(fetchMyEmployee.pending, (state) => { state.myEmployeeLoading = true; })
+      .addCase(fetchMyEmployee.fulfilled, (state, action) => {
+        state.myEmployeeLoading = false;
+        state.myEmployee = action.payload;
+      })
+      .addCase(fetchMyEmployee.rejected, (state) => { state.myEmployeeLoading = false; });
   },
 });
 
