@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +39,10 @@ export default function LoginPage() {
     <div className="fixed inset-0 w-full bg-white">
       <div className="h-full flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-2xl">
+          <div className="mb-6 flex justify-center">
+            <Image src="/logo.svg" alt="HRMony" width={275} height={145} className="h-20 w-auto" />
+          </div>
+
           {/* Login Form */}
           <div className="frosted-glass rounded-3xl p-10 shadow-2xl">
             <div className="text-center mb-8">

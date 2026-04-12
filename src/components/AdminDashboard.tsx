@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import CalendarCard from './CalendarCard';
 import { Users, BarChart3, Sparkles, UserPlus, ShieldPlus, BadgeDollarSign, LineChart, Settings } from 'lucide-react';
@@ -346,9 +347,10 @@ const AdminDashboard = () => {
 
         {/* Footer */}
         <div className="frosted-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-center">
-          <p className="text-xs sm:text-sm text-foreground/70">
-            HRMony v1.0 • © 2024 HRMony. All rights reserved.
-          </p>
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            <Image src="/logo.svg" alt="HRMony" width={80} height={44} className="h-6 w-auto" />
+            <p className="text-xs sm:text-sm text-foreground/70">v1.0 • © 2024 All rights reserved.</p>
+          </div>
         </div>
       </div>
     </div>
