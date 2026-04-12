@@ -92,53 +92,23 @@ export function useShifts(query?: ShiftQueryDto) {
       };
 
       // Handle the backend response structure
+      // Backend returns SerializePaginatedResponse: { data: { items: [], pagination: {} }, status, message }
       if (response) {
-        // Case 1: If response has pagination structure from SerializePaginatedResponse (prioritize this)
-        if ((response as any).pagination) {
-          shiftsData = Array.isArray(response.data) ? response.data : [];
+        const dataObj = (response as any)?.data;
+        if (dataObj?.items && Array.isArray(dataObj.items)) {
+          shiftsData = dataObj.items;
           paginationData = {
-            page: (response as any).pagination.page || query?.page || 1,
-            limit: (response as any).pagination.limit || query?.limit || 10,
-            total: (response as any).pagination.total || 0,
-            totalPages: (response as any).pagination.totalPages || 0,
+            page: dataObj.pagination?.page || queryPage || 1,
+            limit: dataObj.pagination?.limit || queryLimit || 10,
+            total: dataObj.pagination?.total || dataObj.items.length,
+            totalPages: dataObj.pagination?.pages || Math.ceil(dataObj.items.length / (queryLimit || 10)),
           };
-        }
-        // Case 2: If response.data is an array (direct array response)
-        else if (response.data && Array.isArray(response.data)) {
+        } else if (Array.isArray(response.data)) {
           shiftsData = response.data;
           paginationData.total = response.data.length;
-        }
-        // Case 3: If response.data has nested data structure (response.data.data)
-        else if (
-          response.data &&
-          typeof response.data === 'object' &&
-          !Array.isArray(response.data) &&
-          (response.data as any).data &&
-          Array.isArray((response.data as any).data)
-        ) {
-          shiftsData = (response.data as any).data;
-          paginationData.total =
-            (response.data as any).total || (response.data as any).data.length;
-        }
-        // Case 4: If response itself is an array (unlikely but possible)
-        else if (Array.isArray(response)) {
-          shiftsData = response;
-          paginationData.total = response.length;
-        }
-        // Case 5: If response.data exists but is not an array, try to extract it
-        else if (response.data && typeof response.data === 'object' && !Array.isArray(response.data)) {
-          // Try to find an array property in response.data
-          const dataObj = response.data as any;
-          if (dataObj.shifts && Array.isArray(dataObj.shifts)) {
-            shiftsData = dataObj.shifts;
-            paginationData.total = dataObj.shifts.length;
-          } else if (dataObj.items && Array.isArray(dataObj.items)) {
-            shiftsData = dataObj.items;
-            paginationData.total = dataObj.items.length;
-          } else if (dataObj.results && Array.isArray(dataObj.results)) {
-            shiftsData = dataObj.results;
-            paginationData.total = dataObj.results.length;
-          }
+        } else if (Array.isArray(response)) {
+          shiftsData = response as unknown as Shift[];
+          paginationData.total = (response as unknown as Shift[]).length;
         }
       }
 
