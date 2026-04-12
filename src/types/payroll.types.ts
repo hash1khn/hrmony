@@ -168,6 +168,7 @@ export interface CreatePayrollDto {
   paid_date?: string;
   status?: PayrollStatus;
   notes?: string;
+  auto_calculate?: boolean;
 }
 
 export interface UpdatePayrollDto extends Partial<CreatePayrollDto> {}

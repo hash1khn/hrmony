@@ -80,13 +80,15 @@ import {
   updatePayroll as updatePayrollThunk,
   deletePayroll as deletePayrollThunk,
   fetchPayrollRuns,
+  createPayrollRun as createPayrollRunThunk,
+  calculatePayroll as calculatePayrollThunk,
   submitRunForReview,
   releaseRun,
   cancelRun,
+  markRunPaid,
 } from '@/store/slices/payrollSlice';
-import { apiClient } from '@/lib/api';
-import type { Payroll, CreatePayrollDto, PayrollStatus, PayrollRunStatus } from '@/types/payroll.types';
-import type { Employee } from '@/types/employee.types';
+import { fetchEmployees } from '@/store/slices/employeesSlice';
+import type { Payroll, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
 
 export default function AdminPayroll() {
   const { user } = useAuth();
@@ -97,18 +99,18 @@ export default function AdminPayroll() {
   const payrollRuns = useAppSelector((state) => state.payroll.runs) ?? [];
   const runsLoading = useAppSelector((state) => state.payroll.runsLoading);
 
+  const employees = useAppSelector((state) => state.employees.employees) ?? [];
+
   useEffect(() => {
     dispatch(fetchPayrolls(undefined));
     dispatch(fetchPayrollRuns(undefined));
+    dispatch(fetchEmployees({ limit: 200 }));
   }, [dispatch]);
 
-  const [employees, setEmployees] = useState<Employee[]>([]);
-
-  useEffect(() => {
-    apiClient.searchEmployees({ limit: 200 }).then((res) => {
-      if (res?.data?.items) setEmployees(res.data.items as Employee[]);
-    }).catch(() => {});
-  }, []);
+  // Create Run modal state
+  const [showRunModal, setShowRunModal] = useState(false);
+  const [runForm, setRunForm] = useState({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
+  const [runSaving, setRunSaving] = useState(false);
 
   // State management
   const [searchTerm, setSearchTerm] = useState("");
@@ -123,16 +125,22 @@ export default function AdminPayroll() {
   // Process Payroll Form State (aligned with schema)
   const [processPayrollForm, setProcessPayrollForm] = useState({
     employee_id: "",
-    period_start: "",
-    period_end: "",
+    period_year: String(new Date().getFullYear()),
+    period_month: String(new Date().getMonth() + 1),
+    basic_salary: "",
     gross_salary: "",
     deductions: "",
     net_salary: "",
+    tax_amount: "",
     paid_date: "",
     status: "pending" as PayrollStatus,
+    notes: "",
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [calcLoading, setCalcLoading] = useState(false);
+  const [calcResult, setCalcResult] = useState<any>(null);
+  const [calcWarnings, setCalcWarnings] = useState<string[]>([]);
 
   // Security: Only allow Admin access
   if (user?.role !== UserRole.ADMIN) {
@@ -170,27 +178,57 @@ export default function AdminPayroll() {
   // Get unique departments from real data
   const departments = Array.from(new Set(payrolls.map(p => p.department).filter(Boolean) as string[]));
 
-  // Calculate net salary automatically
-  const calculateNetSalary = () => {
-    const gross = parseFloat(processPayrollForm.gross_salary) || 0;
-    const deductions = parseFloat(processPayrollForm.deductions) || 0;
-    const net = Math.max(0, gross - deductions);
-    setProcessPayrollForm(prev => ({ ...prev, net_salary: net.toString() }));
+  // Auto-calculate payroll via backend when employee + period are set
+  const doAutoCalculate = async (empId: string, yr: string, mo: string) => {
+    if (!empId || !yr || !mo) return;
+    const yearNum = parseInt(yr);
+    const monthNum = parseInt(mo);
+    if (!yearNum || yearNum < 2020 || !monthNum || monthNum < 1 || monthNum > 12) return;
+    try {
+      setCalcLoading(true);
+      setCalcResult(null);
+      setCalcWarnings([]);
+      const dto: CalculatePayrollDto = { employee_id: parseInt(empId), year: yearNum, month: monthNum };
+      const result = await dispatch(calculatePayrollThunk(dto));
+      if (calculatePayrollThunk.fulfilled.match(result) && result.payload) {
+        const calc = result.payload as any;
+        setCalcResult(calc);
+        setCalcWarnings(calc.warnings ?? []);
+        setProcessPayrollForm(prev => ({
+          ...prev,
+          basic_salary: String(calc.basic_salary ?? ''),
+          gross_salary: String(calc.total_earnings ?? calc.gross_salary ?? ''),
+          deductions: String(calc.total_deductions ?? 0),
+          net_salary: String(calc.net_salary ?? ''),
+          tax_amount: String(calc.tax_amount ?? 0),
+        }));
+      }
+    } catch {
+      // silently fail — user can fill manually
+    } finally {
+      setCalcLoading(false);
+    }
   };
 
   // Handle form input changes
   const handleProcessPayrollChange = (field: string, value: string) => {
     setProcessPayrollForm(prev => ({ ...prev, [field]: value }));
     setFormErrors(prev => ({ ...prev, [field]: "" }));
-    
-    // Auto-calculate net salary when gross or deductions change
+
+    // Trigger backend auto-calculate when employee or period changes
+    if (field === "employee_id" || field === "period_year" || field === "period_month") {
+      const empId = field === "employee_id" ? value : processPayrollForm.employee_id;
+      const yr = field === "period_year" ? value : processPayrollForm.period_year;
+      const mo = field === "period_month" ? value : processPayrollForm.period_month;
+      doAutoCalculate(empId, yr, mo);
+    }
+
+    // Recalculate net salary when gross or deductions are manually edited
     if (field === "gross_salary" || field === "deductions") {
-      setTimeout(() => {
-        const gross = parseFloat(field === "gross_salary" ? value : processPayrollForm.gross_salary) || 0;
-        const deductions = parseFloat(field === "deductions" ? value : processPayrollForm.deductions) || 0;
-        const net = Math.max(0, gross - deductions);
-        setProcessPayrollForm(prev => ({ ...prev, net_salary: net.toString() }));
-      }, 0);
+      const gross = parseFloat(field === "gross_salary" ? value : processPayrollForm.gross_salary) || 0;
+      const deductions = parseFloat(field === "deductions" ? value : processPayrollForm.deductions) || 0;
+      const net = Math.max(0, gross - deductions);
+      setProcessPayrollForm(prev => ({ ...prev, [field]: value, net_salary: net.toString() }));
     }
   };
 
@@ -202,23 +240,10 @@ export default function AdminPayroll() {
       errors.employee_id = "Employee is required";
     }
 
-    if (!processPayrollForm.period_start) {
-      errors.period_start = "Period start date is required";
-    } else {
-      const startDate = new Date(processPayrollForm.period_start);
-      if (startDate > new Date()) {
-        errors.period_start = "Period start date cannot be in the future";
-      }
-    }
-
-    if (!processPayrollForm.period_end) {
-      errors.period_end = "Period end date is required";
-    } else {
-      const endDate = new Date(processPayrollForm.period_end);
-      const startDate = processPayrollForm.period_start ? new Date(processPayrollForm.period_start) : null;
-      if (startDate && endDate < startDate) {
-        errors.period_end = "Period end date must be after start date";
-      }
+    const periodYear = Number(processPayrollForm.period_year);
+    const periodMonth = Number(processPayrollForm.period_month);
+    if (!periodYear || periodYear < 2020 || !periodMonth || periodMonth < 1 || periodMonth > 12) {
+      errors.period_year = "Valid year and month are required";
     }
 
     const grossSalary = parseFloat(processPayrollForm.gross_salary);
@@ -228,11 +253,9 @@ export default function AdminPayroll() {
       errors.gross_salary = "Gross salary must be greater than or equal to 0";
     }
 
-    const deductions = parseFloat(processPayrollForm.deductions);
-    if (!processPayrollForm.deductions || isNaN(deductions)) {
-      errors.deductions = "Deductions are required";
-    } else if (deductions < 0) {
-      errors.deductions = "Deductions must be greater than or equal to 0";
+    const deductions = processPayrollForm.deductions !== '' ? parseFloat(processPayrollForm.deductions) : 0;
+    if (isNaN(deductions) || deductions < 0) {
+      errors.deductions = "Deductions must be a number ≥ 0";
     }
 
     const netSalary = parseFloat(processPayrollForm.net_salary);
@@ -263,14 +286,21 @@ export default function AdminPayroll() {
     }
 
     try {
+      const py = Number(processPayrollForm.period_year);
+      const pm = Number(processPayrollForm.period_month);
+      const period_start = `${py}-${String(pm).padStart(2,'0')}-01`;
+      const period_end = `${py}-${String(pm).padStart(2,'0')}-${String(new Date(py, pm, 0).getDate()).padStart(2,'0')}`;
       const dto: CreatePayrollDto = {
         employee_id: parseInt(processPayrollForm.employee_id),
-        period_start: processPayrollForm.period_start,
-        period_end: processPayrollForm.period_end,
+        period_start,
+        period_end,
+        ...(processPayrollForm.basic_salary ? { basic_salary: parseFloat(processPayrollForm.basic_salary) } : {}),
         gross_salary: parseFloat(processPayrollForm.gross_salary),
-        deductions: parseFloat(processPayrollForm.deductions),
+        deductions: processPayrollForm.deductions !== '' ? parseFloat(processPayrollForm.deductions) : 0,
         net_salary: parseFloat(processPayrollForm.net_salary),
+        ...(processPayrollForm.tax_amount ? { tax_amount: parseFloat(processPayrollForm.tax_amount) } : {}),
         ...(processPayrollForm.paid_date ? { paid_date: processPayrollForm.paid_date } : {}),
+        ...(processPayrollForm.notes ? { notes: processPayrollForm.notes } : {}),
         status: processPayrollForm.status,
       };
       await dispatch(createPayrollThunk(dto));
@@ -280,14 +310,19 @@ export default function AdminPayroll() {
       });
       setProcessPayrollForm({
         employee_id: "",
-        period_start: "",
-        period_end: "",
+        period_year: String(new Date().getFullYear()),
+        period_month: String(new Date().getMonth() + 1),
+        basic_salary: "",
         gross_salary: "",
         deductions: "",
         net_salary: "",
+        tax_amount: "",
         paid_date: "",
         status: "pending",
+        notes: "",
       });
+      setCalcResult(null);
+      setCalcWarnings([]);
       setFormErrors({});
       setShowProcessPayrollModal(false);
     } catch {
@@ -303,14 +338,19 @@ export default function AdminPayroll() {
   const handleCloseProcessPayrollModal = () => {
     setProcessPayrollForm({
       employee_id: "",
-      period_start: "",
-      period_end: "",
+      period_year: String(new Date().getFullYear()),
+      period_month: String(new Date().getMonth() + 1),
+      basic_salary: "",
       gross_salary: "",
       deductions: "",
       net_salary: "",
+      tax_amount: "",
       paid_date: "",
       status: "pending",
+      notes: "",
     });
+    setCalcResult(null);
+    setCalcWarnings([]);
     setFormErrors({});
     setShowProcessPayrollModal(false);
   };
@@ -359,12 +399,32 @@ export default function AdminPayroll() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
+    return `PKR ${new Intl.NumberFormat('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount ?? 0)}`;
+  };
+
+  const handleCreateRun = async () => {
+    try {
+      setRunSaving(true);
+      const dto: CreateRunDto = { year: runForm.year, month: runForm.month, notes: runForm.notes || undefined };
+      const result = await dispatch(createPayrollRunThunk(dto));
+      if (createPayrollRunThunk.rejected.match(result)) {
+        const msg = result.payload as string;
+        const isConflict = msg?.toLowerCase().includes('already exists') || msg?.toLowerCase().includes('conflict');
+        const monthName = ['January','February','March','April','May','June','July','August','September','October','November','December'][runForm.month - 1];
+        throw new Error(
+          isConflict
+            ? `A payroll run for ${monthName} ${runForm.year} already exists. Cancel it first if you want to regenerate.`
+            : msg,
+        );
+      }
+      toast({ title: 'Payroll run created.', description: `Run for ${['January','February','March','April','May','June','July','August','September','October','November','December'][runForm.month - 1]} ${runForm.year} is now in draft.` });
+      setShowRunModal(false);
+      setRunForm({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
+    } catch (err: unknown) {
+      toast({ title: 'Cannot Create Run', description: err instanceof Error ? err.message : 'Failed to create run.', variant: 'destructive' });
+    } finally {
+      setRunSaving(false);
+    }
   };
 
   const handleViewPayroll = (payroll: Payroll) => {
@@ -641,7 +701,7 @@ export default function AdminPayroll() {
                 </div>
                 <div className="flex-1">
                   <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Total Payroll</p>
-                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
+                  <h3 className={`text-lg sm:text-xl lg:text-2xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight truncate`}>
                     {formatCurrency(stats.totalPayroll)}
                   </h3>
                 </div>
@@ -674,7 +734,7 @@ export default function AdminPayroll() {
                 </div>
                 <div className="flex-1">
                   <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Pending</p>
-                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
+                  <h3 className={`text-lg sm:text-xl lg:text-2xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight truncate`}>
                     {formatCurrency(stats.pendingPayroll)}
                   </h3>
                 </div>
@@ -707,7 +767,7 @@ export default function AdminPayroll() {
                 </div>
                 <div className="flex-1">
                   <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Processed</p>
-                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
+                  <h3 className={`text-lg sm:text-xl lg:text-2xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight truncate`}>
                     {formatCurrency(stats.processedPayroll)}
                   </h3>
                 </div>
@@ -740,7 +800,7 @@ export default function AdminPayroll() {
                 </div>
                 <div className="flex-1">
                   <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Paid</p>
-                  <h3 className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight`}>
+                  <h3 className={`text-lg sm:text-xl lg:text-2xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight truncate`}>
                     {formatCurrency(stats.paidPayroll)}
                   </h3>
                 </div>
@@ -866,7 +926,7 @@ export default function AdminPayroll() {
                 {filteredPayroll.length} payroll record{filteredPayroll.length !== 1 ? 's' : ''} found
               </CardDescription>
             </div>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" onClick={() => { dispatch(fetchPayrolls(undefined)); dispatch(fetchPayrollRuns(undefined)); }}>
               <RefreshCw className="w-4 h-4 mr-2" />
               Refresh
             </Button>
@@ -1018,6 +1078,9 @@ export default function AdminPayroll() {
               <h2 className="text-xl font-semibold">Payroll Runs</h2>
               <p className="text-sm text-muted-foreground mt-0.5">Monthly payroll batches — generate, review, and release.</p>
             </div>
+            <Button size="sm" onClick={() => setShowRunModal(true)}>
+              <Plus className="w-4 h-4 mr-2" /> Create Payroll Run
+            </Button>
           </div>
           {runsLoading && payrollRuns.length === 0 ? (
             <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
@@ -1026,7 +1089,7 @@ export default function AdminPayroll() {
               <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
                 <DollarSign className="h-12 w-12 mb-4 opacity-30" />
                 <p className="font-medium text-lg">No payroll runs yet</p>
-                <p className="text-sm mt-1">HR Manager can generate a payroll run from their portal.</p>
+                <p className="text-sm mt-1">Click "Create Payroll Run" above to generate a monthly payroll batch.</p>
               </CardContent>
             </Card>
           ) : (
@@ -1080,6 +1143,11 @@ export default function AdminPayroll() {
                                 {run.status === 'in_review' && (
                                   <DropdownMenuItem onClick={() => dispatch(releaseRun(run.id))}>
                                     <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
+                                  </DropdownMenuItem>
+                                )}
+                                {run.status === 'released' && (
+                                  <DropdownMenuItem onClick={() => dispatch(markRunPaid(run.id))}>
+                                    <CreditCard className="mr-2 h-4 w-4 text-blue-600" /> Mark as Paid
                                   </DropdownMenuItem>
                                 )}
                                 {run.status !== 'released' && run.status !== 'cancelled' && (
@@ -1157,14 +1225,32 @@ export default function AdminPayroll() {
                   </div>
                 </div>
 
+                {/* Basic Salary + Tax */}
+                {(selectedPayroll.basic_salary != null || selectedPayroll.tax_amount != null) && (
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                    {selectedPayroll.basic_salary != null && (
+                      <div>
+                        <label className="text-sm font-medium text-muted-foreground">Basic Salary</label>
+                        <p className="text-base font-semibold mt-0.5">{formatCurrency(selectedPayroll.basic_salary)}</p>
+                      </div>
+                    )}
+                    {selectedPayroll.tax_amount != null && (
+                      <div>
+                        <label className="text-sm font-medium text-muted-foreground">Income Tax</label>
+                        <p className="text-base font-semibold text-orange-600 dark:text-orange-400 mt-0.5">{formatCurrency(selectedPayroll.tax_amount)}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="space-y-3 pt-4 border-t">
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Gross Salary</span>
                     <span className="font-semibold text-lg">{formatCurrency(selectedPayroll.gross_salary)}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Deductions</span>
-                    <span className="font-semibold text-red-600 dark:text-red-400">-{formatCurrency(selectedPayroll.deductions)}</span>
+                    <span className="text-muted-foreground">Total Deductions</span>
+                    <span className="font-semibold text-red-600 dark:text-red-400">−{formatCurrency(selectedPayroll.deductions)}</span>
                   </div>
                   <div className="flex justify-between items-center pt-3 border-t">
                     <span className="font-bold text-lg">Net Salary</span>
@@ -1178,6 +1264,13 @@ export default function AdminPayroll() {
                     <p className="text-base font-medium">
                       {format(new Date(selectedPayroll.paid_date), 'MMMM dd, yyyy')}
                     </p>
+                  </div>
+                )}
+
+                {selectedPayroll.notes && (
+                  <div className="pt-4 border-t">
+                    <label className="text-sm font-medium text-muted-foreground">Notes</label>
+                    <p className="text-sm mt-1 text-foreground/80">{selectedPayroll.notes}</p>
                   </div>
                 )}
 
@@ -1209,32 +1302,80 @@ export default function AdminPayroll() {
         </DialogContent>
       </Dialog>
 
+      {/* Create Payroll Run Modal */}
+      <Dialog open={showRunModal} onOpenChange={(v) => !v && setShowRunModal(false)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Payroll Run</DialogTitle>
+            <DialogDescription>Generate a new monthly payroll batch for the organisation.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Year *</Label>
+                <Input
+                  type="number" min={2020} max={2100}
+                  value={runForm.year}
+                  onChange={(e) => setRunForm((p) => ({ ...p, year: Number(e.target.value) }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Month *</Label>
+                <Select value={String(runForm.month)} onValueChange={(v) => setRunForm((p) => ({ ...p, month: Number(v) }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {['January','February','March','April','May','June','July','August','September','October','November','December'].map((m, i) => (
+                      <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Notes (optional)</Label>
+              <Textarea
+                rows={2}
+                placeholder="e.g. March 2026 regular payroll"
+                value={runForm.notes}
+                onChange={(e) => setRunForm((p) => ({ ...p, notes: e.target.value }))}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRunModal(false)} disabled={runSaving}>Cancel</Button>
+            <Button onClick={handleCreateRun} disabled={runSaving}>
+              {runSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Create Run
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Process Payroll Modal */}
       <Dialog open={showProcessPayrollModal} onOpenChange={handleCloseProcessPayrollModal}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Process Payroll</DialogTitle>
             <DialogDescription>
-              Create a new payroll record for an employee
+              Select an employee and period — salary figures will be auto-calculated from attendance, allowances, tax slabs, and loans.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6 py-4">
-            {/* Employee Selection */}
+          <div className="space-y-5 py-4">
+
+            {/* ── Employee ─────────────────────────────────────── */}
             <div className="space-y-2">
-              <Label htmlFor="employee_id">
-                Employee <span className="text-red-500">*</span>
-              </Label>
+              <Label>Employee <span className="text-red-500">*</span></Label>
               <Select
                 value={processPayrollForm.employee_id}
-                onValueChange={(value) => handleProcessPayrollChange("employee_id", value)}
+                onValueChange={(v) => handleProcessPayrollChange("employee_id", v)}
               >
                 <SelectTrigger className={formErrors.employee_id ? "border-red-500" : ""}>
                   <SelectValue placeholder="Select an employee" />
                 </SelectTrigger>
                 <SelectContent>
                   {employees.map((emp) => (
-                    <SelectItem key={emp.id} value={emp.id.toString()}>
+                    <SelectItem key={emp.id} value={String(emp.user_id ?? emp.id)}>
                       <div className="flex flex-col">
                         <span className="font-medium">{emp.name}</span>
                         <span className="text-xs text-muted-foreground">
@@ -1245,143 +1386,171 @@ export default function AdminPayroll() {
                   ))}
                 </SelectContent>
               </Select>
-              {formErrors.employee_id && (
-                <p className="text-sm text-red-500">{formErrors.employee_id}</p>
-              )}
+              {formErrors.employee_id && <p className="text-sm text-red-500">{formErrors.employee_id}</p>}
             </div>
 
-            {/* Period Dates */}
+            {/* ── Period ───────────────────────────────────────── */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="period_start">
-                  Start Date <span className="text-red-500">*</span>
-                </Label>
+                <Label>Year <span className="text-red-500">*</span></Label>
                 <Input
-                  id="period_start"
-                  type="date"
-                  value={processPayrollForm.period_start}
-                  onChange={(e) => handleProcessPayrollChange("period_start", e.target.value)}
-                  max={new Date().toISOString().split("T")[0]}
-                  className={formErrors.period_start ? "border-red-500" : ""}
+                  type="number" min={2020} max={2100}
+                  value={processPayrollForm.period_year}
+                  onChange={(e) => handleProcessPayrollChange("period_year", e.target.value)}
+                  className={formErrors.period_year ? "border-red-500" : ""}
                 />
-                {formErrors.period_start && (
-                  <p className="text-sm text-red-500">{formErrors.period_start}</p>
-                )}
+                {formErrors.period_year && <p className="text-sm text-red-500">{formErrors.period_year}</p>}
               </div>
-
               <div className="space-y-2">
-                <Label htmlFor="period_end">
-                  End Date <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="period_end"
-                  type="date"
-                  value={processPayrollForm.period_end}
-                  onChange={(e) => handleProcessPayrollChange("period_end", e.target.value)}
-                  min={processPayrollForm.period_start || undefined}
-                  max={new Date().toISOString().split("T")[0]}
-                  className={formErrors.period_end ? "border-red-500" : ""}
-                />
-                {formErrors.period_end && (
-                  <p className="text-sm text-red-500">{formErrors.period_end}</p>
-                )}
+                <Label>Month <span className="text-red-500">*</span></Label>
+                <Select
+                  value={processPayrollForm.period_month}
+                  onValueChange={(v) => handleProcessPayrollChange("period_month", v)}
+                >
+                  <SelectTrigger className={formErrors.period_year ? "border-red-500" : ""}>
+                    <SelectValue placeholder="Select month" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {['January','February','March','April','May','June','July','August','September','October','November','December'].map((m, i) => (
+                      <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
-            {/* Salary Information */}
-            <div className="space-y-4 pt-2 border-t">
+            {/* ── Auto-calc status ─────────────────────────────── */}
+            {calcLoading && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground py-1">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Calculating payroll from attendance, allowances &amp; tax slabs…
+              </div>
+            )}
+
+            {/* ── Warnings ─────────────────────────────────────── */}
+            {calcWarnings.length > 0 && !calcLoading && (
+              <div className="rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20 p-3 space-y-1">
+                <p className="text-xs font-semibold text-amber-800 dark:text-amber-200 uppercase tracking-wide">Calculation Notices</p>
+                {calcWarnings.map((w, i) => (
+                  <p key={i} className="text-xs text-amber-700 dark:text-amber-300">{w}</p>
+                ))}
+              </div>
+            )}
+
+            {/* ── Breakdown table (from auto-calc) ─────────────── */}
+            {calcResult && !calcLoading && (
+              <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payroll Breakdown</p>
+                <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
+                  {(calcResult.lines ?? []).map((line: any, i: number) => (
+                    <div key={i} className="flex justify-between items-center text-sm">
+                      <span className={line.type === 'earning' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                        {line.type === 'earning' ? '+' : '−'} {line.name}
+                      </span>
+                      <span className="font-medium tabular-nums">{formatCurrency(line.amount)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-2 border-t space-y-1">
+                  <div className="flex justify-between text-sm font-semibold">
+                    <span>Total Earnings</span>
+                    <span className="text-green-700 dark:text-green-400 tabular-nums">{formatCurrency(calcResult.total_earnings)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-semibold">
+                    <span>Total Deductions</span>
+                    <span className="text-red-600 dark:text-red-400 tabular-nums">−{formatCurrency(calcResult.total_deductions)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-bold border-t pt-1">
+                    <span>Net Salary</span>
+                    <span className="text-primary tabular-nums">{formatCurrency(calcResult.net_salary)}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── Read-only computed fields ─────────────────────── */}
+            <div className="grid grid-cols-2 gap-4 pt-2 border-t">
               <div className="space-y-2">
-                <Label htmlFor="gross_salary">
-                  Gross Salary <span className="text-red-500">*</span>
-                </Label>
+                <Label>Basic Salary</Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
+                  <Input type="number" readOnly value={processPayrollForm.basic_salary} placeholder="auto-filled" className="pl-12 bg-muted" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Income Tax</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
+                  <Input type="number" readOnly value={processPayrollForm.tax_amount} placeholder="auto-filled" className="pl-12 bg-muted" />
+                </div>
+              </div>
+            </div>
+
+            {/* ── Editable salary fields ────────────────────────── */}
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="gross_salary">Gross Salary (Total Earnings) <span className="text-red-500">*</span></Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
                   <Input
-                    id="gross_salary"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
+                    id="gross_salary" type="number" step="1" min="0" placeholder="e.g. 50000"
                     value={processPayrollForm.gross_salary}
                     onChange={(e) => handleProcessPayrollChange("gross_salary", e.target.value)}
-                    className={`pl-8 ${formErrors.gross_salary ? "border-red-500" : ""}`}
+                    className={`pl-12 ${formErrors.gross_salary ? "border-red-500" : ""}`}
                   />
                 </div>
-                {formErrors.gross_salary && (
-                  <p className="text-sm text-red-500">{formErrors.gross_salary}</p>
-                )}
+                {formErrors.gross_salary && <p className="text-sm text-red-500">{formErrors.gross_salary}</p>}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="deductions">
-                  Deductions <span className="text-red-500">*</span>
-                </Label>
+                <Label htmlFor="deductions">Total Deductions</Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
                   <Input
-                    id="deductions"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
+                    id="deductions" type="number" step="1" min="0" placeholder="0"
                     value={processPayrollForm.deductions}
                     onChange={(e) => handleProcessPayrollChange("deductions", e.target.value)}
-                    className={`pl-8 ${formErrors.deductions ? "border-red-500" : ""}`}
+                    className={`pl-12 ${formErrors.deductions ? "border-red-500" : ""}`}
                   />
                 </div>
-                {formErrors.deductions && (
-                  <p className="text-sm text-red-500">{formErrors.deductions}</p>
-                )}
+                {formErrors.deductions && <p className="text-sm text-red-500">{formErrors.deductions}</p>}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="net_salary">
-                  Net Salary <span className="text-red-500">*</span>
-                </Label>
+                <Label htmlFor="net_salary">Net Salary <span className="text-red-500">*</span></Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
                   <Input
-                    id="net_salary"
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    id="net_salary" type="number" step="1" min="0"
                     value={processPayrollForm.net_salary}
                     readOnly
-                    className="pl-8 bg-muted font-semibold"
+                    className="pl-12 bg-muted font-semibold"
                   />
                 </div>
-                {formErrors.net_salary && (
-                  <p className="text-sm text-red-500">{formErrors.net_salary}</p>
-                )}
+                {formErrors.net_salary && <p className="text-sm text-red-500">{formErrors.net_salary}</p>}
               </div>
             </div>
 
-            {/* Additional Information */}
+            {/* ── Additional Info ───────────────────────────────── */}
             <div className="grid grid-cols-2 gap-4 pt-2 border-t">
               <div className="space-y-2">
                 <Label htmlFor="paid_date">Paid Date</Label>
                 <Input
-                  id="paid_date"
-                  type="date"
+                  id="paid_date" type="date"
                   value={processPayrollForm.paid_date}
                   onChange={(e) => handleProcessPayrollChange("paid_date", e.target.value)}
                   max={new Date().toISOString().split("T")[0]}
                   className={formErrors.paid_date ? "border-red-500" : ""}
                 />
-                {formErrors.paid_date && (
-                  <p className="text-sm text-red-500">{formErrors.paid_date}</p>
-                )}
+                {formErrors.paid_date && <p className="text-sm text-red-500">{formErrors.paid_date}</p>}
               </div>
-
               <div className="space-y-2">
                 <Label htmlFor="status">Status</Label>
                 <Select
                   value={processPayrollForm.status}
-                  onValueChange={(value) => handleProcessPayrollChange("status", value as PayrollStatus)}
+                  onValueChange={(v) => handleProcessPayrollChange("status", v as PayrollStatus)}
                 >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="pending">Pending</SelectItem>
                     <SelectItem value="processed">Processed</SelectItem>
@@ -1390,6 +1559,17 @@ export default function AdminPayroll() {
                 </Select>
               </div>
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="notes">Notes</Label>
+              <Textarea
+                id="notes" rows={2}
+                placeholder="Optional notes for this payroll record…"
+                value={processPayrollForm.notes}
+                onChange={(e) => handleProcessPayrollChange("notes", e.target.value)}
+              />
+            </div>
+
           </div>
 
           <DialogFooter>

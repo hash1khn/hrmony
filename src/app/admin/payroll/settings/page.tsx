@@ -70,6 +70,7 @@ import {
   revokeEmployeeAllowance as revokeAllowanceThunk,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from "@/lib/api";
+import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type {
   OrgPayrollSettings,
   Allowance,
@@ -369,8 +370,8 @@ export default function PayrollSettingsPage() {
   const [cancellingLoanId, setCancellingLoanId] = useState<number | null>(null);
   const [loanStatusFilter, setLoanStatusFilter] = useState("active");
 
-  // ── Employees (for loan form) ──────────────────────────────────────────────
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  // ── Employees (from Redux) ───────────────────────────────────────────────
+  const employees = useAppSelector((state) => state.employees.employees) ?? [];
   // ── Bonus section ──────────────────────────────────────────────────────
   const bonuses = useAppSelector((state) => state.payroll.bonuses);
   const bonusesLoading = useAppSelector((state) => state.payroll.bonusesLoading);
@@ -404,6 +405,8 @@ export default function PayrollSettingsPage() {
     setAllowancesLoading(true);
     setLoansLoading(true);
 
+    dispatch(fetchEmployees({ limit: 200 }));
+
     Promise.all([
       apiClient.getPayrollSettings()
         .then((r) => { if (r?.data) setSettings(r.data); })
@@ -411,7 +414,10 @@ export default function PayrollSettingsPage() {
         .finally(() => setSettingsLoading(false)),
 
       apiClient.getOrgAllowances()
-        .then((r) => { if (r?.data) setAllowances(Array.isArray(r.data) ? r.data : []); })
+        .then((r) => {
+          const list = (r?.data as any)?.items ?? r?.data ?? [];
+          setAllowances(Array.isArray(list) ? list : []);
+        })
         .catch(() => {})
         .finally(() => setAllowancesLoading(false)),
 
@@ -422,10 +428,6 @@ export default function PayrollSettingsPage() {
         })
         .catch(() => {})
         .finally(() => setLoansLoading(false)),
-
-      apiClient.searchEmployees({ limit: 200 })
-        .then((r) => { if (r?.data?.items) setEmployees(r.data.items as Employee[]); })
-        .catch(() => {}),
     ]);
   }, []);
 
@@ -710,6 +712,7 @@ export default function PayrollSettingsPage() {
                       type="number" min={1} max={31}
                       value={currentSettings.default_working_days}
                       onChange={settingsNumberField("default_working_days", 26)}
+                      onFocus={(e) => e.target.select()}
                     />
                   </div>
                   <div className="space-y-2">
@@ -718,6 +721,7 @@ export default function PayrollSettingsPage() {
                       type="number" min={1} max={24}
                       value={currentSettings.hours_per_day}
                       onChange={settingsNumberField("hours_per_day", 8)}
+                      onFocus={(e) => e.target.select()}
                     />
                   </div>
                   <div className="space-y-2">
@@ -726,6 +730,7 @@ export default function PayrollSettingsPage() {
                       type="number" min={1} max={5} step={0.1}
                       value={currentSettings.overtime_multiplier}
                       onChange={settingsNumberField("overtime_multiplier", 1.5)}
+                      onFocus={(e) => e.target.select()}
                     />
                   </div>
                 </div>
@@ -747,9 +752,11 @@ export default function PayrollSettingsPage() {
                     <div className="space-y-2">
                       <Label>Late Deduction Amount (PKR)</Label>
                       <Input
-                        type="number" min={0} step={0.01}
-                        value={currentSettings.late_deduction_amount}
+                        type="number" min={0} step={1}
+                        value={currentSettings.late_deduction_amount || ''}
+                        placeholder="e.g. 1000"
                         onChange={settingsNumberField("late_deduction_amount", 0)}
+                        onFocus={(e) => e.target.select()}
                       />
                     </div>
                   )}
@@ -758,8 +765,10 @@ export default function PayrollSettingsPage() {
                       <Label>Lates per half-day deduction</Label>
                       <Input
                         type="number" min={1}
-                        value={currentSettings.late_threshold_count}
+                        value={currentSettings.late_threshold_count || ''}
+                        placeholder="e.g. 3"
                         onChange={settingsNumberField("late_threshold_count", 3)}
+                        onFocus={(e) => e.target.select()}
                       />
                     </div>
                   )}
@@ -1144,11 +1153,11 @@ export default function PayrollSettingsPage() {
               ) : (
                 <div className="space-y-4 pt-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="space-y-2"><Label>Base Salary (PKR)</Label><Input type="number" min={0} value={pkgForm.base_salary} onChange={(e) => setPkgForm((p) => ({ ...p, base_salary: Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>Medical Insurance Amount (PKR)</Label><Input type="number" min={0} value={pkgForm.medical_insurance_amount} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_amount: Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>Medical Insurance Limit (PKR)</Label><Input type="number" min={0} value={pkgForm.medical_insurance_limit} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_limit: Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>OPD Amount (PKR)</Label><Input type="number" min={0} value={pkgForm.opd_amount} onChange={(e) => setPkgForm((p) => ({ ...p, opd_amount: Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>OPD Balance (PKR)</Label><Input type="number" min={0} value={pkgForm.opd_balance} onChange={(e) => setPkgForm((p) => ({ ...p, opd_balance: Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>Base Salary (PKR)</Label><Input type="number" min={0} placeholder="e.g. 50000" value={pkgForm.base_salary || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, base_salary: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>Medical Insurance Amount (PKR)</Label><Input type="number" min={0} placeholder="e.g. 5000" value={pkgForm.medical_insurance_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>Medical Insurance Limit (PKR)</Label><Input type="number" min={0} placeholder="e.g. 100000" value={pkgForm.medical_insurance_limit || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_limit: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>OPD Amount (PKR)</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>OPD Balance (PKR)</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_balance || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_balance: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
                   </div>
                   <div className="flex justify-end">
                     <Button onClick={handleSavePackage} disabled={pkgSaving}>
