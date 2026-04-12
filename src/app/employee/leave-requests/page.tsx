@@ -186,22 +186,22 @@ export default function EmployeeLeaveRequests() {
   };
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-6 sm:space-y-8" style={cssVariables}>
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>My Leave Requests</h1>
+          <h1 className={`text-2xl sm:text-3xl font-bold ${themeClasses.primaryText}`}>My Leave Requests</h1>
           <p className="text-foreground/70 mt-2">
             View and manage your leave requests
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="outline" className={themeClasses.secondaryButton}>
+        <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-3">
+          <Button variant="outline" className={`w-full sm:w-auto ${themeClasses.secondaryButton}`}>
             <Download className="w-4 h-4 mr-2" />
             Export Report
           </Button>
           <Button 
-            className={themeClasses.primaryButton}
+            className={`w-full sm:w-auto ${themeClasses.primaryButton}`}
             onClick={() => setShowNewRequestModal(true)}
           >
             <Plus className="w-4 h-4 mr-2" />
@@ -211,7 +211,7 @@ export default function EmployeeLeaveRequests() {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -306,8 +306,8 @@ export default function EmployeeLeaveRequests() {
           <Card>
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
-                <div className="flex gap-4">
-                  <div className="relative flex-1">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative w-full sm:flex-1">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
                     <Input
                       placeholder="Search leave requests..."
@@ -317,7 +317,7 @@ export default function EmployeeLeaveRequests() {
                     />
                   </div>
                   <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[150px] bg-background"
+                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
                     value={selectedType}
                     onChange={(e) => setSelectedType(e.target.value)}
                     disabled={leaveTypesLoading}
@@ -327,7 +327,7 @@ export default function EmployeeLeaveRequests() {
                     ))}
                   </select>
                   <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[120px] bg-background"
+                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
                   >
@@ -346,95 +346,97 @@ export default function EmployeeLeaveRequests() {
           {/* Leave Requests Table */}
           <Card>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Leave Type</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Dates</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Duration</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Reason</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Submitted</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
-                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {myLeavesLoading ? (
-                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">Loading...</TableCell></TableRow>
-                  ) : filteredRequests.length === 0 ? (
-                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">No leave requests found</TableCell></TableRow>
-                  ) : filteredRequests.map((request: any) => (
-                    <TableRow key={request.id}>
-                      <TableCell>
-                        <div className="font-medium">{request.leave_types?.name ?? '-'}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="font-mono text-sm">{formatDate(request.start_date)}</div>
-                          <div className="font-mono text-sm text-foreground/70">to {formatDate(request.end_date)}</div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <CalendarDays className="w-4 h-4 text-foreground/50" />
-                          <span className="font-medium">{request.days_taken ?? '-'} days</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="max-w-xs truncate" title={request.reason}>
-                          {request.reason ?? '-'}
-                        </div>
-                      </TableCell>
-                      <TableCell>{getStatusBadge(request.status)}</TableCell>
-                      <TableCell>
-                        <div className="text-sm">{formatDate(request.created_at)}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          {request.users ? `${request.users.first_name ?? ''} ${request.users.last_name ?? ''}`.trim() || '-' : '-'}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center gap-2 justify-end">
-                          {request.status === 'pending' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={async () => {
-                                const result = await dispatch(cancelMyLeave(request.id));
-                                if (cancelMyLeave.rejected.match(result)) {
-                                  toast({ title: 'Error', description: 'Failed to cancel leave', variant: 'destructive' });
-                                } else {
-                                  toast({ title: 'Cancelled', description: 'Leave request cancelled' });
-                                  dispatch(fetchMyLeaves(undefined));
-                                  dispatch(fetchMyLeaveBalances(undefined));
-                                }
-                              }}
-                            >
-                              <X className="w-4 h-4" />
-                            </Button>
-                          )}
-                          {request.status === 'rejected' && request.comments && (
-                            <div className="text-xs text-red-600 max-w-xs" title={request.comments}>
-                              {request.comments}
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
+              <div className="w-full overflow-x-auto">
+                <Table className="min-w-[980px]">
+                  <TableHeader>
+                    <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Leave Type</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Dates</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Duration</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Reason</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Submitted</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
+                      <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {myLeavesLoading ? (
+                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">Loading...</TableCell></TableRow>
+                    ) : filteredRequests.length === 0 ? (
+                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">No leave requests found</TableCell></TableRow>
+                    ) : filteredRequests.map((request: any) => (
+                      <TableRow key={request.id}>
+                        <TableCell>
+                          <div className="font-medium">{request.leave_types?.name ?? '-'}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div>
+                            <div className="font-mono text-sm">{formatDate(request.start_date)}</div>
+                            <div className="font-mono text-sm text-foreground/70">to {formatDate(request.end_date)}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <CalendarDays className="w-4 h-4 text-foreground/50" />
+                            <span className="font-medium">{request.days_taken ?? '-'} days</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="max-w-xs truncate" title={request.reason}>
+                            {request.reason ?? '-'}
+                          </div>
+                        </TableCell>
+                        <TableCell>{getStatusBadge(request.status)}</TableCell>
+                        <TableCell>
+                          <div className="text-sm">{formatDate(request.created_at)}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            {request.users ? `${request.users.first_name ?? ''} ${request.users.last_name ?? ''}`.trim() || '-' : '-'}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center gap-2 justify-end">
+                            {request.status === 'pending' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={async () => {
+                                  const result = await dispatch(cancelMyLeave(request.id));
+                                  if (cancelMyLeave.rejected.match(result)) {
+                                    toast({ title: 'Error', description: 'Failed to cancel leave', variant: 'destructive' });
+                                  } else {
+                                    toast({ title: 'Cancelled', description: 'Leave request cancelled' });
+                                    dispatch(fetchMyLeaves(undefined));
+                                    dispatch(fetchMyLeaveBalances(undefined));
+                                  }
+                                }}
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            )}
+                            {request.status === 'rejected' && request.comments && (
+                              <div className="text-xs text-red-600 max-w-xs" title={request.comments}>
+                                {request.comments}
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* Leave Balance Tab */}
         <TabsContent value="balance" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
             {myLeaveBalances.length === 0 ? (
-              <div className="col-span-4 text-center py-8 text-foreground/50">No leave balance data available</div>
+              <div className="sm:col-span-2 xl:col-span-4 text-center py-8 text-foreground/50">No leave balance data available</div>
             ) : myLeaveBalances.map((b: any) => (
               <Card key={b.id ?? b.leave_type_id} className="frosted-glass">
                 <CardHeader>
@@ -502,7 +504,7 @@ export default function EmployeeLeaveRequests() {
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="startDate">Start Date *</Label>
                 <Input

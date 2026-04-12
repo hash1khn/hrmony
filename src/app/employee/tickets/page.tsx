@@ -214,21 +214,21 @@ export default function EmployeeTickets() {
   };
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-6 sm:space-y-8" style={cssVariables}>
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>My Tickets</h1>
+          <h1 className={`text-2xl sm:text-3xl font-bold ${themeClasses.primaryText}`}>My Tickets</h1>
           <p className="text-foreground/70 mt-2">Create and manage your support tickets</p>
         </div>
-        <Button className={themeClasses.primaryButton} onClick={() => setShowCreateModal(true)}>
+        <Button className={`w-full sm:w-auto ${themeClasses.primaryButton}`} onClick={() => setShowCreateModal(true)}>
           <Plus className="w-4 h-4 mr-2" />
           Create New Ticket
         </Button>
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
@@ -304,8 +304,8 @@ export default function EmployeeTickets() {
       <Card>
         <CardContent className="p-6">
           <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap gap-4">
-              <div className="relative flex-1 min-w-[200px]">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+              <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
                 <Input
                   placeholder="Search tickets..."
@@ -318,7 +318,7 @@ export default function EmployeeTickets() {
                 value={filters.status || 'all'}
                 onValueChange={(v) => setFilters(prev => ({ ...prev, status: v === 'all' ? undefined : v as TICKET_STATUS, page: 1 }))}
               >
-                <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                <SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
                   <SelectItem value={TICKET_STATUS.OPEN}>Open</SelectItem>
@@ -330,7 +330,7 @@ export default function EmployeeTickets() {
                 value={filters.priority || 'all'}
                 onValueChange={(v) => setFilters(prev => ({ ...prev, priority: v === 'all' ? undefined : v as TICKET_PRIORITY, page: 1 }))}
               >
-                <SelectTrigger className="w-[150px]"><SelectValue placeholder="Priority" /></SelectTrigger>
+                <SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Priority" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Priority</SelectItem>
                   <SelectItem value={TICKET_PRIORITY.LOW}>Low</SelectItem>
@@ -343,7 +343,7 @@ export default function EmployeeTickets() {
                 value={filters.category || 'all'}
                 onValueChange={(v) => setFilters(prev => ({ ...prev, category: v === 'all' ? undefined : v as TICKET_CATEGORY, page: 1 }))}
               >
-                <SelectTrigger className="w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
+                <SelectTrigger className="w-full sm:w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Categories</SelectItem>
                   {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -351,7 +351,7 @@ export default function EmployeeTickets() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" onClick={handleClearFilters}>
+              <Button variant="outline" className="w-full sm:w-auto" onClick={handleClearFilters}>
                 <X className="w-4 h-4 mr-2" />Clear
               </Button>
             </div>
@@ -379,56 +379,59 @@ export default function EmployeeTickets() {
               </Button>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Priority</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Last Updated</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {tickets.map((ticket) => (
-                  <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
-                    <TableCell className="font-medium">{ticket.title}</TableCell>
-                    <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
-                    <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
-                    <TableCell>{getStatusBadge(ticket.status)}</TableCell>
-                    <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
-                    <TableCell className="text-sm text-foreground/70">{formatDate(ticket.updated_at)}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                        <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
-                          <Eye className="w-4 h-4" />
-                        </Button>
-                        {ticket.status !== TICKET_STATUS.CLOSED && (
-                          <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(ticket)}>
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
+            <div className="w-full overflow-x-auto">
+              <Table className="min-w-[900px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Priority</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Created</TableHead>
+                    <TableHead>Last Updated</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {tickets.map((ticket) => (
+                    <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
+                      <TableCell className="font-medium">{ticket.title}</TableCell>
+                      <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
+                      <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
+                      <TableCell>{getStatusBadge(ticket.status)}</TableCell>
+                      <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
+                      <TableCell className="text-sm text-foreground/70">{formatDate(ticket.updated_at)}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
+                          <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          {ticket.status !== TICKET_STATUS.CLOSED && (
+                            <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(ticket)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>
 
       {/* Pagination */}
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-foreground/70">
             Page {pagination.page} of {pagination.totalPages}
           </p>
-          <div className="flex gap-2">
+          <div className="flex gap-2 w-full sm:w-auto">
             <Button
               variant="outline"
+              className="flex-1 sm:flex-none"
               disabled={pagination.page === 1}
               onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) - 1 }))}
             >
@@ -436,6 +439,7 @@ export default function EmployeeTickets() {
             </Button>
             <Button
               variant="outline"
+              className="flex-1 sm:flex-none"
               disabled={pagination.page === pagination.totalPages}
               onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
             >
@@ -514,19 +518,19 @@ export default function EmployeeTickets() {
           {selectedTicket && (
             <>
               <DialogHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <DialogTitle className="text-2xl">{selectedTicket.title}</DialogTitle>
                     <DialogDescription className="mt-2">Ticket #{selectedTicket.id}</DialogDescription>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {getStatusBadge(selectedTicket.status)}
                     {getPriorityBadge(selectedTicket.priority)}
                   </div>
                 </div>
               </DialogHeader>
               <div className="space-y-6 py-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-sm text-foreground/70">Category</Label>
                     <p className="font-medium">{CATEGORY_LABELS[selectedTicket.category]}</p>
@@ -562,7 +566,7 @@ export default function EmployeeTickets() {
                     )}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                   <div>
                     <Label className="text-sm text-foreground/70">Created</Label>
                     <p className="text-sm">{formatDate(selectedTicket.created_at)}</p>

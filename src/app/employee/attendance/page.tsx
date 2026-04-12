@@ -249,23 +249,23 @@ export default function EmployeeAttendance() {
   };
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-6 sm:space-y-8" style={cssVariables}>
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>My Attendance</h1>
+          <h1 className={`text-2xl sm:text-3xl font-bold ${themeClasses.primaryText}`}>My Attendance</h1>
           <p className="text-foreground/70 mt-2">
             Mark your attendance and view your attendance history
           </p>
         </div>
-        <Button variant="outline" className={themeClasses.secondaryButton} onClick={exportToCSV}>
+        <Button variant="outline" className={`w-full sm:w-auto ${themeClasses.secondaryButton}`} onClick={exportToCSV}>
           <Download className="w-4 h-4 mr-2" />
           Export CSV
         </Button>
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -501,9 +501,9 @@ export default function EmployeeAttendance() {
           <Card>
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
-                <div className="flex gap-4">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[150px] bg-background"
+                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
                     value={viewType}
                     onChange={(e) => setViewType(e.target.value as AttendanceViewType)}
                   >
@@ -513,7 +513,7 @@ export default function EmployeeAttendance() {
                   </select>
                   <Input
                     type="date"
-                    className="px-3 py-2 border border-input rounded-md min-w-[150px]"
+                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
                   />
@@ -533,67 +533,69 @@ export default function EmployeeAttendance() {
           {/* Attendance Table */}
           <Card>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Date</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Total Hours</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Location</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoading ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8">
-                        Loading attendance records...
-                      </TableCell>
+              <div className="w-full overflow-x-auto">
+                <Table className="min-w-[760px]">
+                  <TableHeader>
+                    <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Date</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Total Hours</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
+                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Location</TableHead>
                     </TableRow>
-                  ) : attendances.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                        No attendance records found
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    attendances.map((record) => {
-                      const hours = calculateHours(record.check_in_time, record.check_out_time);
-                      return (
-                        <TableRow key={record.id}>
-                          <TableCell>
-                            <div className="font-medium">{formatDate(record.date)}</div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
-                              {record.late_minutes > 0 && (
-                                <Badge variant="destructive" className="text-xs">
-                                  +{record.late_minutes}m
-                                </Badge>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
-                          </TableCell>
-                          <TableCell>
-                            <span className="font-mono text-sm">{hours}</span>
-                          </TableCell>
-                          <TableCell>{getStatusBadge(record.status)}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1">
-                              <MapPin className="w-3 h-3 text-foreground/50" />
-                              <span className="text-sm">{record.notes || "Office"}</span>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8">
+                          Loading attendance records...
+                        </TableCell>
+                      </TableRow>
+                    ) : attendances.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          No attendance records found
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      attendances.map((record) => {
+                        const hours = calculateHours(record.check_in_time, record.check_out_time);
+                        return (
+                          <TableRow key={record.id}>
+                            <TableCell>
+                              <div className="font-medium">{formatDate(record.date)}</div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
+                                {record.late_minutes > 0 && (
+                                  <Badge variant="destructive" className="text-xs">
+                                    +{record.late_minutes}m
+                                  </Badge>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="font-mono text-sm">{hours}</span>
+                            </TableCell>
+                            <TableCell>{getStatusBadge(record.status)}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-1">
+                                <MapPin className="w-3 h-3 text-foreground/50" />
+                                <span className="text-sm">{record.notes || "Office"}</span>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

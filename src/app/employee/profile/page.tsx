@@ -412,7 +412,7 @@ export default function EmployeeProfilePage() {
   // Loading / Error state
   if (!user) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto p-4 sm:p-6">
         <Card className="shadow-lg rounded-2xl">
           <CardContent className="p-6 text-center">
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Please Log In</h2>
@@ -431,7 +431,7 @@ export default function EmployeeProfilePage() {
 
   if (myEmployeeLoading) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto p-4 sm:p-6">
         <div className="space-y-4">
           {[1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl bg-gray-100 animate-pulse" />)}
         </div>
@@ -441,7 +441,7 @@ export default function EmployeeProfilePage() {
 
   if (!mergedEmployee) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="container mx-auto p-4 sm:p-6">
         <Card className="shadow-lg rounded-2xl">
           <CardContent className="p-6 text-center">
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Profile Not Found</h2>
@@ -460,27 +460,27 @@ export default function EmployeeProfilePage() {
 
   // --- Redesigned Page Layout ---
   return (
-    <div className="container mx-auto p-6 space-y-6 bg-gray-50/50">
+    <div className="container mx-auto p-4 sm:p-6 space-y-6 bg-gray-50/50">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="flex items-center justify-between"
+        className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-bold text-gray-900">My Profile</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-2">
           <Button
             variant="outline"
             onClick={() => setIsEditing(!isEditing)}
-            className="hover:bg-[hsl(var(--employee-primary))]/10 text-[hsl(var(--employee-primary))] border-[hsl(var(--employee-primary))]/30"
+            className="w-full sm:w-auto hover:bg-[hsl(var(--employee-primary))]/10 text-[hsl(var(--employee-primary))] border-[hsl(var(--employee-primary))]/30"
           >
             <Edit className="w-4 h-4 mr-2" />
             {isEditing ? 'Cancel Edit' : 'Edit Profile'}
           </Button>
-          <Button className="bg-[hsl(var(--employee-primary))] text-white hover:bg-[hsl(var(--employee-secondary))]">
+          <Button className="w-full sm:w-auto bg-[hsl(var(--employee-primary))] text-white hover:bg-[hsl(var(--employee-secondary))]">
             <Download className="w-4 h-4 mr-2" />
             Export Profile
           </Button>
@@ -509,7 +509,7 @@ export default function EmployeeProfilePage() {
           className="lg:col-span-3 space-y-6"
         >
           {/* Leave KPIs */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <LeaveKPICard 
               title="All Leaves" 
               taken={mergedEmployee.leaves.all.taken} 
