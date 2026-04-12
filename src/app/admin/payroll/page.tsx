@@ -104,7 +104,7 @@ export default function AdminPayroll() {
   useEffect(() => {
     dispatch(fetchPayrolls(undefined));
     dispatch(fetchPayrollRuns(undefined));
-    dispatch(fetchEmployees({ limit: 200 }));
+    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
   }, [dispatch]);
 
   // Create Run modal state

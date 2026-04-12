@@ -405,7 +405,7 @@ export default function PayrollSettingsPage() {
     setAllowancesLoading(true);
     setLoansLoading(true);
 
-    dispatch(fetchEmployees({ limit: 200 }));
+    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
 
     Promise.all([
       apiClient.getPayrollSettings()

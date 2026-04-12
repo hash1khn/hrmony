@@ -546,7 +546,10 @@ class ApiClient {
   ): Promise<ApiResponse<{ items: any[]; pagination: any }>> {
     const queryParams = new URLSearchParams();
     if (params?.page) queryParams.append("page", params.page.toString());
-    if (params?.limit) queryParams.append("limit", params.limit.toString());
+    if (params?.limit) {
+      const safeLimit = Math.min(Math.max(params.limit, 1), 100);
+      queryParams.append("limit", safeLimit.toString());
+    }
     if (params?.search) queryParams.append("search", params.search);
     if (params?.department_id) queryParams.append("department_id", params.department_id.toString());
     if (params?.employment_status) queryParams.append("employment_status", params.employment_status);
@@ -733,6 +736,26 @@ class ApiClient {
 
     const endpoint = `/shift/assignments${params.toString() ? `?${params.toString()}` : ""}`;
     return this.request<any>(endpoint, { method: "GET" });
+  }
+
+  async updateShiftAssignment(
+    id: number,
+    data: {
+      shift_id?: number;
+      effective_from?: string;
+      effective_to?: string;
+    }
+  ): Promise<ApiResponse<any>> {
+    return this.request<any>(`/shift/assign/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteShiftAssignment(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/shift/assign/${id}`, {
+      method: "DELETE",
+    });
   }
 
   // Shift Schedule Override API methods

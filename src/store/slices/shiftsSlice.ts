@@ -87,6 +87,12 @@ export interface AssignEmployeeToShiftDto {
   effective_to?: string;
 }
 
+export interface UpdateAssignmentDto {
+  shift_id?: number;
+  effective_from?: string;
+  effective_to?: string;
+}
+
 export interface ShiftSchedule {
   id: number;
   employee_id: number;
@@ -220,18 +226,11 @@ export const fetchShifts = createAsyncThunk(
   async (query?: ShiftQueryDto) => {
     try {
       const response = await apiClient.getShifts(query);
-      const shifts = extractShiftsArray(response?.data ?? (response as any)?.pagination ? response : null);
-      // Also handle top-level pagination structure from getShifts hook logic
-      const data = response as any;
-      if (data?.pagination) {
-        return {
-          shifts: Array.isArray(data.data) ? data.data.map(transformShiftFromAPI) : [],
-          totalCount: data.pagination.total ?? 0,
-        };
-      }
+      const payload = (response as any)?.data;
+      const shifts = extractShiftsArray(payload);
       const totalCount =
-        (response?.data as any)?.total ??
-        (response?.data as any)?.pagination?.total ??
+        payload?.total ??
+        payload?.pagination?.total ??
         shifts.length;
       return { shifts, totalCount };
     } catch (err: unknown) {
@@ -314,6 +313,35 @@ export const assignEmployeeToShift = createAsyncThunk(
       throw new Error('No data returned from assignEmployeeToShift');
     } catch (err: unknown) {
       throw new Error(err instanceof Error ? err.message : 'Failed to assign employee to shift');
+    }
+  }
+);
+
+export const updateShiftAssignment = createAsyncThunk(
+  'shifts/updateShiftAssignment',
+  async ({ id, data }: { id: number; data: UpdateAssignmentDto }) => {
+    try {
+      const response = await apiClient.updateShiftAssignment(id, data);
+      if (response?.data) return transformAssignmentFromAPI(response.data);
+      throw new Error('No data returned from updateShiftAssignment');
+    } catch (err: unknown) {
+      throw new Error(
+        err instanceof Error ? err.message : 'Failed to update shift assignment'
+      );
+    }
+  }
+);
+
+export const deleteShiftAssignment = createAsyncThunk(
+  'shifts/deleteShiftAssignment',
+  async (id: number) => {
+    try {
+      await apiClient.deleteShiftAssignment(id);
+      return id;
+    } catch (err: unknown) {
+      throw new Error(
+        err instanceof Error ? err.message : 'Failed to delete shift assignment'
+      );
     }
   }
 );
@@ -521,6 +549,37 @@ const shiftsSlice = createSlice({
       .addCase(assignEmployeeToShift.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.error.message ?? 'Failed to assign employee to shift';
+      });
+
+    // updateShiftAssignment
+    builder
+      .addCase(updateShiftAssignment.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(updateShiftAssignment.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const index = state.assignments.findIndex((a) => a.id === action.payload.id);
+        if (index !== -1) state.assignments[index] = action.payload;
+      })
+      .addCase(updateShiftAssignment.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message ?? 'Failed to update shift assignment';
+      });
+
+    // deleteShiftAssignment
+    builder
+      .addCase(deleteShiftAssignment.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(deleteShiftAssignment.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.assignments = state.assignments.filter((a) => a.id !== action.payload);
+      })
+      .addCase(deleteShiftAssignment.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message ?? 'Failed to delete shift assignment';
       });
 
     // fetchShiftSchedules
