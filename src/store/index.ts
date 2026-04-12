@@ -7,6 +7,7 @@ import attendanceReducer from './slices/attendanceSlice';
 import leaveReducer from './slices/leaveSlice';
 import organizationReducer from './slices/organizationSlice';
 import payrollReducer from './slices/payrollSlice';
+import jobsReducer from './slices/jobsSlice';
 
 export const store = configureStore({
   reducer: {
@@ -18,6 +19,7 @@ export const store = configureStore({
     leave: leaveReducer,
     organization: organizationReducer,
     payroll: payrollReducer,
+    jobs: jobsReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

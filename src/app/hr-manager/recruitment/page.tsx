@@ -1,282 +1,812 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from "framer-motion";
-import { 
-  Users,
-  FileText,
-  TrendingUp,
-  Target,
-  Award,
-  Calendar,
-  CheckCircle,
-  Star,
-  Zap,
-  BarChart3,
-  UserPlus,
+import {
   Briefcase,
   Search,
-  Filter,
-  Download,
-  RefreshCw,
-  Eye,
+  Plus,
+  Upload,
+  Users,
   Edit,
+  Trash2,
+  Eye,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Star,
+  Zap,
   ArrowRight,
-  Sparkles,
-  Brain,
-  Bot,
-  Lightbulb
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { useAuth } from '@/contexts/AuthContext';
-import { UserRole } from '@/types/auth.types';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTheme } from '@/hooks/useTheme';
+import { useToast } from '@/components/ui/use-toast';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import {
+  fetchJobs,
+  createJob,
+  updateJob,
+  deleteJob,
+  setSelectedJob,
+  fetchCandidates,
+  uploadResumes,
+  updateCandidateStatus,
+  clearCandidates,
+} from '@/store/slices/jobsSlice';
+import {
+  Job,
+  CreateJobDto,
+  UpdateJobDto,
+  JOB_STATUS,
+  JOB_STATUS_LABELS,
+  APPLICATION_STATUS,
+  APPLICATION_STATUS_LABELS,
+  Candidate,
+} from '@/types/job.types';
 
 export default function HRManagerRecruitment() {
-  const { user } = useAuth();
-  const { theme, themeClasses, cssVariables } = useTheme();
-  
-  // Debug theme values
-  console.log('Theme values:', { theme, themeClasses, cssVariables });
-  
-  // Ensure only HR Managers can access this page
-  // (removed in favor of layout-level AuthGuard)
+  const dispatch = useAppDispatch();
+  const { themeClasses } = useTheme();
+  const { toast } = useToast();
 
-  const upcomingFeatures = [
-    {
-      title: "AI-Powered Resume Ranking",
-      description: "Intelligent resume screening with match percentage against job descriptions",
-      icon: Brain,
-      color: "blue",
-      status: "In Development"
-    },
-    {
-      title: "Job Posting Management",
-      description: "Create, manage, and publish job openings across multiple platforms",
-      icon: Briefcase,
-      color: "green",
-      status: "Planned"
-    },
-    {
-      title: "Candidate Pipeline",
-      description: "Track candidates through stages: Applied → Shortlisted → Interview → Hired",
-      icon: TrendingUp,
-      color: "purple",
-      status: "In Development"
-    },
-    {
-      title: "Interview Scheduling",
-      description: "Automated interview scheduling with calendar integration",
-      icon: Calendar,
-      color: "orange",
-      status: "Planned"
-    },
-    {
-      title: "Talent Analytics",
-      description: "Comprehensive recruitment metrics and performance insights",
-      icon: BarChart3,
-      color: "indigo",
-      status: "Planned"
-    },
-    {
-      title: "Collaborative Hiring",
-      description: "Team-based candidate evaluation and feedback collection",
-      icon: Users,
-      color: "pink",
-      status: "Planned"
+  // Redux state
+  const jobs = useAppSelector((s) => s.jobs.jobs ?? []);
+  const pagination = useAppSelector((s) => s.jobs.pagination);
+  const candidates = useAppSelector((s) => s.jobs.candidates ?? []);
+  const candidatePagination = useAppSelector((s) => s.jobs.candidatePagination);
+  const isLoading = useAppSelector((s) => s.jobs.isLoading);
+  const isUploadingResumes = useAppSelector((s) => s.jobs.isUploadingResumes);
+  const selectedJob = useAppSelector((s) => s.jobs.selectedJob);
+
+  // UI state
+  const [activeTab, setActiveTab] = useState<'jobs' | 'candidates'>('jobs');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [page, setPage] = useState(1);
+  const [candidatePage, setCandidatePage] = useState(1);
+  const [candidateDetail, setCandidateDetail] = useState<import('@/types/job.types').Candidate | null>(null);
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showCandidatesModal, setShowCandidatesModal] = useState(false);
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [jobToDelete, setJobToDelete] = useState<Job | null>(null);
+  const [jobToEdit, setJobToEdit] = useState<Job | null>(null);
+  const [uploadJobId, setUploadJobId] = useState<number | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [createForm, setCreateForm] = useState<CreateJobDto>({ title: '', description: '', status: JOB_STATUS.OPEN });
+  const [editForm, setEditForm] = useState<UpdateJobDto>({});
+
+  // Initial load
+  useEffect(() => {
+    dispatch(fetchJobs({ page, limit: 10, search: searchTerm || undefined, status: statusFilter !== 'all' ? statusFilter as JOB_STATUS : undefined }));
+  }, [dispatch, page, searchTerm, statusFilter]);
+
+  // Load candidates when tab switches or selected job changes
+  useEffect(() => {
+    if (activeTab === 'candidates' && selectedJob) {
+      dispatch(fetchCandidates({ jobId: selectedJob.id, query: { page: candidatePage, limit: 10 } }));
     }
-  ];
+  }, [dispatch, activeTab, selectedJob, candidatePage]);
 
-  const getColorClasses = (color: string) => {
-    const colorMap = {
-      blue: "from-blue-500 to-blue-600",
-      green: "from-green-500 to-green-600",
-      purple: "from-purple-500 to-purple-600",
-      orange: "from-orange-500 to-orange-600",
-      indigo: "from-indigo-500 to-indigo-600",
-      pink: "from-pink-500 to-pink-600"
+  // ── Handlers ────────────────────────────────────────────────────────────────
+
+  const handleCreate = async () => {
+    if (!createForm.title.trim()) {
+      toast({ title: 'Title is required', variant: 'destructive' }); return;
+    }
+    const result = await dispatch(createJob(createForm));
+    if (createJob.fulfilled.match(result)) {
+      toast({ title: 'Job created successfully' });
+      setShowCreateModal(false);
+      setCreateForm({ title: '', description: '', status: JOB_STATUS.OPEN });
+      dispatch(fetchJobs({ page, limit: 10 }));
+    } else {
+      toast({ title: String(result.payload ?? 'Failed to create job'), variant: 'destructive' });
+    }
+  };
+
+  const handleEdit = async () => {
+    if (!jobToEdit) return;
+    const result = await dispatch(updateJob({ id: jobToEdit.id, data: editForm }));
+    if (updateJob.fulfilled.match(result)) {
+      toast({ title: 'Job updated successfully' });
+      setShowEditModal(false);
+      setJobToEdit(null);
+    } else {
+      toast({ title: String(result.payload ?? 'Failed to update job'), variant: 'destructive' });
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!jobToDelete) return;
+    const result = await dispatch(deleteJob(jobToDelete.id));
+    if (deleteJob.fulfilled.match(result)) {
+      toast({ title: 'Job deleted' });
+      setShowDeleteModal(false);
+      setJobToDelete(null);
+    } else {
+      toast({ title: String(result.payload ?? 'Failed to delete job'), variant: 'destructive' });
+    }
+  };
+
+  const openEditModal = (job: Job) => {
+    setJobToEdit(job);
+    setEditForm({ title: job.title, description: job.description, department_id: job.department_id, status: job.status });
+    setShowEditModal(true);
+  };
+
+  const openCandidates = (job: Job) => {
+    dispatch(setSelectedJob(job));
+    dispatch(clearCandidates());
+    setActiveTab('candidates');
+    setCandidatePage(1);
+  };
+
+  const openUploadModal = (job: Job) => {
+    setUploadJobId(job.id);
+    setSelectedFiles([]);
+    setShowUploadModal(true);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    const allowed = files.filter((f) => f.type === 'application/pdf' || f.name.endsWith('.docx'));
+    if (allowed.length !== files.length) {
+      toast({ title: 'Only PDF and DOCX files are supported', variant: 'destructive' });
+    }
+    setSelectedFiles(allowed);
+  };
+
+  const handleUploadResumes = async () => {
+    if (!uploadJobId || selectedFiles.length === 0) return;
+    const result = await dispatch(uploadResumes({ jobId: uploadJobId, files: selectedFiles }));
+    if (uploadResumes.fulfilled.match(result)) {
+      toast({ title: `${selectedFiles.length} resume(s) uploaded — AI screening in progress` });
+      setShowUploadModal(false);
+      setSelectedFiles([]);
+      const uploadedJob = jobs.find((j) => j.id === uploadJobId);
+      if (uploadedJob) {
+        dispatch(setSelectedJob(uploadedJob));
+        dispatch(clearCandidates());
+        setActiveTab('candidates');
+        setCandidatePage(1);
+      }
+      dispatch(fetchCandidates({ jobId: uploadJobId, query: { page: 1, limit: 10 } }));
+      dispatch(fetchJobs({ page, limit: 10 }));
+    } else {
+      toast({ title: String(result.payload ?? 'Upload failed'), variant: 'destructive' });
+    }
+  };
+
+  const handleStatusChange = async (jobId: number, applicationId: number, status: string) => {
+    const result = await dispatch(updateCandidateStatus({ jobId, applicationId, status }));
+    if (updateCandidateStatus.fulfilled.match(result)) {
+      toast({ title: `Candidate marked as ${status}` });
+      dispatch(fetchCandidates({ jobId, query: { page: candidatePage, limit: 10 } }));
+    } else {
+      toast({ title: 'Failed to update status', variant: 'destructive' });
+    }
+  };
+
+  // ── Helpers ──────────────────────────────────────────────────────────────────
+
+  const getJobStatusBadge = (status: JOB_STATUS) => {
+    const map: Record<JOB_STATUS, string> = {
+      [JOB_STATUS.OPEN]: 'bg-green-100 text-green-800',
+      [JOB_STATUS.CLOSED]: 'bg-gray-100 text-gray-700',
+      [JOB_STATUS.FILLED]: 'bg-blue-100 text-blue-800',
     };
-    return colorMap[color as keyof typeof colorMap] || "from-gray-500 to-gray-600";
+    return <Badge className={map[status] ?? 'bg-gray-100 text-gray-700'}>{JOB_STATUS_LABELS[status]}</Badge>;
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "In Development":
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><Zap className="w-3 h-3 mr-1" />In Development</Badge>;
-      case "Planned":
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Target className="w-3 h-3 mr-1" />Planned</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
+  const getApplicationStatusBadge = (status: APPLICATION_STATUS) => {
+    const map: Record<APPLICATION_STATUS, string> = {
+      [APPLICATION_STATUS.PENDING]: 'bg-yellow-100 text-yellow-800',
+      [APPLICATION_STATUS.SHORTLISTED]: 'bg-green-100 text-green-800',
+      [APPLICATION_STATUS.REJECTED]: 'bg-red-100 text-red-800',
+      [APPLICATION_STATUS.HIRED]: 'bg-blue-100 text-blue-800',
+      [APPLICATION_STATUS.QUEUED]: 'bg-gray-100 text-gray-700',
+      [APPLICATION_STATUS.PROCESSING]: 'bg-purple-100 text-purple-800',
+      [APPLICATION_STATUS.SCREENED]: 'bg-teal-100 text-teal-800',
+      [APPLICATION_STATUS.FAILED]: 'bg-red-100 text-red-700',
+      [APPLICATION_STATUS.DUPLICATE_REJECTED]: 'bg-orange-100 text-orange-700',
+    };
+    return <Badge className={map[status] ?? 'bg-gray-100 text-gray-700'}>{APPLICATION_STATUS_LABELS[status] ?? status}</Badge>;
   };
+
+  const scoreColor = (score?: string | number | null) => {
+    const n = score != null ? Number(score) : NaN;
+    if (isNaN(n)) return 'text-gray-500';
+    if (n >= 75) return 'text-green-600 font-semibold';
+    if (n >= 50) return 'text-yellow-600 font-semibold';
+    return 'text-red-600 font-semibold';
+  };
+
+  // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-6">
       {/* Header */}
-      <div className="text-center py-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="space-y-6"
-        >
-          <div className="w-24 h-24 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Users className="w-12 h-12 text-white" />
-          </div>
-          
-          <div className="space-y-4">
-            <h1 className={`text-4xl font-bold ${themeClasses.primaryText}`}>
-              Recruitment Management
-            </h1>
-            <p className="text-xl text-foreground/70 max-w-2xl mx-auto">
-              Advanced AI-powered recruitment tools coming soon to revolutionize your hiring process
-            </p>
-          </div>
-
-          <div className="flex items-center justify-center gap-2 mt-6">
-            <Badge className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 py-2 text-sm">
-              <Sparkles className="w-4 h-4 mr-2" />
-              Coming Soon
-            </Badge>
-          </div>
-        </motion.div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className={`text-2xl font-bold ${themeClasses.primaryText}`}>Recruitment</h1>
+          <p className="text-sm text-muted-foreground mt-1">Manage job postings and screen candidates with AI</p>
+        </div>
+        <Button onClick={() => setShowCreateModal(true)} className="gap-2">
+          <Plus className="w-4 h-4" /> New Job
+        </Button>
       </div>
 
-      {/* Feature Preview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {upcomingFeatures.map((feature, index) => {
-          const IconComponent = feature.icon;
-          const useThemeColors = index % 2 === 0; // Alternate between theme colors and white
-          return (
-            <motion.div
-              key={feature.title}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 * index, duration: 0.5 }}
-            >
-              <Card 
-                className={`hover:shadow-lg transition-all duration-300 group ${
-                  useThemeColors 
-                    ? `frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-current ${themeClasses.primaryText}` 
-                    : `text-white border-current shadow-lg`
-                }`}
-                style={!useThemeColors ? { backgroundColor: theme.primaryColor } : {}}
-              >
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <div className={`w-12 h-12 ${
-                      useThemeColors 
-                        ? `${theme.primary} rounded-lg flex items-center justify-center` 
-                        : 'bg-white/20 rounded-lg flex items-center justify-center'
-                    }`}>
-                      <IconComponent className="w-6 h-6 text-white" />
-                    </div>
-                    {getStatusBadge(feature.status)}
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <CardTitle className={`text-lg ${useThemeColors ? themeClasses.primaryText : 'text-white'}`}>
-                    {feature.title}
-                  </CardTitle>
-                  <CardDescription className={`text-sm ${useThemeColors ? 'text-foreground/80' : 'text-white/80'}`}>
-                    {feature.description}
-                  </CardDescription>
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
-      </div>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'jobs' | 'candidates')}>
+        <TabsList>
+          <TabsTrigger value="jobs">
+            <Briefcase className="w-4 h-4 mr-2" /> Job Postings
+          </TabsTrigger>
+          <TabsTrigger value="candidates" disabled={!selectedJob}>
+            <Users className="w-4 h-4 mr-2" />
+            {selectedJob ? `Candidates — ${selectedJob.title}` : 'Candidates'}
+          </TabsTrigger>
+        </TabsList>
 
-      {/* AI-Powered Features Highlight */}
-      <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-current ${themeClasses.primaryText}`}>
-        <CardContent className="p-8">
-          <div className="text-center space-y-6">
-            <div className={`w-16 h-16 ${theme.primary} rounded-full flex items-center justify-center mx-auto`}>
-              <Bot className="w-8 h-8 text-white" />
+        {/* ── Jobs Tab ── */}
+        <TabsContent value="jobs" className="space-y-4 mt-4">
+          {/* Filters */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search jobs..."
+                value={searchTerm}
+                onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                className="pl-9"
+              />
             </div>
-            
-            <div className="space-y-3">
-              <h2 className={`text-2xl font-bold ${themeClasses.primaryText}`}>
-                AI-Powered Recruitment
-              </h2>
-              <p className="text-foreground/80 max-w-2xl mx-auto">
-                Our upcoming recruitment system will leverage advanced AI to streamline your hiring process, 
-                from intelligent resume screening to automated candidate matching.
+            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {Object.values(JOB_STATUS).map((s) => (
+                  <SelectItem key={s} value={s}>{JOB_STATUS_LABELS[s]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="icon" onClick={() => dispatch(fetchJobs({ page, limit: 10 }))}>
+              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+
+          {/* Table */}
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Department</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Applicants</TableHead>
+                    <TableHead>Created</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading && jobs.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground py-10">Loading...</TableCell>
+                    </TableRow>
+                  ) : jobs.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground py-10">No jobs found. Create your first job posting.</TableCell>
+                    </TableRow>
+                  ) : (
+                    jobs.map((job) => (
+                      <TableRow key={job.id}>
+                        <TableCell className="font-medium">{job.title}</TableCell>
+                        <TableCell>{job.departments?.name ?? '—'}</TableCell>
+                        <TableCell>{getJobStatusBadge(job.status)}</TableCell>
+                        <TableCell>{job._count?.job_applications ?? 0}</TableCell>
+                        <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-end gap-1">
+                            <Button variant="ghost" size="icon" title="View candidates" onClick={() => openCandidates(job)}>
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" title="Upload resumes" onClick={() => openUploadModal(job)}>
+                              <Upload className="w-4 h-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" title="Edit" onClick={() => openEditModal(job)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" title="Delete" onClick={() => { setJobToDelete(job); setShowDeleteModal(true); }}>
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Pagination */}
+          {pagination.totalPages > 1 && (
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-muted-foreground">
+                Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
               </p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <Button variant="outline" size="sm" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)}>
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
+          )}
+        </TabsContent>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-              <div className="text-center space-y-2">
-                <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center mx-auto">
-                  <Brain className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                </div>
-                <h3 className={`font-semibold ${themeClasses.primaryText}`}>Smart Screening</h3>
-                <p className="text-sm text-foreground/80">AI-powered resume analysis and ranking</p>
+        {/* ── Candidates Tab ── */}
+        <TabsContent value="candidates" className="space-y-4 mt-4">
+          {selectedJob && (
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">AI screening results for</p>
+                <p className="font-semibold">{selectedJob.title}</p>
               </div>
-              
-              <div className="text-center space-y-2">
-                <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto">
-                  <Target className="w-6 h-6 text-green-600 dark:text-green-400" />
-                </div>
-                <h3 className={`font-semibold ${themeClasses.primaryText}`}>Perfect Matching</h3>
-                <p className="text-sm text-foreground/80">Match percentage with job descriptions</p>
+              <Button variant="outline" size="sm" onClick={() => dispatch(fetchCandidates({ jobId: selectedJob.id, query: { page: candidatePage, limit: 10 } }))}>
+                <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
+              </Button>
+            </div>
+          )}
+
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Candidate</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Match Score</TableHead>
+                    <TableHead>Matched Skills</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading && candidates.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground py-10">Loading candidates...</TableCell>
+                    </TableRow>
+                  ) : candidates.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground py-10">
+                        No candidates yet. Upload resumes to start screening.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    candidates.map((c) => {
+                      const screening = c.application_screenings;
+                      const score = screening?.match_score_percent;
+                      const matchedSkills = screening?.matched_skills ?? [];
+                      const displayName = c.users
+                        ? `${c.users.first_name} ${c.users.last_name}`
+                        : c.candidate_email ?? c.original_file_name ?? `Candidate #${c.id}`;
+                      return (
+                        <TableRow key={c.id}>
+                          <TableCell className="font-medium">
+                            <div>
+                              <p>{displayName}</p>
+                              {c.original_file_name && (
+                                <p className="text-xs text-muted-foreground truncate max-w-[180px]">{c.original_file_name}</p>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>{c.candidate_email ?? '—'}</TableCell>
+                          <TableCell>
+                            <span className={scoreColor(score)}>
+                              {score != null ? `${Number(score)}%` : '—'}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1 max-w-xs">
+                              {matchedSkills.slice(0, 3).map((skill) => (
+                                <Badge key={skill} variant="secondary" className="text-xs">{skill}</Badge>
+                              ))}
+                              {matchedSkills.length > 3 && (
+                                <Badge variant="outline" className="text-xs">+{matchedSkills.length - 3}</Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>{getApplicationStatusBadge(c.status)}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost" size="icon" title="View AI analysis"
+                                onClick={() => setCandidateDetail(c)}
+                              >
+                                <Eye className="w-4 h-4 text-muted-foreground" />
+                              </Button>
+                              <Button
+                                variant="ghost" size="icon" title="Shortlist"
+                                disabled={c.status === APPLICATION_STATUS.SHORTLISTED}
+                                onClick={() => handleStatusChange(selectedJob!.id, c.id, APPLICATION_STATUS.SHORTLISTED)}
+                              >
+                                <CheckCircle className="w-4 h-4 text-green-600" />
+                              </Button>
+                              <Button
+                                variant="ghost" size="icon" title="Reject"
+                                disabled={c.status === APPLICATION_STATUS.REJECTED}
+                                onClick={() => handleStatusChange(selectedJob!.id, c.id, APPLICATION_STATUS.REJECTED)}
+                              >
+                                <XCircle className="w-4 h-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {candidatePagination.totalPages > 1 && (
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-muted-foreground">
+                Page {candidatePagination.page} of {candidatePagination.totalPages}
+              </p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" disabled={candidatePage <= 1} onClick={() => setCandidatePage((p) => p - 1)}>
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <Button variant="outline" size="sm" disabled={candidatePage >= candidatePagination.totalPages} onClick={() => setCandidatePage((p) => p + 1)}>
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
               </div>
-              
-              <div className="text-center space-y-2">
-                <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-full flex items-center justify-center mx-auto">
-                  <TrendingUp className="w-6 h-6 text-purple-600 dark:text-purple-400" />
-                </div>
-                <h3 className={`font-semibold ${themeClasses.primaryText}`}>Pipeline Management</h3>
-                <p className="text-sm text-foreground/80">Track candidates through hiring stages</p>
-              </div>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* ── Create Job Modal ── */}
+      <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create Job Posting</DialogTitle>
+            <DialogDescription>Add a new position to start screening candidates.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1">
+              <Label>Job Title *</Label>
+              <Input placeholder="e.g. Senior Backend Engineer" value={createForm.title} onChange={(e) => setCreateForm((f) => ({ ...f, title: e.target.value }))} />
+            </div>
+            <div className="space-y-1">
+              <Label>Description</Label>
+              <Textarea placeholder="Job requirements, responsibilities..." value={createForm.description ?? ''} onChange={(e) => setCreateForm((f) => ({ ...f, description: e.target.value }))} rows={4} />
+            </div>
+            <div className="space-y-1">
+              <Label>Status</Label>
+              <Select value={createForm.status} onValueChange={(v) => setCreateForm((f) => ({ ...f, status: v as JOB_STATUS }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.values(JOB_STATUS).map((s) => <SelectItem key={s} value={s}>{JOB_STATUS_LABELS[s]}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
-        </CardContent>
-      </Card>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
+            <Button onClick={handleCreate} disabled={isLoading}>
+              {isLoading ? 'Creating...' : 'Create Job'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {/* Benefits Section */}
-      <div className="grid grid-cols-1 gap-6">
-        <Card 
-          className="text-white border-current shadow-lg"
-          style={{ backgroundColor: theme.primaryColor }}
-        >
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-white">
-              <Lightbulb className="w-5 h-5 text-yellow-400" />
-              Key Benefits
-            </CardTitle>
-            <CardDescription className="text-white/80">What you can expect from our recruitment system</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <CheckCircle className="w-5 h-5 text-green-400" />
-                <span className="text-sm text-white/90">Reduce time-to-hire by 60%</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <CheckCircle className="w-5 h-5 text-green-400" />
-                <span className="text-sm text-white/90">Improve candidate quality with AI matching</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <CheckCircle className="w-5 h-5 text-green-400" />
-                <span className="text-sm text-white/90">Automated interview scheduling</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <CheckCircle className="w-5 h-5 text-green-400" />
-                <span className="text-sm text-white/90">Comprehensive recruitment analytics</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <CheckCircle className="w-5 h-5 text-green-400" />
-                <span className="text-sm text-white/90">Collaborative hiring workflows</span>
-              </div>
+      {/* ── Edit Job Modal ── */}
+      <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Job Posting</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1">
+              <Label>Job Title</Label>
+              <Input value={editForm.title ?? ''} onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))} />
             </div>
-          </CardContent>
-        </Card>
+            <div className="space-y-1">
+              <Label>Description</Label>
+              <Textarea value={editForm.description ?? ''} onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))} rows={4} />
+            </div>
+            <div className="space-y-1">
+              <Label>Status</Label>
+              <Select value={editForm.status ?? JOB_STATUS.OPEN} onValueChange={(v) => setEditForm((f) => ({ ...f, status: v as JOB_STATUS }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.values(JOB_STATUS).map((s) => <SelectItem key={s} value={s}>{JOB_STATUS_LABELS[s]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditModal(false)}>Cancel</Button>
+            <Button onClick={handleEdit} disabled={isLoading}>
+              {isLoading ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      </div>
+      {/* ── Delete Confirm Modal ── */}
+      <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Job Posting</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete <strong>{jobToDelete?.title}</strong>? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleDelete} disabled={isLoading}>
+              {isLoading ? 'Deleting...' : 'Delete'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Upload Resumes Modal ── */}
+      <Dialog open={showUploadModal} onOpenChange={(open) => { if (!isUploadingResumes) setShowUploadModal(open); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Upload Resumes</DialogTitle>
+            <DialogDescription>Upload PDF or DOCX resumes. Each will be screened by AI and ranked against the job description.</DialogDescription>
+          </DialogHeader>
+          {isUploadingResumes ? (
+            <div className="flex flex-col items-center justify-center py-10 gap-4">
+              <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+              <p className="text-sm font-medium text-muted-foreground">AI is screening {selectedFiles.length} resume(s)…</p>
+              <p className="text-xs text-muted-foreground">This may take 15–30 seconds per file</p>
+            </div>
+          ) : (
+            <div className="space-y-4 py-2">
+              <div
+                className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary transition-colors"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">Click to select files or drag and drop</p>
+                <p className="text-xs text-muted-foreground mt-1">PDF, DOCX — multiple files allowed</p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept=".pdf,.docx"
+                  className="hidden"
+                  onChange={handleFileChange}
+                />
+              </div>
+              {selectedFiles.length > 0 && (
+                <div className="space-y-1">
+                  {selectedFiles.map((f, i) => (
+                    <div key={i} className="flex items-center justify-between text-sm bg-muted rounded px-3 py-2">
+                      <span className="truncate">{f.name}</span>
+                      <button onClick={() => setSelectedFiles((prev) => prev.filter((_, j) => j !== i))}>
+                        <X className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowUploadModal(false)} disabled={isUploadingResumes}>Cancel</Button>
+            <Button onClick={handleUploadResumes} disabled={isUploadingResumes || selectedFiles.length === 0}>
+              {isUploadingResumes ? 'Uploading...' : `Upload ${selectedFiles.length > 0 ? `(${selectedFiles.length})` : ''}`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Candidate AI Detail Modal ── */}
+      <Dialog open={!!candidateDetail} onOpenChange={(open) => { if (!open) setCandidateDetail(null); }}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          {candidateDetail && (() => {
+            const s = candidateDetail.application_screenings;
+            const score = s?.match_score_percent != null ? Number(s.match_score_percent) : null;
+            const displayName = candidateDetail.users
+              ? `${candidateDetail.users.first_name} ${candidateDetail.users.last_name}`
+              : candidateDetail.candidate_email ?? candidateDetail.original_file_name ?? `Candidate #${candidateDetail.id}`;
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Users className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-lg leading-tight">{displayName}</p>
+                      {candidateDetail.original_file_name && (
+                        <p className="text-sm text-muted-foreground font-normal">{candidateDetail.original_file_name}</p>
+                      )}
+                    </div>
+                  </DialogTitle>
+                </DialogHeader>
+
+                <div className="space-y-6 pt-2">
+                  {/* Score + Status row */}
+                  <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/40">
+                    <div className="text-center">
+                      <p className="text-3xl font-bold leading-none"
+                        style={{ color: score == null ? undefined : score >= 75 ? '#16a34a' : score >= 50 ? '#d97706' : '#dc2626' }}>
+                        {score != null ? `${score}%` : '—'}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">Match Score</p>
+                    </div>
+                    <div className="h-10 w-px bg-border" />
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Status</p>
+                      {getApplicationStatusBadge(candidateDetail.status)}
+                    </div>
+                    {candidateDetail.candidate_email && (
+                      <>
+                        <div className="h-10 w-px bg-border" />
+                        <div>
+                          <p className="text-xs text-muted-foreground mb-1">Email</p>
+                          <p className="text-sm font-medium">{candidateDetail.candidate_email}</p>
+                        </div>
+                      </>
+                    )}
+                    {candidateDetail.screened_at && (
+                      <>
+                        <div className="h-10 w-px bg-border ml-auto" />
+                        <div className="text-right">
+                          <p className="text-xs text-muted-foreground mb-1">Screened</p>
+                          <p className="text-xs">{new Date(candidateDetail.screened_at).toLocaleString()}</p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {s ? (
+                    <>
+                      {/* Matched Skills */}
+                      {(s.matched_skills ?? []).length > 0 && (
+                        <div>
+                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                            <CheckCircle className="w-4 h-4 text-green-600" /> Matched Skills
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {s.matched_skills.map((sk) => (
+                              <Badge key={sk} className="bg-green-100 text-green-800 hover:bg-green-100">{sk}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Missing Skills */}
+                      {(s.missing_skills ?? []).length > 0 && (
+                        <div>
+                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                            <XCircle className="w-4 h-4 text-red-500" /> Missing Skills
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {s.missing_skills.map((sk) => (
+                              <Badge key={sk} variant="outline" className="border-red-200 text-red-700">{sk}</Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Transferable Skills */}
+                      {(s.transferable_skills ?? []).length > 0 && (
+                        <div>
+                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                            <Zap className="w-4 h-4 text-yellow-500" /> Transferable Skills
+                          </p>
+                          <div className="space-y-2">
+                            {s.transferable_skills.map((sk, i) => (
+                              <div key={i} className="flex items-start gap-2 p-2 rounded-md bg-yellow-50 border border-yellow-100">
+                                <ArrowRight className="w-3.5 h-3.5 mt-0.5 text-yellow-600 flex-shrink-0" />
+                                <p className="text-sm text-yellow-900">{sk}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Ramp-up */}
+                      {s.ramp_up_verdict && (
+                        <div className="p-4 rounded-lg border border-blue-100 bg-blue-50">
+                          <p className="text-sm font-semibold mb-1 flex items-center gap-2 text-blue-800">
+                            <Clock className="w-4 h-4" /> Ramp-up Assessment
+                          </p>
+                          <p className="text-sm text-blue-900">{s.ramp_up_verdict}</p>
+                        </div>
+                      )}
+
+                      {/* AI Summary */}
+                      {s.summary_verdict && (
+                        <div className="p-4 rounded-lg border bg-muted/30">
+                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                            <Star className="w-4 h-4 text-primary" /> AI Summary
+                          </p>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{s.summary_verdict}</p>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-6">No screening data available for this candidate.</p>
+                  )}
+
+                  {/* Actions */}
+                  <div className="flex justify-end gap-2 pt-2 border-t">
+                    <Button
+                      variant="outline"
+                      className="gap-2"
+                      disabled={candidateDetail.status === APPLICATION_STATUS.REJECTED}
+                      onClick={() => { handleStatusChange(selectedJob!.id, candidateDetail.id, APPLICATION_STATUS.REJECTED); setCandidateDetail(null); }}
+                    >
+                      <XCircle className="w-4 h-4 text-destructive" /> Reject
+                    </Button>
+                    <Button
+                      className="gap-2"
+                      disabled={candidateDetail.status === APPLICATION_STATUS.SHORTLISTED}
+                      onClick={() => { handleStatusChange(selectedJob!.id, candidateDetail.id, APPLICATION_STATUS.SHORTLISTED); setCandidateDetail(null); }}
+                    >
+                      <CheckCircle className="w-4 h-4" /> Shortlist
+                    </Button>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

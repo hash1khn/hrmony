@@ -635,6 +635,14 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
     }
   };
 
+  const handleYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    if (raw === '') return;
+    const nextYear = Number(raw);
+    if (Number.isNaN(nextYear)) return;
+    setYear(nextYear);
+  };
+
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <DialogContent className="max-w-md">
@@ -657,7 +665,7 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
             </div>
             <div className="space-y-2">
               <Label>Year</Label>
-              <Input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} min={2020} max={2100} />
+              <Input type="number" value={year} onChange={handleYearChange} min={2020} max={2100} />
             </div>
           </div>
           <div className="space-y-2">

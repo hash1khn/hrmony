@@ -67,6 +67,14 @@ import {
   EmployeeLoan,
   CreateLoanDto,
 } from "@/types/payroll.types";
+import {
+  Job,
+  CreateJobDto,
+  UpdateJobDto,
+  JobQueryDto,
+  Candidate,
+  CandidateQueryDto,
+} from "@/types/job.types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -1373,7 +1381,7 @@ class ApiClient {
     });
   }
 
-  // ── Leave Report ──────────────────────────────────────────────────────────
+  // ── Leave Report ────────────────────────────────────────────
   async getLeaveReport(query?: { year?: number; month?: number; department_id?: number }): Promise<ApiResponse<any>> {
     const params = new URLSearchParams();
     if (query?.year) params.append("year", String(query.year));
@@ -1381,6 +1389,74 @@ class ApiClient {
     if (query?.department_id) params.append("department_id", String(query.department_id));
     const qs = params.toString();
     return this.request<any>(`/leaves/report${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  // ── Jobs ─────────────────────────────────────────────────────────────────────────
+  async createJob(data: CreateJobDto): Promise<ApiResponse<Job>> {
+    return this.request<Job>("/jobs/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getJobs(query?: JobQueryDto): Promise<ApiResponse<Job[]>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", String(query.page));
+    if (query?.limit) params.append("limit", String(query.limit));
+    if (query?.search) params.append("search", query.search);
+    if (query?.status) params.append("status", query.status);
+    if (query?.department_id) params.append("department_id", String(query.department_id));
+    const qs = params.toString();
+    return this.request<Job[]>(`/jobs/search${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async getJobById(id: number): Promise<ApiResponse<Job>> {
+    return this.request<Job>(`/jobs/one/${id}`, { method: "GET" });
+  }
+
+  async updateJob(id: number, data: UpdateJobDto): Promise<ApiResponse<Job>> {
+    return this.request<Job>(`/jobs/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteJob(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/jobs/delete/${id}`, { method: "DELETE" });
+  }
+
+  // ── Resume Screening ──────────────────────────────────────────────────
+  async uploadResumes(jobId: number, files: File[]): Promise<ApiResponse<any>> {
+    const token = this.getToken();
+    const formData = new FormData();
+    files.forEach((f) => formData.append("resume_files", f));
+    const response = await fetch(`${this.baseURL}/jobs/${jobId}/resumes/upload`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || `HTTP error! status: ${response.status}`);
+    }
+    return data;
+  }
+
+  async getCandidates(jobId: number, query?: CandidateQueryDto): Promise<ApiResponse<Candidate[]>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", String(query.page));
+    if (query?.limit) params.append("limit", String(query.limit));
+    if (query?.status) params.append("status", query.status);
+    if (query?.min_score) params.append("min_score", String(query.min_score));
+    const qs = params.toString();
+    return this.request<Candidate[]>(`/jobs/${jobId}/candidates${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async updateCandidateStatus(jobId: number, applicationId: number, status: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/jobs/${jobId}/candidates/${applicationId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
   }
 }
 

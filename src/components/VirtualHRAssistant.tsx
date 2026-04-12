@@ -1,346 +1,296 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { 
-  MessageCircle, 
-  X, 
-  HelpCircle, 
-  Calendar, 
-  Users, 
-  FileText,
-  Clock,
-  TrendingUp,
+import {
+  X,
   Sparkles,
-  Bot
+  Bot,
+  Send,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
-import { getRoleTheme, getThemeClasses } from "@/lib/theme";
+import { getRoleTheme } from "@/lib/theme";
 import { UserRole } from "@/types/auth.types";
+import { apiClient } from "@/lib/api";
 
 interface VirtualHRAssistantProps {
   className?: string;
 }
 
+interface ChatMessage {
+  role: "user" | "bot";
+  text: string;
+}
+
+const ROLE_LABEL: Record<UserRole, string> = {
+  [UserRole.SUPER_ADMIN]: "System Admin Assistant",
+  [UserRole.ADMIN]: "Admin Assistant",
+  [UserRole.HR_MANAGER]: "HR Manager Assistant",
+  [UserRole.EMPLOYEE]: "Employee Assistant",
+};
+
+const STARTER_QUESTIONS: Record<UserRole, string[]> = {
+  [UserRole.SUPER_ADMIN]: [
+    "How many organizations are registered?",
+    "Show me recent audit events",
+    "What is the system health status?",
+  ],
+  [UserRole.ADMIN]: [
+    "How many pending leave requests are there?",
+    "Show me today's attendance summary",
+    "Who is on leave today?",
+  ],
+  [UserRole.HR_MANAGER]: [
+    "Show me pending leave approvals",
+    "How many open tickets do we have?",
+    "Who has not checked in today?",
+  ],
+  [UserRole.EMPLOYEE]: [
+    "How many leave days do I have left?",
+    "What is my attendance status today?",
+    "Do I have any open support tickets?",
+  ],
+};
+
 const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [currentMessage, setCurrentMessage] = useState(0);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const { user } = useAuth();
-
-  // Get role-based theme
   const theme = getRoleTheme(user?.role);
-  const themeClasses = getThemeClasses(user?.role);
+  const role = user?.role ?? UserRole.EMPLOYEE;
+  const assistantName = ROLE_LABEL[role] ?? "Virtual HR Assistant";
+  const starters = STARTER_QUESTIONS[role] ?? STARTER_QUESTIONS[UserRole.EMPLOYEE];
 
-  // Role-specific quick actions and colors
-  const getRoleBasedQuickActions = (role?: UserRole) => {
-    const baseActions = [
-      { icon: Calendar, label: "Leave Request", color: "bg-blue-500" },
-      { icon: Clock, label: "Time Tracking", color: "bg-green-500" },
-      { icon: Users, label: "Team Directory", color: "bg-purple-500" },
-      { icon: FileText, label: "HR Policies", color: "bg-orange-500" },
-      { icon: TrendingUp, label: "Performance", color: "bg-pink-500" },
-      { icon: HelpCircle, label: "Help Center", color: "bg-indigo-500" },
-    ];
-
-    switch (role) {
-      case UserRole.SUPER_ADMIN:
-        return [
-          { icon: Users, label: "Organizations", color: "bg-red-500" },
-          { icon: FileText, label: "System Settings", color: "bg-red-600" },
-          { icon: TrendingUp, label: "Analytics", color: "bg-red-700" },
-          { icon: HelpCircle, label: "Support", color: "bg-red-400" },
-          { icon: Calendar, label: "Audit Log", color: "bg-red-300" },
-          { icon: Clock, label: "System Health", color: "bg-red-800" },
-        ];
-      case UserRole.ADMIN:
-        return [
-          { icon: Users, label: "Recruitment", color: "bg-blue-500" },
-          { icon: Calendar, label: "Leave Management", color: "bg-blue-600" },
-          { icon: TrendingUp, label: "Reports", color: "bg-blue-700" },
-          { icon: FileText, label: "Policies", color: "bg-blue-400" },
-          { icon: Clock, label: "Attendance", color: "bg-blue-300" },
-          { icon: HelpCircle, label: "Help Center", color: "bg-blue-800" },
-        ];
-      case UserRole.HR_MANAGER:
-        return [
-          { icon: Users, label: "Employee Mgmt", color: "bg-purple-500" },
-          { icon: Calendar, label: "Leave Requests", color: "bg-purple-600" },
-          { icon: Clock, label: "Attendance", color: "bg-purple-700" },
-          { icon: TrendingUp, label: "Performance", color: "bg-purple-400" },
-          { icon: FileText, label: "Tickets", color: "bg-purple-300" },
-          { icon: HelpCircle, label: "Support", color: "bg-purple-800" },
-        ];
-      case UserRole.EMPLOYEE:
-        return [
-          { icon: Calendar, label: "Apply Leave", color: "bg-green-500" },
-          { icon: Clock, label: "Check In/Out", color: "bg-green-600" },
-          { icon: Users, label: "Colleagues", color: "bg-green-700" },
-          { icon: FileText, label: "My Profile", color: "bg-green-400" },
-          { icon: TrendingUp, label: "My Performance", color: "bg-green-300" },
-          { icon: HelpCircle, label: "Help Center", color: "bg-green-800" },
-        ];
-      default:
-        return baseActions;
-    }
-  };
-
-  const quickActions = getRoleBasedQuickActions(user?.role);
-
-  // Role-specific welcome messages
-  const getRoleBasedMessages = (role?: UserRole) => {
-    switch (role) {
-      case UserRole.SUPER_ADMIN:
-        return [
-          "Hi! I'm your System Admin Assistant 🔧",
-          "Need to manage organizations?",
-          "Want to check system health?",
-          "Looking for audit logs?",
-          "I'm here to help! ⚡",
-        ];
-      case UserRole.ADMIN:
-        return [
-          "Hi! I'm your Admin Assistant 👨‍💼",
-          "Need help with recruitment?",
-          "Want to manage employees?",
-          "Looking for reports?",
-          "I'm here to help! 📊",
-        ];
-      case UserRole.HR_MANAGER:
-        return [
-          "Hi! I'm your HR Manager Assistant 👩‍💼",
-          "Need help with leave requests?",
-          "Want to check attendance?",
-          "Looking for employee data?",
-          "I'm here to help! 📋",
-        ];
-      case UserRole.EMPLOYEE:
-        return [
-          "Hi! I'm your Employee Assistant 👤",
-          "Need to apply for leave?",
-          "Want to check your schedule?",
-          "Looking for your profile?",
-          "I'm here to help! 🌟",
-        ];
-      default:
-        return [
-          "Hi! I'm your Virtual HR Assistant 🤖",
-          "Need help with HR tasks?",
-          "Want to check your status?",
-          "Looking for information?",
-          "I'm here to help! ✨",
-        ];
-    }
-  };
-
-  const welcomeMessages = getRoleBasedMessages(user?.role);
-
+  // Auto-scroll to latest message
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentMessage((prev) => (prev + 1) % welcomeMessages.length);
-    }, 3000);
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
 
-    return () => clearInterval(interval);
-  }, []);
-
+  // Focus input when panel opens
   useEffect(() => {
     if (isOpen) {
-      setIsAnimating(true);
-      const timer = setTimeout(() => setIsAnimating(false), 300);
-      return () => clearTimeout(timer);
+      setTimeout(() => inputRef.current?.focus(), 150);
     }
   }, [isOpen]);
 
-  const handleQuickAction = (action: string) => {
-    // Here you can add navigation logic or API calls
-    console.log(`Quick action: ${action}`);
-    // For now, just show a simple alert
-    alert(`Opening ${action}...`);
+  // Show greeting on first open
+  useEffect(() => {
+    if (isOpen && messages.length === 0) {
+      setMessages([
+        {
+          role: "bot",
+          text: `Hi! I'm your ${assistantName}. I have access to your live HR data — ask me about your leave balance, attendance, tickets, shifts, or anything HR related.`,
+        },
+      ]);
+    }
+  }, [isOpen]);
+
+  const sendMessage = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || isLoading) return;
+    setMessages((prev) => [...prev, { role: "user", text: trimmed }]);
+    setInput("");
+    setIsLoading(true);
+    try {
+      const res = await apiClient.post<{ reply: string }>("/chatbot/message", {
+        message: trimmed,
+      });
+      const reply = (res as any)?.data?.reply ?? "Sorry, I could not get a response.";
+      setMessages((prev) => [...prev, { role: "bot", text: reply }]);
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        { role: "bot", text: `Something went wrong: ${err?.message ?? "Please try again."}` },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage(input);
+    }
   };
 
   const handleToggle = () => {
-    if (!hasInteracted) {
-      setHasInteracted(true);
-    }
-    setIsOpen(!isOpen);
+    if (!hasInteracted) setHasInteracted(true);
+    setIsOpen((prev) => !prev);
   };
 
-  // Don't render if user is not authenticated
-  if (!user) {
-    return null;
-  }
+  if (!user) return null;
 
   return (
     <div className={cn("fixed bottom-6 right-6 z-50", className)}>
       {/* Chat Panel */}
       {isOpen && (
-        <Card className={cn(
-          "mb-4 w-80 shadow-2xl border-0 bg-white/95 backdrop-blur-sm",
-          "animate-slide-in-from-bottom",
-          isAnimating && "scale-105"
-        )}>
-          <CardContent className="p-4">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <Bot 
-                    className="h-6 w-6" 
-                    style={{ color: theme.primaryColor }}
-                  />
-                  <Sparkles 
-                    className="h-3 w-3 absolute -top-1 -right-1 animate-pulse" 
-                    style={{ color: theme.accentColor }}
-                  />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900">
-                    {user?.role === UserRole.SUPER_ADMIN && "System Admin Assistant"}
-                    {user?.role === UserRole.ADMIN && "Admin Assistant"}
-                    {user?.role === UserRole.HR_MANAGER && "HR Manager Assistant"}
-                    {user?.role === UserRole.EMPLOYEE && "Employee Assistant"}
-                    {!user?.role && "Virtual HR Assistant"}
-                  </h3>
-                  <Badge 
-                    variant="secondary" 
-                    className="text-xs"
-                    style={{
-                      backgroundColor: `${theme.primaryColor}20`,
-                      color: theme.primaryColor,
-                      borderColor: theme.primaryColor,
-                    }}
-                  >
-                    Online
-                  </Badge>
+        <Card
+          className="mb-4 w-96 shadow-2xl border border-gray-200 bg-white flex flex-col"
+          style={{ height: "520px" }}
+        >
+          {/* Header */}
+          <div
+            className="flex items-center justify-between px-4 py-3 rounded-t-xl flex-shrink-0"
+            style={{
+              background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})`,
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Bot className="h-5 w-5 text-white" />
+                <Sparkles className="h-2.5 w-2.5 text-yellow-300 absolute -top-1 -right-1 animate-pulse" />
+              </div>
+              <div>
+                <p className="text-white font-semibold text-sm">{assistantName}</p>
+                <Badge className="text-[10px] px-1.5 py-0 bg-white/20 text-white border-0">
+                  Powered by Gemini AI
+                </Badge>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsOpen(false)}
+              className="h-7 w-7 p-0 text-white hover:bg-white/20 rounded-full"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {/* Messages */}
+          <CardContent className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+            {messages.map((msg, i) => (
+              <div
+                key={i}
+                className={cn(
+                  "flex",
+                  msg.role === "user" ? "justify-end" : "justify-start"
+                )}
+              >
+                <div
+                  className={cn(
+                    "max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
+                    msg.role === "user"
+                      ? "text-white rounded-br-sm"
+                      : "bg-gray-100 text-gray-800 rounded-bl-sm"
+                  )}
+                  style={
+                    msg.role === "user"
+                      ? { backgroundColor: theme.primaryColor }
+                      : undefined
+                  }
+                >
+                  {msg.text}
                 </div>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsOpen(false)}
-                className="h-8 w-8 p-0 hover:bg-gray-100"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+            ))}
 
-            {/* Welcome Message */}
-            <div className={cn(
-              "mb-4 p-3 rounded-lg border",
-              `bg-gradient-to-r ${theme.bgGradient}`,
-              `border-[${theme.primaryColor}]/20`
-            )}>
-              <p className="text-sm text-gray-700 animate-fade-in">
-                {welcomeMessages[currentMessage]}
-              </p>
-            </div>
+            {/* Typing indicator */}
+            {isLoading && (
+              <div className="flex justify-start">
+                <div className="bg-gray-100 rounded-2xl rounded-bl-sm px-4 py-3 flex items-center gap-1">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full animate-bounce"
+                    style={{ backgroundColor: theme.primaryColor, animationDelay: "0ms" }}
+                  />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full animate-bounce"
+                    style={{ backgroundColor: theme.primaryColor, animationDelay: "150ms" }}
+                  />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full animate-bounce"
+                    style={{ backgroundColor: theme.primaryColor, animationDelay: "300ms" }}
+                  />
+                </div>
+              </div>
+            )}
 
-            {/* Quick Actions */}
-            <div className="space-y-2">
-              <h4 className="text-sm font-medium text-gray-700 mb-2">Quick Actions</h4>
-              <div className="grid grid-cols-2 gap-2">
-                {quickActions.map((action, index) => (
-                  <Button
-                    key={index}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleQuickAction(action.label)}
-                    className={cn(
-                      "h-auto p-3 flex flex-col items-center gap-2 hover:shadow-md transition-all duration-200",
-                      "hover:scale-105 border-gray-200 hover:border-gray-300"
-                    )}
+            {/* Starter suggestions – only on first greeting */}
+            {messages.length === 1 && !isLoading && (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-xs text-gray-400 font-medium px-1">Try asking:</p>
+                {starters.map((q, i) => (
+                  <button
+                    key={i}
+                    onClick={() => sendMessage(q)}
+                    className="w-full text-left text-xs px-3 py-2 rounded-xl border border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-colors text-gray-600"
                   >
-                    <div className={cn(
-                      "p-2 rounded-full text-white",
-                      action.color
-                    )}>
-                      <action.icon className="h-4 w-4" />
-                    </div>
-                    <span className="text-xs font-medium text-gray-700">
-                      {action.label}
-                    </span>
-                  </Button>
+                    {q}
+                  </button>
                 ))}
               </div>
-            </div>
+            )}
 
-            {/* Chat Input */}
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 justify-start text-gray-500"
-                  onClick={() => handleQuickAction("Start Chat")}
-                >
-                  <MessageCircle className="h-4 w-4 mr-2" />
-                  Ask me anything...
-                </Button>
-              </div>
-            </div>
+            <div ref={messagesEndRef} />
           </CardContent>
+
+          {/* Input */}
+          <div className="px-3 pb-3 pt-2 border-t border-gray-100 flex-shrink-0">
+            <div className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2 border border-gray-200 focus-within:border-gray-400 transition-colors">
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Ask anything HR related..."
+                disabled={isLoading}
+                className="flex-1 bg-transparent text-sm outline-none placeholder-gray-400 text-gray-800 disabled:opacity-50"
+              />
+              <button
+                onClick={() => sendMessage(input)}
+                disabled={!input.trim() || isLoading}
+                className="h-7 w-7 rounded-lg flex items-center justify-center transition-all disabled:opacity-30 flex-shrink-0"
+                style={{ backgroundColor: theme.primaryColor }}
+              >
+                {isLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 text-white animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5 text-white" />
+                )}
+              </button>
+            </div>
+          </div>
         </Card>
       )}
 
-      {/* Floating Action Button */}
-      <Button
+      {/* Floating Button */}
+      <button
         onClick={handleToggle}
         className={cn(
-          "h-14 w-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300",
-          "border-0 text-white relative overflow-hidden group",
-          "animate-float hover:animate-none",
-          !hasInteracted && "animate-wiggle",
-          isOpen && "rotate-45"
+          "h-14 w-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center relative overflow-hidden",
+          !hasInteracted && "animate-bounce"
         )}
         style={{
           background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})`,
         }}
-        size="lg"
       >
-        {/* Animated Background */}
-        <div 
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-          style={{
-            background: `linear-gradient(135deg, ${theme.accentColor}, ${theme.primaryColor})`,
-          }}
-        />
-        
-        {/* Icon */}
         <div className="relative z-10">
           {isOpen ? (
-            <X className="h-6 w-6 transition-transform duration-300" />
+            <X className="h-6 w-6 text-white transition-transform duration-300" />
           ) : (
             <div className="relative">
-              <Bot className="h-6 w-6 transition-transform duration-300" />
+              <Bot className="h-6 w-6 text-white" />
               <Sparkles className="h-3 w-3 text-yellow-300 absolute -top-1 -right-1 animate-pulse" />
             </div>
           )}
         </div>
-
-        {/* Pulse Animation */}
-        <div 
-          className="absolute inset-0 rounded-full border-2 animate-pulse-glow opacity-20"
-          style={{
-            borderColor: theme.accentColor,
-          }}
-        />
-      </Button>
-
-      {/* Notification Badge */}
-      <div 
-        className="absolute -top-2 -right-2 h-6 w-6 rounded-full flex items-center justify-center text-white text-xs font-bold animate-pulse"
-        style={{
-          backgroundColor: theme.accentColor,
-        }}
-      >
-        3
-      </div>
+      </button>
     </div>
   );
 };
 
 export default VirtualHRAssistant;
+
+
