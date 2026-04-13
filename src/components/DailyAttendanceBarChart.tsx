@@ -16,7 +16,6 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
@@ -40,67 +39,6 @@ const attendanceData: AttendanceData[] = [
   { department: "AI inte...", present: 95, absent: 10, leave: 5, total: 110 },
   { department: "Appa...", present: 75, absent: 10, leave: 5, total: 90 },
 ];
-
-interface CustomBarProps {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  fill: string;
-}
-
-const CustomBar = (props: CustomBarProps) => {
-  const { x, y, width, height, fill } = props;
-  const maxHeight = 300; // Approximate max height for 120%
-  const bgHeight = maxHeight;
-  const bgY = y + height - bgHeight;
-
-  return (
-    <g>
-      {/* Background bar with glassmorphism effect */}
-      <rect
-        x={x}
-        y={bgY}
-        width={width}
-        height={bgHeight}
-        fill="hsl(var(--muted) / 0.3)"
-        rx={6}
-        opacity={0.3}
-      />
-      {/* Colored bar with gradient effect and curved top */}
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        fill={fill}
-        rx={8}
-        ry={8}
-        filter="drop-shadow(0 2px 4px rgba(0,0,0,0.1))"
-      />
-      {/* Curved top highlight with more pronounced curve */}
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={Math.min(height * 0.15, 4)}
-        fill="rgba(255,255,255,0.4)"
-        rx={8}
-        ry={8}
-      />
-      {/* Additional curved accent on top */}
-      <rect
-        x={x + 1}
-        y={y + 1}
-        width={width - 2}
-        height={Math.min(height * 0.08, 2)}
-        fill="rgba(255,255,255,0.6)"
-        rx={6}
-        ry={6}
-      />
-    </g>
-  );
-};
 
 const DailyAttendanceBarChart = () => {
   // Calculate percentages for legend
@@ -134,10 +72,10 @@ const DailyAttendanceBarChart = () => {
   });
 
   return (
-    <Card className="p-6 frosted-glass">
+    <Card className="p-4 sm:p-6 frosted-glass min-w-0">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-4">
+        <div className="flex items-center gap-2 min-w-0">
           <h2 className="text-xl font-semibold text-foreground">
             Daily Attendance Bar Chart
           </h2>
@@ -146,9 +84,9 @@ const DailyAttendanceBarChart = () => {
           </Button>
         </div>
 
-        <div className="flex items-center gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
           {/* Legend */}
-          <div className="flex items-center gap-6 text-sm">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-sm">
             <div className="flex items-center gap-2">
               <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: 'hsl(var(--status-leave))' }} />
               <span className="text-muted-foreground">
@@ -193,7 +131,7 @@ const DailyAttendanceBarChart = () => {
       </div>
 
       {/* Chart */}
-      <div className="w-full h-[350px]">
+      <div className="w-full h-[320px] sm:h-[350px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}

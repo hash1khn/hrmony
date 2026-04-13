@@ -10,12 +10,9 @@ import {
   ChevronRight,
   Gift,
   Palmtree,
-  Briefcase,
   Clock,
   PartyPopper,
-  MoreHorizontal,
   Cake,
-  Calendar as CalendarIcon,
   Users,
 } from "lucide-react";
 
@@ -94,10 +91,10 @@ const CalendarCard = () => {
   ];
 
   return (
-    <Card className="p-6 h-full flex flex-col bg-card shadow-sm w-full max-w-4xl mx-auto">
+    <Card className="p-4 sm:p-6 h-full flex flex-col bg-card shadow-sm w-full max-w-4xl mx-auto min-w-0">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-4">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-admin-primary/10 flex items-center justify-center">
             <Calendar className="w-5 h-5 text-admin-primary" />
           </div>
@@ -108,9 +105,9 @@ const CalendarCard = () => {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center justify-between lg:justify-end gap-4">
           {/* Legend */}
-          <div className="flex items-center gap-3 text-xs">
+          <div className="hidden md:flex items-center gap-3 text-xs">
             <div className="flex items-center gap-1.5 bg-pink-50 px-2 py-1 rounded-md border border-pink-200">
               <div className="w-3 h-3 bg-pink-400 rounded-full flex items-center justify-center text-white">
                 <Cake className="w-1.5 h-1.5" />
@@ -142,7 +139,8 @@ const CalendarCard = () => {
       </div>
 
       {/* Calendar Grid */}
-      <div className="grid grid-cols-7 gap-3 text-center mb-6 p-4 bg-gradient-to-br from-slate-50/50 to-slate-100/30 rounded-2xl border border-slate-200/60 shadow-sm">
+      <div className="overflow-x-auto mb-6">
+      <div className="grid grid-cols-7 gap-3 text-center p-4 bg-gradient-to-br from-slate-50/50 to-slate-100/30 rounded-2xl border border-slate-200/60 shadow-sm min-w-[620px]">
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
           <div
             key={i}
@@ -236,9 +234,10 @@ const CalendarCard = () => {
           );
         })}
       </div>
+      </div>
 
 
-      <div className="grid grid-cols-2 gap-6 flex-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
         {/* Upcoming Birthdays */}
         <div className="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-5 flex flex-col border border-pink-200 shadow-sm">
           <div className="flex items-center gap-2 mb-4">

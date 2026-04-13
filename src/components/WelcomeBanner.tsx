@@ -13,11 +13,11 @@ const WelcomeBanner = () => {
 
   return (
     <div className="py-6" style={cssVariables}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
         {/* Left Section - Welcome Text and Metrics */}
-        <div>
+        <div className="min-w-0">
           <motion.h1 
-            className="text-5xl font-extralight text-gray-800 mb-6"
+            className="text-2xl sm:text-3xl lg:text-5xl font-extralight text-gray-800 mb-4 sm:mb-6 break-words"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
@@ -26,11 +26,11 @@ const WelcomeBanner = () => {
           </motion.h1>
           
           {/* Pill Metrics */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {metrics.map((metric, index) => (
               <motion.div
                 key={index}
-                className={`px-5 py-2.5 rounded-full text-sm ${
+                className={`px-3 sm:px-5 py-2 rounded-full text-xs sm:text-sm ${
                   metric.active 
                     ? `${theme.primary} text-white` 
                     : 'bg-gray-100 text-gray-600'
@@ -47,7 +47,7 @@ const WelcomeBanner = () => {
         </div>
 
         {/* Right Section - Stats */}
-        <div className="flex items-center gap-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 lg:gap-10 w-full xl:w-auto">
           {stats.map((stat, index) => {
             // Map string icon names to actual components
             const getIconComponent = (iconName: string) => {
@@ -67,15 +67,15 @@ const WelcomeBanner = () => {
             return (
               <motion.div
                 key={index}
-                className="flex items-center gap-5"
+                className="flex items-center gap-3 sm:gap-4"
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 + index * 0.1 }}
               >
-                <IconComponent className={`w-8 h-8 ${theme.primaryText}`} />
+                <IconComponent className={`w-6 h-6 sm:w-7 sm:h-7 ${theme.primaryText}`} />
                 <div>
-                  <div className="text-5xl font-light text-gray-800">{stat.value}</div>
-                  <div className="text-lg text-gray-500">{stat.label}</div>
+                  <div className="text-2xl sm:text-3xl lg:text-5xl font-light text-gray-800 leading-none">{stat.value}</div>
+                  <div className="text-sm sm:text-base lg:text-lg text-gray-500">{stat.label}</div>
                 </div>
               </motion.div>
             );

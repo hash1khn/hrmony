@@ -13,7 +13,7 @@ export default function EmployeeLayout({
     <AuthGuard requiredRole={UserRole.EMPLOYEE}>
       <div className="min-h-screen bg-gradient-employee">
         <DashboardHeader />
-        <main className="pb-10 px-4 lg:px-6 xl:px-8 pt-24">
+        <main className="pb-10 px-4 sm:px-6 lg:px-8 xl:px-10 pt-20">
           {children}
         </main>
         {/* <Footer /> */}
