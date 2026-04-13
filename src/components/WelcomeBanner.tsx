@@ -47,7 +47,7 @@ const WelcomeBanner = () => {
         </div>
 
         {/* Right Section - Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 lg:gap-10 w-full xl:w-auto">
+        <div className="flex flex-row flex-wrap items-center gap-6 sm:gap-8 lg:gap-10 w-full xl:w-auto xl:flex-nowrap xl:shrink-0">
           {stats.map((stat, index) => {
             // Map string icon names to actual components
             const getIconComponent = (iconName: string) => {

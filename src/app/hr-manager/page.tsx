@@ -21,72 +21,72 @@ const HRManagerDashboard = () => {
         </div>
 
         {/* KPI Cards - Modern Grid Layout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-6 hover:scale-[1.02]">
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
+          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-3 sm:p-6 hover:scale-[1.02]">
             <div className="absolute inset-0 bg-gradient-to-br from-red-500/10 via-transparent to-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-gradient-to-br from-red-500 to-red-600 rounded-2xl shadow-lg">
-                  <UserX className="w-6 h-6 text-white" />
+              <div className="flex items-center justify-between mb-2 sm:mb-4">
+                <div className="p-2 sm:p-3 bg-gradient-to-br from-red-500 to-red-600 rounded-xl sm:rounded-2xl shadow-lg">
+                  <UserX className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
                 </div>
                 <div className="text-right">
-                  <div className="text-3xl font-bold text-gray-900">6</div>
-                  <div className="text-sm text-red-600 font-medium">+2 from yesterday</div>
+                  <div className="text-2xl sm:text-3xl font-bold text-gray-900">6</div>
+                  <div className="text-xs sm:text-sm text-red-600 font-medium">+2 from yesterday</div>
                 </div>
               </div>
-              <h3 className="text-lg font-semibold text-gray-800 mb-1">Today Absent</h3>
-              <p className="text-sm text-gray-600">Employees absent today</p>
+              <h3 className="text-sm sm:text-lg font-semibold text-gray-800 mb-1">Today Absent</h3>
+              <p className="text-xs sm:text-sm text-gray-600">Employees absent today</p>
             </div>
           </Card>
 
-          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-6 hover:scale-[1.02]">
+          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-3 sm:p-6 hover:scale-[1.02]">
             <div className="absolute inset-0 bg-gradient-to-br from-orange-500/10 via-transparent to-yellow-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl shadow-lg">
-                  <Clock className="w-6 h-6 text-white" />
+              <div className="flex items-center justify-between mb-2 sm:mb-4">
+                <div className="p-2 sm:p-3 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl sm:rounded-2xl shadow-lg">
+                  <Clock className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
                 </div>
                 <div className="text-right">
-                  <div className="text-3xl font-bold text-gray-900">8</div>
-                  <div className="text-sm text-orange-600 font-medium">-1 from yesterday</div>
+                  <div className="text-2xl sm:text-3xl font-bold text-gray-900">8</div>
+                  <div className="text-xs sm:text-sm text-orange-600 font-medium">-1 from yesterday</div>
                 </div>
               </div>
-              <h3 className="text-lg font-semibold text-gray-800 mb-1">Late Arrivals</h3>
-              <p className="text-sm text-gray-600">Employees arrived late today</p>
+              <h3 className="text-sm sm:text-lg font-semibold text-gray-800 mb-1">Late Arrivals</h3>
+              <p className="text-xs sm:text-sm text-gray-600">Employees arrived late today</p>
             </div>
           </Card>
 
-          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-6 hover:scale-[1.02]">
+          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-3 sm:p-6 hover:scale-[1.02]">
             <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 via-transparent to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-2xl shadow-lg">
-                  <Ticket className="w-6 h-6 text-white" />
+              <div className="flex items-center justify-between mb-2 sm:mb-4">
+                <div className="p-2 sm:p-3 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl sm:rounded-2xl shadow-lg">
+                  <Ticket className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
                 </div>
                 <div className="text-right">
-                  <div className="text-3xl font-bold text-gray-900">12</div>
-                  <div className="text-sm text-indigo-600 font-medium">+3 this week</div>
+                  <div className="text-2xl sm:text-3xl font-bold text-gray-900">12</div>
+                  <div className="text-xs sm:text-sm text-indigo-600 font-medium">+3 this week</div>
                 </div>
               </div>
-              <h3 className="text-lg font-semibold text-gray-800 mb-1">Open Tickets</h3>
-              <p className="text-sm text-gray-600">Pending resolution</p>
+              <h3 className="text-sm sm:text-lg font-semibold text-gray-800 mb-1">Open Tickets</h3>
+              <p className="text-xs sm:text-sm text-gray-600">Pending resolution</p>
             </div>
           </Card>
 
-          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-6 hover:scale-[1.02]">
+          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-3 sm:p-6 hover:scale-[1.02]">
             <div className="absolute inset-0 bg-gradient-to-br from-slate-500/10 via-transparent to-gray-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
             <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-gradient-to-br from-slate-500 to-slate-600 rounded-2xl shadow-lg">
-                  <CalendarDays className="w-6 h-6 text-white" />
+              <div className="flex items-center justify-between mb-2 sm:mb-4">
+                <div className="p-2 sm:p-3 bg-gradient-to-br from-slate-500 to-slate-600 rounded-xl sm:rounded-2xl shadow-lg">
+                  <CalendarDays className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
                 </div>
                 <div className="text-right">
-                  <div className="text-3xl font-bold text-gray-900">8</div>
-                  <div className="text-sm text-slate-600 font-medium">+2 this week</div>
+                  <div className="text-2xl sm:text-3xl font-bold text-gray-900">8</div>
+                  <div className="text-xs sm:text-sm text-slate-600 font-medium">+2 this week</div>
                 </div>
               </div>
-              <h3 className="text-lg font-semibold text-gray-800 mb-1">Leave Requests</h3>
-              <p className="text-sm text-gray-600">Pending approval</p>
+              <h3 className="text-sm sm:text-lg font-semibold text-gray-800 mb-1">Leave Requests</h3>
+              <p className="text-xs sm:text-sm text-gray-600">Pending approval</p>
             </div>
           </Card>
         </div>

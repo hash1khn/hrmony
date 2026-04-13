@@ -14,7 +14,7 @@ const KPIGrid: React.FC = () => {
     <div className="w-full mx-auto space-y-6 sm:space-y-8">
 
       {/* KPI Cards Row - Zoom Stable Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-start lg:items-stretch">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
         {/* Total Employees - Donut Chart */}
         <TotalEmployeeCard />
 

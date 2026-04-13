@@ -179,40 +179,40 @@ const KPICard: React.FC<KPICardProps> = ({
       onClick={onClick}
       className="h-full"
     >
-      <Card className="h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass cursor-default flex flex-col relative overflow-hidden">
+      <Card className="h-full p-3 sm:p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass cursor-default flex flex-col relative overflow-hidden">
         {/* Background Pattern */}
         <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-green-50 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
         
         {/* Main Content */}
-        <div className="flex items-start mb-4 relative z-10">
-          {/* Interactive Image - Left Side */}
+        <div className="flex flex-col sm:flex-row items-start mb-2 sm:mb-4 relative z-10 gap-2 sm:gap-0">
+          {/* Interactive Image - Top on mobile, Left on sm+ */}
           {interactiveImage && (
-            <div className="mr-4 flex-shrink-0">
+            <div className="mr-0 sm:mr-4 flex-shrink-0 scale-75 sm:scale-100 origin-top-left">
               {renderInteractiveImage()}
             </div>
           )}
           
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             {/* Title */}
-            <h3 className="text-lg font-semibold text-gray-700 mb-3">{title}</h3>
+            <h3 className="text-xs sm:text-lg font-semibold text-gray-700 mb-1 sm:mb-3 truncate">{title}</h3>
             
             {/* Value */}
-            <div className="text-5xl font-bold text-gray-900 mb-3">
+            <div className="text-3xl sm:text-5xl font-bold text-gray-900 mb-1 sm:mb-3">
               <CountUp end={Number(value)} duration={1.5} separator="," />
             </div>
             
             {/* Description */}
-            <p className="text-base text-gray-600 mb-4 font-medium">{description}</p>
+            <p className="text-xs sm:text-base text-gray-600 mb-2 sm:mb-4 font-medium leading-tight">{description}</p>
             
             {/* Trend */}
             {trend && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 sm:gap-2">
                 {trend.includes('+') ? (
-                  <TrendingUp className="w-5 h-5 text-green-500" />
+                  <TrendingUp className="w-3 h-3 sm:w-5 sm:h-5 text-green-500 flex-shrink-0" />
                 ) : trend.includes('-') ? (
-                  <TrendingDown className="w-5 h-5 text-red-500" />
+                  <TrendingDown className="w-3 h-3 sm:w-5 sm:h-5 text-red-500 flex-shrink-0" />
                 ) : null}
-                <span className={`text-base font-semibold ${
+                <span className={`text-xs sm:text-base font-semibold ${
                   trend.includes('+') ? "text-green-600" : 
                   trend.includes('-') ? "text-red-600" : 
                   "text-gray-600"
