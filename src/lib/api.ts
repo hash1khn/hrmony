@@ -1525,6 +1525,13 @@ class ApiClient {
       body: JSON.stringify({ status }),
     });
   }
+
+  async retryScreening(jobId: number, applicationIds: number[]): Promise<ApiResponse<any>> {
+    return this.request<any>(`/jobs/${jobId}/resumes/retry`, {
+      method: "POST",
+      body: JSON.stringify({ application_ids: applicationIds }),
+    });
+  }
 }
 
 export const apiClient = new ApiClient(API_BASE_URL);

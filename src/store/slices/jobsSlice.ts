@@ -137,6 +137,18 @@ export const updateCandidateStatus = createAsyncThunk(
   }
 );
 
+export const retryScreening = createAsyncThunk(
+  'jobs/retryScreening',
+  async ({ jobId, applicationIds }: { jobId: number; applicationIds: number[] }, { rejectWithValue }) => {
+    try {
+      const res = await apiClient.retryScreening(jobId, applicationIds);
+      return res;
+    } catch (err: any) {
+      return rejectWithValue(err.message);
+    }
+  }
+);
+
 // ─── Slice ────────────────────────────────────────────────────────────────────
 
 const jobsSlice = createSlice({
@@ -260,6 +272,15 @@ const jobsSlice = createSlice({
           const idx = state.candidates.findIndex((c) => c.id === action.payload.id);
           if (idx !== -1) state.candidates[idx] = action.payload;
         }
+      });
+
+    // retryScreening — just track loading via isUploadingResumes reuse
+    builder
+      .addCase(retryScreening.pending, (state) => { state.isUploadingResumes = true; state.error = null; })
+      .addCase(retryScreening.fulfilled, (state) => { state.isUploadingResumes = false; })
+      .addCase(retryScreening.rejected, (state, action) => {
+        state.isUploadingResumes = false;
+        state.error = action.payload as string;
       });
   },
 });

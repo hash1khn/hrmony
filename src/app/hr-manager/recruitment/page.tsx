@@ -65,6 +65,7 @@ import {
   uploadResumes,
   updateCandidateStatus,
   clearCandidates,
+  retryScreening,
 } from '@/store/slices/jobsSlice';
 import {
   Job,
@@ -191,7 +192,13 @@ export default function HRManagerRecruitment() {
     if (allowed.length !== files.length) {
       toast({ title: 'Only PDF and DOCX files are supported', variant: 'destructive' });
     }
-    setSelectedFiles(allowed);
+    setSelectedFiles((prev) => {
+      const existingNames = new Set(prev.map((f) => f.name));
+      const newFiles = allowed.filter((f) => !existingNames.has(f.name));
+      return [...prev, ...newFiles];
+    });
+    // Reset input so the same file can be re-added if removed
+    e.target.value = '';
   };
 
   const handleUploadResumes = async () => {
@@ -222,6 +229,17 @@ export default function HRManagerRecruitment() {
       dispatch(fetchCandidates({ jobId, query: { page: candidatePage, limit: 10 } }));
     } else {
       toast({ title: 'Failed to update status', variant: 'destructive' });
+    }
+  };
+
+  const handleRetryScreening = async (applicationId: number) => {
+    if (!selectedJob) return;
+    const result = await dispatch(retryScreening({ jobId: selectedJob.id, applicationIds: [applicationId] }));
+    if (retryScreening.fulfilled.match(result)) {
+      toast({ title: 'Retry queued — AI is re-screening the resume' });
+      dispatch(fetchCandidates({ jobId: selectedJob.id, query: { page: candidatePage, limit: 10 } }));
+    } else {
+      toast({ title: String(result.payload ?? 'Retry failed'), variant: 'destructive' });
     }
   };
 
@@ -468,6 +486,15 @@ export default function HRManagerRecruitment() {
                               >
                                 <Eye className="w-4 h-4 text-muted-foreground" />
                               </Button>
+                              {(c.status === APPLICATION_STATUS.FAILED || c.status === APPLICATION_STATUS.DUPLICATE_REJECTED) && (
+                                <Button
+                                  variant="ghost" size="icon" title="Retry AI screening"
+                                  disabled={isUploadingResumes}
+                                  onClick={() => handleRetryScreening(c.id)}
+                                >
+                                  <RefreshCw className={`w-4 h-4 text-amber-600 ${isUploadingResumes ? 'animate-spin' : ''}`} />
+                                </Button>
+                              )}
                               <Button
                                 variant="ghost" size="icon" title="Shortlist"
                                 disabled={c.status === APPLICATION_STATUS.SHORTLISTED}
@@ -606,20 +633,82 @@ export default function HRManagerRecruitment() {
             <DialogDescription>Upload PDF or DOCX resumes. Each will be screened by AI and ranked against the job description.</DialogDescription>
           </DialogHeader>
           {isUploadingResumes ? (
-            <div className="flex flex-col items-center justify-center py-10 gap-4">
-              <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-              <p className="text-sm font-medium text-muted-foreground">AI is screening {selectedFiles.length} resume(s)…</p>
-              <p className="text-xs text-muted-foreground">This may take 15–30 seconds per file</p>
+            <div className="flex flex-col gap-3 py-4">
+              {/* Header */}
+              <div className="flex items-center gap-3 mb-1">
+                <div className="relative w-9 h-9 flex-shrink-0">
+                  <div className="absolute inset-0 rounded-full border-4 border-primary/20" />
+                  <div className="absolute inset-0 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+                  <Zap className="absolute inset-0 m-auto w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">AI Screening in Progress</p>
+                  <p className="text-xs text-muted-foreground">Analyzing {selectedFiles.length} resume{selectedFiles.length > 1 ? 's' : ''} against the job description…</p>
+                </div>
+              </div>
+
+              {/* Per-file animated cards */}
+              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                {selectedFiles.map((f, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.12 }}
+                    className="relative flex items-center gap-3 rounded-lg border bg-muted/50 px-3 py-2 overflow-hidden"
+                  >
+                    {/* Shimmer scan line */}
+                    <motion.div
+                      className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-primary/20 to-transparent pointer-events-none"
+                      initial={{ left: '-4rem' }}
+                      animate={{ left: ['calc(-4rem)', 'calc(100% + 4rem)'] }}
+                      transition={{ repeat: Infinity, duration: 1.4 + i * 0.3, ease: 'linear', delay: i * 0.2 }}
+                    />
+                    <div className="w-7 h-7 rounded flex items-center justify-center bg-primary/10 flex-shrink-0 z-10">
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 text-primary" />
+                      </motion.div>
+                    </div>
+                    <div className="flex-1 min-w-0 z-10">
+                      <p className="text-xs font-medium truncate">{f.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{(f.size / 1024).toFixed(0)} KB · Scanning…</p>
+                    </div>
+                    <motion.div
+                      className="flex gap-0.5 items-end z-10"
+                      initial={false}
+                    >
+                      {[0, 1, 2].map((bar) => (
+                        <motion.div
+                          key={bar}
+                          className="w-0.5 bg-primary rounded-full"
+                          animate={{ height: ['4px', '14px', '4px'] }}
+                          transition={{ repeat: Infinity, duration: 0.8, delay: bar * 0.15 + i * 0.1, ease: 'easeInOut' }}
+                        />
+                      ))}
+                    </motion.div>
+                  </motion.div>
+                ))}
+              </div>
+
+              <p className="text-xs text-muted-foreground text-center mt-1">
+                ≈ 15–30 seconds per file · Please keep this window open
+              </p>
             </div>
           ) : (
-            <div className="space-y-4 py-2">
+            <div className="space-y-3 py-2">
+              {/* Drop zone — compact when files already selected */}
               <div
-                className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary transition-colors"
+                className={`border-2 border-dashed rounded-lg text-center cursor-pointer hover:border-primary transition-colors ${selectedFiles.length > 0 ? 'p-3' : 'p-8'}`}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">Click to select files or drag and drop</p>
-                <p className="text-xs text-muted-foreground mt-1">PDF, DOCX — multiple files allowed</p>
+                <Upload className={`mx-auto mb-1 text-muted-foreground ${selectedFiles.length > 0 ? 'w-5 h-5' : 'w-8 h-8 mb-2'}`} />
+                <p className="text-sm text-muted-foreground">
+                  {selectedFiles.length > 0 ? 'Click to add more files' : 'Click to select files or drag and drop'}
+                </p>
+                <p className="text-xs text-muted-foreground">PDF, DOCX · up to 20 files</p>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -629,16 +718,34 @@ export default function HRManagerRecruitment() {
                   onChange={handleFileChange}
                 />
               </div>
+
+              {/* Selected files list */}
               {selectedFiles.length > 0 && (
-                <div className="space-y-1">
-                  {selectedFiles.map((f, i) => (
-                    <div key={i} className="flex items-center justify-between text-sm bg-muted rounded px-3 py-2">
-                      <span className="truncate">{f.name}</span>
-                      <button onClick={() => setSelectedFiles((prev) => prev.filter((_, j) => j !== i))}>
-                        <X className="w-4 h-4 text-muted-foreground hover:text-destructive" />
-                      </button>
-                    </div>
-                  ))}
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground mb-1.5">
+                    {selectedFiles.length} file{selectedFiles.length > 1 ? 's' : ''} selected
+                  </p>
+                  <div className="space-y-1 max-h-52 overflow-y-auto pr-0.5">
+                    {selectedFiles.map((f, i) => (
+                      <div key={i} className="flex items-center gap-2 text-sm bg-muted rounded px-3 py-2">
+                        <div className="w-6 h-6 rounded flex items-center justify-center bg-primary/10 flex-shrink-0">
+                          <span className="text-[9px] font-bold text-primary uppercase">
+                            {f.name.split('.').pop()}
+                          </span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="truncate text-xs font-medium">{f.name}</p>
+                          <p className="text-[10px] text-muted-foreground">{(f.size / 1024).toFixed(0)} KB</p>
+                        </div>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setSelectedFiles((prev) => prev.filter((_, j) => j !== i)); }}
+                          className="flex-shrink-0"
+                        >
+                          <X className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
