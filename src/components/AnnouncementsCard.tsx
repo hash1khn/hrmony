@@ -91,8 +91,8 @@ function formatDate(iso: string | null | undefined): string {
 
 /**
  * For employees: show only published, non-expired announcements.
- * Backend does NOT filter by role — it returns all non-deleted org announcements.
- * This frontend filter is the only guard for employees.
+ * The backend enforces the same rule; this keeps the UI correct immediately
+ * if cached or optimistic rows are already in Redux.
  */
 function isVisibleToEmployee(a: Announcement): boolean {
   if (a.status !== "published") return false;
@@ -502,9 +502,12 @@ export default function AnnouncementsSection() {
     dispatch(fetchAnnouncements({ page: 1, limit: 10 }));
   }, [dispatch]);
 
-  // Issue 3: employees only see published, non-expired announcements.
-  // Backend does NOT filter by role — returns all non-deleted org announcements.
-  // This frontend filter is the only visibility guard for employees.
+  useEffect(() => {
+    if (isEmployee && filter === "draft") {
+      setFilter("all");
+    }
+  }, [filter, isEmployee]);
+
   const roleFilteredList = isEmployee
     ? list.filter(isVisibleToEmployee)
     : list;

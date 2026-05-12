@@ -86,65 +86,7 @@ interface Employee {
   payrollTotal?: number;
 }
 
-// --- UPDATED MOCK DATA ---
-// Added gender, dob, social, and leave data to match the new design
-const getEmployeeData = (id: string) => {
-  const employees = [
-    {
-      id: "1",
-      name: "Mia Torres",
-      email: "mia.torres@company.com",
-      phone: "+62 812-3456-7890",
-      department: "Human Resources",
-      role: "HR Officer",
-      manager: "Jane Smith",
-      salary: "$3,200", // Base salary from image
-      status: "Active",
-      hireDate: "2033-02-14", // "14 February 2033"
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Mia",
-      address: "Jl. Melati No. 45, Sleman, Yogyakarta, Indonesia",
-      // New fields from image
-      employmentType: "Full-Time",
-      workModel: "Hybrid",
-      gender: "Female",
-      dob: "1993-03-28", // "28 March 1993"
-      social: {
-        linkedin: "#",
-        twitter: "#",
-        instagram: "#",
-      },
-      leaves: {
-        all: { taken: 14, total: 20 },
-        annual: { taken: 10, total: 16 },
-        casual: { taken: 8, total: 24 }, // Assuming this is hours
-        sick: { taken: 3, total: 8 },
-      },
-      payroll: [
-        { item: "Base Salary", amount: 3200, type: "description" as const },
-        { item: "Allowances", type: "header" as const },
-        { item: "Transportation", amount: 120, type: "item" as const },
-        { item: "Meal", amount: 110, type: "item" as const },
-        { item: "Internet (Hybrid)", amount: 70, type: "item" as const },
-        { item: "Benefits", type: "header" as const },
-        { item: "Health Insurance", amount: 120, type: "item" as const },
-        { item: "Life Insurance", amount: 40, type: "item" as const },
-        { item: "Company Device", amount: 65, type: "item" as const },
-        { item: "Training Program", amount: 80, type: "item" as const },
-        { item: "Fitness Membership", amount: 50, type: "item" as const },
-      ]
-    },
-    // ... other employees
-  ];
-  
-  const emp = employees.find(emp => emp.id === id);
-  if (emp) {
-    const totalValue = emp.payroll
-      .filter(item => typeof item.amount === 'number')
-      .reduce((sum, item) => sum + (item.amount || 0), 0);
-    return { ...emp, payrollTotal: totalValue };
-  }
-  return undefined;
-};
+// Mock data removed — all employee data is sourced from Redux (selectedEmployee)
 
 // --- Column 1: Employee Profile Card ---
 const EmployeeProfileCard = ({ employee }: { employee: Employee }) => (
@@ -233,7 +175,9 @@ const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
         <div>
           <p className="text-xs text-gray-500">Date of Birth</p>
           <p className="font-medium text-sm text-gray-800">
-            {new Date(employee.dob).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+            {employee.dob === '—' || !employee.dob
+              ? '—'
+              : new Date(employee.dob).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
         </div>
       </div>
@@ -312,7 +256,7 @@ const PayrollSummaryCard = ({ payroll, total }: { payroll: PayrollItem[]; total:
     <CardContent>
       <div className="mb-4">
         <span className="text-xs text-gray-500">Description</span>
-        <span className="float-right text-xs text-gray-500">Amount (USD/month)</span>
+        <span className="float-right text-xs text-gray-500">Amount (PKR/month)</span>
       </div>
       <div className="space-y-3">
         {payroll.map((item: PayrollItem, index: number) => {
@@ -323,7 +267,7 @@ const PayrollSummaryCard = ({ payroll, total }: { payroll: PayrollItem[]; total:
             <div key={index} className="flex justify-between text-sm">
               <span className="text-gray-600">{item.item}</span>
               <span className="font-medium text-gray-800">
-                {item.amount ? `$${item.amount.toLocaleString()}` : '...'}
+                {item.amount ? `₨${item.amount.toLocaleString()}` : '...'}
               </span>
             </div>
           )
@@ -331,7 +275,7 @@ const PayrollSummaryCard = ({ payroll, total }: { payroll: PayrollItem[]; total:
       </div>
       <div className="border-t border-gray-200 mt-5 pt-4 flex justify-between">
         <span className="font-semibold text-gray-800">Total Monthly Value</span>
-        <span className="font-bold text-lg text-[hsl(var(--accent))]">${total.toLocaleString()}</span>
+        <span className="font-bold text-lg text-[hsl(var(--accent))]">₨{total.toLocaleString()}</span>
       </div>
     </CardContent>
   </Card>
@@ -517,29 +461,29 @@ export default function EmployeeDetailPage() {
     id: selectedEmployee.id.toString(),
     name: selectedEmployee.name,
     email: selectedEmployee.email,
-    phone: selectedEmployee.phone || "N/A",
+    phone: selectedEmployee.phone || "—",
     department: selectedEmployee.department,
     role: (selectedEmployee.position || selectedEmployee.role || "Employee") as string,
-    manager: selectedEmployee.manager || "N/A",
-    salary: selectedEmployee.salary ? `$${selectedEmployee.salary.toLocaleString()}` : "N/A",
+    manager: selectedEmployee.manager || "—",
+    salary: selectedEmployee.salary ? `₨${selectedEmployee.salary.toLocaleString()}` : "—",
     status: selectedEmployee.status,
     hireDate: selectedEmployee.hireDate,
     avatar: selectedEmployee.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${selectedEmployee.name}`,
-    address: "N/A", // Not in API response
-    employmentType: "Full-Time", // Default
-    workModel: "On-site", // Default
-    gender: "N/A", // Not in API response
-    dob: "N/A", // Not in API response
+    address: "—", // Not returned by API
+    employmentType: "—", // Not returned by API
+    workModel: "—", // Not returned by API
+    gender: "—", // Not returned by API
+    dob: "—", // Not returned by API
     social: {
       linkedin: "",
       twitter: "",
       instagram: ""
     },
     leaves: {
-      all: { taken: 0, total: 20 },
-      annual: { taken: 0, total: 15 },
-      casual: { taken: 0, total: 5 },
-      sick: { taken: 0, total: 10 }
+      all: { taken: 0, total: 0 },
+      annual: { taken: 0, total: 0 },
+      casual: { taken: 0, total: 0 },
+      sick: { taken: 0, total: 0 }
     },
     payroll: [],
     payrollTotal: 0

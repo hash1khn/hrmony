@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 
 interface UserDropdownProps {
@@ -23,6 +24,14 @@ interface UserDropdownProps {
 const UserDropdown: React.FC<UserDropdownProps> = ({ className, style }) => {
   const { user, logout } = useAuth();
   const { theme, cssVariables, role } = useTheme();
+  const router = useRouter();
+
+  const getProfileRoute = () => {
+    const r = user?.role ?? role;
+    if (r === 'admin') return '/admin/settings';
+    if (r === 'hr_manager') return '/hr-manager/settings';
+    return '/employee/profile';
+  };
 
   const handleLogout = async () => {
     try {
@@ -90,7 +99,10 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ className, style }) => {
         
         <DropdownMenuSeparator />
         
-        <DropdownMenuItem className="flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-50">
+        <DropdownMenuItem
+          className="flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-50"
+          onClick={() => router.push(getProfileRoute())}
+        >
           <UserCircle className={`h-4 w-4 ${theme.primaryText}`} />
           <span className="text-sm">Profile</span>
         </DropdownMenuItem>

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
 import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Mail, Phone, Calendar, UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, TrendingDown, AlertTriangle, Copy, Check } from 'lucide-react';
@@ -47,7 +48,9 @@ export default function HRManagement() {
   const { theme, themeClasses, cssVariables, role } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState("managers");
+  const actionHandled = useRef(false);
   
   // Redux state for HR Managers
   const { hrManagers, isLoading: hrManagersLoading, error: hrManagersError, totalCount: hrManagersTotal, currentPage: hrManagersPage, pageSize: hrManagersPageSize } = useAppSelector((state) => state.hrManagers);
@@ -93,6 +96,23 @@ export default function HRManagement() {
       pageSize: hrManagersPageSize,
     }));
   }, [dispatch, hrManagersPage, hrManagersPageSize]);
+
+  // Handle URL query params: ?tab=employees&action=add
+  useEffect(() => {
+    if (actionHandled.current) return;
+    const tab = searchParams.get('tab');
+    const action = searchParams.get('action');
+    if (tab === 'employees') {
+      setActiveTab('employees');
+      if (action === 'add') {
+        actionHandled.current = true;
+        // Dispatch custom event after a short tick so EmployeeManagement has mounted
+        setTimeout(() => {
+          window.dispatchEvent(new Event('openAddEmployeeModal'));
+        }, 200);
+      }
+    }
+  }, [searchParams]);
 
   const [newHRManager, setNewHRManager] = useState({
 

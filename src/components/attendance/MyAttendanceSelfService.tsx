@@ -40,8 +40,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTheme } from "@/hooks/useTheme";
 import { useShifts } from "@/hooks/useShifts";
 import { useToast } from "@/components/ui/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyAttendance, markAttendance } from "@/store/slices/attendanceSlice";
+import { fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
 import {
   AttendanceViewType,
   AttendanceStatus,
@@ -60,6 +62,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
   const { theme, themeClasses, cssVariables } = useTheme();
   const { shifts } = useShifts();
   const { toast } = useToast();
+  const { user } = useAuth();
   const dispatch = useAppDispatch();
 
   const attendances = useAppSelector((state) => state.attendance.myAttendances) ?? [];
@@ -68,6 +71,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
   const mutationLoading = useAppSelector((state) => state.attendance.mutationLoading);
   const error = useAppSelector((state) => state.attendance.error) ?? null;
   const viewInfo = useAppSelector((state) => state.attendance.myViewInfo) ?? null;
+  const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
 
   const [viewType, setViewType] = useState<AttendanceViewType>(AttendanceViewType.MONTHLY);
   const [selectedDate, setSelectedDate] = useState<string>(
@@ -90,6 +94,10 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
   useEffect(() => {
     dispatch(fetchMyAttendance(attendanceQuery));
   }, [dispatch, attendanceQuery]);
+
+  useEffect(() => {
+    dispatch(fetchMyLeaveBalances(undefined));
+  }, [dispatch]);
 
   const today = new Date().toISOString().split("T")[0];
   const dayKey = (d: string) => (d || "").split("T")[0];
@@ -637,6 +645,30 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
                       </Badge>
                     ) : (
                       <Badge variant="secondary">Not Checked In</Badge>
+                    )}
+                  </div>
+
+                  {/* Role */}
+                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <span className="text-sm font-medium text-foreground/80">Role</span>
+                    <span className="text-sm font-medium capitalize">
+                      {user?.role?.replace('_', ' ') ?? '—'}
+                    </span>
+                  </div>
+
+                  {/* Leave balance summary */}
+                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <span className="text-sm font-medium text-foreground/80">Leave Balance</span>
+                    {myLeaveBalances.length === 0 ? (
+                      <span className="text-sm text-muted-foreground">—</span>
+                    ) : (
+                      <div className="text-sm font-medium text-right">
+                        {myLeaveBalances.map((b: any, i: number) => (
+                          <div key={i}>
+                            {b.leave_type_name ?? b.leave_type ?? 'Leave'}: {b.balance ?? '—'} days
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
 

@@ -1,3 +1,6 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
 import { User, Bell, Lock, Palette } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -5,8 +8,34 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function Settings() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+
+  useEffect(() => {
+    if (user) {
+      setFirstName(user.first_name ?? "");
+      setLastName(user.last_name ?? "");
+      setEmail(user.email ?? "");
+      setPhone(user.phone ?? "");
+    }
+  }, [user]);
+
+  const handleSaveAccount = () => {
+    toast({
+      title: "Settings saved",
+      description: "Profile updates must be done via the API. Contact an administrator.",
+    });
+  };
+
   return (
     <div className="min-h-screen bg-white p-4 lg:p-6 xl:p-8">
       <div className="space-y-8">
@@ -44,30 +73,63 @@ export default function Settings() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="firstName">First Name</Label>
-                    <Input id="firstName" placeholder="John" className="rounded-xl" />
+                    <Input
+                      id="firstName"
+                      value={firstName}
+                      readOnly
+                      className="rounded-xl bg-muted/30"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="lastName">Last Name</Label>
-                    <Input id="lastName" placeholder="Doe" className="rounded-xl" />
+                    <Input
+                      id="lastName"
+                      value={lastName}
+                      readOnly
+                      className="rounded-xl bg-muted/30"
+                    />
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="email">Email Address</Label>
-                  <Input id="email" type="email" placeholder="john@company.com" className="rounded-xl" />
+                  <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    readOnly
+                    className="rounded-xl bg-muted/30"
+                  />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="phone">Phone Number</Label>
-                  <Input id="phone" type="tel" placeholder="+1 (555) 000-0000" className="rounded-xl" />
+                  <Input
+                    id="phone"
+                    type="tel"
+                    value={phone || "—"}
+                    readOnly
+                    className="rounded-xl bg-muted/30"
+                  />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="avatar">Profile Picture</Label>
-                  <Input id="avatar" type="file" className="rounded-xl" />
+                  <Label htmlFor="role">Role</Label>
+                  <Input
+                    id="role"
+                    value={user?.role?.replace("_", " ") ?? ""}
+                    readOnly
+                    className="rounded-xl bg-muted/30 capitalize"
+                  />
                 </div>
 
-                <Button className="rounded-full">Save Changes</Button>
+                <p className="text-sm text-muted-foreground">
+                  To update your profile information, contact a system administrator.
+                </p>
+
+                <Button className="rounded-full" onClick={handleSaveAccount}>
+                  Save Changes
+                </Button>
               </div>
             </Card>
           </TabsContent>
@@ -84,7 +146,7 @@ export default function Settings() {
                   </div>
                   <Switch />
                 </div>
-                
+
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-medium">Leave Requests</p>
@@ -109,13 +171,9 @@ export default function Settings() {
                   <Switch />
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Weekly Reports</p>
-                    <p className="text-sm text-muted-foreground">Receive weekly summary reports</p>
-                  </div>
-                  <Switch />
-                </div>
+                <p className="text-sm text-muted-foreground">
+                  Notification settings are local preferences only.
+                </p>
 
                 <Button className="rounded-full">Save Preferences</Button>
               </div>
@@ -140,7 +198,10 @@ export default function Settings() {
                     <Label htmlFor="confirmPassword">Confirm New Password</Label>
                     <Input id="confirmPassword" type="password" className="rounded-xl" />
                   </div>
-                  <Button className="rounded-full">Update Password</Button>
+                  <p className="text-sm text-muted-foreground">
+                    Password change is not yet wired to the API. Contact an administrator.
+                  </p>
+                  <Button className="rounded-full" disabled>Update Password</Button>
                 </div>
               </Card>
 
@@ -150,9 +211,9 @@ export default function Settings() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium">Enable 2FA</p>
-                      <p className="text-sm text-muted-foreground">Add an extra layer of security to your account</p>
+                      <p className="text-sm text-muted-foreground">Not available — coming soon</p>
                     </div>
-                    <Switch />
+                    <Switch disabled />
                   </div>
                 </div>
               </Card>
@@ -187,6 +248,10 @@ export default function Settings() {
                   </div>
                   <Switch />
                 </div>
+
+                <p className="text-sm text-muted-foreground">
+                  Theme preferences are local — they do not persist across devices.
+                </p>
 
                 <Button className="rounded-full">Save Preferences</Button>
               </div>

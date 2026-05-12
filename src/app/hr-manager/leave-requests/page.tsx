@@ -85,6 +85,15 @@ export default function HRManagerLeaveRequests() {
   const leaveReport = useAppSelector((state) => state.leave.leaveReport);
   const leaveReportLoading = useAppSelector((state) => state.leave.leaveReportLoading);
 
+  // View Details modal state
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [detailsRequest, setDetailsRequest] = useState<HrLeaveRequestRow | null>(null);
+
+  const handleViewDetails = (request: HrLeaveRequestRow) => {
+    setDetailsRequest(request);
+    setShowDetailsModal(true);
+  };
+
   // Adjust Balance modal state
   const [showAdjustBalanceModal, setShowAdjustBalanceModal] = useState(false);
   const [adjustBalanceForm, setAdjustBalanceForm] = useState({
@@ -302,13 +311,9 @@ export default function HRManagerLeaveRequests() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className={themeClasses.secondaryButton}>
+          <Button variant="outline" className={themeClasses.secondaryButton} disabled title="Coming soon">
             <Download className="w-4 h-4 mr-2" />
             Export Report
-          </Button>
-          <Button className={themeClasses.primaryButton}>
-            <Calendar className="w-4 h-4 mr-2" />
-            Calendar View
           </Button>
         </div>
       </div>
@@ -584,17 +589,13 @@ export default function HRManagerLeaveRequests() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleViewDetails(request)}>
                                 <Eye className="w-4 h-4 mr-2" />
                                 View Details
                               </DropdownMenuItem>
-                              <DropdownMenuItem>
+                              <DropdownMenuItem disabled className="opacity-50 cursor-not-allowed">
                                 <Edit className="w-4 h-4 mr-2" />
-                                Edit Request
-                              </DropdownMenuItem>
-                              <DropdownMenuItem>
-                                <Download className="w-4 h-4 mr-2" />
-                                Export Data
+                                Edit Request (not available)
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -640,21 +641,36 @@ export default function HRManagerLeaveRequests() {
           <Card className="frosted-glass">
             <CardHeader>
               <CardTitle>Leave Calendar</CardTitle>
-              <CardDescription>Visual calendar view of all leave requests and approvals</CardDescription>
+              <CardDescription>
+                Leave requests for the current period — calendar view coming soon
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-7 gap-2 mb-4">
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                  <div key={day} className="text-center font-semibold text-sm text-foreground/70 p-2">
-                    {day}
-                  </div>
-                ))}
-              </div>
-              <div className="text-center py-12 text-foreground/50">
-                <Calendar className="w-12 h-12 mx-auto mb-4" />
-                <p>Calendar view will be implemented here</p>
-                <p className="text-sm">This would show a monthly calendar with leave requests highlighted</p>
-              </div>
+              {leaveRequests.length === 0 ? (
+                <div className="text-center py-12 text-foreground/50">
+                  <Calendar className="w-12 h-12 mx-auto mb-4" />
+                  <p className="font-medium">No leave requests found</p>
+                  <p className="text-sm">Adjust filters on the Leave Requests tab to load data</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {leaveRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border"
+                    >
+                      <div>
+                        <p className="font-medium text-sm">{req.name}</p>
+                        <p className="text-xs text-muted-foreground">{req.leaveType} · {req.department}</p>
+                      </div>
+                      <div className="text-right text-xs text-muted-foreground">
+                        <p>{req.startDate} — {req.endDate}</p>
+                        <p>{req.totalDays} days · {req.status}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -722,6 +738,30 @@ export default function HRManagerLeaveRequests() {
                 </Button>
               </div>
 
+              {leaveReport?.summary && (
+                <div className="flex flex-wrap gap-4 mt-4 p-4 bg-muted/20 rounded-lg border text-sm">
+                  {leaveReport.summary.total_requests != null && (
+                    <span><span className="font-medium">Total Requests:</span> {leaveReport.summary.total_requests}</span>
+                  )}
+                  {leaveReport.summary.approved != null && (
+                    <span><span className="font-medium">Approved:</span> {leaveReport.summary.approved}</span>
+                  )}
+                  {leaveReport.summary.pending != null && (
+                    <span><span className="font-medium">Pending:</span> {leaveReport.summary.pending}</span>
+                  )}
+                  {leaveReport.summary.rejected != null && (
+                    <span><span className="font-medium">Rejected:</span> {leaveReport.summary.rejected}</span>
+                  )}
+                  {leaveReport.summary.total_days != null && (
+                    <span><span className="font-medium">Total Days:</span> {leaveReport.summary.total_days}</span>
+                  )}
+                  {leaveReport.period && (
+                    <span className="ml-auto text-muted-foreground">
+                      Period: {leaveReport.period.start || leaveReport.period.year || ''}{leaveReport.period.end ? ` – ${leaveReport.period.end}` : ''}
+                    </span>
+                  )}
+                </div>
+              )}
               {leaveReport && (
                 <div className="rounded-md border mt-4">
                   <Table>
@@ -734,8 +774,8 @@ export default function HRManagerLeaveRequests() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {Array.isArray(leaveReport) && leaveReport.length > 0 ? (
-                        leaveReport.map((row: any, idx: number) => (
+                      {leaveReport?.leaves && Array.isArray(leaveReport.leaves) && leaveReport.leaves.length > 0 ? (
+                        leaveReport.leaves.map((row: any, idx: number) => (
                           <TableRow key={idx}>
                             <TableCell>{row.employee_name || row.employee_id || '-'}</TableCell>
                             <TableCell>{row.leave_type || '-'}</TableCell>
@@ -748,7 +788,7 @@ export default function HRManagerLeaveRequests() {
                       ) : (
                         <TableRow>
                           <TableCell colSpan={4} className="text-center py-4 text-muted-foreground">
-                            No report data. Click Generate Report to load.
+                            {leaveReport ? 'No leave records for the selected filters.' : 'No report data. Click Generate Report to load.'}
                           </TableCell>
                         </TableRow>
                       )}
@@ -918,6 +958,84 @@ export default function HRManagerLeaveRequests() {
               {adjustBalanceSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
               Save Balance
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Details Modal */}
+      <Dialog open={showDetailsModal} onOpenChange={(v) => { if (!v) { setShowDetailsModal(false); setDetailsRequest(null); } }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="w-5 h-5 text-primary" />
+              Leave Request Details
+            </DialogTitle>
+            <DialogDescription>Full details for this leave request</DialogDescription>
+          </DialogHeader>
+          {detailsRequest && (
+            <div className="space-y-4 text-sm">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Employee</p>
+                  <p className="font-medium mt-0.5">{detailsRequest.name}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Employee ID</p>
+                  <p className="font-medium mt-0.5">{detailsRequest.employeeId || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Department</p>
+                  <p className="font-medium mt-0.5">{detailsRequest.department || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Manager</p>
+                  <p className="font-medium mt-0.5">{detailsRequest.manager || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Leave Type</p>
+                  <p className="font-medium mt-0.5">{detailsRequest.leaveType}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Status</p>
+                  <div className="mt-0.5">{getStatusBadge(detailsRequest.status)}</div>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Start Date</p>
+                  <p className="font-medium mt-0.5">{detailsRequest.startDate}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">End Date</p>
+                  <p className="font-medium mt-0.5">{detailsRequest.endDate}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Duration</p>
+                  <p className="font-medium mt-0.5">{detailsRequest.totalDays} day{detailsRequest.totalDays !== 1 ? 's' : ''}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Contact</p>
+                  <p className="font-medium mt-0.5">{detailsRequest.contact || '—'}</p>
+                </div>
+              </div>
+              {detailsRequest.reason && (
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Reason</p>
+                  <p className="mt-0.5 p-3 bg-muted/20 rounded-md border">{detailsRequest.reason}</p>
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowDetailsModal(false); setDetailsRequest(null); }}>Close</Button>
+            {detailsRequest?.statusRaw === 'pending' && (
+              <>
+                <Button variant="destructive" onClick={() => { setShowDetailsModal(false); if (detailsRequest) handleReject(detailsRequest); }}>
+                  <XCircle className="w-4 h-4 mr-2" />Reject
+                </Button>
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground" onClick={() => { setShowDetailsModal(false); if (detailsRequest) handleApprove(detailsRequest); }}>
+                  <CheckCircle className="w-4 h-4 mr-2" />Approve
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

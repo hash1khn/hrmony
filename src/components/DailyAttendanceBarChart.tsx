@@ -33,7 +33,7 @@ const DailyAttendanceBarChart = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }, []);
 
-  const { attendances, isLoading } = useAppSelector((s) => s.attendance);
+  const { attendances, listLoading: isLoading } = useAppSelector((s) => s.attendance);
   const { departments } = useAppSelector((s) => s.organization);
 
   useEffect(() => {

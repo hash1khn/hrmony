@@ -24,7 +24,7 @@ const HRManagerDashboard = () => {
   const todayStr = localDateString();
 
   // Fetch today's attendance data
-  const { attendances, isLoading: attendanceLoading } = useAppSelector((s) => s.attendance);
+  const { attendances, listLoading: attendanceLoading } = useAppSelector((s) => s.attendance);
   useEffect(() => {
     dispatch(fetchAttendances({ from: todayStr, to: todayStr, limit: 100 }));
   }, [dispatch, todayStr]);

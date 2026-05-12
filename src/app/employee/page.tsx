@@ -12,7 +12,7 @@ import { AttendanceViewType } from "@/types/attendance.types";
 
 const EmployeeDashboard = () => {
   const dispatch = useAppDispatch();
-  const { mySummary, isLoading: attendanceLoading } = useAppSelector((s) => s.attendance);
+  const { mySummary, myAttendanceLoading: attendanceLoading } = useAppSelector((s) => s.attendance);
 
   useEffect(() => {
     // Fetch weekly attendance summary to populate the "Days Present" stat
