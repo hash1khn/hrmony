@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import Image from "next/image";
+import React, { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -13,125 +12,137 @@ import {
   Clock,
   PartyPopper,
   Cake,
-  Users,
 } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchHolidays } from "@/store/slices/organizationSlice";
+import type { Holiday } from "@/types/organization.types";
+
+type CalendarEvent = {
+  date: number;
+  type: "holiday";
+  title: string;
+  description?: string;
+};
+
+const parseHolidayDate = (holiday: Holiday, year: number): Date => {
+  const [datePart] = holiday.date.split("T");
+  const [sourceYear, month, day] = datePart.split("-").map(Number);
+  return new Date(holiday.is_recurring ? year : sourceYear, month - 1, day);
+};
+
+const formatMonthDay = (date: Date): string =>
+  date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 const CalendarCard = () => {
-  // Month simulation
-  const monthDays = Array.from({ length: 30 }, (_, i) => i + 1);
+  const dispatch = useAppDispatch();
+  const { holidays, holidaysLoading } = useAppSelector((s) => s.organization);
+  const [visibleDate, setVisibleDate] = useState(() => new Date());
+  const visibleYear = visibleDate.getFullYear();
+  const visibleMonth = visibleDate.getMonth();
 
-  const events = [
-    {
-      date: 5,
-      type: "birthday",
-      title: "Ali Raza's Birthday",
-      image: "https://avatar.iran.liara.run/public",
-      person: "Ali Raza",
-    },
-    {
-      date: 12,
-      type: "holiday",
-      title: "Eid Milad-un-Nabi",
-    },
-    {
-      date: 18,
-      type: "meeting",
-      title: "HR Monthly Review",
-    },
-    {
-      date: 25,
-      type: "birthday",
-      title: "Ayesha Khan's Birthday",
-      image: "https://avatar.iran.liara.run/public/girl",
-      person: "Ayesha Khan",
-    },
-    // Add overlapping events for demonstration
-    {
-      date: 5,
-      type: "holiday",
-      title: "Company Anniversary",
-    },
-    {
-      date: 12,
-      type: "meeting",
-      title: "Team Standup",
-    },
-  ];
+  useEffect(() => {
+    dispatch(fetchHolidays({ year: visibleYear }));
+  }, [dispatch, visibleYear]);
+
+  const monthDays = useMemo<(number | null)[]>(() => {
+    const firstWeekday = new Date(visibleYear, visibleMonth, 1).getDay();
+    const daysInMonth = new Date(visibleYear, visibleMonth + 1, 0).getDate();
+    return [
+      ...Array.from({ length: firstWeekday }, () => null),
+      ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+    ];
+  }, [visibleMonth, visibleYear]);
+
+  const events = useMemo<CalendarEvent[]>(() => {
+    return holidays
+      .map((holiday) => {
+        const date = parseHolidayDate(holiday, visibleYear);
+        return {
+          date,
+          event: {
+            date: date.getDate(),
+            type: "holiday" as const,
+            title: holiday.name,
+            description: holiday.description,
+          },
+        };
+      })
+      .filter(({ date }) => date.getFullYear() === visibleYear && date.getMonth() === visibleMonth)
+      .map(({ event }) => event);
+  }, [holidays, visibleMonth, visibleYear]);
+
+  const upcomingHolidays = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return holidays
+      .map((holiday) => {
+        const date = parseHolidayDate(holiday, today.getFullYear());
+        if (holiday.is_recurring && date < today) {
+          date.setFullYear(today.getFullYear() + 1);
+        }
+        return { holiday, date };
+      })
+      .filter(({ date }) => date >= today)
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
+      .slice(0, 3);
+  }, [holidays]);
+
+  const currentMonthLabel = visibleDate.toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+  const todayLabel = new Date().toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
 
   const eventTypeStyles: Record<string, string> = {
-    birthday: "bg-gradient-to-br from-pink-50 to-pink-100 border-pink-200 shadow-pink-100/50",
-    holiday: "bg-gradient-to-br from-green-50 to-green-100 border-green-200 shadow-green-100/50",
-    meeting: "bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 shadow-blue-100/50",
+    holiday: "bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/10 border-[hsl(var(--theme-primary))]/25 shadow-[hsl(var(--theme-primary))]/10",
   };
 
   const eventIcons: Record<string, React.ReactElement> = {
-    birthday: <Cake className="w-4 h-4 text-pink-600" />,
-    holiday: <Palmtree className="w-4 h-4 text-green-600" />,
-    meeting: <Users className="w-4 h-4 text-blue-600" />,
+    holiday: <Palmtree className="w-4 h-4 text-[hsl(var(--theme-primary))]" />,
   };
-
-  const upcomingBirthdays = [
-    { name: "Ayesha Khan", date: "Oct 25", image: "https://avatar.iran.liara.run/public/girl" },
-    { name: "Ali Raza", date: "Oct 5", image: "https://avatar.iran.liara.run/public" },
-  ];
-
-  const upcomingEvents = [
-    {
-      time: "10:00 AM",
-      title: "Weekly Standup",
-      description: "Team progress discussion",
-      type: "meeting",
-    },
-    {
-      time: "1:00 PM",
-      title: "Onboarding Session",
-      description: "New employee introduction",
-      type: "hr",
-    },
-  ];
 
   return (
     <Card className="p-4 sm:p-6 h-full flex flex-col bg-card shadow-sm w-full max-w-4xl mx-auto min-w-0">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-admin-primary/10 flex items-center justify-center">
-            <Calendar className="w-5 h-5 text-admin-primary" />
+          <div className="w-10 h-10 rounded-xl bg-[hsl(var(--theme-primary))]/10 flex items-center justify-center">
+            <Calendar className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
           </div>
           <div>
             <h2 className="text-xl font-semibold text-foreground">HR Calendar</h2>
             <p className="text-sm text-muted-foreground">
-              October 2025 • Today, Oct 17
+              {currentMonthLabel} • Today, {todayLabel}
             </p>
           </div>
         </div>
         <div className="flex items-center justify-between lg:justify-end gap-4">
           {/* Legend */}
           <div className="hidden md:flex items-center gap-3 text-xs">
-            <div className="flex items-center gap-1.5 bg-pink-50 px-2 py-1 rounded-md border border-pink-200">
-              <div className="w-3 h-3 bg-pink-400 rounded-full flex items-center justify-center text-white">
-                <Cake className="w-1.5 h-1.5" />
-              </div>
-              <span className="text-pink-700 font-medium text-xs">Birthday</span>
-            </div>
-            <div className="flex items-center gap-1.5 bg-green-50 px-2 py-1 rounded-md border border-green-200">
-              <div className="w-3 h-3 bg-green-400 rounded-full flex items-center justify-center text-white">
+            <div className="flex items-center gap-1.5 bg-[hsl(var(--theme-primary))]/10 px-2 py-1 rounded-md border border-[hsl(var(--theme-primary))]/20">
+              <div className="w-3 h-3 bg-[hsl(var(--theme-primary))] rounded-full flex items-center justify-center text-white">
                 <Palmtree className="w-1.5 h-1.5" />
               </div>
-              <span className="text-green-700 font-medium text-xs">Holiday</span>
-            </div>
-            <div className="flex items-center gap-1.5 bg-blue-50 px-2 py-1 rounded-md border border-blue-200">
-              <div className="w-3 h-3 bg-blue-400 rounded-full flex items-center justify-center text-white">
-                <Users className="w-1.5 h-1.5" />
-              </div>
-              <span className="text-blue-700 font-medium text-xs">Meeting</span>
+              <span className="text-[hsl(var(--theme-primary))] font-medium text-xs">Holiday</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+            <button
+              type="button"
+              className="p-2 hover:bg-muted rounded-lg transition-colors"
+              onClick={() => setVisibleDate((date) => new Date(date.getFullYear(), date.getMonth() - 1, 1))}
+            >
               <ChevronLeft className="w-4 h-4 text-muted-foreground" />
             </button>
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+            <button
+              type="button"
+              className="p-2 hover:bg-muted rounded-lg transition-colors"
+              onClick={() => setVisibleDate((date) => new Date(date.getFullYear(), date.getMonth() + 1, 1))}
+            >
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </button>
           </div>
@@ -144,27 +155,35 @@ const CalendarCard = () => {
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
           <div
             key={i}
-            className="text-xs font-semibold text-[hsl(var(--admin-primary))] py-2 uppercase tracking-wider bg-gradient-to-br from-[hsl(var(--admin-primary))]/10 to-[hsl(var(--admin-primary))]/5 rounded-lg backdrop-blur-sm border border-[hsl(var(--admin-primary))]/20 shadow-sm"
+            className="text-xs font-semibold text-[hsl(var(--theme-primary))] py-2 uppercase tracking-wider bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/5 rounded-lg backdrop-blur-sm border border-[hsl(var(--theme-primary))]/20 shadow-sm"
           >
             {d}
           </div>
         ))}
 
-        {monthDays.map((day) => {
+        {monthDays.map((day, cellIndex) => {
+          if (day === null) {
+            return <div key={`empty-${cellIndex}`} className="min-h-[70px]" />;
+          }
+
           const dayEvents = events.filter((e) => e.date === day);
           const hasEvents = dayEvents.length > 0;
           const primaryEvent = dayEvents[0];
           const hasMultipleEvents = dayEvents.length > 1;
-          const isToday = day === 17; // Simulating today
+          const now = new Date();
+          const isToday =
+            day === now.getDate() &&
+            visibleMonth === now.getMonth() &&
+            visibleYear === now.getFullYear();
 
           return (
-            <TooltipProvider key={day}>
+            <TooltipProvider key={`${visibleYear}-${visibleMonth}-${day}`}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div
                     className={`relative rounded-xl py-4 text-sm cursor-pointer border-2 transition-all duration-300 hover:shadow-lg hover:scale-105 min-h-[70px] flex flex-col backdrop-blur-sm ${
                       isToday
-                        ? "bg-gradient-to-br from-blue-100 to-blue-200 border-blue-300 shadow-blue-200/50 ring-2 ring-blue-200/50"
+                        ? "bg-gradient-to-br from-[hsl(var(--theme-primary))]/15 to-[hsl(var(--theme-accent))]/20 border-[hsl(var(--theme-primary))]/40 shadow-[hsl(var(--theme-primary))]/20 ring-2 ring-[hsl(var(--theme-primary))]/20"
                         : hasEvents
                         ? primaryEvent
                           ? eventTypeStyles[primaryEvent.type] + " shadow-lg"
@@ -174,7 +193,7 @@ const CalendarCard = () => {
                   >
                     <div className={`font-semibold transition-colors mb-1 ${
                       isToday 
-                        ? "text-blue-800" 
+                        ? "text-[hsl(var(--theme-primary))]" 
                         : hasEvents 
                           ? "text-slate-800" 
                           : "text-slate-700"
@@ -186,22 +205,9 @@ const CalendarCard = () => {
                     <div className="flex-1 flex items-center justify-center relative">
                       {hasEvents && (
                         <>
-                          {/* Primary event display */}
-                          {primaryEvent?.image ? (
-                            <div className="flex items-center justify-center">
-                              <Image
-                                src={primaryEvent.image}
-                                alt={primaryEvent.title}
-                                width={24}
-                                height={24}
-                                className="rounded-full border-2 border-white shadow-md"
-                              />
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-center">
-                              {eventIcons[primaryEvent?.type || ""]}
-                            </div>
-                          )}
+                          <div className="flex items-center justify-center">
+                            {eventIcons[primaryEvent?.type || "holiday"]}
+                          </div>
                           
                           {/* Multiple events indicator */}
                           {hasMultipleEvents && (
@@ -239,73 +245,73 @@ const CalendarCard = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
         {/* Upcoming Birthdays */}
-        <div className="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-5 flex flex-col border border-pink-200 shadow-sm">
+        <div className="bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/10 rounded-xl p-5 flex flex-col border border-[hsl(var(--theme-primary))]/20 shadow-sm">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 bg-pink-500 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-[hsl(var(--theme-primary))] rounded-lg flex items-center justify-center">
               <Gift className="w-4 h-4 text-white" />
             </div>
-            <p className="font-semibold text-sm text-pink-800">Upcoming Birthdays</p>
+            <p className="font-semibold text-sm text-[hsl(var(--theme-primary))]">Upcoming Birthdays</p>
           </div>
           <div className="space-y-3">
-            {upcomingBirthdays.map((b, i) => (
-              <div key={i} className="flex items-center gap-3 bg-white/60 rounded-lg p-3 border border-pink-200/50 hover:bg-white/80 transition-colors">
-                <div className="relative">
-                  <Image
-                    src={b.image}
-                    alt={b.name}
-                    width={36}
-                    height={36}
-                    className="rounded-full border-2 border-pink-200 shadow-sm"
-                  />
-                  <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-pink-500 rounded-full flex items-center justify-center">
-                    <Cake className="w-2.5 h-2.5 text-white" />
-                  </div>
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-pink-900">{b.name}</p>
-                  <p className="text-xs text-pink-600 font-medium">{b.date}</p>
-                </div>
+            <div className="flex items-center gap-3 bg-white/60 rounded-lg p-3 border border-[hsl(var(--theme-primary))]/20">
+              <div className="w-9 h-9 rounded-full bg-[hsl(var(--theme-primary))]/10 border-2 border-[hsl(var(--theme-primary))]/20 flex items-center justify-center">
+                <Cake className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
               </div>
-            ))}
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-[hsl(var(--theme-primary))]">Birthday data unavailable</p>
+                <p className="text-xs text-[hsl(var(--theme-secondary))] font-medium">No birthday API is connected to this widget.</p>
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Upcoming Events */}
-        <div className="flex flex-col bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-5 border border-blue-200 shadow-sm">
+        <div className="flex flex-col bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/10 rounded-xl p-5 border border-[hsl(var(--theme-primary))]/20 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-[hsl(var(--theme-primary))] rounded-lg flex items-center justify-center">
                 <PartyPopper className="w-4 h-4 text-white" />
               </div>
-              <h4 className="text-sm font-semibold text-blue-800">Upcoming Events</h4>
+              <h4 className="text-sm font-semibold text-[hsl(var(--theme-primary))]">Upcoming Events</h4>
             </div>
-            <button className="text-xs text-blue-600 hover:text-blue-800 hover:underline font-medium transition-colors">
-              View All →
-            </button>
+            <span className="text-xs text-[hsl(var(--theme-secondary))] font-medium">Holidays</span>
           </div>
 
           <div className="space-y-3 flex-1 overflow-y-auto">
-            {upcomingEvents.map((event, index) => (
+            {holidaysLoading && (
+              <Card className="p-4 bg-white/70 border border-[hsl(var(--theme-primary))]/20 rounded-lg">
+                <p className="text-sm text-[hsl(var(--theme-primary))]">Loading holidays…</p>
+              </Card>
+            )}
+
+            {!holidaysLoading && upcomingHolidays.length === 0 && (
+              <Card className="p-4 bg-white/70 border border-[hsl(var(--theme-primary))]/20 rounded-lg">
+                <p className="text-sm font-semibold text-[hsl(var(--theme-primary))]">No upcoming holidays</p>
+                <p className="text-xs text-[hsl(var(--theme-secondary))] mt-1">No holiday records were returned by the API.</p>
+              </Card>
+            )}
+
+            {!holidaysLoading && upcomingHolidays.map(({ holiday, date }) => (
               <Card
-                key={index}
-                className="p-4 bg-white/70 border border-blue-200/50 hover:bg-white/90 transition-all hover:shadow-md rounded-lg"
+                key={holiday.id}
+                className="p-4 bg-white/70 border border-[hsl(var(--theme-primary))]/20 hover:bg-white/90 transition-all hover:shadow-md rounded-lg"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 text-xs text-blue-600 mb-2">
+                    <div className="flex items-center gap-2 text-xs text-[hsl(var(--theme-secondary))] mb-2">
                       <Clock className="w-3 h-3" />
-                      <span className="font-medium">{event.time}</span>
+                      <span className="font-medium">{formatMonthDay(date)}</span>
                     </div>
-                    <h5 className="text-sm font-semibold text-blue-900 mb-1">
-                      {event.title}
+                    <h5 className="text-sm font-semibold text-[hsl(var(--theme-primary))] mb-1">
+                      {holiday.name}
                     </h5>
-                    <p className="text-xs text-blue-700">
-                      {event.description}
+                    <p className="text-xs text-[hsl(var(--theme-secondary))]">
+                      {holiday.description || (holiday.is_recurring ? "Recurring holiday" : "Organization holiday")}
                     </p>
                   </div>
                   <div className="ml-2">
-                    <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-                      <Users className="w-3 h-3 text-white" />
+                    <div className="w-6 h-6 bg-[hsl(var(--theme-primary))] rounded-full flex items-center justify-center">
+                      <Palmtree className="w-3 h-3 text-white" />
                     </div>
                   </div>
                 </div>

@@ -1,462 +1,723 @@
 "use client";
 
-import Image from "next/image";
 import {
   Megaphone,
-  Bookmark,
-  BookmarkCheck,
-  Eye,
   ChevronDown,
   ChevronUp,
   Clock,
-  User,
   AlertCircle,
   Info,
   CheckCircle,
+  Plus,
+  Pencil,
+  Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/components/ui/use-toast";
+import {
+  fetchAnnouncements,
+  createAnnouncement,
+  updateAnnouncement,
+  deleteAnnouncement,
+} from "@/store/slices/announcementSlice";
+import { Announcement, AnnouncementStatus } from "@/types/announcement";
+import { UserRole } from "@/types/auth.types";
 
-interface Announcement {
-  id: number;
-  title: string;
-  content: string;
-  author: string;
-  authorImage: string;
-  department: string;
-  date: string;
-  views: number;
-  priority: "high" | "medium" | "low";
+// ─── Role helpers ─────────────────────────────────────────────────────────────
+
+function canCreate(role?: UserRole): boolean {
+  return role === UserRole.ADMIN || role === UserRole.HR_MANAGER;
 }
 
-const announcements: Announcement[] = [
-  {
-    id: 1,
-    title: "Quarterly Performance Review",
-    content:
-      "Annual performance reviews will begin next week. Please ensure all self-assessments are completed by Friday.",
-    author: "Sarah Malik",
-    authorImage: "https://i.pravatar.cc/100?img=12",
-    department: "HR Department",
-    date: "2 days ago",
-    views: 142,
-    priority: "high",
+/**
+ * HR ownership check:
+ * The frontend auth state only exposes user.id as a Supabase UUID (string).
+ * The backend's posted_by is a numeric public_users.id — a different ID space.
+ * These cannot be compared in the frontend.
+ *
+ * For HR managers, edit/delete are therefore hidden in the UI.
+ * The backend still enforces ownership via a 403 on any unauthorised attempt,
+ * so security is not weakened — only the button visibility is affected.
+ *
+ * Admin: always allowed (backend enforces org scope, not ownership).
+ * Employee: never allowed.
+ */
+// HR ownership check: backend numeric user ID not available in auth state — edit/delete hidden for HR managers; backend still enforces 403
+function canMutate(role?: UserRole): boolean {
+  if (role === UserRole.ADMIN) return true;
+  // HR_MANAGER ownership cannot be determined reliably in the frontend
+  // because user.id is a Supabase UUID while posted_by is a numeric DB id.
+  // Hide edit/delete for HR managers; backend 403 guards actual mutations.
+  return false;
+}
+
+// ─── Date helpers ─────────────────────────────────────────────────────────────
+
+function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+// ─── Expiry filter for employees ──────────────────────────────────────────────
+
+/**
+ * For employees: show only published, non-expired announcements.
+ * Backend does NOT filter by role — it returns all non-deleted org announcements.
+ * This frontend filter is the only guard for employees.
+ */
+function isVisibleToEmployee(a: Announcement): boolean {
+  if (a.status !== "published") return false;
+  if (a.expires_at) {
+    return new Date(a.expires_at) > new Date();
+  }
+  return true;
+}
+
+// ─── Status badge ─────────────────────────────────────────────────────────────
+
+const statusConfig: Record<
+  AnnouncementStatus,
+  { color: string; bg: string; border: string; icon: React.ElementType; label: string }
+> = {
+  published: {
+    color: "text-green-600",
+    bg: "bg-green-50",
+    border: "border-green-200",
+    icon: CheckCircle,
+    label: "Published",
   },
-  {
-    id: 2,
-    title: "Office Renovation Schedule",
-    content:
-      "The 2nd floor meeting rooms will be unavailable from Oct 12–20 due to maintenance and interior updates.",
-    author: "Ali Raza",
-    authorImage: "https://i.pravatar.cc/100?img=7",
-    department: "Admin Team",
-    date: "5 days ago",
-    views: 89,
-    priority: "medium",
+  draft: {
+    color: "text-amber-600",
+    bg: "bg-amber-50",
+    border: "border-amber-200",
+    icon: Clock,
+    label: "Draft",
   },
-  {
-    id: 3,
-    title: "New Leave Policy Effective November",
-    content:
-      "All annual leaves must now be requested at least two weeks in advance to ensure proper scheduling and coverage.",
-    author: "Fatima Noor",
-    authorImage: "https://i.pravatar.cc/100?img=15",
-    department: "HR Department",
-    date: "1 week ago",
-    views: 212,
-    priority: "high",
-  },
-  {
-    id: 4,
-    title: "Team Building Event — Desert Retreat",
-    content:
-      "Join us for our annual team-building retreat on Nov 5–6 in Al Qudra. RSVP by October 25 to confirm your spot.",
-    author: "Hamza Khan",
-    authorImage: "https://i.pravatar.cc/100?img=5",
-    department: "People & Culture",
-    date: "3 days ago",
-    views: 305,
-    priority: "low",
-  },
-  {
-    id: 5,
-    title: "Health Insurance Renewal",
-    content:
-      "Employees are requested to verify their dependent details before Oct 20 to ensure accurate renewal processing.",
-    author: "Ayesha Siddiqui",
-    authorImage: "https://i.pravatar.cc/100?img=22",
-    department: "Finance & HR",
-    date: "1 day ago",
-    views: 178,
-    priority: "medium",
-  },
-  {
-    id: 6,
-    title: "New Employee Onboarding Program",
-    content:
-      "We're launching an enhanced onboarding program for new hires starting next month. All managers are required to attend the training session on October 30th.",
-    author: "Omar Hassan",
-    authorImage: "https://i.pravatar.cc/100?img=8",
-    department: "HR Department",
-    date: "4 days ago",
-    views: 156,
-    priority: "high",
-  },
-  {
-    id: 7,
-    title: "IT Security Awareness Training",
-    content:
-      "Mandatory cybersecurity training for all employees must be completed by November 15th. Access the training module through the employee portal.",
-    author: "Ahmed Al-Rashid",
-    authorImage: "https://i.pravatar.cc/100?img=3",
-    department: "IT Security",
-    date: "6 days ago",
-    views: 298,
-    priority: "high",
-  },
-  {
-    id: 8,
-    title: "Company Holiday Schedule 2025",
-    content:
-      "The official holiday calendar for 2025 has been published. Please review the dates and plan your leave requests accordingly.",
-    author: "Layla Mohammed",
-    authorImage: "https://i.pravatar.cc/100?img=18",
-    department: "HR Department",
-    date: "1 week ago",
-    views: 423,
-    priority: "medium",
-  },
-  {
-    id: 9,
-    title: "Parking Space Allocation",
-    content:
-      "Due to increased staff numbers, parking spaces will be reassigned. Please check your new parking spot assignment in the employee portal.",
-    author: "Khalid Al-Zahra",
-    authorImage: "https://i.pravatar.cc/100?img=25",
-    department: "Facilities Management",
-    date: "2 days ago",
-    views: 187,
-    priority: "low",
-  },
-  {
-    id: 10,
-    title: "Remote Work Policy Update",
-    content:
-      "Updated remote work guidelines are now in effect. All remote work requests must be submitted through the new approval system.",
-    author: "Nour Al-Din",
-    authorImage: "https://i.pravatar.cc/100?img=14",
-    department: "HR Department",
-    date: "3 days ago",
-    views: 267,
-    priority: "medium",
-  },
-  {
-    id: 11,
-    title: "Employee Wellness Program Launch",
-    content:
-      "We're excited to announce our new employee wellness program including gym memberships, mental health support, and nutrition counseling.",
-    author: "Dr. Mariam Al-Kindi",
-    authorImage: "https://i.pravatar.cc/100?img=31",
-    department: "Wellness & Benefits",
-    date: "5 days ago",
-    views: 334,
-    priority: "medium",
-  },
-  {
-    id: 12,
-    title: "Quarterly All-Hands Meeting",
-    content:
-      "Join us for our Q4 all-hands meeting on October 28th at 2:00 PM in the main auditorium. We'll discuss company performance and upcoming initiatives.",
-    author: "CEO Office",
-    authorImage: "https://i.pravatar.cc/100?img=1",
-    department: "Executive Team",
-    date: "1 day ago",
-    views: 445,
-    priority: "high",
-  },
-  {
-    id: 13,
-    title: "New Coffee Machine Installation",
-    content:
-      "A new premium coffee machine has been installed in the 3rd floor break room. Enjoy complimentary coffee and tea throughout the day.",
-    author: "Facilities Team",
-    authorImage: "https://i.pravatar.cc/100?img=9",
-    department: "Facilities Management",
-    date: "4 hours ago",
-    views: 89,
-    priority: "low",
-  },
-  {
-    id: 14,
-    title: "Performance Bonus Distribution",
-    content:
-      "Q3 performance bonuses will be processed and distributed by October 31st. Check your payslip for detailed breakdown of your bonus calculation.",
-    author: "Finance Department",
-    authorImage: "https://i.pravatar.cc/100?img=6",
-    department: "Finance & HR",
-    date: "2 days ago",
-    views: 512,
-    priority: "high",
-  },
-  {
-    id: 15,
-    title: "Office Temperature Policy",
-    content:
-      "To ensure energy efficiency and comfort, office temperature will be maintained at 22°C. Please dress appropriately for the climate-controlled environment.",
-    author: "Facilities Management",
-    authorImage: "https://i.pravatar.cc/100?img=11",
-    department: "Facilities Management",
-    date: "1 week ago",
-    views: 123,
-    priority: "low",
-  },
-];
+};
+
+// ─── Announcement modal form ──────────────────────────────────────────────────
+
+interface AnnouncementFormValues {
+  title: string;
+  content: string;
+  status: AnnouncementStatus;
+  /** ISO date string "YYYY-MM-DD" or empty string meaning "no expiry" */
+  expires_at: string;
+}
+
+const emptyForm: AnnouncementFormValues = {
+  title: "",
+  content: "",
+  status: "published",
+  expires_at: "",
+};
+
+interface AnnouncementModalProps {
+  open: boolean;
+  onClose: () => void;
+  editing: Announcement | null;
+}
+
+function AnnouncementModal({ open, onClose, editing }: AnnouncementModalProps) {
+  const dispatch = useAppDispatch();
+  const { toast } = useToast();
+  const actionLoading = useAppSelector((s) => s.announcements.actionLoading);
+
+  const [form, setForm] = useState<AnnouncementFormValues>(emptyForm);
+
+  // Populate form when editing
+  useEffect(() => {
+    if (editing) {
+      setForm({
+        title: editing.title,
+        content: editing.content ?? "",
+        status: editing.status,
+        expires_at: editing.expires_at
+          ? editing.expires_at.substring(0, 10)
+          : "",
+      });
+    } else {
+      setForm(emptyForm);
+    }
+  }, [editing, open]);
+
+  const handleSubmit = async () => {
+    if (!form.title.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Title is required.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (editing) {
+      // Issue 5: send null when expiry is cleared, omit when unchanged and non-empty
+      const dto = {
+        title: form.title.trim(),
+        content: form.content.trim() || undefined,
+        status: form.status,
+        // If field is empty string, explicitly clear with null; otherwise send the date string
+        expires_at: form.expires_at === "" ? null : form.expires_at,
+      };
+
+      const result = await dispatch(
+        updateAnnouncement({ id: editing.id, data: dto })
+      );
+      if (updateAnnouncement.rejected.match(result)) {
+        toast({
+          title: "Error",
+          description:
+            (result.error.message as string) || "Failed to update announcement.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({ title: "Success", description: "Announcement updated." });
+    } else {
+      // Issue 5: omit expires_at entirely when empty on create
+      const dto = {
+        title: form.title.trim(),
+        content: form.content.trim() || undefined,
+        status: form.status,
+        ...(form.expires_at ? { expires_at: form.expires_at } : {}),
+      };
+
+      const result = await dispatch(createAnnouncement(dto));
+      if (createAnnouncement.rejected.match(result)) {
+        toast({
+          title: "Error",
+          description:
+            (result.error.message as string) || "Failed to create announcement.",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({ title: "Success", description: "Announcement created." });
+    }
+    onClose();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {editing ? "Edit Announcement" : "Create Announcement"}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          {/* Title */}
+          <div className="space-y-1">
+            <label className="text-sm font-medium text-foreground">
+              Title <span className="text-red-500">*</span>
+            </label>
+            <Input
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="Announcement title"
+              maxLength={255}
+            />
+          </div>
+
+          {/* Content */}
+          <div className="space-y-1">
+            <label className="text-sm font-medium text-foreground">
+              Content
+            </label>
+            <Textarea
+              value={form.content}
+              onChange={(e) => setForm({ ...form, content: e.target.value })}
+              placeholder="Announcement body (optional)"
+              rows={4}
+              maxLength={10000}
+            />
+          </div>
+
+          {/* Status */}
+          <div className="space-y-1">
+            <label className="text-sm font-medium text-foreground">
+              Status
+            </label>
+            <Select
+              value={form.status}
+              onValueChange={(v) =>
+                setForm({ ...form, status: v as AnnouncementStatus })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Expires at */}
+          <div className="space-y-1">
+            <label className="text-sm font-medium text-foreground">
+              Expires at (optional)
+            </label>
+            <Input
+              type="date"
+              value={form.expires_at}
+              onChange={(e) => setForm({ ...form, expires_at: e.target.value })}
+            />
+            {form.expires_at && (
+              <button
+                type="button"
+                className="text-xs text-muted-foreground hover:text-destructive underline mt-0.5"
+                onClick={() => setForm({ ...form, expires_at: "" })}
+              >
+                Clear expiry
+              </button>
+            )}
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={actionLoading}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={actionLoading}>
+            {actionLoading ? "Saving…" : editing ? "Save Changes" : "Create"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Single announcement card ─────────────────────────────────────────────────
+
+interface AnnouncementCardProps {
+  announcement: Announcement;
+  showMutateButtons: boolean;
+  onEdit: (a: Announcement) => void;
+  onDelete: (id: number) => void;
+}
+
+function AnnouncementCard({
+  announcement,
+  showMutateButtons,
+  onEdit,
+  onDelete,
+}: AnnouncementCardProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const status = announcement.status ?? "published";
+  const config = statusConfig[status] ?? statusConfig.published;
+  const StatusIcon = config.icon;
+
+  const authorName = announcement.users
+    ? `${announcement.users.first_name ?? ""} ${announcement.users.last_name ?? ""}`.trim() ||
+      "Unknown"
+    : "Unknown";
+
+  const content = announcement.content ?? "";
+
+  return (
+    <Card
+      className="p-3 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] shadow-md hover:shadow-xl rounded-xl"
+      style={{
+        backgroundColor: "rgba(255, 255, 255, 0.3)",
+        backdropFilter: "blur(20px)",
+        boxShadow: `
+          0 2px 4px -1px rgba(0, 0, 0, 0.1),
+          0 1px 2px -1px rgba(0, 0, 0, 0.06),
+          0 0 0 1px rgba(59, 130, 246, 0.05)
+        `,
+      }}
+    >
+      {/* Header */}
+      <div className="flex items-start justify-between mb-2">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center border border-border/50 flex-shrink-0">
+            <span className="text-xs font-semibold text-muted-foreground uppercase">
+              {authorName.charAt(0)}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <h4
+              className="font-semibold text-foreground text-sm leading-tight"
+              style={{ opacity: 0.95 }}
+            >
+              {announcement.title}
+            </h4>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span
+                className="text-xs text-muted-foreground"
+                style={{ opacity: 0.9 }}
+              >
+                {authorName}
+              </span>
+              <span
+                className="text-xs text-muted-foreground"
+                style={{ opacity: 0.9 }}
+              >
+                •
+              </span>
+              <span
+                className="text-xs text-muted-foreground"
+                style={{ opacity: 0.9 }}
+              >
+                {formatDate(announcement.posted_at)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {/* Status badge */}
+          <div
+            className={`px-2 py-1 rounded-md text-xs font-medium ${config.bg} ${config.color} ${config.border} border shadow-sm`}
+          >
+            <StatusIcon className="w-3 h-3 inline mr-1" />
+            {config.label}
+          </div>
+
+          {/* Edit / Delete (admin only — HR ownership check not possible in frontend) */}
+          {showMutateButtons && (
+            <>
+              <button
+                onClick={() => onEdit(announcement)}
+                className="p-1.5 rounded-md hover:bg-muted transition-all duration-200 hover:shadow-md"
+                title="Edit"
+              >
+                <Pencil className="w-4 h-4 text-muted-foreground" />
+              </button>
+              <button
+                onClick={() => onDelete(announcement.id)}
+                className="p-1.5 rounded-md hover:bg-red-50 transition-all duration-200 hover:shadow-md"
+                title="Delete"
+              >
+                <Trash2 className="w-4 h-4 text-red-500" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Content */}
+      {content && (
+        <div className="mb-2">
+          <p
+            className={`text-xs text-muted-foreground leading-relaxed ${
+              isExpanded ? "" : "line-clamp-2"
+            }`}
+            style={{ opacity: 0.9 }}
+          >
+            {content}
+          </p>
+          {content.length > 80 && (
+            <button
+              onClick={() => setIsExpanded((v) => !v)}
+              className="mt-1 text-xs text-admin-primary font-medium flex items-center gap-1 hover:underline hover:shadow-sm px-1 py-0.5 rounded transition-all duration-200"
+            >
+              {isExpanded ? (
+                <>
+                  <ChevronUp className="w-2.5 h-2.5" />
+                  Show less
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-2.5 h-2.5" />
+                  Read more
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Footer */}
+      {announcement.expires_at && (
+        <div className="flex items-center justify-between pt-1 border-t border-border/20">
+          <div
+            className="flex items-center gap-1 text-xs text-muted-foreground"
+            style={{ opacity: 0.9 }}
+          >
+            <Clock className="w-2.5 h-2.5" />
+            Expires {formatDate(announcement.expires_at)}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// ─── Main section ─────────────────────────────────────────────────────────────
 
 export default function AnnouncementsSection() {
-  const [filter, setFilter] = useState<"all" | "high" | "medium" | "low">("all");
-  
-  const filteredAnnouncements = announcements.filter(
-    announcement => filter === "all" || announcement.priority === filter
-  );
+  const dispatch = useAppDispatch();
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const list = useAppSelector((s) => s.announcements.list);
+  const loading = useAppSelector((s) => s.announcements.loading);
+  const actionLoading = useAppSelector((s) => s.announcements.actionLoading);
+  const error = useAppSelector((s) => s.announcements.error);
+  const pagination = useAppSelector((s) => s.announcements.pagination);
+
+  const [filter, setFilter] = useState<"all" | AnnouncementStatus>("all");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Announcement | null>(null);
+
+  const role = user?.role;
+  const isEmployee = role === UserRole.EMPLOYEE;
+  const isAdmin = role === UserRole.ADMIN;
+
+  useEffect(() => {
+    dispatch(fetchAnnouncements({ page: 1, limit: 10 }));
+  }, [dispatch]);
+
+  // Issue 3: employees only see published, non-expired announcements.
+  // Backend does NOT filter by role — returns all non-deleted org announcements.
+  // This frontend filter is the only visibility guard for employees.
+  const roleFilteredList = isEmployee
+    ? list.filter(isVisibleToEmployee)
+    : list;
+
+  const filteredList =
+    filter === "all"
+      ? roleFilteredList
+      : roleFilteredList.filter((a) => a.status === filter);
+
+  // Issue 4: "Load more" appends from the next page
+  const handleLoadMore = () => {
+    const nextPage = pagination.page + 1;
+    dispatch(fetchAnnouncements({ page: nextPage, limit: pagination.limit, append: true }));
+  };
+
+  const handleOpenCreate = () => {
+    setEditingItem(null);
+    setModalOpen(true);
+  };
+
+  const handleOpenEdit = (a: Announcement) => {
+    setEditingItem(a);
+    setModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setEditingItem(null);
+    // No refetch needed — slice already updates list optimistically after create/update
+  };
+
+  const handleDelete = async (id: number) => {
+    const result = await dispatch(deleteAnnouncement(id));
+    if (deleteAnnouncement.rejected.match(result)) {
+      toast({
+        title: "Error",
+        description:
+          (result.error.message as string) || "Failed to delete announcement.",
+        variant: "destructive",
+      });
+    } else {
+      toast({ title: "Success", description: "Announcement deleted." });
+    }
+  };
+
+  const userCanCreate = canCreate(role);
+  // Issue 2: HR ownership check not possible — edit/delete shown only to admins
+  const userCanMutate = canMutate(role);
+
+  // Issue 4: show "Showing X of Y" when paginated total exceeds current list
+  const showingCount = filteredList.length;
+  // For the count label, use raw list length vs pagination total
+  const totalBackend = pagination.total;
 
   return (
     <section className="space-y-6">
-      <Card 
-        className="frosted-glass p-6 h-full flex flex-col shadow-xl" 
+      <Card
+        className="frosted-glass p-6 h-full flex flex-col shadow-xl"
         style={{
           boxShadow: `
             0 10px 15px -3px rgba(0, 0, 0, 0.1),
             0 4px 6px -2px rgba(0, 0, 0, 0.05),
             0 0 0 1px rgba(59, 130, 246, 0.08),
             0 20px 25px -5px rgba(0, 0, 0, 0.1)
-          `
+          `,
         }}
       >
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div 
-            className="w-10 h-10 rounded-xl flex items-center justify-center"
-            style={{ backgroundColor: 'hsl(var(--primary))' }}
-          >
-            <Megaphone className="w-5 h-5 text-white" />
-          </div>
+          <div className="flex items-center gap-3">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center"
+              style={{ backgroundColor: "hsl(var(--primary))" }}
+            >
+              <Megaphone className="w-5 h-5 text-white" />
+            </div>
             <div>
               <h2 className="text-xl font-semibold text-foreground">
                 Latest Announcements
               </h2>
               <p className="text-sm text-muted-foreground">
-                {filteredAnnouncements.length} of {announcements.length} announcements
+                {totalBackend > list.length
+                  ? `Showing ${showingCount} of ${totalBackend} announcements`
+                  : `${showingCount} announcement${showingCount !== 1 ? "s" : ""}`}
               </p>
             </div>
           </div>
 
-          {/* Filter Buttons */}
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Filter Buttons — hide draft filter for employees since they never see drafts */}
             {[
               { key: "all", label: "All", icon: Info },
-              { key: "high", label: "High", icon: AlertCircle },
-              { key: "medium", label: "Medium", icon: Clock },
-              { key: "low", label: "Low", icon: CheckCircle },
+              { key: "published", label: "Published", icon: CheckCircle },
+              ...(!isEmployee
+                ? [{ key: "draft", label: "Draft", icon: Clock }]
+                : []),
             ].map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
-                onClick={() => setFilter(key as "all" | "high" | "medium" | "low")}
+                onClick={() =>
+                  setFilter(key as "all" | AnnouncementStatus)
+                }
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
                   filter === key
                     ? "text-white shadow-lg hover:shadow-xl"
                     : "bg-muted/50 text-muted-foreground hover:bg-muted hover:shadow-md"
                 }`}
-                style={filter === key ? { backgroundColor: 'hsl(var(--primary))' } : {}}
+                style={
+                  filter === key
+                    ? { backgroundColor: "hsl(var(--primary))" }
+                    : {}
+                }
               >
                 <Icon className="w-3 h-3 mr-1.5 inline" />
                 {label}
               </button>
             ))}
+
+            {/* Create button (admin / hr-manager only) */}
+            {userCanCreate && (
+              <Button
+                size="sm"
+                className="text-xs h-7 px-3"
+                onClick={handleOpenCreate}
+                disabled={actionLoading}
+              >
+                <Plus className="w-3 h-3 mr-1" />
+                New
+              </Button>
+            )}
           </div>
         </div>
 
         {/* Announcements List */}
         <div className="space-y-3 flex-1 overflow-y-auto">
-          {filteredAnnouncements.slice(0, 3).map((announcement, i) => (
-            <motion.div
-              key={announcement.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.1 }}
-            >
-              <AnnouncementCard {...announcement} />
-            </motion.div>
-          ))}
+          {loading && (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              Loading announcements…
+            </div>
+          )}
+
+          {!loading && error && (
+            <div className="py-8 text-center">
+              <AlertCircle className="w-8 h-8 mx-auto mb-2 text-red-400" />
+              <p className="text-sm text-red-500">{error}</p>
+            </div>
+          )}
+
+          {!loading && !error && filteredList.length === 0 && (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              No announcements found.
+            </div>
+          )}
+
+          {!loading &&
+            !error &&
+            filteredList.map((announcement, i) => (
+              <motion.div
+                key={announcement.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.05 }}
+              >
+                <AnnouncementCard
+                  announcement={announcement}
+                  showMutateButtons={userCanMutate}
+                  onEdit={handleOpenEdit}
+                  onDelete={handleDelete}
+                />
+              </motion.div>
+            ))}
         </div>
 
-        {/* Show More Button */}
-        {filteredAnnouncements.length > 3 && (
+        {/* Issue 4: Real "Load more" — fetches next page and appends */}
+        {!loading && pagination.hasNext && (
           <div className="mt-3 text-center">
-            <button 
+            <button
               className="text-xs hover:underline font-medium px-2 py-1 rounded-md hover:shadow-sm transition-all duration-200"
-              style={{ 
-                color: 'hsl(var(--primary))',
-                backgroundColor: 'transparent'
+              style={{
+                color: "hsl(var(--primary))",
+                backgroundColor: "transparent",
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'hsl(var(--primary))';
-                e.currentTarget.style.color = 'white';
+                e.currentTarget.style.backgroundColor = "hsl(var(--primary))";
+                e.currentTarget.style.color = "white";
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = 'hsl(var(--primary))';
+                e.currentTarget.style.backgroundColor = "transparent";
+                e.currentTarget.style.color = "hsl(var(--primary))";
               }}
+              onClick={handleLoadMore}
+              disabled={actionLoading}
             >
-              View all {filteredAnnouncements.length} announcements →
+              {actionLoading ? "Loading…" : `Load more →`}
             </button>
           </div>
         )}
-      </Card>
-    </section>
-  );
-}
 
-function AnnouncementCard({
-  title,
-  content,
-  author,
-  authorImage,
-  department,
-  date,
-  views,
-  priority,
-}: Announcement) {
-  const [bookmarked, setBookmarked] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  const priorityConfig = {
-    high: { 
-      color: "text-red-600", 
-      bg: "bg-red-50", 
-      border: "border-red-200",
-      icon: AlertCircle,
-      label: "High Priority"
-    },
-    medium: { 
-      color: "text-amber-600", 
-      bg: "bg-amber-50", 
-      border: "border-amber-200",
-      icon: Clock,
-      label: "Medium Priority"
-    },
-    low: { 
-      color: "text-green-600", 
-      bg: "bg-green-50", 
-      border: "border-green-200",
-      icon: CheckCircle,
-      label: "Low Priority"
-    },
-  };
-
-  const config = priorityConfig[priority];
-
-  return (
-    <Card 
-      className="p-3 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] shadow-md hover:shadow-xl rounded-xl" 
-      style={{
-        backgroundColor: 'rgba(255, 255, 255, 0.3)',
-        backdropFilter: 'blur(20px)',
-        boxShadow: `
-          0 2px 4px -1px rgba(0, 0, 0, 0.1),
-          0 1px 2px -1px rgba(0, 0, 0, 0.06),
-          0 0 0 1px rgba(59, 130, 246, 0.05)
-        `
-      }}
-    >
-      {/* Header */}
-      <div className="flex items-start justify-between mb-2">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <Image
-            src={authorImage}
-            alt={author}
-            width={28}
-            height={28}
-            className="rounded-full border border-border/50"
-          />
-          <div className="flex-1 min-w-0">
-            <h4 className="font-semibold text-foreground text-sm leading-tight" style={{ opacity: 0.95 }}>
-              {title}
-            </h4>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>{author}</span>
-              <span className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>•</span>
-              <span className="text-xs text-muted-foreground" style={{ opacity: 0.9 }}>{date}</span>
-            </div>
+        {/* Show a count summary when partial results are shown */}
+        {!loading && !pagination.hasNext && totalBackend > 0 && (
+          <div className="mt-2 text-center text-xs text-muted-foreground">
+            Showing {list.length} of {totalBackend} total
           </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Priority Badge */}
-          <div className={`px-2 py-1 rounded-md text-xs font-medium ${config.bg} ${config.color} ${config.border} border shadow-sm`}>
-            <config.icon className="w-3 h-3 inline mr-1" />
-            {priority}
-          </div>
-
-          {/* Bookmark */}
-          <button
-            onClick={() => setBookmarked((v) => !v)}
-            className="p-1.5 rounded-md hover:bg-muted transition-all duration-200 hover:shadow-md"
-          >
-            {bookmarked ? (
-              <BookmarkCheck className="w-4 h-4 text-amber-500" />
-            ) : (
-              <Bookmark className="w-4 h-4 text-muted-foreground" />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="mb-2">
-        <p
-          className={`text-xs text-muted-foreground leading-relaxed ${
-            isExpanded ? "" : "line-clamp-2"
-          }`}
-          style={{ opacity: 0.9 }}
-        >
-          {content}
-        </p>
-
-        {content.length > 80 && (
-          <button
-            onClick={() => setIsExpanded((v) => !v)}
-            className="mt-1 text-xs text-admin-primary font-medium flex items-center gap-1 hover:underline hover:shadow-sm px-1 py-0.5 rounded transition-all duration-200"
-          >
-            {isExpanded ? (
-              <>
-                <ChevronUp className="w-2.5 h-2.5" />
-                Show less
-              </>
-            ) : (
-              <>
-                <ChevronDown className="w-2.5 h-2.5" />
-                Read more
-              </>
-            )}
-          </button>
         )}
-      </div>
+      </Card>
 
-      {/* Footer */}
-      <div className="flex items-center justify-between pt-1 border-t border-border/20">
-        <div className="flex items-center gap-3 text-xs text-muted-foreground" style={{ opacity: 0.9 }}>
-          <div className="flex items-center gap-1">
-            <Eye className="w-2.5 h-2.5" />
-            {views}
-          </div>
-          <div className="flex items-center gap-1">
-            <User className="w-2.5 h-2.5" />
-            {department}
-          </div>
-        </div>
-      </div>
-    </Card>
+      {/* Create / Edit Modal */}
+      <AnnouncementModal
+        open={modalOpen}
+        onClose={handleCloseModal}
+        editing={editingItem}
+      />
+    </section>
   );
 }

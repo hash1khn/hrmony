@@ -1,15 +1,38 @@
 "use client";
 
+import { useEffect } from "react";
 import { Users, UserPlus, Briefcase, Clock, CheckCircle, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchWelcomeBannerData } from "@/store/slices/dashboardSlice";
 
 const WelcomeBanner = () => {
   const { user } = useAuth();
-  const { theme, roleData, cssVariables } = useTheme();
-  
-  const { metrics, stats } = roleData;
+  const { theme, cssVariables } = useTheme();
+  const dispatch = useAppDispatch();
+  const { bannerMetrics, bannerStats, bannerLoading } = useAppSelector((s) => s.dashboard);
+
+  useEffect(() => {
+    dispatch(fetchWelcomeBannerData(user?.role));
+  }, [dispatch, user?.role]);
+
+  const metrics = bannerMetrics.length > 0
+    ? bannerMetrics
+    : Array.from({ length: 4 }, (_, index) => ({
+        value: bannerLoading ? "—" : "—",
+        label: index === 0 ? "Loading" : "Unavailable",
+        active: index < 2,
+      }));
+
+  const stats = bannerStats.length > 0
+    ? bannerStats
+    : [
+        { icon: "Users" as const, value: "—", label: bannerLoading ? "Loading" : "Unavailable" },
+        { icon: "CheckCircle" as const, value: "—", label: bannerLoading ? "Loading" : "Unavailable" },
+        { icon: "Briefcase" as const, value: "—", label: bannerLoading ? "Loading" : "Unavailable" },
+      ];
 
   return (
     <div className="py-6" style={cssVariables}>

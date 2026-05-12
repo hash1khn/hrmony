@@ -268,6 +268,23 @@ export const fetchMyLeaveBalances = createAsyncThunk(
   }
 );
 
+// ─── HR Leave Approval Thunk ──────────────────────────────────────────────────
+
+export const approveLeaveRequest = createAsyncThunk(
+  'leave/approveLeaveRequest',
+  async (
+    { id, status }: { id: number; status: 'approved' | 'rejected' },
+    { rejectWithValue }
+  ) => {
+    try {
+      await apiClient.approveLeave(id, { status });
+      return { id, status };
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to update leave status');
+    }
+  }
+);
+
 // ─── Slice ────────────────────────────────────────────────────────────────────
 
 const leaveSlice = createSlice({
@@ -501,6 +518,12 @@ const leaveSlice = createSlice({
         state.myLeaveBalances = action.payload;
       })
       .addCase(fetchMyLeaveBalances.rejected, (state) => { state.myLeaveBalancesLoading = false; });
+
+    // approveLeaveRequest — no state mutation needed; component refetches after dispatch
+    builder
+      .addCase(approveLeaveRequest.pending, (_state) => { /* handled by component */ })
+      .addCase(approveLeaveRequest.fulfilled, (_state, _action) => { /* component refetches */ })
+      .addCase(approveLeaveRequest.rejected, (_state, _action) => { /* component shows toast */ });
   },
 });
 

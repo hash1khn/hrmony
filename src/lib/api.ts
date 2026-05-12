@@ -75,6 +75,13 @@ import {
   Candidate,
   CandidateQueryDto,
 } from "@/types/job.types";
+import {
+  Announcement,
+  CreateAnnouncementDto,
+  UpdateAnnouncementDto,
+  AnnouncementQuery,
+  AnnouncementPaginatedResponse,
+} from "@/types/announcement";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
@@ -1544,6 +1551,52 @@ class ApiClient {
 
   getCalendarConnectUrl(provider: 'google'): string {
     return `${this.baseURL}/calendar/connect/${provider}`;
+  }
+
+  // ── Announcements ─────────────────────────────────────────────────────────────
+  async createAnnouncement(
+    data: CreateAnnouncementDto
+  ): Promise<ApiResponse<Announcement>> {
+    return this.request<Announcement>('/announcement/create', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async searchAnnouncements(
+    query?: AnnouncementQuery
+  ): Promise<ApiResponse<AnnouncementPaginatedResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append('page', String(query.page));
+    if (query?.limit) params.append('limit', String(query.limit));
+    if (query?.search) params.append('search', query.search);
+    const qs = params.toString();
+    return this.request<AnnouncementPaginatedResponse>(
+      `/announcement/search${qs ? `?${qs}` : ''}`,
+      { method: 'GET' }
+    );
+  }
+
+  async getAnnouncementById(id: number): Promise<ApiResponse<Announcement>> {
+    return this.request<Announcement>(`/announcement/one/${id}`, {
+      method: 'GET',
+    });
+  }
+
+  async updateAnnouncement(
+    id: number,
+    data: UpdateAnnouncementDto
+  ): Promise<ApiResponse<Announcement>> {
+    return this.request<Announcement>(`/announcement/update/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteAnnouncement(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/announcement/delete/${id}`, {
+      method: 'DELETE',
+    });
   }
 }
 

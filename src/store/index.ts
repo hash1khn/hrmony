@@ -8,6 +8,8 @@ import leaveReducer from './slices/leaveSlice';
 import organizationReducer from './slices/organizationSlice';
 import payrollReducer from './slices/payrollSlice';
 import jobsReducer from './slices/jobsSlice';
+import announcementsReducer from './slices/announcementSlice';
+import dashboardReducer from './slices/dashboardSlice';
 
 export const store = configureStore({
   reducer: {
@@ -20,6 +22,8 @@ export const store = configureStore({
     organization: organizationReducer,
     payroll: payrollReducer,
     jobs: jobsReducer,
+    announcements: announcementsReducer,
+    dashboard: dashboardReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

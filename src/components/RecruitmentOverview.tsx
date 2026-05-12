@@ -1,78 +1,51 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Users, UserCheck, Brain, TrendingUp, Star, Award, Target, Zap } from "lucide-react";
+import { Users, UserCheck, Brain, TrendingUp, Star } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchJobs } from "@/store/slices/jobsSlice";
+import { APPLICATION_STATUS, APPLICATION_STATUS_LABELS, JOB_STATUS } from "@/types/job.types";
 
 const RecruitmentOverview = () => {
-  // Sample pipeline data
-  const pipelineData = [
-    { stage: "Applied", count: 45, color: "bg-blue-500" },
-    { stage: "Shortlisted", count: 18, color: "bg-yellow-500" },
-    { stage: "Interview", count: 8, color: "bg-orange-500" },
-    { stage: "Hired", count: 3, color: "bg-green-500" }
-  ];
+  const dispatch = useAppDispatch();
+  const { jobs, isLoading } = useAppSelector((s) => s.jobs);
 
-  // Sample top candidates
-  const topCandidates = [
-    {
-      name: "Sarah Johnson",
-      position: "Senior Developer",
-      score: 95,
-      skills: ["React", "Node.js", "TypeScript"],
-      experience: "5 years",
-      status: "Interview Scheduled"
-    },
-    {
-      name: "Michael Chen",
-      position: "Product Manager",
-      score: 92,
-      skills: ["Product Strategy", "Agile", "Analytics"],
-      experience: "7 years",
-      status: "Shortlisted"
-    },
-    {
-      name: "Emily Rodriguez",
-      position: "UX Designer",
-      score: 89,
-      skills: ["Figma", "User Research", "Prototyping"],
-      experience: "4 years",
-      status: "Applied"
-    }
-  ];
+  useEffect(() => {
+    dispatch(fetchJobs({ limit: 100 }));
+  }, [dispatch]);
 
-  // Sample skill analytics
-  const skillAnalytics = [
-    { skill: "JavaScript", match: 85, demand: "High" },
-    { skill: "React", match: 78, demand: "High" },
-    { skill: "Python", match: 65, demand: "Medium" },
-    { skill: "AWS", match: 72, demand: "High" },
-    { skill: "Docker", match: 58, demand: "Medium" }
-  ];
+  // Derive pipeline counts from jobs data
+  const pipelineData = useMemo(() => {
+    const openJobs = jobs.filter((j) => j.status === JOB_STATUS.OPEN).length;
+    const closedJobs = jobs.filter((j) => j.status === JOB_STATUS.CLOSED).length;
+    const filledJobs = jobs.filter((j) => j.status === JOB_STATUS.FILLED).length;
+    const totalApplications = jobs.reduce((sum, j) => sum + (j._count?.job_applications ?? 0), 0);
 
-  const getDemandBadge = (demand: string) => {
-    switch (demand) {
-      case "High":
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100">High</Badge>;
-      case "Medium":
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">Medium</Badge>;
-      case "Low":
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Low</Badge>;
-      default:
-        return <Badge variant="secondary">{demand}</Badge>;
-    }
-  };
+    return [
+      { stage: "Open Jobs", count: openJobs, color: "bg-blue-500" },
+      { stage: "Filled", count: filledJobs, color: "bg-green-500" },
+      { stage: "Closed", count: closedJobs, color: "bg-gray-500" },
+      { stage: "Applications", count: totalApplications, color: "bg-yellow-500" },
+    ];
+  }, [jobs]);
 
-  const getStatusBadge = (status: string) => {
+  // Top jobs by application count (used as "candidates" proxy since candidates per job require individual fetches)
+  const topJobs = useMemo(() => {
+    return [...jobs]
+      .sort((a, b) => (b._count?.job_applications ?? 0) - (a._count?.job_applications ?? 0))
+      .slice(0, 3);
+  }, [jobs]);
+
+  const getStatusBadge = (status: JOB_STATUS) => {
     switch (status) {
-      case "Interview Scheduled":
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">Interview</Badge>;
-      case "Shortlisted":
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">Shortlisted</Badge>;
-      case "Applied":
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100">Applied</Badge>;
+      case JOB_STATUS.OPEN:
+        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">Open</Badge>;
+      case JOB_STATUS.FILLED:
+        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Filled</Badge>;
+      case JOB_STATUS.CLOSED:
+        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100">Closed</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -82,58 +55,72 @@ const RecruitmentOverview = () => {
     <div className="space-y-6">
       {/* Pipeline Overview - Compact */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {pipelineData.map((stage, index) => (
-          <Card key={index} className="p-4 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
-            <div className="text-center">
-              <div className={`w-10 h-10 ${stage.color} rounded-full flex items-center justify-center mx-auto mb-2`}>
-                <Users className="w-5 h-5 text-white" />
-              </div>
-              <div className="text-xl font-bold text-gray-900 mb-1">{stage.count}</div>
-              <div className="text-xs text-gray-600">{stage.stage}</div>
-            </div>
-          </Card>
-        ))}
+        {isLoading
+          ? Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i} className="p-4 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
+                <div className="text-center">
+                  <div className="w-10 h-10 bg-gray-200 rounded-full animate-pulse mx-auto mb-2" />
+                  <div className="h-6 bg-gray-200 rounded animate-pulse mb-1 mx-4" />
+                  <div className="h-3 bg-gray-100 rounded animate-pulse mx-6" />
+                </div>
+              </Card>
+            ))
+          : pipelineData.map((stage, index) => (
+              <Card key={index} className="p-4 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
+                <div className="text-center">
+                  <div className={`w-10 h-10 ${stage.color} rounded-full flex items-center justify-center mx-auto mb-2`}>
+                    <Users className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="text-xl font-bold text-gray-900 mb-1">{stage.count}</div>
+                  <div className="text-xs text-gray-600">{stage.stage}</div>
+                </div>
+              </Card>
+            ))}
       </div>
 
-      {/* Top Candidates - Compact */}
+      {/* Top Jobs by Applications */}
       <Card className="frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
             <Star className="w-4 h-4" />
-            Top Candidates
+            Top Open Positions
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {topCandidates.slice(0, 3).map((candidate, index) => (
-              <div key={index} className="p-3 bg-gradient-to-r from-blue-50/50 to-indigo-50/50 rounded-lg border-l-4 border-l-blue-500">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <h4 className="font-medium text-gray-900 text-sm">{candidate.name}</h4>
-                    <p className="text-xs text-gray-600">{candidate.position}</p>
-                  </div>
-                  <div className="text-right">
-                    <div className="flex items-center gap-1">
-                      <Star className="w-3 h-3 text-yellow-500" />
-                      <span className="font-bold text-gray-900 text-sm">{candidate.score}</span>
+          {isLoading ? (
+            <div className="py-8 text-center text-gray-400">Loading…</div>
+          ) : topJobs.length === 0 ? (
+            <div className="py-8 text-center text-gray-400 text-sm">No jobs posted yet</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {topJobs.map((job) => (
+                <div key={job.id} className="p-3 bg-gradient-to-r from-blue-50/50 to-indigo-50/50 rounded-lg border-l-4 border-l-blue-500">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h4 className="font-medium text-gray-900 text-sm">{job.title}</h4>
+                      <p className="text-xs text-gray-600">{job.departments?.name ?? "—"}</p>
                     </div>
-                    {getStatusBadge(candidate.status)}
+                    <div className="text-right">
+                      <div className="flex items-center gap-1 mb-1">
+                        <UserCheck className="w-3 h-3 text-gray-500" />
+                        <span className="font-bold text-gray-900 text-sm">
+                          {job._count?.job_applications ?? 0}
+                        </span>
+                      </div>
+                      {getStatusBadge(job.status)}
+                    </div>
                   </div>
+                  <p className="text-xs text-gray-500">
+                    Posted {job.created_at.slice(0, 10)}
+                  </p>
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  {candidate.skills.slice(0, 2).map((skill, skillIndex) => (
-                    <Badge key={skillIndex} variant="outline" className="text-xs">
-                      {skill}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* Quick Stats */}
+      {/* Info Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card className="p-4 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
           <div className="flex items-center gap-3">
@@ -141,8 +128,10 @@ const RecruitmentOverview = () => {
               <Brain className="w-5 h-5 text-purple-600" />
             </div>
             <div>
-              <p className="text-sm text-gray-600">AI Insights</p>
-              <p className="text-lg font-bold text-gray-900">JavaScript & React in high demand</p>
+              <p className="text-sm text-gray-600">AI Screening</p>
+              <p className="text-lg font-bold text-gray-900">
+                {isLoading ? "—" : `${jobs.length} job${jobs.length !== 1 ? "s" : ""} tracked`}
+              </p>
             </div>
           </div>
         </Card>
@@ -152,8 +141,10 @@ const RecruitmentOverview = () => {
               <TrendingUp className="w-5 h-5 text-green-600" />
             </div>
             <div>
-              <p className="text-sm text-gray-600">Recommendation</p>
-              <p className="text-lg font-bold text-gray-900">Focus on full-stack developers</p>
+              <p className="text-sm text-gray-600">Open Positions</p>
+              <p className="text-lg font-bold text-gray-900">
+                {isLoading ? "—" : jobs.filter((j) => j.status === JOB_STATUS.OPEN).length}
+              </p>
             </div>
           </div>
         </Card>
