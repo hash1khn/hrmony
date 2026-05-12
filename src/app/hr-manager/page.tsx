@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { Card } from "@/components/ui/card";
-import { Users, Clock, UserX, Ticket, CalendarDays } from "lucide-react";
+import { Users, CalendarDays, Ticket } from "lucide-react";
+import KPICard from "@/components/KPICard";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import AttendanceOverview from "@/components/AttendanceOverview";
 import LeaveManagement from "@/components/LeaveManagement";
@@ -52,83 +52,40 @@ const HRManagerDashboard = () => {
           <WelcomeBanner />
         </div>
 
-        {/* KPI Cards - Modern Grid Layout */}
+        {/* KPI Cards */}
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
-          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-3 sm:p-6 hover:scale-[1.02]">
-            <div className="absolute inset-0 bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 via-transparent to-[hsl(var(--theme-accent))]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-2 sm:mb-4">
-                <div className="p-2 sm:p-3 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl sm:rounded-2xl shadow-lg">
-                  <UserX className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    {attendanceLoading ? "—" : todayAbsent}
-                  </div>
-                  <div className="text-xs sm:text-sm text-[hsl(var(--theme-primary))] font-medium">Today</div>
-                </div>
-              </div>
-              <h3 className="text-sm sm:text-lg font-semibold text-gray-800 mb-1">Today Absent</h3>
-              <p className="text-xs sm:text-sm text-gray-600">Employees absent today</p>
-            </div>
-          </Card>
-
-          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-3 sm:p-6 hover:scale-[1.02]">
-            <div className="absolute inset-0 bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 via-transparent to-[hsl(var(--theme-accent))]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-2 sm:mb-4">
-                <div className="p-2 sm:p-3 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))] rounded-xl sm:rounded-2xl shadow-lg">
-                  <Clock className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    {attendanceLoading ? "—" : todayLate}
-                  </div>
-                  <div className="text-xs sm:text-sm text-[hsl(var(--theme-primary))] font-medium">Today</div>
-                </div>
-              </div>
-              <h3 className="text-sm sm:text-lg font-semibold text-gray-800 mb-1">Late Arrivals</h3>
-              <p className="text-xs sm:text-sm text-gray-600">Employees arrived late today</p>
-            </div>
-          </Card>
-
-          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-3 sm:p-6 hover:scale-[1.02]">
-            <div className="absolute inset-0 bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 via-transparent to-[hsl(var(--theme-accent))]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-2 sm:mb-4">
-                <div className="p-2 sm:p-3 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl sm:rounded-2xl shadow-lg">
-                  <Ticket className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    {ticketsLoading ? "—" : openTickets}
-                  </div>
-                  <div className="text-xs sm:text-sm text-[hsl(var(--theme-primary))] font-medium">Pending resolution</div>
-                </div>
-              </div>
-              <h3 className="text-sm sm:text-lg font-semibold text-gray-800 mb-1">Open Tickets</h3>
-              <p className="text-xs sm:text-sm text-gray-600">Pending resolution</p>
-            </div>
-          </Card>
-
-          <Card className="group relative overflow-hidden bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl transition-all duration-500 rounded-3xl p-3 sm:p-6 hover:scale-[1.02]">
-            <div className="absolute inset-0 bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 via-transparent to-[hsl(var(--theme-accent))]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-2 sm:mb-4">
-                <div className="p-2 sm:p-3 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))] rounded-xl sm:rounded-2xl shadow-lg">
-                  <CalendarDays className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    {leavesLoading ? "—" : pendingLeaves}
-                  </div>
-                  <div className="text-xs sm:text-sm text-[hsl(var(--theme-primary))] font-medium">Pending approval</div>
-                </div>
-              </div>
-              <h3 className="text-sm sm:text-lg font-semibold text-gray-800 mb-1">Leave Requests</h3>
-              <p className="text-xs sm:text-sm text-gray-600">Pending approval</p>
-            </div>
-          </Card>
+          <KPICard
+            title="Today Absent"
+            value={attendanceLoading ? "—" : todayAbsent}
+            description="Employees absent today"
+            trend="Away status"
+            interactiveImage="absent"
+            animationDelay={0}
+          />
+          <KPICard
+            title="Late Arrivals"
+            value={attendanceLoading ? "—" : todayLate}
+            description="Employees arrived late today"
+            trend="Punctuality status"
+            interactiveImage="late"
+            animationDelay={200}
+          />
+          <KPICard
+            title="Open Tickets"
+            value={ticketsLoading ? "—" : openTickets}
+            description="Pending resolution"
+            trend="Active tickets"
+            interactiveImage="tickets"
+            animationDelay={400}
+          />
+          <KPICard
+            title="Leave Requests"
+            value={leavesLoading ? "—" : pendingLeaves}
+            description="Pending approval"
+            trend="Approval queue"
+            interactiveImage="leave-requests"
+            animationDelay={600}
+          />
         </div>
 
         {/* Attendance Overview - Full Width */}
@@ -167,19 +124,20 @@ const HRManagerDashboard = () => {
           </div>
         </div>
 
-        {/* Recruitment Overview - Full Width */}
-        <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
-              <Users className="w-5 h-5 text-white" />
+        {/* Recruitment Overview and Announcements - Side by Side */}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-stretch">
+          <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20 h-full">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
+                <Users className="w-5 h-5 text-white" />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900">Recruitment Overview</h2>
             </div>
-            <h2 className="text-2xl font-bold text-gray-900">Recruitment Overview</h2>
+            <RecruitmentOverview />
           </div>
-          <RecruitmentOverview />
-        </div>
 
-        {/* Announcements */}
-        <AnnouncementsCard />
+          <AnnouncementsCard />
+        </div>
     </div>
   );
 };

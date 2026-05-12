@@ -270,11 +270,11 @@ export default function AdminTickets() {
   const getStatusBadge = (status: TICKET_STATUS) => {
     switch (status) {
       case TICKET_STATUS.OPEN:
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">{STATUS_LABELS[status]}</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">{STATUS_LABELS[status]}</Badge>;
       case TICKET_STATUS.IN_PROGRESS:
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">{STATUS_LABELS[status]}</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent">{STATUS_LABELS[status]}</Badge>;
       case TICKET_STATUS.CLOSED:
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">{STATUS_LABELS[status]}</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">{STATUS_LABELS[status]}</Badge>;
       default:
         return <Badge variant="secondary">{STATUS_LABELS[status]}</Badge>;
     }
@@ -283,13 +283,13 @@ export default function AdminTickets() {
   const getPriorityBadge = (priority: TICKET_PRIORITY) => {
     switch (priority) {
       case TICKET_PRIORITY.LOW:
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100">{PRIORITY_LABELS[priority]}</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-800 shadow-none hover:bg-transparent">{PRIORITY_LABELS[priority]}</Badge>;
       case TICKET_PRIORITY.MEDIUM:
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">{PRIORITY_LABELS[priority]}</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">{PRIORITY_LABELS[priority]}</Badge>;
       case TICKET_PRIORITY.HIGH:
-        return <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-100">{PRIORITY_LABELS[priority]}</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-orange-800 shadow-none hover:bg-transparent">{PRIORITY_LABELS[priority]}</Badge>;
       case TICKET_PRIORITY.URGENT:
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><Flag className="w-3 h-3 mr-1" />{PRIORITY_LABELS[priority]}</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent"><Flag className="w-3 h-3 mr-1" />{PRIORITY_LABELS[priority]}</Badge>;
       default:
         return <Badge variant="secondary">{PRIORITY_LABELS[priority]}</Badge>;
     }

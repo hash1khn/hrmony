@@ -64,10 +64,10 @@ const TicketsCard: React.FC = () => {
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'High': return 'bg-red-500/20 text-red-600 border-red-500/30';
-      case 'Medium': return 'bg-yellow-500/20 text-yellow-600 border-yellow-500/30';
-      case 'Low': return 'bg-green-500/20 text-green-600 border-green-500/30';
-      default: return 'bg-gray-500/20 text-gray-600 border-gray-500/30';
+      case 'High': return 'text-red-600';
+      case 'Medium': return 'text-yellow-600';
+      case 'Low': return 'text-green-600';
+      default: return 'text-gray-600';
     }
   };
 
@@ -146,7 +146,7 @@ const TicketsCard: React.FC = () => {
                 <span className="text-sm text-foreground/70">{ticket.title}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getPriorityColor(ticket.priority)}`}>
+                <span className={`px-2 py-1 rounded-full text-xs font-bold ${getPriorityColor(ticket.priority)}`}>
                   {ticket.priority}
                 </span>
                 <span className={`px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1 ${getStatusColor(ticket.status)}`}>

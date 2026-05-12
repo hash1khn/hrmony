@@ -139,8 +139,8 @@ const EmployeeProfileCard = ({ employee }: { employee: Employee }) => (
         </Badge>
         <Badge 
           className={employee.status === 'Active' 
-            ? 'bg-[hsl(var(--employee-accent))] text-white font-medium hover:bg-[hsl(var(--employee-accent))]' 
-            : 'bg-gray-100 text-gray-800 font-medium hover:bg-gray-100'
+            ? 'border-transparent bg-transparent text-[hsl(var(--employee-accent))] font-bold shadow-none hover:bg-transparent' 
+            : 'border-transparent bg-transparent text-gray-800 font-bold shadow-none hover:bg-transparent'
           }
         >
           {employee.status}

@@ -35,7 +35,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -43,8 +42,7 @@ import { fetchMyAttendance, markAttendance } from '@/store/slices/attendanceSlic
 import { AttendanceViewType, AttendanceStatus, AttendanceAction } from '@/types/attendance.types';
 
 export default function EmployeeAttendance() {
-  const { user } = useAuth();
-  const { theme, themeClasses, cssVariables } = useTheme();
+  const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
 
@@ -97,7 +95,6 @@ export default function EmployeeAttendance() {
   // Calculate statistics from summary
   const totalDays = summary?.total_days || 0;
   const presentDays = summary?.present || 0;
-  const absentDays = summary?.absent || 0;
   const lateDays = summary?.late || 0;
   const attendanceRate = totalDays > 0 
     ? (((presentDays + (summary?.half_day || 0)) / totalDays) * 100).toFixed(1) 
@@ -201,19 +198,19 @@ export default function EmployeeAttendance() {
   const getStatusBadge = (status: AttendanceStatus) => {
     switch (status) {
       case AttendanceStatus.PRESENT:
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
       case AttendanceStatus.LATE:
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
       case AttendanceStatus.ABSENT:
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-secondary))] shadow-none hover:bg-transparent"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
       case AttendanceStatus.HALF_DAY:
-        return <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-100"><Clock className="w-3 h-3 mr-1" />Half Day</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Clock className="w-3 h-3 mr-1" />Half Day</Badge>;
       case AttendanceStatus.ON_LEAVE:
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><Calendar className="w-3 h-3 mr-1" />On Leave</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Calendar className="w-3 h-3 mr-1" />On Leave</Badge>;
       case AttendanceStatus.HOLIDAY:
-        return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100"><Calendar className="w-3 h-3 mr-1" />Holiday</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Calendar className="w-3 h-3 mr-1" />Holiday</Badge>;
       case AttendanceStatus.WEEKEND:
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100"><Calendar className="w-3 h-3 mr-1" />Weekend</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-800 shadow-none hover:bg-transparent"><Calendar className="w-3 h-3 mr-1" />Weekend</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -274,7 +271,7 @@ export default function EmployeeAttendance() {
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primary}/20 rounded-full flex items-center justify-center`}>
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
                   <CalendarDays className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
                 </div>
                 <div>
@@ -294,7 +291,7 @@ export default function EmployeeAttendance() {
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.secondaryColor}/20 rounded-full flex items-center justify-center`}>
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
                   <Clock className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
                 </div>
                 <div>
@@ -314,7 +311,7 @@ export default function EmployeeAttendance() {
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.accentColor}/20 rounded-full flex items-center justify-center`}>
+                <div className="w-12 h-12 bg-[hsl(var(--theme-accent))]/10 rounded-full flex items-center justify-center">
                   <Timer className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
                 </div>
                 <div>
@@ -334,7 +331,7 @@ export default function EmployeeAttendance() {
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primaryColor}/20 rounded-full flex items-center justify-center`}>
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
                   <TrendingUp className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
                 </div>
                 <div>
@@ -361,10 +358,10 @@ export default function EmployeeAttendance() {
             <Card className="frosted-glass overflow-hidden">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-2 text-xl">
-                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                  <div className="w-8 h-8 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                     <Clock className="w-4 h-4 text-white" />
                   </div>
-                  Today's Attendance
+                  Today&apos;s Attendance
                 </CardTitle>
                 <CardDescription className="text-sm text-foreground/60">
                   {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
@@ -372,7 +369,7 @@ export default function EmployeeAttendance() {
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Current Status */}
-                <div className="text-center p-6 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
+                <div className="text-center p-6 bg-gradient-to-r from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/10 rounded-xl border border-[hsl(var(--theme-primary))]/20 shadow-sm">
                   <div className="text-4xl font-bold text-foreground mb-2">
                     {getCurrentTime()}
                   </div>
@@ -381,19 +378,19 @@ export default function EmployeeAttendance() {
 
                 {/* Check In/Out Times */}
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-200 dark:border-green-800">
+                  <div className="p-4 bg-[hsl(var(--theme-primary))]/10 rounded-xl border border-[hsl(var(--theme-primary))]/20 shadow-sm">
                     <div className="flex items-center gap-2 mb-2">
-                      <LogIn className="w-4 h-4 text-green-600 dark:text-green-400" />
-                      <span className="text-sm font-medium text-green-600 dark:text-green-400">Check In</span>
+                      <LogIn className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
+                      <span className="text-sm font-medium text-[hsl(var(--theme-primary))]">Check In</span>
                     </div>
                     <div className="text-xl font-bold text-foreground">
                       {checkInTime || "-"}
                     </div>
                   </div>
-                  <div className="p-4 bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-200 dark:border-red-800">
+                  <div className="p-4 bg-[hsl(var(--theme-secondary))]/10 rounded-xl border border-[hsl(var(--theme-secondary))]/20 shadow-sm">
                     <div className="flex items-center gap-2 mb-2">
-                      <LogOut className="w-4 h-4 text-red-600 dark:text-red-400" />
-                      <span className="text-sm font-medium text-red-600 dark:text-red-400">Check Out</span>
+                      <LogOut className="w-4 h-4 text-[hsl(var(--theme-secondary))]" />
+                      <span className="text-sm font-medium text-[hsl(var(--theme-secondary))]">Check Out</span>
                     </div>
                     <div className="text-xl font-bold text-foreground">
                       {checkOutTime || "-"}
@@ -430,7 +427,7 @@ export default function EmployeeAttendance() {
                     </Button>
                   ) : (
                     <Button 
-                      className={`w-full bg-red-600 hover:bg-red-700 text-white`}
+                      className="w-full bg-[hsl(var(--theme-secondary))] text-white hover:bg-[hsl(var(--theme-accent))]"
                       onClick={handleCheckOut}
                       size="lg"
                       disabled={isActionLoading || isLoading}
@@ -447,8 +444,8 @@ export default function EmployeeAttendance() {
             <Card className="frosted-glass">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <UserCheck className="w-5 h-5" />
-                  Today's Summary
+                  <UserCheck className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
+                  Today&apos;s Summary
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -456,15 +453,15 @@ export default function EmployeeAttendance() {
                   <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
                     <span className="text-sm font-medium text-foreground/80">Status</span>
                     {isCheckedIn ? (
-                      <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
+                      <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent">
                         <CheckCircle className="w-3 h-3 mr-1" />Checked In
                       </Badge>
                     ) : checkInTime ? (
-                      <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100">
+                      <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-secondary))] shadow-none hover:bg-transparent">
                         <Clock className="w-3 h-3 mr-1" />Checked Out
                       </Badge>
                     ) : (
-                      <Badge variant="secondary">Not Checked In</Badge>
+                      <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">Not Checked In</Badge>
                     )}
                   </div>
                   
@@ -498,7 +495,7 @@ export default function EmployeeAttendance() {
         {/* Attendance History Tab */}
         <TabsContent value="history" className="space-y-6">
           {/* Filters */}
-          <Card>
+          <Card className="frosted-glass">
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col sm:flex-row gap-3">
@@ -531,12 +528,12 @@ export default function EmployeeAttendance() {
           </Card>
 
           {/* Attendance Table */}
-          <Card>
+          <Card className="frosted-glass overflow-hidden">
             <CardContent className="p-0">
               <div className="w-full overflow-x-auto">
                 <Table className="min-w-[760px]">
                   <TableHeader>
-                    <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
+                    <TableRow className="bg-[hsl(var(--theme-primary))]/10 hover:bg-[hsl(var(--theme-primary))]/15 rounded-t-lg">
                       <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Date</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>

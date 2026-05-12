@@ -3,7 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
-import { Users, UserCheck, Calendar, FileText, TrendingUp, TrendingDown, DollarSign } from "lucide-react";
+import { AlertCircle, Calendar, CalendarDays, CheckCircle, Clock, DollarSign, FileText, Ticket, TrendingDown, TrendingUp, UserCheck, Users, UserX } from "lucide-react";
 import CountUp from "react-countup";
 
 interface KPICardProps {
@@ -11,7 +11,7 @@ interface KPICardProps {
   value: string | number;
   description: string;
   trend?: string;
-  interactiveImage?: "users" | "managers" | "calendar" | "requests" | "payroll" | "custom" | "departments" | "leave-requests";
+  interactiveImage?: "users" | "managers" | "calendar" | "requests" | "payroll" | "custom" | "departments" | "leave-requests" | "absent" | "late" | "tickets" | "escalations" | "present";
   customImage?: React.ReactNode;
   onClick?: () => void;
   animate?: boolean;
@@ -32,6 +32,9 @@ const KPICard: React.FC<KPICardProps> = ({
   const numericValue = Number(value);
   const canAnimateNumber =
     typeof value === "number" || (typeof value === "string" && value.trim() !== "" && !Number.isNaN(numericValue));
+  const decimalPlaces = canAnimateNumber && !Number.isInteger(numericValue)
+    ? String(value).split(".")[1]?.length ?? 0
+    : 0;
 
   const renderInteractiveImage = () => {
     if (customImage) {
@@ -39,7 +42,7 @@ const KPICard: React.FC<KPICardProps> = ({
     }
 
     const iconProps = {
-      className: "w-10 h-10 text-white",
+      className: "w-10 h-10 text-primary-foreground",
     };
 
     switch (interactiveImage) {
@@ -127,7 +130,7 @@ const KPICard: React.FC<KPICardProps> = ({
             <FileText {...iconProps} />
             <motion.div 
               className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
-              style={{ backgroundColor: 'hsl(var(--admin-primary))' }}
+              style={{ backgroundColor: 'hsl(var(--theme-primary))' }}
               animate={{ 
                 scale: [1, 1.2, 1],
                 rotate: [0, 180, 360]
@@ -156,9 +159,117 @@ const KPICard: React.FC<KPICardProps> = ({
             />
           </motion.div>
         );
+      case "absent":
+        return (
+          <motion.div
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{ background: `linear-gradient(135deg, hsl(var(--theme-primary)), hsl(var(--theme-accent)))` }}
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <UserX {...iconProps} />
+            <motion.div
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-accent))' }}
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            />
+          </motion.div>
+        );
+      case "late":
+        return (
+          <motion.div
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{ background: `linear-gradient(135deg, hsl(var(--theme-primary)), hsl(var(--theme-secondary)))` }}
+            whileHover={{ scale: 1.1, rotate: -5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <Clock {...iconProps} />
+            <motion.div
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-accent))' }}
+              animate={{ rotate: [0, 360] }}
+              transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
+            />
+          </motion.div>
+        );
+      case "tickets":
+        return (
+          <motion.div
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{ background: `linear-gradient(135deg, hsl(var(--theme-accent)), hsl(var(--theme-primary)))` }}
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <Ticket {...iconProps} />
+            <motion.div
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-primary))' }}
+              animate={{ scale: [1, 1.3, 1] }}
+              transition={{ duration: 1.8, repeat: Infinity }}
+            />
+          </motion.div>
+        );
+      case "leave-requests":
+        return (
+          <motion.div
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{ background: `linear-gradient(135deg, hsl(var(--theme-primary)), hsl(var(--theme-secondary)))` }}
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <CalendarDays {...iconProps} />
+            <motion.div
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-accent))' }}
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 2.5, repeat: Infinity }}
+            />
+          </motion.div>
+        );
+      case "escalations":
+        return (
+          <motion.div
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{ background: `linear-gradient(135deg, hsl(var(--theme-accent)), hsl(var(--theme-secondary)))` }}
+            whileHover={{ scale: 1.1, rotate: -5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <AlertCircle {...iconProps} />
+            <motion.div
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-primary))' }}
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 1.8, repeat: Infinity }}
+            />
+          </motion.div>
+        );
+      case "present":
+        return (
+          <motion.div
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{ background: `linear-gradient(135deg, hsl(var(--theme-primary)), hsl(var(--theme-accent)))` }}
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <CheckCircle {...iconProps} />
+            <motion.div
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white"
+              style={{ backgroundColor: 'hsl(var(--theme-secondary))' }}
+              animate={{ opacity: [1, 0.55, 1] }}
+              transition={{ duration: 1.8, repeat: Infinity }}
+            />
+          </motion.div>
+        );
       default:
         return (
-          <motion.div 
+          <motion.div
             className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
             style={{
               background: `linear-gradient(135deg, hsl(var(--theme-secondary)), hsl(var(--theme-primary)))`
@@ -184,7 +295,7 @@ const KPICard: React.FC<KPICardProps> = ({
     >
       <Card className="h-full p-3 sm:p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass cursor-default flex flex-col relative overflow-hidden">
         {/* Background Pattern */}
-        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-green-50 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
+        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/10 to-accent/10 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
         
         {/* Main Content */}
         <div className="flex flex-col sm:flex-row items-start mb-2 sm:mb-4 relative z-10 gap-2 sm:gap-0">
@@ -197,32 +308,32 @@ const KPICard: React.FC<KPICardProps> = ({
           
           <div className="flex-1 min-w-0">
             {/* Title */}
-            <h3 className="text-xs sm:text-lg font-semibold text-gray-700 mb-1 sm:mb-3 truncate">{title}</h3>
+            <h3 className="text-xs sm:text-lg font-semibold text-foreground/80 mb-1 sm:mb-3 truncate">{title}</h3>
             
             {/* Value */}
-            <div className="text-3xl sm:text-5xl font-bold text-gray-900 mb-1 sm:mb-3">
+            <div className="text-3xl sm:text-5xl font-bold text-foreground mb-1 sm:mb-3">
               {canAnimateNumber ? (
-                <CountUp end={numericValue} duration={1.5} separator="," />
+                <CountUp end={numericValue} duration={1.5} separator="," decimals={decimalPlaces} />
               ) : (
                 value
               )}
             </div>
             
             {/* Description */}
-            <p className="text-xs sm:text-base text-gray-600 mb-2 sm:mb-4 font-medium leading-tight">{description}</p>
+            <p className="text-xs sm:text-base text-muted-foreground mb-2 sm:mb-4 font-medium leading-tight">{description}</p>
             
             {/* Trend */}
             {trend && (
               <div className="flex items-center gap-1 sm:gap-2">
                 {trend.includes('+') ? (
-                  <TrendingUp className="w-3 h-3 sm:w-5 sm:h-5 text-green-500 flex-shrink-0" />
+                  <TrendingUp className="w-3 h-3 sm:w-5 sm:h-5 text-chart-2 flex-shrink-0" />
                 ) : trend.includes('-') ? (
-                  <TrendingDown className="w-3 h-3 sm:w-5 sm:h-5 text-red-500 flex-shrink-0" />
+                  <TrendingDown className="w-3 h-3 sm:w-5 sm:h-5 text-destructive flex-shrink-0" />
                 ) : null}
                 <span className={`text-xs sm:text-base font-semibold ${
-                  trend.includes('+') ? "text-green-600" : 
-                  trend.includes('-') ? "text-red-600" : 
-                  "text-gray-600"
+                  trend.includes('+') ? "text-chart-2" :
+                  trend.includes('-') ? "text-destructive" :
+                  "text-muted-foreground"
                 }`}>
                   {trend}
                 </span>

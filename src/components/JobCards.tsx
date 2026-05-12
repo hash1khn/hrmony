@@ -91,10 +91,10 @@ const JobCards: React.FC = () => {
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'High': return 'bg-red-500/20 text-red-600';
-      case 'Medium': return 'bg-yellow-500/20 text-yellow-600';
-      case 'Low': return 'bg-green-500/20 text-green-600';
-      default: return 'bg-gray-500/20 text-gray-600';
+      case 'High': return 'text-red-600';
+      case 'Medium': return 'text-yellow-600';
+      case 'Low': return 'text-green-600';
+      default: return 'text-gray-600';
     }
   };
 
@@ -155,7 +155,7 @@ const JobCards: React.FC = () => {
                   <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(job.status)}`}>
                     {job.status}
                   </span>
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(job.priority)}`}>
+                  <span className={`px-2 py-1 rounded-full text-xs font-bold ${getPriorityColor(job.priority)}`}>
                     {job.priority}
                   </span>
                 </div>

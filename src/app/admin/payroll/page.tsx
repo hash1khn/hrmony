@@ -383,21 +383,21 @@ export default function AdminPayroll() {
     switch (status) {
       case 'paid':
         return (
-          <Badge className="bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400">
+          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent dark:text-green-400">
             <CheckCircle2 className="w-3 h-3 mr-1" />
             Paid
           </Badge>
         );
       case 'processed':
         return (
-          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400">
+          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent dark:text-blue-400">
             <Clock className="w-3 h-3 mr-1" />
             Processed
           </Badge>
         );
       case 'pending':
         return (
-          <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:text-yellow-400">
+          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent dark:text-yellow-400">
             <AlertCircle className="w-3 h-3 mr-1" />
             Pending
           </Badge>
@@ -1135,17 +1135,17 @@ export default function AdminPayroll() {
                       const count = run._count?.payrolls ?? run.payrolls?.length ?? 0;
                       const month = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][run.month - 1];
                       const statusColors: Record<string, string> = {
-                        draft: 'bg-gray-100 text-gray-700',
-                        in_review: 'bg-amber-100 text-amber-800',
-                        released: 'bg-green-100 text-green-800',
-                        cancelled: 'bg-red-100 text-red-700',
+                        draft: 'text-gray-700',
+                        in_review: 'text-amber-800',
+                        released: 'text-green-800',
+                        cancelled: 'text-red-700',
                       };
                       return (
                         <TableRow key={run.id}>
                           <TableCell className="font-medium">{month} {run.year}</TableCell>
                           <TableCell className="text-right">{count}</TableCell>
                           <TableCell>
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${statusColors[run.status] ?? ''}`}>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${statusColors[run.status] ?? ''}`}>
                               {run.status.replace('_', ' ')}
                             </span>
                           </TableCell>

@@ -193,11 +193,11 @@ export default function HRManagerLeaveRequests() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "Pending":
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock3 className="w-3 h-3 mr-1" />Pending</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent"><Clock3 className="w-3 h-3 mr-1" />Pending</Badge>;
       case "Approved":
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle2 className="w-3 h-3 mr-1" />Approved</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent"><CheckCircle2 className="w-3 h-3 mr-1" />Approved</Badge>;
       case "Rejected":
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><X className="w-3 h-3 mr-1" />Rejected</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent"><X className="w-3 h-3 mr-1" />Rejected</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -741,7 +741,7 @@ export default function HRManagerLeaveRequests() {
                             <TableCell>{row.leave_type || '-'}</TableCell>
                             <TableCell>{row.days_taken ?? row.total_days ?? '-'}</TableCell>
                             <TableCell>
-                              <Badge variant="outline">{row.status || '-'}</Badge>
+                              <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">{row.status || '-'}</Badge>
                             </TableCell>
                           </TableRow>
                         ))

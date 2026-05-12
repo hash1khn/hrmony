@@ -235,19 +235,19 @@ export default function HRManagerAttendance() {
   const getStatusBadge = (status: AttendanceStatus) => {
     switch (status) {
       case AttendanceStatus.PRESENT:
-        return <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
       case AttendanceStatus.LATE:
-        return <Badge className="bg-[hsl(var(--theme-accent))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-accent))]/10"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
       case AttendanceStatus.ABSENT:
-        return <Badge className="bg-[hsl(var(--theme-secondary))]/10 text-[hsl(var(--theme-secondary))] hover:bg-[hsl(var(--theme-secondary))]/10"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-secondary))] shadow-none hover:bg-transparent"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
       case AttendanceStatus.HALF_DAY:
-        return <Badge className="bg-[hsl(var(--theme-accent))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-accent))]/10"><Clock className="w-3 h-3 mr-1" />Half Day</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Clock className="w-3 h-3 mr-1" />Half Day</Badge>;
       case AttendanceStatus.ON_LEAVE:
-        return <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10"><Calendar className="w-3 h-3 mr-1" />On Leave</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Calendar className="w-3 h-3 mr-1" />On Leave</Badge>;
       case AttendanceStatus.HOLIDAY:
-        return <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10"><Calendar className="w-3 h-3 mr-1" />Holiday</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Calendar className="w-3 h-3 mr-1" />Holiday</Badge>;
       case AttendanceStatus.WEEKEND:
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100"><Calendar className="w-3 h-3 mr-1" />Weekend</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-800 shadow-none hover:bg-transparent"><Calendar className="w-3 h-3 mr-1" />Weekend</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }

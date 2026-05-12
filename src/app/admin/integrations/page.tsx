@@ -107,12 +107,12 @@ export default function Integrations() {
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, string> = {
-      'Connected': 'bg-green-500/20 text-green-700',
-      'Disconnected': 'bg-red-500/20 text-red-700',
-      'Pending': 'bg-yellow-500/20 text-yellow-700'
+      'Connected': 'text-green-700',
+      'Disconnected': 'text-red-700',
+      'Pending': 'text-yellow-700'
     };
     
-    return <Badge className={variants[status] || 'bg-gray-500/20 text-gray-700'}>{status}</Badge>;
+    return <Badge variant="outline" className={`border-transparent bg-transparent font-bold shadow-none hover:bg-transparent ${variants[status] || 'text-gray-700'}`}>{status}</Badge>;
   };
 
   const addIntegration = () => {

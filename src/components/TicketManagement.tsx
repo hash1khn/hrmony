@@ -30,11 +30,11 @@ const TicketManagement = () => {
     switch (priority) {
       case TICKET_PRIORITY.HIGH:
       case TICKET_PRIORITY.URGENT:
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><AlertTriangle className="w-3 h-3 mr-1" />High</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent"><AlertTriangle className="w-3 h-3 mr-1" />High</Badge>;
       case TICKET_PRIORITY.MEDIUM:
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock className="w-3 h-3 mr-1" />Medium</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent"><Clock className="w-3 h-3 mr-1" />Medium</Badge>;
       case TICKET_PRIORITY.LOW:
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle className="w-3 h-3 mr-1" />Low</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent"><CheckCircle className="w-3 h-3 mr-1" />Low</Badge>;
       default:
         return <Badge variant="secondary">{priority}</Badge>;
     }

@@ -370,19 +370,22 @@ export default function HRManagerRecruitment() {
 
   const getApplicationStatusBadge = (status: APPLICATION_STATUS) => {
     const map: Record<APPLICATION_STATUS, string> = {
-      [APPLICATION_STATUS.PENDING]: "bg-yellow-100 text-yellow-800",
-      [APPLICATION_STATUS.SHORTLISTED]: "bg-green-100 text-green-800",
-      [APPLICATION_STATUS.REJECTED]: "bg-red-100 text-red-800",
-      [APPLICATION_STATUS.HIRED]: "bg-blue-100 text-blue-800",
-      [APPLICATION_STATUS.QUEUED]: "bg-gray-100 text-gray-700",
-      [APPLICATION_STATUS.PROCESSING]: "bg-purple-100 text-purple-800",
-      [APPLICATION_STATUS.SCREENED]: "bg-teal-100 text-teal-800",
-      [APPLICATION_STATUS.FAILED]: "bg-red-100 text-red-700",
-      [APPLICATION_STATUS.DUPLICATE_REJECTED]: "bg-orange-100 text-orange-700",
-      [APPLICATION_STATUS.CONFIRMED_INTERVIEW]: "bg-indigo-100 text-indigo-800",
+      [APPLICATION_STATUS.PENDING]: "text-yellow-800",
+      [APPLICATION_STATUS.SHORTLISTED]: "text-green-800",
+      [APPLICATION_STATUS.REJECTED]: "text-red-800",
+      [APPLICATION_STATUS.HIRED]: "text-blue-800",
+      [APPLICATION_STATUS.QUEUED]: "text-gray-700",
+      [APPLICATION_STATUS.PROCESSING]: "text-purple-800",
+      [APPLICATION_STATUS.SCREENED]: "text-teal-800",
+      [APPLICATION_STATUS.FAILED]: "text-red-700",
+      [APPLICATION_STATUS.DUPLICATE_REJECTED]: "text-orange-700",
+      [APPLICATION_STATUS.CONFIRMED_INTERVIEW]: "text-indigo-800",
     };
     return (
-      <Badge className={map[status] ?? "bg-gray-100 text-gray-700"}>
+      <Badge
+        variant="outline"
+        className={`border-transparent bg-transparent font-bold shadow-none hover:bg-transparent ${map[status] ?? "text-gray-700"}`}
+      >
         {APPLICATION_STATUS_LABELS[status] ?? status}
       </Badge>
     );

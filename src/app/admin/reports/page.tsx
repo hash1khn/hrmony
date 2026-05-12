@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion } from "framer-motion";
-import CountUp from "react-countup";
-import { BarChart3, TrendingUp, Download, Users, DollarSign, Calendar, AlertCircle, Building2, Clock, PieChart, TrendingDown, CalendarPlus, MoreHorizontal, FileText, Share2, Filter, RefreshCw } from "lucide-react";
+import { BarChart3, TrendingUp, Download, Users, DollarSign, Calendar, AlertCircle, Building2, Clock, PieChart, TrendingDown, MoreHorizontal, FileText, Share2, Filter, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,9 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/use-toast';
+import KPICard from '@/components/KPICard';
 
 export default function Reports() {
   const { toast } = useToast();
@@ -43,7 +42,7 @@ export default function Reports() {
   };
 
   // Department analytics data
-  const departmentStats = {
+  const departmentStats: Record<string, number> = {
     'Engineering': 45,
     'Sales': 32,
     'Marketing': 28,
@@ -52,11 +51,9 @@ export default function Reports() {
   };
 
   const totalEmployees = Object.values(departmentStats).reduce((sum, count) => sum + count, 0);
-  const activeEmployees = 120;
   const onLeave = 8;
   const newThisMonth = 12;
   const averageTenure = 3.2;
-  const pendingApprovals = 5;
 
   // Hiring trends data
   const hiringTrends = Object.keys(departmentStats).map(dept => {
@@ -162,11 +159,11 @@ export default function Reports() {
         className="relative"
       >
         <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 rounded-3xl blur-3xl"></div>
-        <div className="relative bg-background/60 backdrop-blur-xl border border-white/20 rounded-3xl p-8 shadow-2xl">
+        <div className="relative bg-background/60 backdrop-blur-xl border border-border/50 rounded-3xl p-8 shadow-2xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg">
-                <BarChart3 className="w-8 h-8 text-white" />
+                <BarChart3 className="w-8 h-8 text-primary-foreground" />
               </div>
               <div>
                 <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
@@ -234,98 +231,35 @@ export default function Reports() {
       </motion.div>
 
       {/* Enhanced Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.5 }}
-        >
-          <Card className="h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
-            <div className="flex items-start mb-4">
-              <div className="mr-4 flex-shrink-0">
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg">
-                  <Users className="w-8 h-8 text-white" />
-                </div>
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-gray-700 mb-2">Total Employees</h3>
-                <div className="text-4xl font-bold text-gray-900 mb-2">
-                  <CountUp end={totalEmployees} duration={1.5} separator="," />
-                </div>
-                <p className="text-base text-gray-600">All registered employees</p>
-              </div>
-            </div>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-        >
-          <Card className="h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
-            <div className="flex items-start mb-4">
-              <div className="mr-4 flex-shrink-0">
-                <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center shadow-lg">
-                  <CalendarPlus className="w-8 h-8 text-white" />
-                </div>
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-gray-700 mb-2">New This Month</h3>
-                <div className="text-4xl font-bold text-gray-900 mb-2">
-                  <CountUp end={newThisMonth} duration={1.5} />
-                </div>
-                <p className="text-base text-gray-600">Recently hired</p>
-              </div>
-            </div>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-        >
-          <Card className="h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
-            <div className="flex items-start mb-4">
-              <div className="mr-4 flex-shrink-0">
-                <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center shadow-lg">
-                  <Clock className="w-8 h-8 text-white" />
-                </div>
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-gray-700 mb-2">On Leave Today</h3>
-                <div className="text-4xl font-bold text-gray-900 mb-2">
-                  <CountUp end={onLeave} duration={1.5} />
-                </div>
-                <p className="text-base text-gray-600">Currently absent</p>
-              </div>
-            </div>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.5 }}
-        >
-          <Card className="h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
-            <div className="flex items-start mb-4">
-              <div className="mr-4 flex-shrink-0">
-                <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
-                  <TrendingUp className="w-8 h-8 text-white" />
-                </div>
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-gray-700 mb-2">Avg Tenure</h3>
-                <div className="text-4xl font-bold text-gray-900 mb-2">
-                  <CountUp end={averageTenure} duration={1.5} decimals={1} />
-                </div>
-                <p className="text-base text-gray-600">Years of experience</p>
-              </div>
-            </div>
-          </Card>
-        </motion.div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
+        <KPICard
+          title="Total Employees"
+          value={totalEmployees}
+          description="All registered employees"
+          interactiveImage="users"
+          animationDelay={100}
+        />
+        <KPICard
+          title="New This Month"
+          value={newThisMonth}
+          description="Recently hired"
+          interactiveImage="calendar"
+          animationDelay={200}
+        />
+        <KPICard
+          title="On Leave Today"
+          value={onLeave}
+          description="Currently absent"
+          interactiveImage="leave-requests"
+          animationDelay={300}
+        />
+        <KPICard
+          title="Avg Tenure"
+          value={averageTenure}
+          description="Years of experience"
+          interactiveImage="requests"
+          animationDelay={400}
+        />
       </div>
 
       <Tabs defaultValue="workforce" className="space-y-6">
@@ -334,38 +268,38 @@ export default function Reports() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.5 }}
         >
-          <TabsList className="grid w-full grid-cols-5 p-2 bg-muted/50 backdrop-blur-sm rounded-2xl border border-white/10 shadow-lg">
+          <TabsList className="grid w-full grid-cols-5 p-2 bg-muted/50 backdrop-blur-sm rounded-2xl border border-border/50 shadow-lg">
             <TabsTrigger 
               value="workforce"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
             >
               <Users className="w-4 h-4 mr-2" />
               Workforce
             </TabsTrigger>
             <TabsTrigger 
               value="departments"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
             >
               <Building2 className="w-4 h-4 mr-2" />
               Departments
             </TabsTrigger>
             <TabsTrigger 
               value="payroll"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
             >
               <DollarSign className="w-4 h-4 mr-2" />
               Payroll
             </TabsTrigger>
             <TabsTrigger 
               value="attendance"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
             >
               <Calendar className="w-4 h-4 mr-2" />
               Attendance
             </TabsTrigger>
             <TabsTrigger 
               value="tickets"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-white data-[state=active]:shadow-lg transition-all duration-300"
+              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
             >
               <AlertCircle className="w-4 h-4 mr-2" />
               Tickets
@@ -388,8 +322,8 @@ export default function Reports() {
                       <CardTitle className="text-xl">Gender Distribution</CardTitle>
                       <CardDescription>Workforce diversity metrics</CardDescription>
                     </div>
-                    <div className="w-12 h-12 bg-gradient-to-br from-pink-500 to-pink-600 rounded-2xl flex items-center justify-center shadow-lg">
-                      <Users className="w-6 h-6 text-white" />
+                    <div className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg">
+                      <Users className="w-6 h-6 text-primary-foreground" />
                     </div>
                   </div>
                 </CardHeader>
@@ -421,8 +355,8 @@ export default function Reports() {
                       <CardTitle className="text-xl">Role Distribution</CardTitle>
                       <CardDescription>Employee distribution by seniority level</CardDescription>
                     </div>
-                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg">
-                      <BarChart3 className="w-6 h-6 text-white" />
+                    <div className="w-12 h-12 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center shadow-lg">
+                      <BarChart3 className="w-6 h-6 text-primary-foreground" />
                     </div>
                   </div>
                 </CardHeader>
@@ -466,8 +400,8 @@ export default function Reports() {
                       <CardTitle className="text-xl">Department Distribution</CardTitle>
                       <CardDescription>Employee count by department</CardDescription>
                     </div>
-                    <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
-                      <Building2 className="w-6 h-6 text-white" />
+                    <div className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg">
+                      <Building2 className="w-6 h-6 text-primary-foreground" />
                     </div>
                   </div>
                 </CardHeader>
@@ -479,7 +413,12 @@ export default function Reports() {
                         {Object.entries(departmentStats).map(([dept, count], index) => {
                           const percentage = (count / totalEmployees) * 100;
                           const colors = [
-                            '#0f766e', '#14b8a6', '#84cc16', '#e5e7eb', '#6b7280', '#374151'
+                            'hsl(var(--theme-primary))',
+                            'hsl(var(--theme-secondary))',
+                            'hsl(var(--theme-accent))',
+                            'hsl(var(--muted))',
+                            'hsl(var(--muted-foreground))',
+                            'hsl(var(--foreground))',
                           ];
                           const radius = 40;
                           const circumference = 2 * Math.PI * radius;
@@ -516,7 +455,14 @@ export default function Reports() {
                     <div className="flex-1 space-y-3">
                       {Object.entries(departmentStats).map(([dept, count], index) => {
                         const percentage = (count / totalEmployees) * 100;
-                        const colors = ['#0f766e', '#14b8a6', '#84cc16', '#e5e7eb', '#6b7280', '#374151'];
+                        const colors = [
+                          'hsl(var(--theme-primary))',
+                          'hsl(var(--theme-secondary))',
+                          'hsl(var(--theme-accent))',
+                          'hsl(var(--muted))',
+                          'hsl(var(--muted-foreground))',
+                          'hsl(var(--foreground))',
+                        ];
                         
                         return (
                           <div key={dept} className="flex items-center justify-between p-2 bg-muted/20 rounded-lg hover:bg-muted/30 transition-colors">
@@ -547,22 +493,22 @@ export default function Reports() {
                       <CardTitle className="text-xl">Department Performance</CardTitle>
                       <CardDescription>Key metrics and insights by department</CardDescription>
                     </div>
-                    <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center shadow-lg">
-                      <TrendingUp className="w-6 h-6 text-white" />
+                    <div className="w-12 h-12 bg-gradient-to-br from-secondary to-accent rounded-2xl flex items-center justify-center shadow-lg">
+                      <TrendingUp className="w-6 h-6 text-primary-foreground" />
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    <div className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200">
+                    <div className="p-4 bg-primary/10 rounded-xl border border-primary/20">
                       <div className="flex items-center gap-2 mb-2">
-                        <Users className="w-5 h-5 text-blue-600" />
-                        <span className="font-semibold text-blue-900">Largest Department</span>
+                        <Users className="w-5 h-5 text-primary" />
+                        <span className="font-semibold text-foreground">Largest Department</span>
                       </div>
-                      <div className="text-2xl font-bold text-blue-900">
-                        {Object.entries(departmentStats).reduce((a, b) => (departmentStats as any)[a[0]] > (departmentStats as any)[b[0]] ? a : b)[0]}
+                      <div className="text-2xl font-bold text-foreground">
+                        {Object.entries(departmentStats).reduce((a, b) => (a[1] > b[1] ? a : b))[0]}
                       </div>
-                      <div className="text-sm text-blue-700">
+                      <div className="text-sm text-muted-foreground">
                         {Math.max(...Object.values(departmentStats))} employees
                       </div>
                     </div>
@@ -575,28 +521,28 @@ export default function Reports() {
                       </AlertDescription>
                     </Alert>
 
-                    <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200">
+                    <div className="p-4 bg-accent/10 rounded-xl border border-accent/20">
                       <div className="flex items-center gap-2 mb-2">
-                        <Building2 className="w-5 h-5 text-green-600" />
-                        <span className="font-semibold text-green-900">Department Count</span>
+                        <Building2 className="w-5 h-5 text-accent" />
+                        <span className="font-semibold text-foreground">Department Count</span>
                       </div>
-                      <div className="text-2xl font-bold text-green-900">
+                      <div className="text-2xl font-bold text-foreground">
                         {Object.keys(departmentStats).length}
                       </div>
-                      <div className="text-sm text-green-700">
+                      <div className="text-sm text-muted-foreground">
                         Active departments
                       </div>
                     </div>
 
-                    <div className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl border border-purple-200">
+                    <div className="p-4 bg-secondary/10 rounded-xl border border-secondary/20">
                       <div className="flex items-center gap-2 mb-2">
-                        <TrendingUp className="w-5 h-5 text-purple-600" />
-                        <span className="font-semibold text-purple-900">Avg per Dept</span>
+                        <TrendingUp className="w-5 h-5 text-secondary" />
+                        <span className="font-semibold text-foreground">Avg per Dept</span>
                       </div>
-                      <div className="text-2xl font-bold text-purple-900">
+                      <div className="text-2xl font-bold text-foreground">
                         {Math.round(totalEmployees / Object.keys(departmentStats).length)}
                       </div>
-                      <div className="text-sm text-purple-700">
+                      <div className="text-sm text-muted-foreground">
                         Employees per department
                       </div>
                     </div>
@@ -619,8 +565,8 @@ export default function Reports() {
                     <CardTitle className="text-xl">Department Hiring Trends</CardTitle>
                     <CardDescription>Hiring patterns and growth analysis by department</CardDescription>
                   </div>
-                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg">
-                    <TrendingUp className="w-6 h-6 text-white" />
+                  <div className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg">
+                    <TrendingUp className="w-6 h-6 text-primary-foreground" />
                   </div>
                 </div>
               </CardHeader>
@@ -638,11 +584,11 @@ export default function Reports() {
                         <div>
                           <h4 className="font-semibold text-lg">{dept}</h4>
                           <p className="text-sm text-muted-foreground">
-                            Total: {(departmentStats as any)[dept]} employees
+                            Total: {departmentStats[dept]} employees
                           </p>
                         </div>
                         {growth > 0 ? (
-                          <Badge className="flex items-center gap-1 bg-green-100 text-green-800 border-green-200">
+                          <Badge className="flex items-center gap-1 border-chart-2/20 bg-chart-2/10 text-chart-2 hover:bg-chart-2/10">
                             <TrendingUp className="w-4 h-4" /> +{growth}
                           </Badge>
                         ) : growth < 0 ? (
@@ -655,13 +601,13 @@ export default function Reports() {
                       </div>
                       
                       <div className="grid grid-cols-2 gap-4 mb-3">
-                        <div className="text-center p-3 bg-gradient-to-br from-green-50 to-green-100 rounded-lg border border-green-200">
-                          <div className="text-2xl font-bold text-green-700">{hired}</div>
-                          <div className="text-sm text-green-600 font-medium">Hired</div>
+                        <div className="text-center p-3 bg-chart-2/10 rounded-lg border border-chart-2/20">
+                          <div className="text-2xl font-bold text-chart-2">{hired}</div>
+                          <div className="text-sm text-chart-2 font-medium">Hired</div>
                         </div>
-                        <div className="text-center p-3 bg-gradient-to-br from-red-50 to-red-100 rounded-lg border border-red-200">
-                          <div className="text-2xl font-bold text-red-700">{left}</div>
-                          <div className="text-sm text-red-600 font-medium">Left</div>
+                        <div className="text-center p-3 bg-destructive/10 rounded-lg border border-destructive/20">
+                          <div className="text-2xl font-bold text-destructive">{left}</div>
+                          <div className="text-sm text-destructive font-medium">Left</div>
                         </div>
                       </div>
                       
@@ -892,7 +838,7 @@ export default function Reports() {
                         <span className="text-sm text-foreground/70">${(month.amount / 1000000).toFixed(1)}M</span>
                         <div className="w-20 bg-muted/30 rounded-full h-2">
                           <div 
-                            className="bg-green-500 h-2 rounded-full" 
+                            className="bg-chart-2 h-2 rounded-full"
                             style={{ width: `${(month.amount / 3100000) * 100}%` }}
                           ></div>
                         </div>
@@ -1031,7 +977,7 @@ export default function Reports() {
                         <span className="text-sm text-foreground/70">{month.absentDays} days</span>
                         <div className="w-20 bg-muted/30 rounded-full h-2">
                           <div 
-                            className="bg-orange-500 h-2 rounded-full" 
+                            className="bg-chart-5 h-2 rounded-full"
                             style={{ width: `${(month.absentDays / 52) * 100}%` }}
                           ></div>
                         </div>
@@ -1092,7 +1038,7 @@ export default function Reports() {
                         <span className="text-sm text-foreground/70">{leave.used}/{leave.total}</span>
                         <div className="w-20 bg-muted/30 rounded-full h-2">
                           <div 
-                            className="bg-blue-500 h-2 rounded-full" 
+                            className="bg-primary h-2 rounded-full"
                             style={{ width: `${(leave.used / leave.total) * 100}%` }}
                           ></div>
                         </div>
@@ -1154,7 +1100,7 @@ export default function Reports() {
                         <span className="text-sm text-foreground/70">{dept.count} incidents</span>
                         <div className="w-20 bg-muted/30 rounded-full h-2">
                           <div 
-                            className="bg-red-500 h-2 rounded-full" 
+                            className="bg-destructive h-2 rounded-full"
                             style={{ width: `${(dept.count / 12) * 100}%` }}
                           ></div>
                         </div>
@@ -1218,11 +1164,11 @@ export default function Reports() {
                     <p className="text-sm text-foreground/70">Total Tickets</p>
                   </div>
                   <div className="p-4 bg-muted/20 rounded-lg text-center">
-                    <p className="text-2xl font-bold text-green-600">{ticketData.resolved}</p>
+                    <p className="text-2xl font-bold text-chart-2">{ticketData.resolved}</p>
                     <p className="text-sm text-foreground/70">Resolved</p>
                   </div>
                   <div className="p-4 bg-muted/20 rounded-lg text-center">
-                    <p className="text-2xl font-bold text-blue-600">{ticketData.averageResolutionTime}h</p>
+                    <p className="text-2xl font-bold text-primary">{ticketData.averageResolutionTime}h</p>
                     <p className="text-sm text-foreground/70">Avg Resolution</p>
                   </div>
                 </div>

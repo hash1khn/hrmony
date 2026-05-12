@@ -86,13 +86,13 @@ const fmt = (n: number) =>
 function RunStatusBadge({ status }: { status: PayrollRunStatus }) {
   switch (status) {
     case 'draft':
-      return <Badge variant="secondary">Draft</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">Draft</Badge>;
     case 'in_review':
-      return <Badge className="bg-amber-100 text-amber-800 border-amber-200">In Review</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">In Review</Badge>;
     case 'released':
-      return <Badge className="bg-green-100 text-green-800 border-green-200">Released</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Released</Badge>;
     case 'cancelled':
-      return <Badge variant="destructive">Cancelled</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">Cancelled</Badge>;
     default:
       return <Badge variant="outline">{status}</Badge>;
   }

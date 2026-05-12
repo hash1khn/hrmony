@@ -402,7 +402,7 @@ function AnnouncementCard({
         <div className="flex items-center gap-2 flex-shrink-0">
           {/* Status badge */}
           <div
-            className={`px-2 py-1 rounded-md text-xs font-medium ${config.bg} ${config.color} ${config.border} border shadow-sm`}
+            className={`px-2 py-1 rounded-md text-xs font-bold ${config.color}`}
           >
             <StatusIcon className="w-3 h-3 inline mr-1" />
             {config.label}

@@ -324,9 +324,9 @@ function LoanModal({ open, employees, onSave, onClose, isSaving }: LoanModalProp
 // ─── Loan status badge ────────────────────────────────────────────────────────
 function LoanStatusBadge({ status }: { status: EmployeeLoan["status"] }) {
   switch (status) {
-    case "active":    return <Badge className="bg-green-100 text-green-800 border-green-200">Active</Badge>;
-    case "completed": return <Badge className="bg-blue-100 text-blue-800 border-blue-200">Completed</Badge>;
-    case "cancelled": return <Badge variant="destructive">Cancelled</Badge>;
+    case "active":    return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Active</Badge>;
+    case "completed": return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">Completed</Badge>;
+    case "cancelled": return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">Cancelled</Badge>;
     default:          return <Badge variant="secondary">{status}</Badge>;
   }
 }
@@ -1218,7 +1218,13 @@ export default function PayrollSettingsPage() {
                       <TableCell>{b.year}</TableCell>
                       <TableCell>{b.month ?? '—'}</TableCell>
                       <TableCell className="max-w-[150px] truncate">{b.notes ?? '—'}</TableCell>
-                      <TableCell>{b.is_paid ? <Badge className="bg-green-100 text-green-800">Yes</Badge> : <Badge variant="secondary">No</Badge>}</TableCell>
+                      <TableCell>
+                        {b.is_paid ? (
+                          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Yes</Badge>
+                        ) : (
+                          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">No</Badge>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDeleteBonus(b.id)} disabled={deletingBonusId === b.id}>
                           {deletingBonusId === b.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}

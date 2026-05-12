@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { CheckCircle, Users, DollarSign, Eye, Check, X, AlertCircle, MoreHorizontal, Clock, TrendingUp, TrendingDown } from 'lucide-react';
+import { CheckCircle, Users, Eye, Check, X, AlertCircle, MoreHorizontal, Clock, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,18 +10,48 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
+import KPICard from '@/components/KPICard';
+
+type PayrollApproval = {
+  id: number;
+  period: string;
+  totalEmployees: number;
+  totalAmount: number;
+  status: string;
+  submittedBy: string;
+  submittedDate: string;
+  dueDate: string;
+};
+
+type LeaveEscalation = {
+  id: number;
+  employee: string;
+  department: string;
+  leaveType: string;
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  status: string;
+  escalatedBy: string;
+  escalatedDate: string;
+};
+
+type ApprovalItem = PayrollApproval | LeaveEscalation;
+
+const isPayrollApproval = (item: ApprovalItem): item is PayrollApproval => 'period' in item;
+const isLeaveEscalation = (item: ApprovalItem): item is LeaveEscalation => 'leaveType' in item;
 
 export default function OversightApprovals() {
   const { toast } = useToast();
   const [selectedTab, setSelectedTab] = useState('payroll');
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
   const [showRejectionDialog, setShowRejectionDialog] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [selectedItem, setSelectedItem] = useState<ApprovalItem | null>(null);
   const [approvalType, setApprovalType] = useState<'payroll' | 'leave' | null>(null);
 
-  const payrollApprovals = [
+  const payrollApprovals: PayrollApproval[] = [
     {
       id: 1,
       period: 'January 2024',
@@ -54,7 +84,7 @@ export default function OversightApprovals() {
     }
   ];
 
-  const leaveEscalations = [
+  const leaveEscalations: LeaveEscalation[] = [
     {
       id: 1,
       employee: 'John Doe',
@@ -152,13 +182,18 @@ export default function OversightApprovals() {
     }
   ];
 
-  const handleApproval = (item: any, type: 'payroll' | 'leave') => {
+  const pendingPayrollCount = payrollApprovals.filter((payroll) => payroll.status === 'Pending').length;
+  const leaveEscalationCount = leaveEscalations.filter((leave) => leave.status === 'Escalated').length;
+  const activeRecruitmentCount = recruitmentPipeline.filter((recruitment) => recruitment.status === 'Active').length;
+  const presentTodayCount = attendanceRecords.filter((attendance) => attendance.status === 'Present').length;
+
+  const handleApproval = (item: ApprovalItem, type: 'payroll' | 'leave') => {
     setSelectedItem(item);
     setApprovalType(type);
     setShowApprovalDialog(true);
   };
 
-  const handleRejection = (item: any, type: 'payroll' | 'leave') => {
+  const handleRejection = (item: ApprovalItem, type: 'payroll' | 'leave') => {
     setSelectedItem(item);
     setApprovalType(type);
     setShowRejectionDialog(true);
@@ -185,19 +220,46 @@ export default function OversightApprovals() {
   };
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, { variant: string; className: string }> = {
-      'Pending': { variant: 'secondary', className: 'bg-yellow-500/20 text-yellow-700' },
-      'Approved': { variant: 'default', className: 'bg-green-500/20 text-green-700' },
-      'Rejected': { variant: 'destructive', className: 'bg-red-500/20 text-red-700' },
-      'Escalated': { variant: 'destructive', className: 'bg-orange-500/20 text-orange-700' },
-      'Active': { variant: 'default', className: 'bg-blue-500/20 text-blue-700' },
-      'Completed': { variant: 'secondary', className: 'bg-gray-500/20 text-gray-700' },
-      'Present': { variant: 'default', className: 'bg-green-500/20 text-green-700' },
-      'Absent': { variant: 'destructive', className: 'bg-red-500/20 text-red-700' }
+    const variants: Record<string, string> = {
+      'Pending': 'text-chart-5',
+      'Approved': 'text-chart-2',
+      'Rejected': 'text-destructive',
+      'Escalated': 'text-chart-5',
+      'Active': 'text-primary',
+      'Completed': 'text-muted-foreground',
+      'Present': 'text-chart-2',
+      'Absent': 'text-destructive'
     };
     
-    const config = variants[status] || { variant: 'secondary', className: 'bg-gray-500/20 text-gray-700' };
-    return <Badge className={config.className}>{status}</Badge>;
+    return <Badge variant="outline" className={`border-transparent bg-transparent font-bold shadow-none hover:bg-transparent ${variants[status] || 'text-muted-foreground'}`}>{status}</Badge>;
+  };
+
+  const renderSelectedItemDetails = () => {
+    if (!selectedItem) return null;
+
+    if (approvalType === 'payroll' && isPayrollApproval(selectedItem)) {
+      return (
+        <div className="space-y-1 text-sm">
+          <p><strong>Period:</strong> {selectedItem.period}</p>
+          <p><strong>Employees:</strong> {selectedItem.totalEmployees}</p>
+          <p><strong>Amount:</strong> ${selectedItem.totalAmount.toLocaleString()}</p>
+          <p><strong>Submitted by:</strong> {selectedItem.submittedBy}</p>
+        </div>
+      );
+    }
+
+    if (approvalType === 'leave' && isLeaveEscalation(selectedItem)) {
+      return (
+        <div className="space-y-1 text-sm">
+          <p><strong>Employee:</strong> {selectedItem.employee}</p>
+          <p><strong>Leave Type:</strong> {selectedItem.leaveType}</p>
+          <p><strong>Duration:</strong> {selectedItem.days} days</p>
+          <p><strong>Reason:</strong> {selectedItem.reason}</p>
+        </div>
+      );
+    }
+
+    return null;
   };
 
   return (
@@ -211,67 +273,35 @@ export default function OversightApprovals() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="frosted-glass">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center">
-                <DollarSign className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">
-                  {payrollApprovals.filter(p => p.status === 'Pending').length}
-                </p>
-                <p className="text-sm text-foreground/70">Pending Payroll</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="frosted-glass">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-orange-500/20 rounded-full flex items-center justify-center">
-                <AlertCircle className="w-6 h-6 text-orange-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">
-                  {leaveEscalations.filter(l => l.status === 'Escalated').length}
-                </p>
-                <p className="text-sm text-foreground/70">Leave Escalations</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="frosted-glass">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center">
-                <Users className="w-6 h-6 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">
-                  {recruitmentPipeline.filter(r => r.status === 'Active').length}
-                </p>
-                <p className="text-sm text-foreground/70">Active Recruitments</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="frosted-glass">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center">
-                <CheckCircle className="w-6 h-6 text-green-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">
-                  {attendanceRecords.filter(a => a.status === 'Present').length}
-                </p>
-                <p className="text-sm text-foreground/70">Present Today</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
+        <KPICard
+          title="Pending Payroll"
+          value={pendingPayrollCount}
+          description="Awaiting approval"
+          interactiveImage="payroll"
+          animationDelay={0}
+        />
+        <KPICard
+          title="Leave Escalations"
+          value={leaveEscalationCount}
+          description="Requiring admin review"
+          interactiveImage="escalations"
+          animationDelay={200}
+        />
+        <KPICard
+          title="Active Recruitments"
+          value={activeRecruitmentCount}
+          description="Recruitment pipelines open"
+          interactiveImage="users"
+          animationDelay={400}
+        />
+        <KPICard
+          title="Present Today"
+          value={presentTodayCount}
+          description="Checked in today"
+          interactiveImage="present"
+          animationDelay={600}
+        />
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
@@ -334,14 +364,14 @@ export default function OversightApprovals() {
                               <>
                                 <DropdownMenuItem 
                                   onClick={() => handleApproval(payroll, 'payroll')}
-                                  className="text-green-600"
+                                  className="text-chart-2"
                                 >
                                   <Check className="mr-2 h-4 w-4" />
                                   Approve Payroll
                                 </DropdownMenuItem>
                                 <DropdownMenuItem 
                                   onClick={() => handleRejection(payroll, 'payroll')}
-                                  className="text-red-600"
+                                  className="text-destructive"
                                 >
                                   <X className="mr-2 h-4 w-4" />
                                   Reject Payroll
@@ -392,11 +422,11 @@ export default function OversightApprovals() {
                       <TableCell>{getStatusBadge(record.status)}</TableCell>
                       <TableCell>
                         {record.issues ? (
-                          <Badge variant="destructive" className="bg-red-500/20 text-red-700">
+                          <Badge variant="destructive" className="border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/10">
                             {record.issues}
                           </Badge>
                         ) : (
-                          <span className="text-green-600">None</span>
+                          <span className="text-chart-2">None</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -463,14 +493,14 @@ export default function OversightApprovals() {
                               <>
                                 <DropdownMenuItem 
                                   onClick={() => handleApproval(leave, 'leave')}
-                                  className="text-green-600"
+                                  className="text-chart-2"
                                 >
                                   <Check className="mr-2 h-4 w-4" />
                                   Approve Leave
                                 </DropdownMenuItem>
                                 <DropdownMenuItem 
                                   onClick={() => handleRejection(leave, 'leave')}
-                                  className="text-red-600"
+                                  className="text-destructive"
                                 >
                                   <X className="mr-2 h-4 w-4" />
                                   Reject Leave
@@ -563,7 +593,7 @@ export default function OversightApprovals() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-green-600" />
+              <CheckCircle className="w-5 h-5 text-chart-2" />
               Confirm Approval
             </DialogTitle>
             <DialogDescription>
@@ -576,21 +606,7 @@ export default function OversightApprovals() {
                 <h4 className="font-medium mb-2">
                   {approvalType === 'payroll' ? 'Payroll Details' : 'Leave Request Details'}
                 </h4>
-                {approvalType === 'payroll' ? (
-                  <div className="space-y-1 text-sm">
-                    <p><strong>Period:</strong> {selectedItem.period}</p>
-                    <p><strong>Employees:</strong> {selectedItem.totalEmployees}</p>
-                    <p><strong>Amount:</strong> ${selectedItem.totalAmount.toLocaleString()}</p>
-                    <p><strong>Submitted by:</strong> {selectedItem.submittedBy}</p>
-                  </div>
-                ) : (
-                  <div className="space-y-1 text-sm">
-                    <p><strong>Employee:</strong> {selectedItem.employee}</p>
-                    <p><strong>Leave Type:</strong> {selectedItem.leaveType}</p>
-                    <p><strong>Duration:</strong> {selectedItem.days} days</p>
-                    <p><strong>Reason:</strong> {selectedItem.reason}</p>
-                  </div>
-                )}
+                {renderSelectedItemDetails()}
               </div>
               <Alert>
                 <AlertCircle className="h-4 w-4" />
@@ -604,7 +620,7 @@ export default function OversightApprovals() {
             <Button variant="outline" onClick={() => setShowApprovalDialog(false)}>
               Cancel
             </Button>
-            <Button onClick={confirmApproval} className="bg-green-600 hover:bg-green-700">
+            <Button onClick={confirmApproval} className="bg-chart-2 text-primary-foreground hover:bg-chart-2/90">
               <Check className="w-4 h-4 mr-2" />
               Confirm Approval
             </Button>
@@ -617,7 +633,7 @@ export default function OversightApprovals() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <X className="w-5 h-5 text-red-600" />
+              <X className="w-5 h-5 text-destructive" />
               Confirm Rejection
             </DialogTitle>
             <DialogDescription>
@@ -630,21 +646,7 @@ export default function OversightApprovals() {
                 <h4 className="font-medium mb-2">
                   {approvalType === 'payroll' ? 'Payroll Details' : 'Leave Request Details'}
                 </h4>
-                {approvalType === 'payroll' ? (
-                  <div className="space-y-1 text-sm">
-                    <p><strong>Period:</strong> {selectedItem.period}</p>
-                    <p><strong>Employees:</strong> {selectedItem.totalEmployees}</p>
-                    <p><strong>Amount:</strong> ${selectedItem.totalAmount.toLocaleString()}</p>
-                    <p><strong>Submitted by:</strong> {selectedItem.submittedBy}</p>
-                  </div>
-                ) : (
-                  <div className="space-y-1 text-sm">
-                    <p><strong>Employee:</strong> {selectedItem.employee}</p>
-                    <p><strong>Leave Type:</strong> {selectedItem.leaveType}</p>
-                    <p><strong>Duration:</strong> {selectedItem.days} days</p>
-                    <p><strong>Reason:</strong> {selectedItem.reason}</p>
-                  </div>
-                )}
+                {renderSelectedItemDetails()}
               </div>
               <Alert>
                 <AlertCircle className="h-4 w-4" />

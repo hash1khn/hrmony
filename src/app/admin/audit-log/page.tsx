@@ -145,12 +145,12 @@ export default function AuditLog() {
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, string> = {
-      'Success': 'bg-green-500/20 text-green-700',
-      'Failed': 'bg-red-500/20 text-red-700',
-      'Warning': 'bg-yellow-500/20 text-yellow-700'
+      'Success': 'text-green-700',
+      'Failed': 'text-red-700',
+      'Warning': 'text-yellow-700'
     };
     
-    return <Badge className={variants[status] || 'bg-gray-500/20 text-gray-700'}>{status}</Badge>;
+    return <Badge variant="outline" className={`border-transparent bg-transparent font-bold shadow-none hover:bg-transparent ${variants[status] || 'text-gray-700'}`}>{status}</Badge>;
   };
 
   const activityStats = {

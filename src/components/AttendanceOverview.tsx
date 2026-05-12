@@ -124,13 +124,13 @@ const AttendanceOverview = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "Present":
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
       case "Late":
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
       case "Absent":
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
       case "On Leave":
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><AlertTriangle className="w-3 h-3 mr-1" />On Leave</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent"><AlertTriangle className="w-3 h-3 mr-1" />On Leave</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
