@@ -1289,7 +1289,7 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               {penalty.amount ? (
-                                <Badge variant="destructive">${penalty.amount}</Badge>
+                                <Badge variant="destructive">Rs. {penalty.amount}</Badge>
                               ) : (
                                 <span className="text-muted-foreground text-sm">-</span>
                               )}
@@ -1399,9 +1399,9 @@ export default function OrganizationSetup() {
                           <TableRow key={slab.id}>
                             <TableCell>
                               <div className="text-sm">
-                                <div className="font-medium">${Number(slab.min_income).toLocaleString()}</div>
+                                <div className="font-medium">Rs. {Number(slab.min_income).toLocaleString()}</div>
                                 <div className="text-muted-foreground">
-                                  {slab.max_income ? `- $${Number(slab.max_income).toLocaleString()}` : '+'}
+                                  {slab.max_income ? `- Rs. ${Number(slab.max_income).toLocaleString()}` : '+'}
                                 </div>
                               </div>
                             </TableCell>
