@@ -329,6 +329,13 @@ export default function EmployeeDetailPage() {
     position: '',
     salary: '',
     status: 'Active' as 'Active' | 'Inactive' | 'On Leave' | 'Terminated',
+    gender: '',
+    address: '',
+    linkedin_url: '',
+    twitter_url: '',
+    instagram_url: '',
+    employment_type: '',
+    work_model: '',
   });
   
   // Initialize edit form when employee data is loaded
@@ -339,6 +346,13 @@ export default function EmployeeDetailPage() {
         position: selectedEmployee.position || '',
         salary: selectedEmployee.salary?.toString() || '',
         status: selectedEmployee.status,
+        gender: selectedEmployee.gender || '',
+        address: selectedEmployee.address || '',
+        linkedin_url: selectedEmployee.linkedin_url || '',
+        twitter_url: selectedEmployee.twitter_url || '',
+        instagram_url: selectedEmployee.instagram_url || '',
+        employment_type: selectedEmployee.employment_type || '',
+        work_model: selectedEmployee.work_model || '',
       });
     }
   }, [selectedEmployee]);
@@ -404,6 +418,13 @@ export default function EmployeeDetailPage() {
       if (editForm.status) {
         updateData.status = editForm.status;
       }
+      if (editForm.gender) updateData.gender = editForm.gender;
+      if (editForm.address) updateData.address = editForm.address;
+      if (editForm.linkedin_url) updateData.linkedin_url = editForm.linkedin_url;
+      if (editForm.twitter_url) updateData.twitter_url = editForm.twitter_url;
+      if (editForm.instagram_url) updateData.instagram_url = editForm.instagram_url;
+      if (editForm.employment_type) updateData.employment_type = editForm.employment_type;
+      if (editForm.work_model) updateData.work_model = editForm.work_model;
       
       await dispatch(updateEmployee({ id: selectedEmployee.id, data: updateData })).unwrap();
       
@@ -456,6 +477,56 @@ export default function EmployeeDetailPage() {
     }
   };
 
+  // Calculate leave summary
+  const leaveSummary = {
+    all: { taken: 0, total: 0 },
+    annual: { taken: 0, total: 0 },
+    casual: { taken: 0, total: 0 },
+    sick: { taken: 0, total: 0 }
+  };
+
+  if (selectedEmployee.leave_balances && Array.isArray(selectedEmployee.leave_balances)) {
+    selectedEmployee.leave_balances.forEach((bal: any) => {
+      const type = bal.leave_types?.name?.toLowerCase() || '';
+      const taken = bal.used || 0;
+      const total = bal.total_allocated || 0;
+      
+      leaveSummary.all.taken += taken;
+      leaveSummary.all.total += total;
+      
+      if (type.includes('annual')) {
+        leaveSummary.annual.taken = taken;
+        leaveSummary.annual.total = total;
+      } else if (type.includes('casual')) {
+        leaveSummary.casual.taken = taken;
+        leaveSummary.casual.total = total;
+      } else if (type.includes('sick')) {
+        leaveSummary.sick.taken = taken;
+        leaveSummary.sick.total = total;
+      }
+    });
+  }
+
+  // Calculate payroll summary
+  const payrollItems: PayrollItem[] = [
+    { item: "Base Salary", amount: selectedEmployee.salary || 0, type: "description" },
+  ];
+
+  if (selectedEmployee.employee_allowances && Array.isArray(selectedEmployee.employee_allowances)) {
+    payrollItems.push({ item: "Allowances", type: "header" });
+    selectedEmployee.employee_allowances.forEach((ea: any) => {
+      payrollItems.push({
+        item: ea.allowances?.name || "Allowance",
+        amount: Number(ea.amount) || 0,
+        type: "item"
+      });
+    });
+  }
+
+  const payrollTotal = payrollItems
+    .filter(p => typeof p.amount === 'number')
+    .reduce((sum, p) => sum + (p.amount || 0), 0);
+
   // Transform API response to match the expected format
   const employee: Employee = {
     id: selectedEmployee.id.toString(),
@@ -469,24 +540,19 @@ export default function EmployeeDetailPage() {
     status: selectedEmployee.status,
     hireDate: selectedEmployee.hireDate,
     avatar: selectedEmployee.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${selectedEmployee.name}`,
-    address: "—", // Not returned by API
-    employmentType: "—", // Not returned by API
-    workModel: "—", // Not returned by API
-    gender: "—", // Not returned by API
-    dob: "—", // Not returned by API
+    address: selectedEmployee.address || "—",
+    employmentType: selectedEmployee.employment_type || "—",
+    workModel: selectedEmployee.work_model || "—",
+    gender: selectedEmployee.gender || "—",
+    dob: selectedEmployee.dob || "—",
     social: {
-      linkedin: "",
-      twitter: "",
-      instagram: ""
+      linkedin: selectedEmployee.linkedin_url || "#",
+      twitter: selectedEmployee.twitter_url || "#",
+      instagram: selectedEmployee.instagram_url || "#"
     },
-    leaves: {
-      all: { taken: 0, total: 0 },
-      annual: { taken: 0, total: 0 },
-      casual: { taken: 0, total: 0 },
-      sick: { taken: 0, total: 0 }
-    },
-    payroll: [],
-    payrollTotal: 0
+    leaves: leaveSummary,
+    payroll: payrollItems,
+    payrollTotal: payrollTotal
   };
 
   // --- Redesigned Page Layout ---
@@ -607,59 +673,153 @@ export default function EmployeeDetailPage() {
               Update employee information
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit_department">Department</Label>
-                <select
-                  id="edit_department"
-                  className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                  value={editForm.department_id}
-                  onChange={(e) => setEditForm({...editForm, department_id: e.target.value})}
-                  disabled={isLoadingDepartments}
-                >
-                  <option value="">Select a department</option>
-                  {fetchedDepartments.map((dept) => (
-                    <option key={dept.id} value={dept.id.toString()}>
-                      {dept.name}
-                    </option>
-                  ))}
-                </select>
+          <div className="space-y-6 py-4 max-h-[70vh] overflow-y-auto px-1">
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-gray-900 border-b pb-2">Employment Information</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit_department">Department</Label>
+                  <select
+                    id="edit_department"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                    value={editForm.department_id}
+                    onChange={(e) => setEditForm({...editForm, department_id: e.target.value})}
+                    disabled={isLoadingDepartments}
+                  >
+                    <option value="">Select a department</option>
+                    {fetchedDepartments.map((dept) => (
+                      <option key={dept.id} value={dept.id.toString()}>
+                        {dept.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_position">Position</Label>
+                  <Input
+                    id="edit_position"
+                    value={editForm.position}
+                    onChange={(e) => setEditForm({...editForm, position: e.target.value})}
+                    placeholder="Position"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit_position">Position</Label>
-                <Input
-                  id="edit_position"
-                  value={editForm.position}
-                  onChange={(e) => setEditForm({...editForm, position: e.target.value})}
-                  placeholder="Position"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit_employment_type">Employment Type</Label>
+                  <select
+                    id="edit_employment_type"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                    value={editForm.employment_type}
+                    onChange={(e) => setEditForm({...editForm, employment_type: e.target.value})}
+                  >
+                    <option value="Full-Time">Full-Time</option>
+                    <option value="Part-Time">Part-Time</option>
+                    <option value="Contract">Contract</option>
+                    <option value="Internship">Internship</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_work_model">Work Model</Label>
+                  <select
+                    id="edit_work_model"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                    value={editForm.work_model}
+                    onChange={(e) => setEditForm({...editForm, work_model: e.target.value})}
+                  >
+                    <option value="On-site">On-site</option>
+                    <option value="Hybrid">Hybrid</option>
+                    <option value="Remote">Remote</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit_salary">Salary</Label>
+                  <Input
+                    id="edit_salary"
+                    type="number"
+                    value={editForm.salary}
+                    onChange={(e) => setEditForm({...editForm, salary: e.target.value})}
+                    placeholder="Salary"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_status">Status</Label>
+                  <select
+                    id="edit_status"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                    value={editForm.status}
+                    onChange={(e) => setEditForm({...editForm, status: e.target.value as 'Active' | 'Inactive' | 'On Leave' | 'Terminated'})}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="On Leave">On Leave</option>
+                    <option value="Terminated">Terminated</option>
+                  </select>
+                </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit_salary">Salary</Label>
-                <Input
-                  id="edit_salary"
-                  type="number"
-                  value={editForm.salary}
-                  onChange={(e) => setEditForm({...editForm, salary: e.target.value})}
-                  placeholder="Salary"
-                />
+
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-gray-900 border-b pb-2">Personal Information</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit_gender">Gender</Label>
+                  <select
+                    id="edit_gender"
+                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                    value={editForm.gender}
+                    onChange={(e) => setEditForm({...editForm, gender: e.target.value})}
+                  >
+                    <option value="">Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_address">Address</Label>
+                  <Input
+                    id="edit_address"
+                    value={editForm.address}
+                    onChange={(e) => setEditForm({...editForm, address: e.target.value})}
+                    placeholder="Address"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit_status">Status</Label>
-                <select
-                  id="edit_status"
-                  className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                  value={editForm.status}
-                  onChange={(e) => setEditForm({...editForm, status: e.target.value as 'Active' | 'Inactive' | 'On Leave' | 'Terminated'})}
-                >
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                  <option value="On Leave">On Leave</option>
-                  <option value="Terminated">Terminated</option>
-                </select>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-gray-900 border-b pb-2">Social Media</h3>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit_linkedin">LinkedIn</Label>
+                  <Input
+                    id="edit_linkedin"
+                    value={editForm.linkedin_url}
+                    onChange={(e) => setEditForm({...editForm, linkedin_url: e.target.value})}
+                    placeholder="LinkedIn URL"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_twitter">Twitter</Label>
+                  <Input
+                    id="edit_twitter"
+                    value={editForm.twitter_url}
+                    onChange={(e) => setEditForm({...editForm, twitter_url: e.target.value})}
+                    placeholder="Twitter URL"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_instagram">Instagram</Label>
+                  <Input
+                    id="edit_instagram"
+                    value={editForm.instagram_url}
+                    onChange={(e) => setEditForm({...editForm, instagram_url: e.target.value})}
+                    placeholder="Instagram URL"
+                  />
+                </div>
               </div>
             </div>
           </div>
