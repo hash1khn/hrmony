@@ -174,7 +174,7 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
           {/* Amount Range */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="taxslab-min">Minimum Amount ($) *</Label>
+              <Label htmlFor="taxslab-min">Minimum Amount (PKR) *</Label>
               <Input
                 id="taxslab-min"
                 type="number"
@@ -189,7 +189,7 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="taxslab-max">Maximum Amount ($)</Label>
+              <Label htmlFor="taxslab-max">Maximum Amount (PKR)</Label>
               <Input
                 id="taxslab-max"
                 type="number"
@@ -230,12 +230,12 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
           {calculateTaxAmount() && (
             <div className="p-3 bg-primary/5 rounded-lg border border-primary/20">
               <div className="flex items-center gap-2 text-primary">
-                <DollarSign className="w-4 h-4" />
+                <Calculator className="w-4 h-4" />
                 <span className="text-sm font-medium">Tax Calculation Preview:</span>
               </div>
               <p className="text-sm text-primary mt-1">
-                For income range ${formData.minAmount} - ${formData.maxAmount}: 
-                <span className="font-semibold"> ${calculateTaxAmount()} tax</span>
+                For income range {formData.minAmount} - {formData.maxAmount} PKR: 
+                <span className="font-semibold"> {calculateTaxAmount()} PKR tax</span>
               </p>
             </div>
           )}
