@@ -478,6 +478,8 @@ class ApiClient {
     start_date: string;
     end_date: string;
     reason?: string;
+    /** HR/Admin only — target user id (same as employees.user_id) */
+    employee_id?: number;
   }): Promise<ApiResponse<any>> {
     return this.request<any>("/leaves/apply", {
       method: "POST",
@@ -504,6 +506,22 @@ class ApiClient {
 
   async cancelLeave(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/leaves/${id}`, { method: "DELETE" });
+  }
+
+  /** Update pending leave (dates, type, reason). Resets approval workflow on the server. */
+  async updatePendingLeave(
+    id: number,
+    body: {
+      start_date: string;
+      end_date: string;
+      leave_type_id: number;
+      reason?: string;
+    }
+  ): Promise<ApiResponse<unknown>> {
+    return this.request<unknown>(`/leaves/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
   }
 
   // Employee API methods - Base URL: /api/employee
@@ -1440,15 +1458,27 @@ class ApiClient {
   }
 
   // ── Leave Balance ────────────────────────────────────────────────────────
-  async getLeaveBalances(query?: { employee_id?: number; year?: number }): Promise<ApiResponse<any[]>> {
+  async getLeaveBalances(query?: {
+    employee_id?: number;
+    leave_type_id?: number;
+    year?: number;
+  }): Promise<ApiResponse<any[]>> {
     const params = new URLSearchParams();
-    if (query?.employee_id) params.append("employee_id", String(query.employee_id));
-    if (query?.year) params.append("year", String(query.year));
+    if (query?.employee_id != null) params.append("employee_id", String(query.employee_id));
+    if (query?.leave_type_id != null) params.append("leave_type_id", String(query.leave_type_id));
+    if (query?.year != null) params.append("year", String(query.year));
     const qs = params.toString();
     return this.request<any[]>(`/leaves/balance${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
 
-  async updateLeaveBalance(data: { employee_id: number; leave_type_id: number; year: number; balance: number }): Promise<ApiResponse<any>> {
+  /** Manual leave balance adjustment (HR/Admin). */
+  async updateLeaveBalance(data: {
+    leave_type_id: number;
+    employee_id?: number;
+    year?: number;
+    total_allocated?: number;
+    carried_forward?: number;
+  }): Promise<ApiResponse<any>> {
     return this.request<any>(`/leaves/balance`, {
       method: "PATCH",
       body: JSON.stringify(data),
@@ -1456,22 +1486,45 @@ class ApiClient {
   }
 
   // ── Leave Report ────────────────────────────────────────────
-  async getLeaveReport(query?: { year?: number; month?: number; department_id?: number }): Promise<ApiResponse<any>> {
+  async getLeaveReport(query?: {
+    year?: number;
+    month?: number;
+    department_id?: number;
+    employee_id?: number;
+    leave_type_id?: number;
+    /** YYYY-MM-DD — takes precedence over year/month when both from and to are set */
+    from?: string;
+    to?: string;
+  }): Promise<ApiResponse<any>> {
     const params = new URLSearchParams();
-    // Convert year/month to ISO from/to date strings the backend expects
-    const year = query?.year ?? new Date().getFullYear();
-    const month = query?.month;
-    if (month) {
-      const from = `${year}-${String(month).padStart(2, '0')}-01`;
-      const lastDay = new Date(year, month, 0).getDate();
-      const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-      params.append("from", from);
-      params.append("to", to);
+    const hasExplicitRange =
+      query?.from &&
+      query?.to &&
+      typeof query.from === "string" &&
+      typeof query.to === "string";
+    if (hasExplicitRange) {
+      params.append("from", query!.from!);
+      params.append("to", query!.to!);
     } else {
-      params.append("from", `${year}-01-01`);
-      params.append("to", `${year}-12-31`);
+      const year = query?.year ?? new Date().getFullYear();
+      const month = query?.month;
+      if (month) {
+        const from = `${year}-${String(month).padStart(2, "0")}-01`;
+        const lastDay = new Date(year, month, 0).getDate();
+        const to = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+        params.append("from", from);
+        params.append("to", to);
+      } else {
+        params.append("from", `${year}-01-01`);
+        params.append("to", `${year}-12-31`);
+      }
     }
-    if (query?.department_id) params.append("department_id", String(query.department_id));
+    if (query?.department_id != null)
+      params.append("department_id", String(query.department_id));
+    if (query?.employee_id != null)
+      params.append("employee_id", String(query.employee_id));
+    if (query?.leave_type_id != null)
+      params.append("leave_type_id", String(query.leave_type_id));
     const qs = params.toString();
     return this.request<any>(`/leaves/report${qs ? `?${qs}` : ""}`, { method: "GET" });
   }

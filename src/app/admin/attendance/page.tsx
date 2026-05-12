@@ -632,7 +632,7 @@ export default function AdminAttendance() {
             <div className="flex flex-wrap gap-3 items-center">
               <Button type="button" className={themeClasses.primaryButton} onClick={() => setShowMarkForUser(true)}>
                 <Clock className="w-4 h-4 mr-2" />
-                Record attendance (POST /attendance/mark)
+                Record attendance for someone else
               </Button>
             </div>
             {error && (
@@ -910,7 +910,7 @@ export default function AdminAttendance() {
           dispatch(fetchAttendances(attendanceQuery));
         }}
         title="Record attendance for a user"
-        description="Admin: you may record check-in or check-out for any user in the organization with an employee profile. Uses employeeId on POST /attendance/mark."
+        description="You can record check-in or check-out for anyone in the organization who has an employee profile."
       />
 
       {/* Update Attendance Modal */}
@@ -942,7 +942,7 @@ export default function AdminAttendance() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="shiftPatch">Shift (PATCH)</Label>
+              <Label htmlFor="shiftPatch">Shift</Label>
               <select
                 id="shiftPatch"
                 className="w-full px-3 py-2 border border-input rounded-md bg-background"

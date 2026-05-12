@@ -761,8 +761,7 @@ export default function HRManagement() {
               Bulk Import Employees
             </DialogTitle>
             <DialogDescription>
-              Upload a CSV file. Parsed rows are sent to{' '}
-              <code className="text-xs">POST /employee/bulk-create</code> on the API (batches of up to 100 employees).
+              Upload a CSV file. Employees are created in batches of up to 100 rows at a time, using the same rules as adding a single employee.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">

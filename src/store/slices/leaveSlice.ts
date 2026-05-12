@@ -184,7 +184,10 @@ export const deleteLeavePolicy = createAsyncThunk(
 // ─── Leave Balance Thunks ─────────────────────────────────────────────────────────────────────
 export const fetchLeaveBalances = createAsyncThunk(
   'leave/fetchLeaveBalances',
-  async (query: { employee_id?: number; year?: number } | undefined, { rejectWithValue }) => {
+  async (
+    query: { employee_id?: number; year?: number; leave_type_id?: number } | undefined,
+    { rejectWithValue },
+  ) => {
     try {
       const response = await apiClient.getLeaveBalances(query);
       return Array.isArray(response?.data) ? response.data : [];
@@ -196,7 +199,16 @@ export const fetchLeaveBalances = createAsyncThunk(
 
 export const updateLeaveBalance = createAsyncThunk(
   'leave/updateLeaveBalance',
-  async (data: { employee_id: number; leave_type_id: number; year: number; balance: number }, { rejectWithValue }) => {
+  async (
+    data: {
+      leave_type_id: number;
+      employee_id?: number;
+      year?: number;
+      total_allocated?: number;
+      carried_forward?: number;
+    },
+    { rejectWithValue },
+  ) => {
     try {
       const response = await apiClient.updateLeaveBalance(data);
       return response?.data ?? null;
@@ -208,7 +220,20 @@ export const updateLeaveBalance = createAsyncThunk(
 
 export const fetchLeaveReport = createAsyncThunk(
   'leave/fetchLeaveReport',
-  async (query: { year?: number; month?: number; department_id?: number } | undefined, { rejectWithValue }) => {
+  async (
+    query:
+      | {
+          year?: number;
+          month?: number;
+          department_id?: number;
+          employee_id?: number;
+          leave_type_id?: number;
+          from?: string;
+          to?: string;
+        }
+      | undefined,
+    { rejectWithValue },
+  ) => {
     try {
       const response = await apiClient.getLeaveReport(query);
       return response?.data ?? null;
@@ -221,19 +246,40 @@ export const fetchLeaveReport = createAsyncThunk(
 
 export const fetchMyLeaves = createAsyncThunk(
   'leave/fetchMyLeaves',
-  async (params: { status?: string; from?: string; to?: string; page?: number; limit?: number } | undefined, { rejectWithValue }) => {
+  async (
+    params: { status?: string; from?: string; to?: string; page?: number; limit?: number } | undefined,
+    { rejectWithValue },
+  ) => {
     try {
       const response = await apiClient.getMyLeaves(params);
-      return response?.data ?? { items: [], pagination: { page: 1, limit: 10, total: 0, pages: 0 } };
+      const raw = response?.data as
+        | { items?: unknown[]; pagination?: LeaveState['myLeavesPagination'] }
+        | undefined;
+      if (raw && Array.isArray(raw.items) && raw.pagination) {
+        return { items: raw.items, pagination: raw.pagination };
+      }
+      return {
+        items: [],
+        pagination: { page: 1, limit: 10, total: 0, pages: 0 },
+      };
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch leaves');
     }
-  }
+  },
 );
 
 export const submitLeaveRequest = createAsyncThunk(
   'leave/submitLeaveRequest',
-  async (data: { leave_type_id: number; start_date: string; end_date: string; reason?: string }, { rejectWithValue }) => {
+  async (
+    data: {
+      leave_type_id: number;
+      start_date: string;
+      end_date: string;
+      reason?: string;
+      employee_id?: number;
+    },
+    { rejectWithValue },
+  ) => {
     try {
       const response = await apiClient.applyLeave(data);
       if (response?.data) return response.data;
@@ -241,7 +287,7 @@ export const submitLeaveRequest = createAsyncThunk(
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to submit leave request');
     }
-  }
+  },
 );
 
 export const cancelMyLeave = createAsyncThunk(
@@ -273,16 +319,20 @@ export const fetchMyLeaveBalances = createAsyncThunk(
 export const approveLeaveRequest = createAsyncThunk(
   'leave/approveLeaveRequest',
   async (
-    { id, status }: { id: number; status: 'approved' | 'rejected' },
-    { rejectWithValue }
+    {
+      id,
+      status,
+      comments,
+    }: { id: number; status: 'approved' | 'rejected'; comments?: string },
+    { rejectWithValue },
   ) => {
     try {
-      await apiClient.approveLeave(id, { status });
+      await apiClient.approveLeave(id, { status, comments });
       return { id, status };
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to update leave status');
     }
-  }
+  },
 );
 
 // ─── Slice ────────────────────────────────────────────────────────────────────
@@ -299,6 +349,9 @@ const leaveSlice = createSlice({
     },
     clearError: (state) => {
       state.error = null;
+    },
+    clearOrgLeaveBalances: (state) => {
+      state.leaveBalances = [];
     },
   },
   extraReducers: (builder) => {
@@ -500,8 +553,11 @@ const leaveSlice = createSlice({
     // submitLeaveRequest
     builder
       .addCase(submitLeaveRequest.fulfilled, (state, action) => {
-        state.myLeaves.unshift(action.payload);
-        state.myLeavesPagination.total += 1;
+        const meta = action.meta.arg as { employee_id?: number } | undefined;
+        if (!meta?.employee_id) {
+          state.myLeaves.unshift(action.payload);
+          state.myLeavesPagination.total += 1;
+        }
       });
 
     // cancelMyLeave
@@ -531,6 +587,7 @@ export const {
   setSelectedLeaveType,
   setSelectedLeavePolicy,
   clearError,
+  clearOrgLeaveBalances,
 } = leaveSlice.actions;
 
 export default leaveSlice.reducer;

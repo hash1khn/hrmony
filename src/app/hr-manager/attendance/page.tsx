@@ -934,7 +934,7 @@ export default function HRManagerAttendance() {
           dispatch(fetchAttendances(attendanceQuery));
         }}
         title="Record attendance for an employee"
-        description="HR may only use employeeId for accounts with the employee role."
+        description="You can only record attendance for users with the employee role."
       />
 
       {/* Update Attendance Modal */}

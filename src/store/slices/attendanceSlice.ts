@@ -17,11 +17,11 @@ export interface AttendanceState {
   mySummary: AttendanceSummary | null;
   myViewInfo: { view: string; dateFrom: string; dateTo: string } | null;
   selectedAttendance: Attendance | null;
-  /** GET /attendance (admin / HR team list) */
+  /** Org / team attendance list fetch */
   listLoading: boolean;
-  /** GET /attendance/my (self-service) */
+  /** Current user’s attendance (self-service) fetch */
   myAttendanceLoading: boolean;
-  /** POST mark + PATCH update */
+  /** Mark or update attendance (in flight) */
   mutationLoading: boolean;
   error: string | null;
   pagination: {

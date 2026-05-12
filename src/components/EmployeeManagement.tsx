@@ -878,8 +878,7 @@ export default function EmployeeManagement({
               Bulk Import Employees
             </DialogTitle>
             <DialogDescription>
-              Upload a CSV file. Rows are sent to the backend{' '}
-              <code className="text-xs">POST /employee/bulk-create</code> in batches of up to 100 (same rules as single create).
+              Upload a CSV file. Employees are created in batches of up to 100 rows at a time, using the same rules as adding a single employee.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
