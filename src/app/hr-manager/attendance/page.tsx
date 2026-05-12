@@ -548,96 +548,135 @@ export default function HRManagerAttendance() {
         {/* Attendance Records Tab */}
         <TabsContent value="records" className="space-y-6">
           {/* Filters */}
-          <Card>
+          <Card className="frosted-glass border-none shadow-md">
             <CardContent className="p-6">
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap gap-4 items-end">
-                  <div className="relative flex-1 min-w-[200px]">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
+              <div className="flex flex-col gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                  <div className="space-y-1.5 lg:col-span-2 xl:col-span-1">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Search</Label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-foreground/40" />
+                      <Input
+                        placeholder="Name or email..."
+                        className="pl-9 h-10 bg-background/50 border-foreground/10 focus:border-primary/50 transition-all font-medium"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Department</Label>
+                    <select
+                      className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                      value={selectedDepartment || ""}
+                      onChange={(e) => { setSelectedDepartment(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
+                    >
+                      <option value="">All Departments</option>
+                      {departments.map((dept) => (
+                        <option key={dept.id} value={dept.id}>{dept.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Status</Label>
+                    <select
+                      className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                      value={selectedStatus || ""}
+                      onChange={(e) => { setSelectedStatus(e.target.value ? e.target.value as AttendanceStatus : undefined); setCurrentPage(1); }}
+                    >
+                      <option value="">All Statuses</option>
+                      {Object.values(AttendanceStatus).map((status) => (
+                        <option key={status} value={status}>{status.replace('_', ' ').toUpperCase()}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Shift</Label>
+                    <select
+                      className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                      value={selectedShiftId || ""}
+                      onChange={(e) => { setSelectedShiftId(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
+                    >
+                      <option value="">All Shifts</option>
+                      {shifts.map((shift) => (
+                        <option key={shift.id} value={shift.id}>{shift.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">From</Label>
                     <Input
-                      placeholder="Search employees..."
-                      className="pl-10"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
+                      type="date"
+                      className="h-10 bg-background/50 border-foreground/10 focus:border-primary/50 transition-all font-medium"
+                      value={dateFrom}
+                      onChange={(e) => { setDateFrom(e.target.value); setCurrentPage(1); }}
                     />
                   </div>
-                  <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[150px] bg-background"
-                    value={selectedDepartment || ""}
-                    onChange={(e) => { setSelectedDepartment(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
-                  >
-                    <option value="">All Departments</option>
-                    {departments.map((dept) => (
-                      <option key={dept.id} value={dept.id}>{dept.name}</option>
-                    ))}
-                  </select>
-                  <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[120px] bg-background"
-                    value={selectedStatus || ""}
-                    onChange={(e) => { setSelectedStatus(e.target.value ? e.target.value as AttendanceStatus : undefined); setCurrentPage(1); }}
-                  >
-                    <option value="">All Statuses</option>
-                    {Object.values(AttendanceStatus).map((status) => (
-                      <option key={status} value={status}>{status.replace('_', ' ').toUpperCase()}</option>
-                    ))}
-                  </select>
-                  <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[140px] bg-background"
-                    value={selectedShiftId || ""}
-                    onChange={(e) => { setSelectedShiftId(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
-                  >
-                    <option value="">All Shifts</option>
-                    {shifts.map((shift) => (
-                      <option key={shift.id} value={shift.id}>{shift.name}</option>
-                    ))}
-                  </select>
-                  <Input
-                    type="date"
-                    className="px-3 py-2 border border-input rounded-md min-w-[150px]"
-                    value={dateFrom}
-                    onChange={(e) => { setDateFrom(e.target.value); setCurrentPage(1); }}
-                    placeholder="From Date"
-                  />
-                  <Input
-                    type="date"
-                    className="px-3 py-2 border border-input rounded-md min-w-[150px]"
-                    value={dateTo}
-                    onChange={(e) => { setDateTo(e.target.value); setCurrentPage(1); }}
-                    placeholder="To Date"
-                  />
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">To</Label>
+                    <Input
+                      type="date"
+                      className="h-10 bg-background/50 border-foreground/10 focus:border-primary/50 transition-all font-medium"
+                      value={dateTo}
+                      onChange={(e) => { setDateTo(e.target.value); setCurrentPage(1); }}
+                    />
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-4 items-center">
-                  <Label className="text-sm text-muted-foreground shrink-0">Filter by employee</Label>
-                  <select
-                    className="px-3 py-2 border border-input rounded-md min-w-[220px] max-w-md flex-1 bg-background"
-                    value={selectedEmployeeId ?? ""}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setSelectedEmployeeId(v ? parseInt(v, 10) : undefined);
-                      setCurrentPage(1);
-                    }}
-                  >
-                    <option value="">All employees (role: employee)</option>
-                    {employeesForAttendanceFilter.map((emp) => (
-                      <option key={emp.id} value={emp.id}>
-                        {emp.name} — {emp.email}
-                      </option>
-                    ))}
-                  </select>
+
+                <div className="flex flex-col md:flex-row gap-4 items-start md:items-end justify-between border-t border-foreground/5 pt-6">
+                  <div className="space-y-1.5 flex-1 w-full max-w-md">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Filter Specific Employee</Label>
+                    <select
+                      className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                      value={selectedEmployeeId ?? ""}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setSelectedEmployeeId(v ? parseInt(v, 10) : undefined);
+                        setCurrentPage(1);
+                      }}
+                    >
+                      <option value="">All Employees</option>
+                      {employeesForAttendanceFilter.map((emp) => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.name} ({emp.email})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex gap-3 w-full md:w-auto">
+                    <Button 
+                      type="button" 
+                      className={`flex-1 md:flex-none ${themeClasses.primaryButton} shadow-lg shadow-primary/20 font-bold`}
+                      onClick={() => setShowMarkForUser(true)}
+                    >
+                      <Clock className="w-4 h-4 mr-2" />
+                      Record Attendance
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-3 items-center">
-                  <Button type="button" className={themeClasses.primaryButton} onClick={() => setShowMarkForUser(true)}>
-                    <Clock className="w-4 h-4 mr-2" />
-                    Record attendance for employee
-                  </Button>
-                </div>
+
                 {error && (
-                  <p className="text-sm text-red-600">{error}</p>
+                  <Alert variant="destructive" className="bg-red-50/50 border-red-200 text-red-800">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
                 )}
-                <p className="text-sm text-muted-foreground">
-                  Showing {filteredAttendance.length} of {pagination.total} records
-                  {listLoading && " (Loading...)"}
-                </p>
+
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-foreground/40 bg-foreground/5 px-4 py-3 rounded-xl border border-white/50">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${listLoading ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+                    <span>{listLoading ? "Syncing Logic..." : "Terminal Connected"}</span>
+                  </div>
+                  <span>
+                    Logs: <strong>{filteredAttendance.length}</strong> / <strong>{pagination.total}</strong>
+                  </span>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -906,7 +945,7 @@ export default function HRManagerAttendance() {
           dispatch(fetchAttendances(attendanceQuery));
         }}
         title="Record attendance for an employee"
-        description="HR may only use employeeId for accounts with the employee role. Uses POST /attendance/mark."
+        description="HR may only use employeeId for accounts with the employee role."
       />
 
       {/* Update Attendance Modal */}
@@ -938,14 +977,14 @@ export default function HRManagerAttendance() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="shiftPatchHr">Shift (PATCH)</Label>
+              <Label htmlFor="shiftUpdate" className="text-xs font-bold uppercase tracking-widest text-foreground/40 italic">Phase Loop</Label>
               <select
-                id="shiftPatchHr"
-                className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                id="shiftUpdate"
+                className="w-full h-12 px-4 border-none rounded-2xl bg-foreground/5 font-black appearance-none outline-none focus:ring-2 ring-primary/20 transition-all cursor-pointer"
                 value={updateShiftId}
                 onChange={(e) => setUpdateShiftId(e.target.value)}
               >
-                <option value="">Unchanged / clear selection to keep as-is</option>
+                <option value="">Auto Resolve</option>
                 {shifts.map((s) => (
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
