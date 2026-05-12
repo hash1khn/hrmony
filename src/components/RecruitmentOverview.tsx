@@ -41,11 +41,11 @@ const RecruitmentOverview = () => {
   const getStatusBadge = (status: JOB_STATUS) => {
     switch (status) {
       case JOB_STATUS.OPEN:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent">Open</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Open</Badge>;
       case JOB_STATUS.FILLED:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent">Filled</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">Filled</Badge>;
       case JOB_STATUS.CLOSED:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-secondary))] shadow-none hover:bg-transparent">Closed</Badge>;
+        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">Closed</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }

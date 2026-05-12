@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from "framer-motion";
-import { BarChart3, TrendingUp, Download, Users, DollarSign, Calendar, AlertCircle, Building2, Clock, PieChart, TrendingDown, MoreHorizontal, FileText, Share2, Filter, RefreshCw } from "lucide-react";
+import { BarChart3, TrendingUp, Download, Users, DollarSign, Calendar, AlertCircle, Building2, Clock, PieChart, MoreHorizontal, FileText, Share2, Filter, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -12,111 +12,55 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/use-toast';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchEmployees } from '@/store/slices/employeesSlice';
+import { fetchTickets } from '@/store/slices/ticketsSlice';
+import { fetchAttendances } from '@/store/slices/attendanceSlice';
+import { fetchPayrolls } from '@/store/slices/payrollSlice';
+import { TICKET_STATUS } from '@/types/ticket.types';
 import KPICard from '@/components/KPICard';
 
 export default function Reports() {
   const { toast } = useToast();
+  const dispatch = useAppDispatch();
+
   const [selectedPeriod, setSelectedPeriod] = useState('monthly');
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [exportType, setExportType] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
 
-  // Sample data for reports
-  const headcountData = {
-    byDepartment: [
-      { department: 'Engineering', count: 45, percentage: 35 },
-      { department: 'Sales', count: 32, percentage: 25 },
-      { department: 'Marketing', count: 28, percentage: 22 },
-      { department: 'HR', count: 12, percentage: 9 },
-      { department: 'Finance', count: 18, percentage: 14 }
-    ],
-    byGender: [
-      { gender: 'Male', count: 78, percentage: 61 },
-      { gender: 'Female', count: 50, percentage: 39 }
-    ],
-    byRole: [
-      { role: 'Senior Level', count: 25, percentage: 20 },
-      { role: 'Mid Level', count: 65, percentage: 51 },
-      { role: 'Junior Level', count: 38, percentage: 30 }
-    ]
-  };
+  // Redux data
+  const employees = useAppSelector((state) => state.employees.employees) ?? [];
+  const totalEmployees = useAppSelector((state) => state.employees.totalCount) ?? 0;
+  const tickets = useAppSelector((state) => state.tickets.tickets) ?? [];
+  const ticketTotal = useAppSelector((state) => state.tickets.pagination.total) ?? 0;
+  const attendances = useAppSelector((state) => state.attendance.attendances) ?? [];
+  const payrolls = useAppSelector((state) => state.payroll?.payrolls ?? []);
 
-  // Department analytics data
-  const departmentStats: Record<string, number> = {
-    'Engineering': 45,
-    'Sales': 32,
-    'Marketing': 28,
-    'HR': 12,
-    'Finance': 18
-  };
+  // Load data on mount
+  useEffect(() => {
+    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
+    dispatch(fetchTickets({ limit: 100 }));
+    dispatch(fetchAttendances({ limit: 100 }));
+    dispatch(fetchPayrolls({ page: 1, limit: 100 }));
+  }, [dispatch]);
 
-  const totalEmployees = Object.values(departmentStats).reduce((sum, count) => sum + count, 0);
-  const onLeave = 8;
-  const newThisMonth = 12;
-  const averageTenure = 3.2;
+  // Derived stats
+  const resolvedTickets = tickets.filter((t) => t.status === TICKET_STATUS.CLOSED).length;
+  const pendingTickets = tickets.filter((t) => t.status === TICKET_STATUS.OPEN).length;
 
-  // Hiring trends data
-  const hiringTrends = Object.keys(departmentStats).map(dept => {
-    const hired = Math.floor(Math.random() * 8) + 2;
-    const left = Math.floor(Math.random() * 4) + 1;
-    const growth = hired - left;
-    return { dept, hired, left, growth };
+  // Department distribution from real employees
+  const deptMap: Record<string, number> = {};
+  employees.forEach((emp) => {
+    const dept = emp.department || 'Unknown';
+    deptMap[dept] = (deptMap[dept] ?? 0) + 1;
   });
+  const deptTotal = Object.values(deptMap).reduce((s, c) => s + c, 0);
 
-  const payrollData = {
-    monthlyExpense: [
-      { month: 'Jan', amount: 2850000 },
-      { month: 'Feb', amount: 2900000 },
-      { month: 'Mar', amount: 2950000 },
-      { month: 'Apr', amount: 3000000 },
-      { month: 'May', amount: 3050000 },
-      { month: 'Jun', amount: 3100000 }
-    ],
-    annualSummary: {
-      totalExpense: 36000000,
-      averageSalary: 70000,
-      highestPaid: 150000,
-      lowestPaid: 35000
-    }
-  };
-
-  const attendanceData = {
-    absenteeismTrends: [
-      { month: 'Jan', absentDays: 45 },
-      { month: 'Feb', absentDays: 38 },
-      { month: 'Mar', absentDays: 52 },
-      { month: 'Apr', absentDays: 41 },
-      { month: 'May', absentDays: 35 },
-      { month: 'Jun', absentDays: 48 }
-    ],
-    leaveUsage: [
-      { type: 'Annual Leave', used: 120, total: 200 },
-      { type: 'Sick Leave', used: 45, total: 80 },
-      { type: 'Personal Leave', used: 25, total: 50 },
-      { type: 'Maternity Leave', used: 15, total: 90 }
-    ],
-    lateCheckIns: [
-      { department: 'Engineering', count: 12 },
-      { department: 'Sales', count: 8 },
-      { department: 'Marketing', count: 5 },
-      { department: 'HR', count: 2 },
-      { department: 'Finance', count: 3 }
-    ]
-  };
-
-  const ticketData = {
-    totalTickets: 156,
-    resolved: 128,
-    pending: 28,
-    averageResolutionTime: 2.5,
-    byCategory: [
-      { category: 'Technical Issues', count: 45, percentage: 29 },
-      { category: 'HR Queries', count: 38, percentage: 24 },
-      { category: 'Leave Requests', count: 32, percentage: 21 },
-      { category: 'Payroll Issues', count: 25, percentage: 16 },
-      { category: 'Other', count: 16, percentage: 10 }
-    ]
-  };
+  // Attendance stats from real data
+  const presentCount = attendances.filter((a) => a.status === 'present').length;
+  const lateCount = attendances.filter((a) => a.status === 'late').length;
+  const absentCount = attendances.filter((a) => a.status === 'absent').length;
 
   const handleExport = (type: string) => {
     setExportType(type);
@@ -129,8 +73,6 @@ export default function Reports() {
       title: "Export Started",
       description: `${exportType} report is being generated and will be downloaded shortly.`,
     });
-    
-    // Simulate export process
     setTimeout(() => {
       setIsExporting(false);
       setShowExportDialog(false);
@@ -143,6 +85,10 @@ export default function Reports() {
   };
 
   const handleRefresh = () => {
+    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
+    dispatch(fetchTickets({ limit: 100 }));
+    dispatch(fetchAttendances({ limit: 100 }));
+    dispatch(fetchPayrolls({ page: 1, limit: 100 }));
     toast({
       title: "Data Refreshed",
       description: "All reports have been updated with the latest data.",
@@ -183,8 +129,8 @@ export default function Reports() {
                 <option value="quarterly">Quarterly</option>
                 <option value="yearly">Yearly</option>
               </select>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={handleRefresh}
                 className="hover:bg-muted/50"
               >
@@ -210,10 +156,6 @@ export default function Reports() {
                     <Users className="mr-2 h-4 w-4" />
                     Workforce Analytics
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleExport('Payroll Summary')}>
-                    <DollarSign className="mr-2 h-4 w-4" />
-                    Payroll Summary
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => handleExport('Attendance Report')}>
                     <Calendar className="mr-2 h-4 w-4" />
                     Attendance Report
@@ -230,7 +172,7 @@ export default function Reports() {
         </div>
       </motion.div>
 
-      {/* Enhanced Summary Cards */}
+      {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
         <KPICard
           title="Total Employees"
@@ -240,24 +182,24 @@ export default function Reports() {
           animationDelay={100}
         />
         <KPICard
-          title="New This Month"
-          value={newThisMonth}
-          description="Recently hired"
+          title="Present Today"
+          value={presentCount}
+          description="Checked in today"
           interactiveImage="calendar"
           animationDelay={200}
         />
         <KPICard
-          title="On Leave Today"
-          value={onLeave}
-          description="Currently absent"
-          interactiveImage="leave-requests"
+          title="Open Tickets"
+          value={pendingTickets}
+          description="Awaiting resolution"
+          interactiveImage="requests"
           animationDelay={300}
         />
         <KPICard
-          title="Avg Tenure"
-          value={averageTenure}
-          description="Years of experience"
-          interactiveImage="requests"
+          title="Resolved Tickets"
+          value={resolvedTickets}
+          description="Closed tickets"
+          interactiveImage="leave-requests"
           animationDelay={400}
         />
       </div>
@@ -268,36 +210,29 @@ export default function Reports() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.5 }}
         >
-          <TabsList className="grid w-full grid-cols-5 p-2 bg-muted/50 backdrop-blur-sm rounded-2xl border border-border/50 shadow-lg">
-            <TabsTrigger 
+          <TabsList className="grid w-full grid-cols-4 p-2 bg-muted/50 backdrop-blur-sm rounded-2xl border border-border/50 shadow-lg">
+            <TabsTrigger
               value="workforce"
               className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
             >
               <Users className="w-4 h-4 mr-2" />
               Workforce
             </TabsTrigger>
-            <TabsTrigger 
+            <TabsTrigger
               value="departments"
               className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
             >
               <Building2 className="w-4 h-4 mr-2" />
               Departments
             </TabsTrigger>
-            <TabsTrigger 
-              value="payroll"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
-            >
-              <DollarSign className="w-4 h-4 mr-2" />
-              Payroll
-            </TabsTrigger>
-            <TabsTrigger 
+            <TabsTrigger
               value="attendance"
               className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
             >
               <Calendar className="w-4 h-4 mr-2" />
               Attendance
             </TabsTrigger>
-            <TabsTrigger 
+            <TabsTrigger
               value="tickets"
               className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
             >
@@ -314,73 +249,35 @@ export default function Reports() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1, duration: 0.5 }}
           >
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-xl">Gender Distribution</CardTitle>
-                      <CardDescription>Workforce diversity metrics</CardDescription>
-                    </div>
-                    <div className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg">
-                      <Users className="w-6 h-6 text-primary-foreground" />
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
+            <Card className="p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-xl">Employees by Department</CardTitle>
+                <CardDescription>Distribution of all registered employees</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {deptTotal === 0 ? (
+                  <p className="text-muted-foreground text-sm py-4 text-center">No employee data available.</p>
+                ) : (
                   <div className="space-y-4">
-                    {headcountData.byGender.map((gender, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                        <span className="font-medium">{gender.gender}</span>
-                        <div className="flex items-center gap-4">
-                          <span className="text-sm text-foreground/70">{gender.count} employees</span>
-                          <div className="w-20 bg-muted/30 rounded-full h-2">
-                            <div 
-                              className="bg-secondary h-2 rounded-full" 
-                              style={{ width: `${gender.percentage}%` }}
-                            ></div>
+                    {Object.entries(deptMap).map(([dept, count], index) => {
+                      const pct = Math.round((count / deptTotal) * 100);
+                      return (
+                        <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
+                          <span className="font-medium">{dept}</span>
+                          <div className="flex items-center gap-4">
+                            <span className="text-sm text-foreground/70">{count} employees</span>
+                            <div className="w-20 bg-muted/30 rounded-full h-2">
+                              <div className="bg-primary h-2 rounded-full" style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="text-sm font-medium">{pct}%</span>
                           </div>
-                          <span className="text-sm font-medium">{gender.percentage}%</span>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
-                </CardContent>
-              </Card>
-
-              <Card className="h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-xl">Role Distribution</CardTitle>
-                      <CardDescription>Employee distribution by seniority level</CardDescription>
-                    </div>
-                    <div className="w-12 h-12 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center shadow-lg">
-                      <BarChart3 className="w-6 h-6 text-primary-foreground" />
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {headcountData.byRole.map((role, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                        <span className="font-medium">{role.role}</span>
-                        <div className="flex items-center gap-4">
-                          <span className="text-sm text-foreground/70">{role.count} employees</span>
-                          <div className="w-20 bg-muted/30 rounded-full h-2">
-                            <div 
-                              className="bg-chart-1 h-2 rounded-full" 
-                              style={{ width: `${role.percentage}%` }}
-                            ></div>
-                          </div>
-                          <span className="text-sm font-medium">{role.percentage}%</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                )}
+              </CardContent>
+            </Card>
           </motion.div>
         </TabsContent>
 
@@ -392,8 +289,7 @@ export default function Reports() {
             transition={{ delay: 0.1, duration: 0.5 }}
           >
             <div className="flex flex-col lg:flex-row gap-6">
-              {/* Department Distribution */}
-              <Card className="flex-1 h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
+              <Card className="flex-1 p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div>
@@ -406,92 +302,33 @@ export default function Reports() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center gap-6">
-                    {/* Donut Chart */}
-                    <div className="relative w-32 h-32">
-                      <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 100 100">
-                        {Object.entries(departmentStats).map(([dept, count], index) => {
-                          const percentage = (count / totalEmployees) * 100;
-                          const colors = [
-                            'hsl(var(--theme-primary))',
-                            'hsl(var(--theme-secondary))',
-                            'hsl(var(--theme-accent))',
-                            'hsl(var(--muted))',
-                            'hsl(var(--muted-foreground))',
-                            'hsl(var(--foreground))',
-                          ];
-                          const radius = 40;
-                          const circumference = 2 * Math.PI * radius;
-                          const strokeDasharray = circumference;
-                          const strokeDashoffset = circumference - (percentage / 100) * circumference;
-                          const rotation = index * 60;
-                          
-                          return (
-                            <circle
-                              key={dept}
-                              cx="50"
-                              cy="50"
-                              r={radius}
-                              fill="none"
-                              stroke={colors[index % colors.length]}
-                              strokeWidth="8"
-                              strokeDasharray={strokeDasharray}
-                              strokeDashoffset={strokeDashoffset}
-                              transform={`rotate(${rotation} 50 50)`}
-                              className="transition-all duration-300"
-                            />
-                          );
-                        })}
-                      </svg>
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="text-center">
-                          <div className="text-2xl font-bold">{totalEmployees}</div>
-                          <div className="text-xs text-muted-foreground">Total</div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Interactive Legend */}
-                    <div className="flex-1 space-y-3">
-                      {Object.entries(departmentStats).map(([dept, count], index) => {
-                        const percentage = (count / totalEmployees) * 100;
-                        const colors = [
-                          'hsl(var(--theme-primary))',
-                          'hsl(var(--theme-secondary))',
-                          'hsl(var(--theme-accent))',
-                          'hsl(var(--muted))',
-                          'hsl(var(--muted-foreground))',
-                          'hsl(var(--foreground))',
-                        ];
-                        
+                  {deptTotal === 0 ? (
+                    <p className="text-muted-foreground text-sm py-4 text-center">No data available.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {Object.entries(deptMap).map(([dept, count], index) => {
+                        const pct = Math.round((count / deptTotal) * 100);
                         return (
-                          <div key={dept} className="flex items-center justify-between p-2 bg-muted/20 rounded-lg hover:bg-muted/30 transition-colors">
-                            <div className="flex items-center gap-2">
-                              <div 
-                                className="w-3 h-3 rounded-full" 
-                                style={{ backgroundColor: colors[index % colors.length] }}
-                              />
-                              <span className="text-sm font-medium">{dept}</span>
-                            </div>
+                          <div key={index} className="flex items-center justify-between p-2 bg-muted/20 rounded-lg hover:bg-muted/30 transition-colors">
+                            <span className="text-sm font-medium">{dept}</span>
                             <div className="flex items-center gap-2">
                               <span className="text-sm text-muted-foreground">{count}</span>
-                              <span className="text-sm font-bold text-primary">{percentage.toFixed(0)}%</span>
+                              <span className="text-sm font-bold text-primary">{pct}%</span>
                             </div>
                           </div>
                         );
                       })}
                     </div>
-                  </div>
+                  )}
                 </CardContent>
               </Card>
 
-              {/* Department Performance */}
-              <Card className="flex-1 h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
+              <Card className="flex-1 p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle className="text-xl">Department Performance</CardTitle>
-                      <CardDescription>Key metrics and insights by department</CardDescription>
+                      <CardTitle className="text-xl">Department Summary</CardTitle>
+                      <CardDescription>Key metrics by department</CardDescription>
                     </div>
                     <div className="w-12 h-12 bg-gradient-to-br from-secondary to-accent rounded-2xl flex items-center justify-center shadow-lg">
                       <TrendingUp className="w-6 h-6 text-primary-foreground" />
@@ -499,648 +336,121 @@ export default function Reports() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    <div className="p-4 bg-primary/10 rounded-xl border border-primary/20">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Users className="w-5 h-5 text-primary" />
-                        <span className="font-semibold text-foreground">Largest Department</span>
+                  {deptTotal === 0 ? (
+                    <p className="text-muted-foreground text-sm py-4 text-center">No data available.</p>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="p-4 bg-primary/10 rounded-xl border border-primary/20">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Users className="w-5 h-5 text-primary" />
+                          <span className="font-semibold">Largest Department</span>
+                        </div>
+                        <div className="text-2xl font-bold">
+                          {Object.entries(deptMap).reduce((a, b) => (a[1] > b[1] ? a : b))[0]}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {Math.max(...Object.values(deptMap))} employees
+                        </div>
                       </div>
-                      <div className="text-2xl font-bold text-foreground">
-                        {Object.entries(departmentStats).reduce((a, b) => (a[1] > b[1] ? a : b))[0]}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {Math.max(...Object.values(departmentStats))} employees
-                      </div>
-                    </div>
-                    
-                    <Alert>
-                      <AlertCircle className="h-4 w-4" />
-                      <AlertDescription>
-                        <strong>Insight:</strong> Engineering is your largest department with {Math.max(...Object.values(departmentStats))} employees. 
-                        Consider resource allocation and growth planning for this department.
-                      </AlertDescription>
-                    </Alert>
-
-                    <div className="p-4 bg-accent/10 rounded-xl border border-accent/20">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Building2 className="w-5 h-5 text-accent" />
-                        <span className="font-semibold text-foreground">Department Count</span>
-                      </div>
-                      <div className="text-2xl font-bold text-foreground">
-                        {Object.keys(departmentStats).length}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        Active departments
+                      <div className="p-4 bg-accent/10 rounded-xl border border-accent/20">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Building2 className="w-5 h-5 text-accent" />
+                          <span className="font-semibold">Department Count</span>
+                        </div>
+                        <div className="text-2xl font-bold">{Object.keys(deptMap).length}</div>
+                        <div className="text-sm text-muted-foreground">Active departments</div>
                       </div>
                     </div>
-
-                    <div className="p-4 bg-secondary/10 rounded-xl border border-secondary/20">
-                      <div className="flex items-center gap-2 mb-2">
-                        <TrendingUp className="w-5 h-5 text-secondary" />
-                        <span className="font-semibold text-foreground">Avg per Dept</span>
-                      </div>
-                      <div className="text-2xl font-bold text-foreground">
-                        {Math.round(totalEmployees / Object.keys(departmentStats).length)}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        Employees per department
-                      </div>
-                    </div>
-                  </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
           </motion.div>
-
-          {/* Department Hiring Trends */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.5 }}
-          >
-            <Card className="p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass">
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle className="text-xl">Department Hiring Trends</CardTitle>
-                    <CardDescription>Hiring patterns and growth analysis by department</CardDescription>
-                  </div>
-                  <div className="w-12 h-12 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg">
-                    <TrendingUp className="w-6 h-6 text-primary-foreground" />
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {hiringTrends.map(({ dept, hired, left, growth }, index) => (
-                    <motion.div
-                      key={dept}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.1, duration: 0.3 }}
-                      className="p-4 rounded-xl bg-gradient-to-r from-muted/20 to-muted/10 border hover:border-primary/20 transition-all"
-                    >
-                      <div className="flex justify-between items-start mb-3">
-                        <div>
-                          <h4 className="font-semibold text-lg">{dept}</h4>
-                          <p className="text-sm text-muted-foreground">
-                            Total: {departmentStats[dept]} employees
-                          </p>
-                        </div>
-                        {growth > 0 ? (
-                          <Badge className="flex items-center gap-1 border-chart-2/20 bg-chart-2/10 text-chart-2 hover:bg-chart-2/10">
-                            <TrendingUp className="w-4 h-4" /> +{growth}
-                          </Badge>
-                        ) : growth < 0 ? (
-                          <Badge variant="destructive" className="flex items-center gap-1">
-                            <TrendingDown className="w-4 h-4" /> {growth}
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline">Stable</Badge>
-                        )}
-                      </div>
-                      
-                      <div className="grid grid-cols-2 gap-4 mb-3">
-                        <div className="text-center p-3 bg-chart-2/10 rounded-lg border border-chart-2/20">
-                          <div className="text-2xl font-bold text-chart-2">{hired}</div>
-                          <div className="text-sm text-chart-2 font-medium">Hired</div>
-                        </div>
-                        <div className="text-center p-3 bg-destructive/10 rounded-lg border border-destructive/20">
-                          <div className="text-2xl font-bold text-destructive">{left}</div>
-                          <div className="text-sm text-destructive font-medium">Left</div>
-                        </div>
-                      </div>
-                      
-                      <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded-lg">
-                        {growth > 0 && "🚀 Growing - excellent retention"}
-                        {growth < 0 && "⚠️ Shrinking - investigate retention"}
-                        {growth === 0 && "📊 Stable - balanced workforce"}
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
         </TabsContent>
 
-        {/* Headcount Reports */}
-        <TabsContent value="headcount" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Building2 className="w-5 h-5" />
-                  Headcount by Department
-                </CardTitle>
-                <CardDescription>Employee distribution across departments</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {headcountData.byDepartment.map((dept, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <div className="w-3 h-3 bg-primary rounded-full"></div>
-                        <span className="font-medium">{dept.department}</span>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm text-foreground/70">{dept.count} employees</span>
-                        <div className="w-20 bg-muted/30 rounded-full h-2">
-                          <div 
-                            className="bg-primary h-2 rounded-full" 
-                            style={{ width: `${dept.percentage}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-sm font-medium">{dept.percentage}%</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex-1"
-                    onClick={() => handleExport('Report')}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Report
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Export as PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Export as Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share Report
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="w-5 h-5" />
-                  Gender Distribution
-                </CardTitle>
-                <CardDescription>Workforce diversity metrics</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {headcountData.byGender.map((gender, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                      <span className="font-medium">{gender.gender}</span>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm text-foreground/70">{gender.count} employees</span>
-                        <div className="w-20 bg-muted/30 rounded-full h-2">
-                          <div 
-                            className="bg-secondary h-2 rounded-full" 
-                            style={{ width: `${gender.percentage}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-sm font-medium">{gender.percentage}%</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex-1"
-                    onClick={() => handleExport('Report')}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Report
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Export as PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Export as Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share Report
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5" />
-                  Role Distribution
-                </CardTitle>
-                <CardDescription>Employee distribution by seniority level</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {headcountData.byRole.map((role, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                      <span className="font-medium">{role.role}</span>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm text-foreground/70">{role.count} employees</span>
-                        <div className="w-20 bg-muted/30 rounded-full h-2">
-                          <div 
-                            className="bg-chart-1 h-2 rounded-full" 
-                            style={{ width: `${role.percentage}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-sm font-medium">{role.percentage}%</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex-1"
-                    onClick={() => handleExport('Report')}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Report
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Export as PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Export as Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share Report
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* Payroll Reports */}
-        <TabsContent value="payroll" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5" />
-                  Monthly Salary Expense
-                </CardTitle>
-                <CardDescription>Payroll trends over time</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {payrollData.monthlyExpense.map((month, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                      <span className="font-medium">{month.month}</span>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm text-foreground/70">${(month.amount / 1000000).toFixed(1)}M</span>
-                        <div className="w-20 bg-muted/30 rounded-full h-2">
-                          <div 
-                            className="bg-chart-2 h-2 rounded-full"
-                            style={{ width: `${(month.amount / 3100000) * 100}%` }}
-                          ></div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex-1"
-                    onClick={() => handleExport('Report')}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Report
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Export as PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Export as Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share Report
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <DollarSign className="w-5 h-5" />
-                  Annual Payroll Summary
-                </CardTitle>
-                <CardDescription>Yearly payroll overview</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-4 bg-muted/20 rounded-lg text-center">
-                      <p className="text-2xl font-bold text-foreground">${(payrollData.annualSummary.totalExpense / 1000000).toFixed(1)}M</p>
-                      <p className="text-sm text-foreground/70">Total Expense</p>
-                    </div>
-                    <div className="p-4 bg-muted/20 rounded-lg text-center">
-                      <p className="text-2xl font-bold text-foreground">${payrollData.annualSummary.averageSalary.toLocaleString()}</p>
-                      <p className="text-sm text-foreground/70">Average Salary</p>
-                    </div>
-                    <div className="p-4 bg-muted/20 rounded-lg text-center">
-                      <p className="text-2xl font-bold text-foreground">${payrollData.annualSummary.highestPaid.toLocaleString()}</p>
-                      <p className="text-sm text-foreground/70">Highest Paid</p>
-                    </div>
-                    <div className="p-4 bg-muted/20 rounded-lg text-center">
-                      <p className="text-2xl font-bold text-foreground">${payrollData.annualSummary.lowestPaid.toLocaleString()}</p>
-                      <p className="text-sm text-foreground/70">Lowest Paid</p>
-                    </div>
-                  </div>
-                  
-                  <Alert>
-                    <DollarSign className="h-4 w-4" />
-                    <AlertDescription>
-                      <strong>Financial Insight:</strong> Your annual payroll expense is ${(payrollData.annualSummary.totalExpense / 1000000).toFixed(1)}M with an average salary of ${payrollData.annualSummary.averageSalary.toLocaleString()}. 
-                      Consider salary benchmarking and budget planning for the next fiscal year.
-                    </AlertDescription>
-                  </Alert>
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex-1"
-                    onClick={() => handleExport('Report')}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Report
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Export as PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Export as Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share Report
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* Attendance & Leave Reports */}
+        {/* Attendance Reports */}
         <TabsContent value="attendance" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="frosted-glass">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Calendar className="w-5 h-5" />
-                  Absenteeism Trends
-                </CardTitle>
-                <CardDescription>Monthly absence patterns</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {attendanceData.absenteeismTrends.map((month, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                      <span className="font-medium">{month.month}</span>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm text-foreground/70">{month.absentDays} days</span>
-                        <div className="w-20 bg-muted/30 rounded-full h-2">
-                          <div 
-                            className="bg-chart-5 h-2 rounded-full"
-                            style={{ width: `${(month.absentDays / 52) * 100}%` }}
-                          ></div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex-1"
-                    onClick={() => handleExport('Report')}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Report
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Export as PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Export as Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share Report
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="frosted-glass">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
                   <Clock className="w-5 h-5" />
-                  Leave Usage Statistics
+                  Today&apos;s Attendance Summary
                 </CardTitle>
-                <CardDescription>Leave utilization by type</CardDescription>
+                <CardDescription>Based on loaded attendance records</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {attendanceData.leaveUsage.map((leave, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                      <span className="font-medium">{leave.type}</span>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm text-foreground/70">{leave.used}/{leave.total}</span>
-                        <div className="w-20 bg-muted/30 rounded-full h-2">
-                          <div 
-                            className="bg-primary h-2 rounded-full"
-                            style={{ width: `${(leave.used / leave.total) * 100}%` }}
-                          ></div>
+                {attendances.length === 0 ? (
+                  <p className="text-muted-foreground text-sm py-4 text-center">No attendance data available.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {[
+                      { label: 'Present', value: presentCount, color: 'bg-chart-2' },
+                      { label: 'Late', value: lateCount, color: 'bg-chart-5' },
+                      { label: 'Absent', value: absentCount, color: 'bg-destructive' },
+                    ].map(({ label, value, color }) => {
+                      const pct = attendances.length > 0 ? Math.round((value / attendances.length) * 100) : 0;
+                      return (
+                        <div key={label} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
+                          <span className="font-medium">{label}</span>
+                          <div className="flex items-center gap-4">
+                            <span className="text-sm text-foreground/70">{value} employees</span>
+                            <div className="w-20 bg-muted/30 rounded-full h-2">
+                              <div className={`${color} h-2 rounded-full`} style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="text-sm font-medium">{pct}%</span>
+                          </div>
                         </div>
-                        <span className="text-sm font-medium">{Math.round((leave.used / leave.total) * 100)}%</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex-1"
-                    onClick={() => handleExport('Report')}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Report
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Export as PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Export as Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share Report
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </CardContent>
             </Card>
 
             <Card className="frosted-glass">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5" />
-                  Late Check-ins by Department
+                  <PieChart className="w-5 h-5" />
+                  Attendance Rate
                 </CardTitle>
-                <CardDescription>Punctuality tracking by department</CardDescription>
+                <CardDescription>Overall attendance across loaded records</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {attendanceData.lateCheckIns.map((dept, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                      <span className="font-medium">{dept.department}</span>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm text-foreground/70">{dept.count} incidents</span>
-                        <div className="w-20 bg-muted/30 rounded-full h-2">
-                          <div 
-                            className="bg-destructive h-2 rounded-full"
-                            style={{ width: `${(dept.count / 12) * 100}%` }}
-                          ></div>
-                        </div>
+                {attendances.length === 0 ? (
+                  <p className="text-muted-foreground text-sm py-4 text-center">No attendance data available.</p>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="text-center">
+                      <div className="text-5xl font-bold text-foreground mb-2">
+                        {attendances.length > 0
+                          ? `${Math.round(((presentCount + lateCount) / attendances.length) * 100)}%`
+                          : '—'}
+                      </div>
+                      <p className="text-sm text-muted-foreground">Overall attendance rate</p>
+                    </div>
+                    <div className="p-4 bg-muted/20 rounded-xl">
+                      <div className="flex justify-between text-sm mb-1">
+                        <span>Total Records</span>
+                        <span className="font-bold">{attendances.length}</span>
+                      </div>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span>Present + Late</span>
+                        <span className="font-bold text-chart-2">{presentCount + lateCount}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span>Absent</span>
+                        <span className="font-bold text-destructive">{absentCount}</span>
                       </div>
                     </div>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex-1"
-                    onClick={() => handleExport('Report')}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Report
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Export as PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Export as Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share Report
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                    <Alert>
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        Attendance data reflects the currently loaded records. Use filters on the Attendance page for precise date-range analysis.
+                      </AlertDescription>
+                    </Alert>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -1153,26 +463,30 @@ export default function Reports() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <BarChart3 className="w-5 h-5" />
-                  Ticket Resolution Statistics
+                  Ticket Overview
                 </CardTitle>
-                <CardDescription>Overview of ticket handling performance</CardDescription>
+                <CardDescription>Summary of all support tickets</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-3 gap-4 mb-6">
-                  <div className="p-4 bg-muted/20 rounded-lg text-center">
-                    <p className="text-2xl font-bold text-foreground">{ticketData.totalTickets}</p>
-                    <p className="text-sm text-foreground/70">Total Tickets</p>
+                {tickets.length === 0 ? (
+                  <p className="text-muted-foreground text-sm py-4 text-center">No ticket data available.</p>
+                ) : (
+                  <div className="grid grid-cols-3 gap-4 mb-6">
+                    <div className="p-4 bg-muted/20 rounded-lg text-center">
+                      <p className="text-2xl font-bold">{ticketTotal}</p>
+                      <p className="text-sm text-foreground/70">Total Tickets</p>
+                    </div>
+                    <div className="p-4 bg-muted/20 rounded-lg text-center">
+                      <p className="text-2xl font-bold text-chart-2">{resolvedTickets}</p>
+                      <p className="text-sm text-foreground/70">Resolved</p>
+                    </div>
+                    <div className="p-4 bg-muted/20 rounded-lg text-center">
+                      <p className="text-2xl font-bold text-primary">{pendingTickets}</p>
+                      <p className="text-sm text-foreground/70">Open</p>
+                    </div>
                   </div>
-                  <div className="p-4 bg-muted/20 rounded-lg text-center">
-                    <p className="text-2xl font-bold text-chart-2">{ticketData.resolved}</p>
-                    <p className="text-sm text-foreground/70">Resolved</p>
-                  </div>
-                  <div className="p-4 bg-muted/20 rounded-lg text-center">
-                    <p className="text-2xl font-bold text-primary">{ticketData.averageResolutionTime}h</p>
-                    <p className="text-sm text-foreground/70">Avg Resolution</p>
-                  </div>
-                </div>
-                <Button variant="outline" className="w-full">
+                )}
+                <Button variant="outline" className="w-full" onClick={() => handleExport('Ticket Report')}>
                   <Download className="w-4 h-4 mr-2" />
                   Export Ticket Report
                 </Button>
@@ -1185,59 +499,35 @@ export default function Reports() {
                   <PieChart className="w-5 h-5" />
                   Tickets by Category
                 </CardTitle>
-                <CardDescription>Distribution of tickets by type</CardDescription>
+                <CardDescription>Distribution by ticket type</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {ticketData.byCategory.map((category, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                      <span className="font-medium">{category.category}</span>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm text-foreground/70">{category.count} tickets</span>
-                        <div className="w-20 bg-muted/30 rounded-full h-2">
-                          <div 
-                            className="bg-chart-2 h-2 rounded-full" 
-                            style={{ width: `${category.percentage}%` }}
-                          ></div>
+                {tickets.length === 0 ? (
+                  <p className="text-muted-foreground text-sm py-4 text-center">No ticket data available.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {Object.entries(
+                      tickets.reduce<Record<string, number>>((acc, t) => {
+                        acc[t.category] = (acc[t.category] ?? 0) + 1;
+                        return acc;
+                      }, {})
+                    ).map(([cat, count], index) => {
+                      const pct = tickets.length > 0 ? Math.round((count / tickets.length) * 100) : 0;
+                      return (
+                        <div key={index} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
+                          <span className="font-medium capitalize">{cat.replace(/_/g, ' ')}</span>
+                          <div className="flex items-center gap-4">
+                            <span className="text-sm text-foreground/70">{count} tickets</span>
+                            <div className="w-20 bg-muted/30 rounded-full h-2">
+                              <div className="bg-chart-2 h-2 rounded-full" style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="text-sm font-medium">{pct}%</span>
+                          </div>
                         </div>
-                        <span className="text-sm font-medium">{category.percentage}%</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <Button 
-                    variant="outline" 
-                    className="flex-1"
-                    onClick={() => handleExport('Report')}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Export Report
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleExport('PDF')}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Export as PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleExport('Excel')}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Export as Excel
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share Report
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>

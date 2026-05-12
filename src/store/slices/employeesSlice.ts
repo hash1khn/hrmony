@@ -100,6 +100,17 @@ const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
     manager_id: apiEmployee.manager_id || null,
     avatar: userData.image_url || apiEmployee.avatar,
     outgoing: apiEmployee.employment_status === 'resigned' || apiEmployee.employment_status === 'terminated',
+    cnic: userData.cnic || apiEmployee.cnic,
+    gender: userData.gender,
+    address: userData.address,
+    linkedin_url: userData.linkedin_url,
+    twitter_url: userData.twitter_url,
+    instagram_url: userData.instagram_url,
+    employment_type: apiEmployee.employment_type,
+    work_model: apiEmployee.work_model,
+    dob: userData.date_of_birth,
+    leave_balances: apiEmployee.leave_balances,
+    employee_allowances: apiEmployee.employee_allowances,
     created_at: apiEmployee.created_at || userData.created_at,
     updated_at: apiEmployee.updated_at || userData.updated_at,
   };
@@ -291,7 +302,16 @@ export const updateEmployee = createAsyncThunk(
         };
         apiData.employment_status = statusMap[data.status] || 'employed';
       }
-      // Note: hire_date and ismanager can also be updated but not in UpdateEmployeeDto
+      
+      // Add new fields
+      if (data.gender) apiData.gender = data.gender;
+      if (data.address) apiData.address = data.address;
+      if (data.linkedin_url) apiData.linkedin_url = data.linkedin_url;
+      if (data.twitter_url) apiData.twitter_url = data.twitter_url;
+      if (data.instagram_url) apiData.instagram_url = data.instagram_url;
+      if (data.employment_type) apiData.employment_type = data.employment_type;
+      if (data.work_model) apiData.work_model = data.work_model;
+      if (data.cnic) apiData.cnic = data.cnic;
 
       const response = await apiClient.updateEmployee(id, apiData);
       

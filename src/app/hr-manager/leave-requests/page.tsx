@@ -537,13 +537,9 @@ export default function HRManagerLeaveRequests() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className={themeClasses.secondaryButton}>
+          <Button variant="outline" className={themeClasses.secondaryButton} disabled title="Coming soon">
             <Download className="w-4 h-4 mr-2" />
             Export Report
-          </Button>
-          <Button className={themeClasses.primaryButton}>
-            <Calendar className="w-4 h-4 mr-2" />
-            Calendar View
           </Button>
         </div>
       </div>
@@ -989,21 +985,36 @@ export default function HRManagerLeaveRequests() {
           <Card className="frosted-glass">
             <CardHeader>
               <CardTitle>Leave Calendar</CardTitle>
-              <CardDescription>Visual calendar view of all leave requests and approvals</CardDescription>
+              <CardDescription>
+                Leave requests for the current period — calendar view coming soon
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-7 gap-2 mb-4">
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                  <div key={day} className="text-center font-semibold text-sm text-foreground/70 p-2">
-                    {day}
-                  </div>
-                ))}
-              </div>
-              <div className="text-center py-12 text-foreground/50">
-                <Calendar className="w-12 h-12 mx-auto mb-4" />
-                <p>Calendar view will be implemented here</p>
-                <p className="text-sm">This would show a monthly calendar with leave requests highlighted</p>
-              </div>
+              {leaveRequests.length === 0 ? (
+                <div className="text-center py-12 text-foreground/50">
+                  <Calendar className="w-12 h-12 mx-auto mb-4" />
+                  <p className="font-medium">No leave requests found</p>
+                  <p className="text-sm">Adjust filters on the Leave Requests tab to load data</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {leaveRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border"
+                    >
+                      <div>
+                        <p className="font-medium text-sm">{req.name}</p>
+                        <p className="text-xs text-muted-foreground">{req.leaveType} · {req.department}</p>
+                      </div>
+                      <div className="text-right text-xs text-muted-foreground">
+                        <p>{req.startDate} — {req.endDate}</p>
+                        <p>{req.totalDays} days · {req.status}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -1115,6 +1126,30 @@ export default function HRManagerLeaveRequests() {
                 </Button>
               </div>
 
+              {leaveReport?.summary && (
+                <div className="flex flex-wrap gap-4 mt-4 p-4 bg-muted/20 rounded-lg border text-sm">
+                  {leaveReport.summary.total_requests != null && (
+                    <span><span className="font-medium">Total Requests:</span> {leaveReport.summary.total_requests}</span>
+                  )}
+                  {leaveReport.summary.approved != null && (
+                    <span><span className="font-medium">Approved:</span> {leaveReport.summary.approved}</span>
+                  )}
+                  {leaveReport.summary.pending != null && (
+                    <span><span className="font-medium">Pending:</span> {leaveReport.summary.pending}</span>
+                  )}
+                  {leaveReport.summary.rejected != null && (
+                    <span><span className="font-medium">Rejected:</span> {leaveReport.summary.rejected}</span>
+                  )}
+                  {leaveReport.summary.total_days != null && (
+                    <span><span className="font-medium">Total Days:</span> {leaveReport.summary.total_days}</span>
+                  )}
+                  {leaveReport.period && (
+                    <span className="ml-auto text-muted-foreground">
+                      Period: {leaveReport.period.start || leaveReport.period.year || ''}{leaveReport.period.end ? ` – ${leaveReport.period.end}` : ''}
+                    </span>
+                  )}
+                </div>
+              )}
               {leaveReport && (
                 <div className="rounded-md border mt-4 space-y-3">
                   {(() => {

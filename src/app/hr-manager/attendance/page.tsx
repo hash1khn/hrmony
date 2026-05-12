@@ -512,19 +512,37 @@ export default function HRManagerAttendance() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  <Button className={`w-full ${themeClasses.primaryButton}`}>
+                  <Button
+                    className={`w-full ${themeClasses.primaryButton}`}
+                    onClick={() => setShowMarkForUser(true)}
+                  >
                     <Clock className="w-4 h-4 mr-2" />
                     Mark Attendance
                   </Button>
-                  <Button variant="outline" className={`w-full ${themeClasses.secondaryButton}`}>
+                  <Button
+                    variant="outline"
+                    className={`w-full ${themeClasses.secondaryButton}`}
+                    onClick={exportToCSV}
+                    disabled={filteredAttendance.length === 0}
+                  >
                     <Download className="w-4 h-4 mr-2" />
-                    Export Today&apos;s Data
+                    Export Data
                   </Button>
-                  <Button variant="outline" className={`w-full ${themeClasses.secondaryButton}`}>
+                  <Button
+                    variant="outline"
+                    className={`w-full ${themeClasses.secondaryButton}`}
+                    disabled
+                    title="Coming soon"
+                  >
                     <AlertTriangle className="w-4 h-4 mr-2" />
                     Send Reminders
                   </Button>
-                  <Button variant="outline" className={`w-full ${themeClasses.secondaryButton}`}>
+                  <Button
+                    variant="outline"
+                    className={`w-full ${themeClasses.secondaryButton}`}
+                    disabled
+                    title="Coming soon"
+                  >
                     <CheckCircle className="w-4 h-4 mr-2" />
                     Approve Manual Corrections
                   </Button>
@@ -847,13 +865,17 @@ export default function HRManagerAttendance() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <Card className="frosted-glass">
               <CardHeader>
-                <CardTitle>Daily Attendance Report</CardTitle>
-                <CardDescription>Generate daily attendance summary</CardDescription>
+                <CardTitle>Export Filtered Data</CardTitle>
+                <CardDescription>Download currently loaded attendance records as CSV</CardDescription>
               </CardHeader>
               <CardContent>
-                <Button className={`w-full ${themeClasses.primaryButton}`}>
+                <Button
+                  className={`w-full ${themeClasses.primaryButton}`}
+                  onClick={exportToCSV}
+                  disabled={filteredAttendance.length === 0}
+                >
                   <Download className="w-4 h-4 mr-2" />
-                  Generate Report
+                  Export CSV ({filteredAttendance.length} rows)
                 </Button>
               </CardContent>
             </Card>
@@ -861,12 +883,12 @@ export default function HRManagerAttendance() {
             <Card className="frosted-glass">
               <CardHeader>
                 <CardTitle>Monthly Summary</CardTitle>
-                <CardDescription>Monthly attendance trends and patterns</CardDescription>
+                <CardDescription>Use the History tab with the Monthly view filter</CardDescription>
               </CardHeader>
               <CardContent>
-                <Button className={`w-full ${themeClasses.primaryButton}`}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Generate Report
+                <Button variant="outline" className="w-full" disabled title="Coming soon">
+                  <Info className="w-4 h-4 mr-2" />
+                  Coming Soon
                 </Button>
               </CardContent>
             </Card>
@@ -877,9 +899,9 @@ export default function HRManagerAttendance() {
                 <CardDescription>Department-wise attendance analysis</CardDescription>
               </CardHeader>
               <CardContent>
-                <Button className={`w-full ${themeClasses.primaryButton}`}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Generate Report
+                <Button variant="outline" className="w-full" disabled title="Coming soon">
+                  <Info className="w-4 h-4 mr-2" />
+                  Coming Soon
                 </Button>
               </CardContent>
             </Card>

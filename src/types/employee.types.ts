@@ -19,6 +19,16 @@ export interface Employee {
   avatar?: string;
   outgoing?: boolean;
   cnic?: string | null;
+  gender?: string;
+  address?: string;
+  linkedin_url?: string;
+  twitter_url?: string;
+  instagram_url?: string;
+  employment_type?: string;
+  work_model?: string;
+  dob?: string;
+  leave_balances?: any[];
+  employee_allowances?: any[];
   created_at?: string;
   updated_at?: string;
 }
@@ -32,6 +42,10 @@ export interface CreateEmployeeDto {
   hire_date: string;
   manager_id?: number;
   status?: 'Active' | 'Inactive' | 'On Leave' | 'Terminated';
+  gender?: string;
+  address?: string;
+  employment_type?: string;
+  work_model?: string;
 }
 
 export interface UpdateEmployeeDto {
@@ -40,6 +54,14 @@ export interface UpdateEmployeeDto {
   salary?: number;
   manager_id?: number;
   status?: 'Active' | 'Inactive' | 'On Leave' | 'Terminated';
+  gender?: string;
+  address?: string;
+  linkedin_url?: string;
+  twitter_url?: string;
+  instagram_url?: string;
+  employment_type?: string;
+  work_model?: string;
+  cnic?: string;
 }
 
 export interface EmployeeFilters {

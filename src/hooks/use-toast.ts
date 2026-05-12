@@ -14,22 +14,10 @@ export type ToasterToast = {
 };
 
 type Action =
-  | {
-      type: "ADD_TOAST";
-      toast: ToasterToast;
-    }
-  | {
-      type: "UPDATE_TOAST";
-      toast: Partial<ToasterToast>;
-    }
-  | {
-      type: "DISMISS_TOAST";
-      toastId?: ToasterToast["id"];
-    }
-  | {
-      type: "REMOVE_TOAST";
-      toastId?: ToasterToast["id"];
-    };
+  | { type: "ADD_TOAST"; toast: ToasterToast }
+  | { type: "UPDATE_TOAST"; toast: Partial<ToasterToast> }
+  | { type: "DISMISS_TOAST"; toastId?: ToasterToast["id"] }
+  | { type: "REMOVE_TOAST"; toastId?: ToasterToast["id"] };
 
 type State = ToasterToast[];
 
@@ -59,20 +47,39 @@ function toastReducer(state: State, action: Action): State {
   }
 }
 
+// ─── Global state shared across all hook instances ────────────────────────────
+
+let globalState: State = [];
+const listeners: Array<(state: State) => void> = [];
+
+function globalDispatch(action: Action) {
+  globalState = toastReducer(globalState, action);
+  listeners.forEach((listener) => listener(globalState));
+}
+
 export function useToastReducer() {
-  const [toasts, dispatch] = React.useReducer(toastReducer, []);
+  const [toasts, setToasts] = React.useState<State>(globalState);
 
-  const addToast = (toast: ToasterToast) =>
-    dispatch({ type: "ADD_TOAST", toast });
+  React.useEffect(() => {
+    const listener = (state: State) => setToasts([...state]);
+    listeners.push(listener);
+    return () => {
+      const idx = listeners.indexOf(listener);
+      if (idx > -1) listeners.splice(idx, 1);
+    };
+  }, []);
 
-  const updateToast = (toast: Partial<ToasterToast>) =>
-    dispatch({ type: "UPDATE_TOAST", toast });
+  const addToast = React.useCallback((toast: ToasterToast) =>
+    globalDispatch({ type: "ADD_TOAST", toast }), []);
 
-  const dismissToast = (toastId?: string) =>
-    dispatch({ type: "DISMISS_TOAST", toastId });
+  const updateToast = React.useCallback((toast: Partial<ToasterToast>) =>
+    globalDispatch({ type: "UPDATE_TOAST", toast }), []);
 
-  const removeToast = (toastId?: string) =>
-    dispatch({ type: "REMOVE_TOAST", toastId });
+  const dismissToast = React.useCallback((toastId?: string) =>
+    globalDispatch({ type: "DISMISS_TOAST", toastId }), []);
+
+  const removeToast = React.useCallback((toastId?: string) =>
+    globalDispatch({ type: "REMOVE_TOAST", toastId }), []);
 
   return { toasts, addToast, updateToast, dismissToast, removeToast };
 }

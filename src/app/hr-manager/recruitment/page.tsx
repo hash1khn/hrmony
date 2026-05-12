@@ -354,9 +354,9 @@ export default function HRManagerRecruitment() {
 
   const getJobStatusBadge = (status: JOB_STATUS) => {
     const map: Record<JOB_STATUS, string> = {
-      [JOB_STATUS.OPEN]: "text-[hsl(var(--theme-primary))]",
-      [JOB_STATUS.CLOSED]: "text-muted-foreground",
-      [JOB_STATUS.FILLED]: "text-[hsl(var(--theme-primary))]",
+      [JOB_STATUS.OPEN]: "text-green-800",
+      [JOB_STATUS.CLOSED]: "text-red-800",
+      [JOB_STATUS.FILLED]: "text-blue-800",
     };
     return (
       <Badge
