@@ -503,17 +503,27 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
       </div>
 
       <Tabs defaultValue="mark" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="mark">Mark Attendance</TabsTrigger>
-          <TabsTrigger value="history">Attendance History</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 bg-[hsl(var(--primary))]/10">
+          <TabsTrigger
+            value="mark"
+            className="data-[state=active]:bg-[hsl(var(--primary))] data-[state=active]:text-[hsl(var(--primary-foreground))]"
+          >
+            Mark Attendance
+          </TabsTrigger>
+          <TabsTrigger
+            value="history"
+            className="data-[state=active]:bg-[hsl(var(--primary))] data-[state=active]:text-[hsl(var(--primary-foreground))]"
+          >
+            Attendance History
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="mark" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="frosted-glass overflow-hidden">
+            <Card className={`frosted-glass ${themeClasses.gradientCard} overflow-hidden`}>
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-2 text-xl">
-                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                  <div className="w-8 h-8 bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] rounded-lg flex items-center justify-center">
                     <Clock className="w-4 h-4 text-white" />
                   </div>
                   Today&apos;s Attendance
@@ -529,8 +539,8 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
               </CardHeader>
               <CardContent className="space-y-6">
                 {dayComplete && (
-                  <Alert>
-                    <Info className="h-4 w-4" />
+                  <Alert className="border-[hsl(var(--primary))]/20 bg-[hsl(var(--primary))]/5">
+                    <Info className={`h-4 w-4 ${themeClasses.primaryIcon}`} />
                     <AlertTitle>Day complete</AlertTitle>
                     <AlertDescription>
                       You have already checked in and out for today. Another check-in is not allowed for the same day.
@@ -538,7 +548,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
                     </AlertDescription>
                   </Alert>
                 )}
-                <div className="text-center p-6 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
+                <div className="text-center p-6 bg-gradient-to-r from-[hsl(var(--primary))]/10 to-[hsl(var(--accent))]/10 rounded-xl border border-[hsl(var(--primary))]/20">
                   <div className="text-4xl font-bold text-foreground mb-2">{getCurrentTime()}</div>
                   <div className="text-sm text-foreground/60">Current Time</div>
                 </div>
@@ -622,10 +632,10 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
               </CardContent>
             </Card>
 
-            <Card className="frosted-glass">
+            <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <UserCheck className="w-5 h-5" />
+                  <UserCheck className={`w-5 h-5 ${themeClasses.primaryIcon}`} />
                   Today&apos;s Summary
                 </CardTitle>
               </CardHeader>
