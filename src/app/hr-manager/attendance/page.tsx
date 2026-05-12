@@ -307,17 +307,6 @@ export default function HRManagerAttendance() {
         </div>
       </div>
 
-      <Alert>
-        <Info className="h-4 w-4" />
-        <AlertTitle>HR attendance scope</AlertTitle>
-        <AlertDescription>
-          Use the My attendance tab to check in and out for yourself (same API as employees).
-          On Team records, you can list and correct attendance only for accounts with the employee role.
-          Marking or editing attendance for administrators or other HR managers is reserved for administrators.
-          The employee filter lists employee accounts only; the API returns an error if you target a non-employee account.
-        </AlertDescription>
-      </Alert>
-
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <motion.div
