@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Users, UserCheck, Brain, TrendingUp, Star } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchJobs } from "@/store/slices/jobsSlice";
-import { APPLICATION_STATUS, APPLICATION_STATUS_LABELS, JOB_STATUS } from "@/types/job.types";
+import { JOB_STATUS } from "@/types/job.types";
 
 const RecruitmentOverview = () => {
   const dispatch = useAppDispatch();
@@ -24,10 +24,10 @@ const RecruitmentOverview = () => {
     const totalApplications = jobs.reduce((sum, j) => sum + (j._count?.job_applications ?? 0), 0);
 
     return [
-      { stage: "Open Jobs", count: openJobs, color: "bg-blue-500" },
-      { stage: "Filled", count: filledJobs, color: "bg-green-500" },
-      { stage: "Closed", count: closedJobs, color: "bg-gray-500" },
-      { stage: "Applications", count: totalApplications, color: "bg-yellow-500" },
+      { stage: "Open Jobs", count: openJobs, color: "bg-[hsl(var(--theme-primary))]" },
+      { stage: "Filled", count: filledJobs, color: "bg-[hsl(var(--theme-accent))]" },
+      { stage: "Closed", count: closedJobs, color: "bg-[hsl(var(--theme-secondary))]" },
+      { stage: "Applications", count: totalApplications, color: "bg-[hsl(var(--theme-primary))]" },
     ];
   }, [jobs]);
 
@@ -41,11 +41,11 @@ const RecruitmentOverview = () => {
   const getStatusBadge = (status: JOB_STATUS) => {
     switch (status) {
       case JOB_STATUS.OPEN:
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">Open</Badge>;
+        return <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">Open</Badge>;
       case JOB_STATUS.FILLED:
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Filled</Badge>;
+        return <Badge className="bg-[hsl(var(--theme-accent))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-accent))]/10">Filled</Badge>;
       case JOB_STATUS.CLOSED:
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100">Closed</Badge>;
+        return <Badge className="bg-[hsl(var(--theme-secondary))]/10 text-[hsl(var(--theme-secondary))] hover:bg-[hsl(var(--theme-secondary))]/10">Closed</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -94,7 +94,7 @@ const RecruitmentOverview = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {topJobs.map((job) => (
-                <div key={job.id} className="p-3 bg-gradient-to-r from-blue-50/50 to-indigo-50/50 rounded-lg border-l-4 border-l-blue-500">
+                <div key={job.id} className="p-3 bg-gradient-to-r from-[hsl(var(--theme-primary))]/5 to-[hsl(var(--theme-accent))]/5 rounded-lg border-l-4 border-l-[hsl(var(--theme-primary))]">
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <h4 className="font-medium text-gray-900 text-sm">{job.title}</h4>
@@ -124,8 +124,8 @@ const RecruitmentOverview = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card className="p-4 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-purple-100 rounded-lg">
-              <Brain className="w-5 h-5 text-purple-600" />
+            <div className="p-2 bg-[hsl(var(--theme-primary))]/10 rounded-lg">
+              <Brain className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
             </div>
             <div>
               <p className="text-sm text-gray-600">AI Screening</p>
@@ -137,8 +137,8 @@ const RecruitmentOverview = () => {
         </Card>
         <Card className="p-4 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-green-100 rounded-lg">
-              <TrendingUp className="w-5 h-5 text-green-600" />
+            <div className="p-2 bg-[hsl(var(--theme-primary))]/10 rounded-lg">
+              <TrendingUp className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
             </div>
             <div>
               <p className="text-sm text-gray-600">Open Positions</p>

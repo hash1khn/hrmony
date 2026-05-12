@@ -5,7 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
 import { Users, Clock, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
-import { useTheme } from "@/hooks/useTheme";
 import CalendarCard from "@/components/CalendarCard";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchAttendances } from "@/store/slices/attendanceSlice";
@@ -13,7 +12,6 @@ import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { AttendanceStatus } from "@/types/attendance.types";
 
 const AttendanceOverview = () => {
-  const { theme } = useTheme();
   const dispatch = useAppDispatch();
 
   // Compute "today" and "last 7 days" using local dates
@@ -167,7 +165,7 @@ const AttendanceOverview = () => {
                   />
                   <Bar
                     dataKey="attendance"
-                    fill={`hsl(var(--hr-manager-primary))`}
+                    fill={`hsl(var(--theme-primary))`}
                     radius={[12, 12, 0, 0]}
                   />
                 </BarChart>
@@ -200,9 +198,9 @@ const AttendanceOverview = () => {
                   <Line
                     type="monotone"
                     dataKey="attendance"
-                    stroke={`hsl(var(--hr-manager-primary))`}
+                    stroke={`hsl(var(--theme-primary))`}
                     strokeWidth={3}
-                    dot={{ fill: `hsl(var(--hr-manager-primary))`, strokeWidth: 2, r: 4 }}
+                    dot={{ fill: `hsl(var(--theme-primary))`, strokeWidth: 2, r: 4 }}
                   />
                 </LineChart>
               </ResponsiveContainer>

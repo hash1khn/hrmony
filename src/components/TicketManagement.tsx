@@ -62,8 +62,8 @@ const TicketManagement = () => {
       <div className="grid grid-cols-2 gap-3">
         <Card className="p-3 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-blue-100 rounded-lg">
-              <Ticket className="w-4 h-4 text-blue-600" />
+            <div className="p-1.5 bg-[hsl(var(--theme-primary))]/10 rounded-lg">
+              <Ticket className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
             </div>
             <div>
               <p className="text-xs text-gray-600">Total</p>
@@ -75,8 +75,8 @@ const TicketManagement = () => {
         </Card>
         <Card className="p-3 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-green-100 rounded-lg">
-              <CheckCircle className="w-4 h-4 text-green-600" />
+            <div className="p-1.5 bg-[hsl(var(--theme-primary))]/10 rounded-lg">
+              <CheckCircle className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
             </div>
             <div>
               {/* Label qualified because count is derived from the loaded batch (limit: 50), not a server aggregate */}
@@ -105,7 +105,7 @@ const TicketManagement = () => {
           ) : (
             <div className="space-y-2">
               {activeTickets.map((ticket) => (
-                <div key={ticket.id} className="p-3 bg-red-50/50 border-l-4 border-l-red-500 rounded-lg">
+                <div key={ticket.id} className="p-3 bg-[hsl(var(--theme-primary))]/5 border-l-4 border-l-[hsl(var(--theme-primary))] rounded-lg">
                   <div className="flex justify-between items-start mb-1">
                     <h4 className="font-medium text-sm text-gray-900">{ticket.title}</h4>
                     {getPriorityBadge(ticket.priority)}

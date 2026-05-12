@@ -98,7 +98,7 @@ const LeaveManagement = () => {
               {pendingLeaves.slice(0, 3).map((leave) => {
                 const isProcessing = processingIds.has(leave.id);
                 return (
-                  <div key={leave.id} className="p-3 border-l-4 border-l-yellow-500 bg-yellow-50/50 rounded-lg">
+                  <div key={leave.id} className="p-3 border-l-4 border-l-[hsl(var(--theme-primary))] bg-[hsl(var(--theme-primary))]/5 rounded-lg">
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
@@ -116,7 +116,7 @@ const LeaveManagement = () => {
                         <div className="flex gap-1">
                           <Button
                             size="sm"
-                            className="bg-green-600 hover:bg-green-700 text-xs px-2 py-1 h-6"
+                            className="bg-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-secondary))] text-xs px-2 py-1 h-6"
                             disabled={isProcessing}
                             onClick={() => handleAction(leave.id, "approved")}
                           >

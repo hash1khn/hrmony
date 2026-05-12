@@ -13,26 +13,20 @@ import {
   FileText,
   Clock,
   UserCheck,
-  UserX,
-  AlertTriangle,
   Filter,
   Search,
   Eye,
   Share2,
   RefreshCw,
-  ChevronDown,
-  ChevronUp,
   Target,
   Award,
   Activity,
   Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Select,
   SelectContent,
@@ -41,24 +35,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { useAuth } from '@/contexts/AuthContext';
-import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 
 export default function HRManagerReports() {
-  const { user } = useAuth();
-  const { theme, themeClasses, cssVariables } = useTheme();
+  const { themeClasses, cssVariables } = useTheme();
   
   // Ensure only HR Managers can access this page
   // (removed in favor of layout-level AuthGuard)
@@ -129,6 +114,7 @@ export default function HRManagerReports() {
   ];
 
   const generateReport = async (reportType: string) => {
+    void reportType;
     setIsGenerating(true);
     // Simulate report generation
     await new Promise(resolve => setTimeout(resolve, 2000));
@@ -153,7 +139,7 @@ export default function HRManagerReports() {
         <div>
           <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>Reports & Analytics</h1>
           <p className="text-foreground/70 mt-2">
-            Generate comprehensive reports and gain insights into your organization's HR metrics
+            Generate comprehensive reports and gain insights into your organization&apos;s HR metrics
           </p>
         </div>
         <div className="flex gap-3">
@@ -175,7 +161,7 @@ export default function HRManagerReports() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.5 }}
         >
-          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-blue-500`}>
+          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -188,8 +174,8 @@ export default function HRManagerReports() {
                     </span>
                   </div>
                 </div>
-                <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center">
-                  <Clock className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
+                  <Clock className="w-6 h-6 text-[hsl(var(--theme-primary))]" />
                 </div>
               </div>
             </CardContent>
@@ -201,7 +187,7 @@ export default function HRManagerReports() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.5 }}
         >
-          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-green-500`}>
+          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -214,8 +200,8 @@ export default function HRManagerReports() {
                     </span>
                   </div>
                 </div>
-                <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
-                  <Calendar className="w-6 h-6 text-green-600 dark:text-green-400" />
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
+                  <Calendar className="w-6 h-6 text-[hsl(var(--theme-primary))]" />
                 </div>
               </div>
             </CardContent>
@@ -227,7 +213,7 @@ export default function HRManagerReports() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.5 }}
         >
-          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-purple-500`}>
+          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -240,8 +226,8 @@ export default function HRManagerReports() {
                     </span>
                   </div>
                 </div>
-                <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-full flex items-center justify-center">
-                  <Target className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
+                  <Target className="w-6 h-6 text-[hsl(var(--theme-primary))]" />
                 </div>
               </div>
             </CardContent>
@@ -253,19 +239,19 @@ export default function HRManagerReports() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4, duration: 0.5 }}
         >
-          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-orange-500`}>
+          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-2xl font-bold text-foreground">12</p>
                   <p className="text-sm text-foreground/70">Active Reports</p>
                   <div className="flex items-center gap-1 mt-1">
-                    <Activity className="w-3 h-3 text-orange-500" />
-                    <span className="text-xs font-medium text-orange-600">Live</span>
+                    <Activity className="w-3 h-3 text-[hsl(var(--theme-primary))]" />
+                    <span className="text-xs font-medium text-[hsl(var(--theme-primary))]">Live</span>
                   </div>
                 </div>
-                <div className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-full flex items-center justify-center">
-                  <BarChart3 className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
+                  <BarChart3 className="w-6 h-6 text-[hsl(var(--theme-primary))]" />
                 </div>
               </div>
             </CardContent>
@@ -361,7 +347,7 @@ export default function HRManagerReports() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <Clock className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -369,7 +355,7 @@ export default function HRManagerReports() {
                         <CardDescription>Daily attendance summary</CardDescription>
                       </div>
                     </div>
-                    <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">
+                    <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">
                       <Zap className="w-3 h-3 mr-1" />
                       Live
                     </Badge>
@@ -383,15 +369,15 @@ export default function HRManagerReports() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Present Today</span>
-                      <span className="font-semibold text-green-600">{reportData.attendance.presentToday}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-primary))]">{reportData.attendance.presentToday}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Late Arrivals</span>
-                      <span className="font-semibold text-yellow-600">{reportData.attendance.lateToday}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-accent))]">{reportData.attendance.lateToday}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Absent</span>
-                      <span className="font-semibold text-red-600">{reportData.attendance.absentToday}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-secondary))]">{reportData.attendance.absentToday}</span>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -427,7 +413,7 @@ export default function HRManagerReports() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <BarChart3 className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -435,7 +421,7 @@ export default function HRManagerReports() {
                         <CardDescription>Monthly attendance patterns</CardDescription>
                       </div>
                     </div>
-                    <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
+                    <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">
                       <TrendingUp className="w-3 h-3 mr-1" />
                       Trending
                     </Badge>
@@ -449,7 +435,7 @@ export default function HRManagerReports() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Trend</span>
-                      <span className="font-semibold text-green-600">{reportData.attendance.trend}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-primary))]">{reportData.attendance.trend}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Best Day</span>
@@ -493,7 +479,7 @@ export default function HRManagerReports() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <Users className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -501,7 +487,7 @@ export default function HRManagerReports() {
                         <CardDescription>Department-wise breakdown</CardDescription>
                       </div>
                     </div>
-                    <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100">
+                    <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">
                       <PieChart className="w-3 h-3 mr-1" />
                       Analytics
                     </Badge>
@@ -564,7 +550,7 @@ export default function HRManagerReports() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <Calendar className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -572,7 +558,7 @@ export default function HRManagerReports() {
                         <CardDescription>Monthly leave overview</CardDescription>
                       </div>
                     </div>
-                    <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
+                    <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">
                       <FileText className="w-3 h-3 mr-1" />
                       Summary
                     </Badge>
@@ -586,15 +572,15 @@ export default function HRManagerReports() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Approved</span>
-                      <span className="font-semibold text-green-600">{reportData.leave.approved}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-primary))]">{reportData.leave.approved}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Pending</span>
-                      <span className="font-semibold text-yellow-600">{reportData.leave.pending}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-accent))]">{reportData.leave.pending}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Rejected</span>
-                      <span className="font-semibold text-red-600">{reportData.leave.rejected}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-secondary))]">{reportData.leave.rejected}</span>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -630,7 +616,7 @@ export default function HRManagerReports() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <UserCheck className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -638,7 +624,7 @@ export default function HRManagerReports() {
                         <CardDescription>Individual leave balances</CardDescription>
                       </div>
                     </div>
-                    <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">
+                    <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">
                       <Users className="w-3 h-3 mr-1" />
                       Individual
                     </Badge>
@@ -652,15 +638,15 @@ export default function HRManagerReports() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Lowest Balance</span>
-                      <span className="font-semibold text-red-600">2 days</span>
+                      <span className="font-semibold text-[hsl(var(--theme-secondary))]">2 days</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Highest Balance</span>
-                      <span className="font-semibold text-green-600">25 days</span>
+                      <span className="font-semibold text-[hsl(var(--theme-primary))]">25 days</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Expiring Soon</span>
-                      <span className="font-semibold text-yellow-600">5 employees</span>
+                      <span className="font-semibold text-[hsl(var(--theme-accent))]">5 employees</span>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -696,7 +682,7 @@ export default function HRManagerReports() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <BarChart3 className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -704,7 +690,7 @@ export default function HRManagerReports() {
                         <CardDescription>Historical leave patterns</CardDescription>
                       </div>
                     </div>
-                    <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100">
+                    <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">
                       <TrendingUp className="w-3 h-3 mr-1" />
                       Trends
                     </Badge>
@@ -726,7 +712,7 @@ export default function HRManagerReports() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Trend</span>
-                      <span className="font-semibold text-green-600">{reportData.leave.trend}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-primary))]">{reportData.leave.trend}</span>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -767,7 +753,7 @@ export default function HRManagerReports() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <Target className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -775,7 +761,7 @@ export default function HRManagerReports() {
                         <CardDescription>Employee performance metrics</CardDescription>
                       </div>
                     </div>
-                    <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-100">
+                    <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">
                       <Award className="w-3 h-3 mr-1" />
                       Review
                     </Badge>
@@ -789,11 +775,11 @@ export default function HRManagerReports() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">High Performers</span>
-                      <span className="font-semibold text-green-600">{reportData.performance.highPerformers}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-primary))]">{reportData.performance.highPerformers}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Needs Improvement</span>
-                      <span className="font-semibold text-red-600">{reportData.performance.needsImprovement}</span>
+                      <span className="font-semibold text-[hsl(var(--theme-secondary))]">{reportData.performance.needsImprovement}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Completed</span>
@@ -833,7 +819,7 @@ export default function HRManagerReports() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <TrendingUp className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -841,7 +827,7 @@ export default function HRManagerReports() {
                         <CardDescription>Employee goal achievements</CardDescription>
                       </div>
                     </div>
-                    <Badge className="bg-indigo-100 text-indigo-800 hover:bg-indigo-100">
+                    <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">
                       <Target className="w-3 h-3 mr-1" />
                       Goals
                     </Badge>
@@ -855,15 +841,15 @@ export default function HRManagerReports() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Achieved</span>
-                      <span className="font-semibold text-green-600">89</span>
+                      <span className="font-semibold text-[hsl(var(--theme-primary))]">89</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">In Progress</span>
-                      <span className="font-semibold text-yellow-600">45</span>
+                      <span className="font-semibold text-[hsl(var(--theme-accent))]">45</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Overdue</span>
-                      <span className="font-semibold text-red-600">22</span>
+                      <span className="font-semibold text-[hsl(var(--theme-secondary))]">22</span>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -899,7 +885,7 @@ export default function HRManagerReports() {
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-pink-500 to-pink-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <Activity className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -907,7 +893,7 @@ export default function HRManagerReports() {
                         <CardDescription>Multi-source feedback analysis</CardDescription>
                       </div>
                     </div>
-                    <Badge className="bg-pink-100 text-pink-800 hover:bg-pink-100">
+                    <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10">
                       <Users className="w-3 h-3 mr-1" />
                       360°
                     </Badge>
@@ -925,11 +911,11 @@ export default function HRManagerReports() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Response Rate</span>
-                      <span className="font-semibold text-green-600">92%</span>
+                      <span className="font-semibold text-[hsl(var(--theme-primary))]">92%</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-foreground/70">Pending</span>
-                      <span className="font-semibold text-yellow-600">12</span>
+                      <span className="font-semibold text-[hsl(var(--theme-accent))]">12</span>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -961,7 +947,7 @@ export default function HRManagerReports() {
         {/* Other tabs would follow similar patterns... */}
         <TabsContent value="recruitment" className="space-y-6">
           <div className="text-center py-12">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-full flex items-center justify-center mx-auto mb-4">
               <Users className="w-8 h-8 text-white" />
             </div>
             <h3 className="text-xl font-semibold mb-2">Recruitment Reports</h3>
@@ -975,7 +961,7 @@ export default function HRManagerReports() {
 
         <TabsContent value="payroll" className="space-y-6">
           <div className="text-center py-12">
-            <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-full flex items-center justify-center mx-auto mb-4">
               <Award className="w-8 h-8 text-white" />
             </div>
             <h3 className="text-xl font-semibold mb-2">Payroll Reports</h3>
@@ -989,7 +975,7 @@ export default function HRManagerReports() {
 
         <TabsContent value="compliance" className="space-y-6">
           <div className="text-center py-12">
-            <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-full flex items-center justify-center mx-auto mb-4">
               <FileText className="w-8 h-8 text-white" />
             </div>
             <h3 className="text-xl font-semibold mb-2">Compliance Reports</h3>

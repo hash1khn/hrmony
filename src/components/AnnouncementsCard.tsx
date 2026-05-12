@@ -444,7 +444,7 @@ function AnnouncementCard({
           {content.length > 80 && (
             <button
               onClick={() => setIsExpanded((v) => !v)}
-              className="mt-1 text-xs text-admin-primary font-medium flex items-center gap-1 hover:underline hover:shadow-sm px-1 py-0.5 rounded transition-all duration-200"
+              className="mt-1 text-xs text-[hsl(var(--theme-primary))] font-medium flex items-center gap-1 hover:underline hover:shadow-sm px-1 py-0.5 rounded transition-all duration-200"
             >
               {isExpanded ? (
                 <>
@@ -497,7 +497,6 @@ export default function AnnouncementsSection() {
 
   const role = user?.role;
   const isEmployee = role === UserRole.EMPLOYEE;
-  const isAdmin = role === UserRole.ADMIN;
 
   useEffect(() => {
     dispatch(fetchAnnouncements({ page: 1, limit: 10 }));
@@ -568,7 +567,7 @@ export default function AnnouncementsSection() {
           boxShadow: `
             0 10px 15px -3px rgba(0, 0, 0, 0.1),
             0 4px 6px -2px rgba(0, 0, 0, 0.05),
-            0 0 0 1px rgba(59, 130, 246, 0.08),
+            0 0 0 1px hsl(var(--theme-primary) / 0.08),
             0 20px 25px -5px rgba(0, 0, 0, 0.1)
           `,
         }}

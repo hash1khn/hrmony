@@ -5,7 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Clock, Calendar, FileText, Award, User, CheckCircle } from "lucide-react";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import CalendarCard from "@/components/CalendarCard";
-import UpcomingEventsCard from "@/components/UpcomingEventsCard";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyAttendance } from "@/store/slices/attendanceSlice";
@@ -82,14 +81,11 @@ const EmployeeDashboard = () => {
         </Card>
       </div>
 
-      {/* Calendar and Upcoming Events Row */}
+      {/* Calendar and Announcements Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <CalendarCard />
-        <UpcomingEventsCard />
+        <AnnouncementsCard />
       </div>
-
-      {/* Announcements (read-only for employees: published + non-expired only) */}
-      <AnnouncementsCard />
 
       {/* Main Content Area */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
