@@ -736,7 +736,7 @@ export default function HRManagerTickets() {
                   </div>
                 )}
                 {selectedTicket.resolution && (
-                  <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                  <div className="p-4 bg-primary/5 rounded-lg">
                     <Label className="text-sm text-foreground/70">Resolution</Label>
                     <p className="mt-1 whitespace-pre-wrap">{selectedTicket.resolution}</p>
                     {selectedTicket.resolved_at && (

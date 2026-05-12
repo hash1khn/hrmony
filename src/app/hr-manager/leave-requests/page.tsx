@@ -564,7 +564,7 @@ export default function HRManagerLeaveRequests() {
                               <Button
                                 size="sm"
                                 onClick={() => handleApprove(request)}
-                                className="bg-green-600 hover:bg-green-700 text-white"
+                                className="bg-primary hover:bg-primary/90 text-primary-foreground"
                               >
                                 <CheckCircle className="w-4 h-4" />
                               </Button>
@@ -927,7 +927,7 @@ export default function HRManagerLeaveRequests() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <Card className="w-full max-w-md mx-4">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-green-600">
+              <CardTitle className="flex items-center gap-2 text-primary">
                 <CheckCircle className="w-5 h-5" />
                 Approve Leave Request
               </CardTitle>
@@ -936,12 +936,12 @@ export default function HRManagerLeaveRequests() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="p-4 bg-green-50 rounded-lg">
+              <div className="p-4 bg-primary/5 rounded-lg">
                 <div className="font-medium">{selectedRequest.leaveType}</div>
-                <div className="text-sm text-green-700">
+                <div className="text-sm text-primary">
                   {selectedRequest.startDate} to {selectedRequest.endDate} ({selectedRequest.totalDays} days)
                 </div>
-                <div className="text-sm text-green-600 mt-1">{selectedRequest.reason}</div>
+                <div className="text-sm text-primary/80 mt-1">{selectedRequest.reason}</div>
               </div>
               <div className="flex justify-end gap-3">
                 <Button
@@ -955,7 +955,7 @@ export default function HRManagerLeaveRequests() {
                   Cancel
                 </Button>
                 <Button
-                  className="bg-green-600 hover:bg-green-700"
+                  className="bg-primary hover:bg-primary/90"
                   disabled={actionLoading}
                   onClick={() => void submitApprove()}
                 >

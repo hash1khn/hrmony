@@ -166,7 +166,7 @@ const EmployeeProfileCard = ({ employee }: { employee: Employee }) => (
         </Badge>
         <Badge 
           className={employee.status === 'Active' 
-            ? 'bg-[hsl(var(--admin-accent))] text-white font-medium hover:bg-[hsl(var(--admin-accent))]' 
+            ? 'bg-[hsl(var(--accent))] text-white font-medium hover:bg-[hsl(var(--accent))]' 
             : 'bg-gray-100 text-gray-800 font-medium hover:bg-gray-100'
           }
         >
@@ -218,8 +218,8 @@ const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
     </CardHeader>
     <CardContent className="space-y-5">
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
-          <User className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--primary))]/10 rounded-lg">
+          <User className="w-5 h-5 text-[hsl(var(--primary))]" />
         </div>
         <div>
           <p className="text-xs text-gray-500">Gender</p>
@@ -227,8 +227,8 @@ const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
         </div>
       </div>
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
-          <Calendar className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--primary))]/10 rounded-lg">
+          <Calendar className="w-5 h-5 text-[hsl(var(--primary))]" />
         </div>
         <div>
           <p className="text-xs text-gray-500">Date of Birth</p>
@@ -238,8 +238,8 @@ const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
         </div>
       </div>
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
-          <Mail className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--primary))]/10 rounded-lg">
+          <Mail className="w-5 h-5 text-[hsl(var(--primary))]" />
         </div>
         <div>
           <p className="text-xs text-gray-500">Email Address</p>
@@ -247,8 +247,8 @@ const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
         </div>
       </div>
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
-          <Phone className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--primary))]/10 rounded-lg">
+          <Phone className="w-5 h-5 text-[hsl(var(--primary))]" />
         </div>
         <div>
           <p className="text-xs text-gray-500">Phone</p>
@@ -256,8 +256,8 @@ const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
         </div>
       </div>
       <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--admin-primary))]/10 rounded-lg">
-          <MapPin className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--primary))]/10 rounded-lg">
+          <MapPin className="w-5 h-5 text-[hsl(var(--primary))]" />
         </div>
         <div>
           <p className="text-xs text-gray-500">Address</p>
@@ -331,7 +331,7 @@ const PayrollSummaryCard = ({ payroll, total }: { payroll: PayrollItem[]; total:
       </div>
       <div className="border-t border-gray-200 mt-5 pt-4 flex justify-between">
         <span className="font-semibold text-gray-800">Total Monthly Value</span>
-        <span className="font-bold text-lg text-[hsl(var(--admin-accent))]">${total.toLocaleString()}</span>
+        <span className="font-bold text-lg text-[hsl(var(--accent))]">${total.toLocaleString()}</span>
       </div>
     </CardContent>
   </Card>
@@ -342,7 +342,7 @@ const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.Com
     <Card className="shadow-lg rounded-2xl">
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-lg flex items-center gap-2">
-          <Icon className="w-5 h-5 text-[hsl(var(--admin-primary))]" />
+          <Icon className="w-5 h-5 text-[hsl(var(--primary))]" />
           {title}
         </CardTitle>
         <Button variant="ghost" size="icon" className="text-gray-500">
@@ -412,7 +412,7 @@ export default function EmployeeDetailPage() {
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
           <CardContent className="p-6 text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
             <p className="text-gray-600">Loading employee details...</p>
           </CardContent>
         </Card>
@@ -430,7 +430,7 @@ export default function EmployeeDetailPage() {
             <p className="text-gray-600 mb-4">{error || "The requested employee could not be found."}</p>
             <Button 
               onClick={() => router.back()}
-              className="bg-green-600 hover:bg-green-700 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Go Back
@@ -559,7 +559,7 @@ export default function EmployeeDetailPage() {
           <Button
             variant="ghost"
             onClick={() => router.back()}
-            className="hover:bg-[hsl(var(--admin-primary))]/10 text-[hsl(var(--admin-primary))]"
+            className="hover:bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))]"
           >
             <ArrowLeft className="w-6 h-6" />
           </Button>
@@ -569,7 +569,7 @@ export default function EmployeeDetailPage() {
           <Button
             variant="outline"
             onClick={() => setShowEditDialog(true)}
-            className="hover:bg-[hsl(var(--admin-primary))]/10 text-[hsl(var(--admin-primary))] border-[hsl(var(--admin-primary))]/30"
+            className="hover:bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))] border-[hsl(var(--primary))]/30"
           >
             <Edit className="w-4 h-4 mr-2" />
             Edit Employee
@@ -582,7 +582,7 @@ export default function EmployeeDetailPage() {
             <Trash2 className="w-4 h-4 mr-2" />
             Delete Employee
           </Button>
-          <Button className="bg-[hsl(var(--admin-primary))] text-white hover:bg-[hsl(var(--admin-secondary))]">
+          <Button className="bg-[hsl(var(--primary))] text-white hover:bg-[hsl(var(--secondary))]">
             <Download className="w-4 h-4 mr-2" />
             Export Profile
           </Button>

@@ -279,8 +279,8 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
       <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-              <Clock className="w-4 h-4 text-green-600" />
+            <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+              <Clock className="w-4 h-4 text-primary" />
             </div>
             {editingShift ? 'Edit Shift' : 'Add New Shift'}
           </DialogTitle>
@@ -368,8 +368,8 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
 
           {/* Shift Duration Display */}
           {calculateShiftDuration() > 0 && (
-            <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-              <div className="flex items-center gap-2 text-blue-700">
+            <div className="p-3 bg-primary/5 rounded-lg border border-primary/20">
+              <div className="flex items-center gap-2 text-primary">
                 <Clock className="w-4 h-4" />
                 <span className="text-sm font-medium">Shift Duration:</span>
                 <span className="text-sm">{calculateShiftDuration()} hours</span>
