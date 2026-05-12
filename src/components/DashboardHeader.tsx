@@ -43,6 +43,7 @@ const DashboardHeader = () => {
           "Tickets",
           "Recruitment",
           "Reports",
+          "Settings",
         ];
       case 'employee':
         return [
@@ -91,6 +92,7 @@ const DashboardHeader = () => {
           Reports: "/hr-manager/reports",
           Tickets: "/hr-manager/tickets",
           Recruitment: "/hr-manager/recruitment",
+          Settings: "/hr-manager/settings",
         };
       case 'employee':
         return {

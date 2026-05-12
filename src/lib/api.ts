@@ -1532,6 +1532,19 @@ class ApiClient {
       body: JSON.stringify({ application_ids: applicationIds }),
     });
   }
+
+  async getCalendarStatus(): Promise<{ connected: boolean; provider: string | null }> {
+    const res = await this.request<{ connected: boolean; provider: string | null }>("/calendar/status", { method: "GET" });
+    return (res as any).data ?? res;
+  }
+
+  async disconnectCalendar(): Promise<void> {
+    await this.request<void>("/calendar/disconnect", { method: "DELETE" });
+  }
+
+  getCalendarConnectUrl(provider: 'google'): string {
+    return `${this.baseURL}/calendar/connect/${provider}`;
+  }
 }
 
 export const apiClient = new ApiClient(API_BASE_URL);

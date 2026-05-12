@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import {
   Briefcase,
@@ -21,13 +21,13 @@ import {
   Star,
   Zap,
   ArrowRight,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -52,9 +52,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useTheme } from '@/hooks/useTheme';
-import { useToast } from '@/components/ui/use-toast';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useTheme } from "@/hooks/useTheme";
+import { useToast } from "@/components/ui/use-toast";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   fetchJobs,
   createJob,
@@ -66,7 +66,7 @@ import {
   updateCandidateStatus,
   clearCandidates,
   retryScreening,
-} from '@/store/slices/jobsSlice';
+} from "@/store/slices/jobsSlice";
 import {
   Job,
   CreateJobDto,
@@ -76,7 +76,7 @@ import {
   APPLICATION_STATUS,
   APPLICATION_STATUS_LABELS,
   Candidate,
-} from '@/types/job.types';
+} from "@/types/job.types";
 
 export default function HRManagerRecruitment() {
   const dispatch = useAppDispatch();
@@ -93,12 +93,14 @@ export default function HRManagerRecruitment() {
   const selectedJob = useAppSelector((s) => s.jobs.selectedJob);
 
   // UI state
-  const [activeTab, setActiveTab] = useState<'jobs' | 'candidates'>('jobs');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [activeTab, setActiveTab] = useState<"jobs" | "candidates">("jobs");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [candidatePage, setCandidatePage] = useState(1);
-  const [candidateDetail, setCandidateDetail] = useState<import('@/types/job.types').Candidate | null>(null);
+  const [candidateDetail, setCandidateDetail] = useState<
+    import("@/types/job.types").Candidate | null
+  >(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -111,18 +113,35 @@ export default function HRManagerRecruitment() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [createForm, setCreateForm] = useState<CreateJobDto>({ title: '', description: '', status: JOB_STATUS.OPEN });
+  const [createForm, setCreateForm] = useState<CreateJobDto>({
+    title: "",
+    description: "",
+    status: JOB_STATUS.OPEN,
+  });
   const [editForm, setEditForm] = useState<UpdateJobDto>({});
 
   // Initial load
   useEffect(() => {
-    dispatch(fetchJobs({ page, limit: 10, search: searchTerm || undefined, status: statusFilter !== 'all' ? statusFilter as JOB_STATUS : undefined }));
+    dispatch(
+      fetchJobs({
+        page,
+        limit: 10,
+        search: searchTerm || undefined,
+        status:
+          statusFilter !== "all" ? (statusFilter as JOB_STATUS) : undefined,
+      }),
+    );
   }, [dispatch, page, searchTerm, statusFilter]);
 
   // Load candidates when tab switches or selected job changes
   useEffect(() => {
-    if (activeTab === 'candidates' && selectedJob) {
-      dispatch(fetchCandidates({ jobId: selectedJob.id, query: { page: candidatePage, limit: 10 } }));
+    if (activeTab === "candidates" && selectedJob) {
+      dispatch(
+        fetchCandidates({
+          jobId: selectedJob.id,
+          query: { page: candidatePage, limit: 10 },
+        }),
+      );
     }
   }, [dispatch, activeTab, selectedJob, candidatePage]);
 
@@ -130,28 +149,37 @@ export default function HRManagerRecruitment() {
 
   const handleCreate = async () => {
     if (!createForm.title.trim()) {
-      toast({ title: 'Title is required', variant: 'destructive' }); return;
+      toast({ title: "Title is required", variant: "destructive" });
+      return;
     }
     const result = await dispatch(createJob(createForm));
     if (createJob.fulfilled.match(result)) {
-      toast({ title: 'Job created successfully' });
+      toast({ title: "Job created successfully" });
       setShowCreateModal(false);
-      setCreateForm({ title: '', description: '', status: JOB_STATUS.OPEN });
+      setCreateForm({ title: "", description: "", status: JOB_STATUS.OPEN });
       dispatch(fetchJobs({ page, limit: 10 }));
     } else {
-      toast({ title: String(result.payload ?? 'Failed to create job'), variant: 'destructive' });
+      toast({
+        title: String(result.payload ?? "Failed to create job"),
+        variant: "destructive",
+      });
     }
   };
 
   const handleEdit = async () => {
     if (!jobToEdit) return;
-    const result = await dispatch(updateJob({ id: jobToEdit.id, data: editForm }));
+    const result = await dispatch(
+      updateJob({ id: jobToEdit.id, data: editForm }),
+    );
     if (updateJob.fulfilled.match(result)) {
-      toast({ title: 'Job updated successfully' });
+      toast({ title: "Job updated successfully" });
       setShowEditModal(false);
       setJobToEdit(null);
     } else {
-      toast({ title: String(result.payload ?? 'Failed to update job'), variant: 'destructive' });
+      toast({
+        title: String(result.payload ?? "Failed to update job"),
+        variant: "destructive",
+      });
     }
   };
 
@@ -159,24 +187,32 @@ export default function HRManagerRecruitment() {
     if (!jobToDelete) return;
     const result = await dispatch(deleteJob(jobToDelete.id));
     if (deleteJob.fulfilled.match(result)) {
-      toast({ title: 'Job deleted' });
+      toast({ title: "Job deleted" });
       setShowDeleteModal(false);
       setJobToDelete(null);
     } else {
-      toast({ title: String(result.payload ?? 'Failed to delete job'), variant: 'destructive' });
+      toast({
+        title: String(result.payload ?? "Failed to delete job"),
+        variant: "destructive",
+      });
     }
   };
 
   const openEditModal = (job: Job) => {
     setJobToEdit(job);
-    setEditForm({ title: job.title, description: job.description, department_id: job.department_id, status: job.status });
+    setEditForm({
+      title: job.title,
+      description: job.description,
+      department_id: job.department_id,
+      status: job.status,
+    });
     setShowEditModal(true);
   };
 
   const openCandidates = (job: Job) => {
     dispatch(setSelectedJob(job));
     dispatch(clearCandidates());
-    setActiveTab('candidates');
+    setActiveTab("candidates");
     setCandidatePage(1);
   };
 
@@ -188,9 +224,14 @@ export default function HRManagerRecruitment() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
-    const allowed = files.filter((f) => f.type === 'application/pdf' || f.name.endsWith('.docx'));
+    const allowed = files.filter(
+      (f) => f.type === "application/pdf" || f.name.endsWith(".docx"),
+    );
     if (allowed.length !== files.length) {
-      toast({ title: 'Only PDF and DOCX files are supported', variant: 'destructive' });
+      toast({
+        title: "Only PDF and DOCX files are supported",
+        variant: "destructive",
+      });
     }
     setSelectedFiles((prev) => {
       const existingNames = new Set(prev.map((f) => f.name));
@@ -198,48 +239,78 @@ export default function HRManagerRecruitment() {
       return [...prev, ...newFiles];
     });
     // Reset input so the same file can be re-added if removed
-    e.target.value = '';
+    e.target.value = "";
   };
 
   const handleUploadResumes = async () => {
     if (!uploadJobId || selectedFiles.length === 0) return;
-    const result = await dispatch(uploadResumes({ jobId: uploadJobId, files: selectedFiles }));
+    const result = await dispatch(
+      uploadResumes({ jobId: uploadJobId, files: selectedFiles }),
+    );
     if (uploadResumes.fulfilled.match(result)) {
-      toast({ title: `${selectedFiles.length} resume(s) uploaded — AI screening in progress` });
+      toast({
+        title: `${selectedFiles.length} resume(s) uploaded — AI screening in progress`,
+      });
       setShowUploadModal(false);
       setSelectedFiles([]);
       const uploadedJob = jobs.find((j) => j.id === uploadJobId);
       if (uploadedJob) {
         dispatch(setSelectedJob(uploadedJob));
         dispatch(clearCandidates());
-        setActiveTab('candidates');
+        setActiveTab("candidates");
         setCandidatePage(1);
       }
-      dispatch(fetchCandidates({ jobId: uploadJobId, query: { page: 1, limit: 10 } }));
+      dispatch(
+        fetchCandidates({ jobId: uploadJobId, query: { page: 1, limit: 10 } }),
+      );
       dispatch(fetchJobs({ page, limit: 10 }));
     } else {
-      toast({ title: String(result.payload ?? 'Upload failed'), variant: 'destructive' });
+      toast({
+        title: String(result.payload ?? "Upload failed"),
+        variant: "destructive",
+      });
     }
   };
 
-  const handleStatusChange = async (jobId: number, applicationId: number, status: string) => {
-    const result = await dispatch(updateCandidateStatus({ jobId, applicationId, status }));
+  const handleStatusChange = async (
+    jobId: number,
+    applicationId: number,
+    status: string,
+  ) => {
+    const result = await dispatch(
+      updateCandidateStatus({ jobId, applicationId, status }),
+    );
     if (updateCandidateStatus.fulfilled.match(result)) {
       toast({ title: `Candidate marked as ${status}` });
-      dispatch(fetchCandidates({ jobId, query: { page: candidatePage, limit: 10 } }));
+      dispatch(
+        fetchCandidates({ jobId, query: { page: candidatePage, limit: 10 } }),
+      );
     } else {
-      toast({ title: 'Failed to update status', variant: 'destructive' });
+      toast({ title: "Failed to update status", variant: "destructive" });
     }
   };
 
   const handleRetryScreening = async (applicationId: number) => {
     if (!selectedJob) return;
-    const result = await dispatch(retryScreening({ jobId: selectedJob.id, applicationIds: [applicationId] }));
+    const result = await dispatch(
+      retryScreening({
+        jobId: selectedJob.id,
+        applicationIds: [applicationId],
+      }),
+    );
     if (retryScreening.fulfilled.match(result)) {
-      toast({ title: 'Retry queued — AI is re-screening the resume' });
-      dispatch(fetchCandidates({ jobId: selectedJob.id, query: { page: candidatePage, limit: 10 } }));
+      toast({ title: "Retry queued — AI is re-screening the resume" });
+      dispatch(
+        fetchCandidates({
+          jobId: selectedJob.id,
+          query: { page: candidatePage, limit: 10 },
+        }),
+      );
     } else {
-      toast({ title: String(result.payload ?? 'Retry failed'), variant: 'destructive' });
+      toast({
+        title: String(result.payload ?? "Retry failed"),
+        variant: "destructive",
+      });
     }
   };
 
@@ -247,34 +318,43 @@ export default function HRManagerRecruitment() {
 
   const getJobStatusBadge = (status: JOB_STATUS) => {
     const map: Record<JOB_STATUS, string> = {
-      [JOB_STATUS.OPEN]: 'bg-green-100 text-green-800',
-      [JOB_STATUS.CLOSED]: 'bg-gray-100 text-gray-700',
-      [JOB_STATUS.FILLED]: 'bg-blue-100 text-blue-800',
+      [JOB_STATUS.OPEN]: "bg-green-100 text-green-800",
+      [JOB_STATUS.CLOSED]: "bg-gray-100 text-gray-700",
+      [JOB_STATUS.FILLED]: "bg-blue-100 text-blue-800",
     };
-    return <Badge className={map[status] ?? 'bg-gray-100 text-gray-700'}>{JOB_STATUS_LABELS[status]}</Badge>;
+    return (
+      <Badge className={map[status] ?? "bg-gray-100 text-gray-700"}>
+        {JOB_STATUS_LABELS[status]}
+      </Badge>
+    );
   };
 
   const getApplicationStatusBadge = (status: APPLICATION_STATUS) => {
     const map: Record<APPLICATION_STATUS, string> = {
-      [APPLICATION_STATUS.PENDING]: 'bg-yellow-100 text-yellow-800',
-      [APPLICATION_STATUS.SHORTLISTED]: 'bg-green-100 text-green-800',
-      [APPLICATION_STATUS.REJECTED]: 'bg-red-100 text-red-800',
-      [APPLICATION_STATUS.HIRED]: 'bg-blue-100 text-blue-800',
-      [APPLICATION_STATUS.QUEUED]: 'bg-gray-100 text-gray-700',
-      [APPLICATION_STATUS.PROCESSING]: 'bg-purple-100 text-purple-800',
-      [APPLICATION_STATUS.SCREENED]: 'bg-teal-100 text-teal-800',
-      [APPLICATION_STATUS.FAILED]: 'bg-red-100 text-red-700',
-      [APPLICATION_STATUS.DUPLICATE_REJECTED]: 'bg-orange-100 text-orange-700',
+      [APPLICATION_STATUS.PENDING]: "bg-yellow-100 text-yellow-800",
+      [APPLICATION_STATUS.SHORTLISTED]: "bg-green-100 text-green-800",
+      [APPLICATION_STATUS.REJECTED]: "bg-red-100 text-red-800",
+      [APPLICATION_STATUS.HIRED]: "bg-blue-100 text-blue-800",
+      [APPLICATION_STATUS.QUEUED]: "bg-gray-100 text-gray-700",
+      [APPLICATION_STATUS.PROCESSING]: "bg-purple-100 text-purple-800",
+      [APPLICATION_STATUS.SCREENED]: "bg-teal-100 text-teal-800",
+      [APPLICATION_STATUS.FAILED]: "bg-red-100 text-red-700",
+      [APPLICATION_STATUS.DUPLICATE_REJECTED]: "bg-orange-100 text-orange-700",
+      [APPLICATION_STATUS.CONFIRMED_INTERVIEW]: "bg-indigo-100 text-indigo-800",
     };
-    return <Badge className={map[status] ?? 'bg-gray-100 text-gray-700'}>{APPLICATION_STATUS_LABELS[status] ?? status}</Badge>;
+    return (
+      <Badge className={map[status] ?? "bg-gray-100 text-gray-700"}>
+        {APPLICATION_STATUS_LABELS[status] ?? status}
+      </Badge>
+    );
   };
 
   const scoreColor = (score?: string | number | null) => {
     const n = score != null ? Number(score) : NaN;
-    if (isNaN(n)) return 'text-gray-500';
-    if (n >= 75) return 'text-green-600 font-semibold';
-    if (n >= 50) return 'text-yellow-600 font-semibold';
-    return 'text-red-600 font-semibold';
+    if (isNaN(n)) return "text-gray-500";
+    if (n >= 75) return "text-green-600 font-semibold";
+    if (n >= 50) return "text-yellow-600 font-semibold";
+    return "text-red-600 font-semibold";
   };
 
   // ── Render ───────────────────────────────────────────────────────────────────
@@ -284,22 +364,29 @@ export default function HRManagerRecruitment() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className={`text-2xl font-bold ${themeClasses.primaryText}`}>Recruitment</h1>
-          <p className="text-sm text-muted-foreground mt-1">Manage job postings and screen candidates with AI</p>
+          <h1 className={`text-2xl font-bold ${themeClasses.primaryText}`}>
+            Recruitment
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Manage job postings and screen candidates with AI
+          </p>
         </div>
         <Button onClick={() => setShowCreateModal(true)} className="gap-2">
           <Plus className="w-4 h-4" /> New Job
         </Button>
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'jobs' | 'candidates')}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as "jobs" | "candidates")}
+      >
         <TabsList>
           <TabsTrigger value="jobs">
             <Briefcase className="w-4 h-4 mr-2" /> Job Postings
           </TabsTrigger>
           <TabsTrigger value="candidates" disabled={!selectedJob}>
             <Users className="w-4 h-4 mr-2" />
-            {selectedJob ? `Candidates — ${selectedJob.title}` : 'Candidates'}
+            {selectedJob ? `Candidates — ${selectedJob.title}` : "Candidates"}
           </TabsTrigger>
         </TabsList>
 
@@ -312,23 +399,40 @@ export default function HRManagerRecruitment() {
               <Input
                 placeholder="Search jobs..."
                 value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
                 className="pl-9"
               />
             </div>
-            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="w-40">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
                 {Object.values(JOB_STATUS).map((s) => (
-                  <SelectItem key={s} value={s}>{JOB_STATUS_LABELS[s]}</SelectItem>
+                  <SelectItem key={s} value={s}>
+                    {JOB_STATUS_LABELS[s]}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="icon" onClick={() => dispatch(fetchJobs({ page, limit: 10 }))}>
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => dispatch(fetchJobs({ page, limit: 10 }))}
+            >
+              <RefreshCw
+                className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`}
+              />
             </Button>
           </div>
 
@@ -349,32 +453,71 @@ export default function HRManagerRecruitment() {
                 <TableBody>
                   {isLoading && jobs.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-10">Loading...</TableCell>
+                      <TableCell
+                        colSpan={6}
+                        className="text-center text-muted-foreground py-10"
+                      >
+                        Loading...
+                      </TableCell>
                     </TableRow>
                   ) : jobs.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-10">No jobs found. Create your first job posting.</TableCell>
+                      <TableCell
+                        colSpan={6}
+                        className="text-center text-muted-foreground py-10"
+                      >
+                        No jobs found. Create your first job posting.
+                      </TableCell>
                     </TableRow>
                   ) : (
                     jobs.map((job) => (
                       <TableRow key={job.id}>
-                        <TableCell className="font-medium">{job.title}</TableCell>
-                        <TableCell>{job.departments?.name ?? '—'}</TableCell>
+                        <TableCell className="font-medium">
+                          {job.title}
+                        </TableCell>
+                        <TableCell>{job.departments?.name ?? "—"}</TableCell>
                         <TableCell>{getJobStatusBadge(job.status)}</TableCell>
-                        <TableCell>{job._count?.job_applications ?? 0}</TableCell>
-                        <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          {job._count?.job_applications ?? 0}
+                        </TableCell>
+                        <TableCell>
+                          {new Date(job.created_at).toLocaleDateString()}
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center justify-end gap-1">
-                            <Button variant="ghost" size="icon" title="View candidates" onClick={() => openCandidates(job)}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="View candidates"
+                              onClick={() => openCandidates(job)}
+                            >
                               <Eye className="w-4 h-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" title="Upload resumes" onClick={() => openUploadModal(job)}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Upload resumes"
+                              onClick={() => openUploadModal(job)}
+                            >
                               <Upload className="w-4 h-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" title="Edit" onClick={() => openEditModal(job)}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Edit"
+                              onClick={() => openEditModal(job)}
+                            >
                               <Edit className="w-4 h-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" title="Delete" onClick={() => { setJobToDelete(job); setShowDeleteModal(true); }}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Delete"
+                              onClick={() => {
+                                setJobToDelete(job);
+                                setShowDeleteModal(true);
+                              }}
+                            >
                               <Trash2 className="w-4 h-4 text-destructive" />
                             </Button>
                           </div>
@@ -391,13 +534,24 @@ export default function HRManagerRecruitment() {
           {pagination.totalPages > 1 && (
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
-                Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
+                Page {pagination.page} of {pagination.totalPages} (
+                {pagination.total} total)
               </p>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => p - 1)}
+                >
                   <ChevronLeft className="w-4 h-4" />
                 </Button>
-                <Button variant="outline" size="sm" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= pagination.totalPages}
+                  onClick={() => setPage((p) => p + 1)}
+                >
                   <ChevronRight className="w-4 h-4" />
                 </Button>
               </div>
@@ -410,11 +564,27 @@ export default function HRManagerRecruitment() {
           {selectedJob && (
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">AI screening results for</p>
+                <p className="text-sm text-muted-foreground">
+                  AI screening results for
+                </p>
                 <p className="font-semibold">{selectedJob.title}</p>
               </div>
-              <Button variant="outline" size="sm" onClick={() => dispatch(fetchCandidates({ jobId: selectedJob.id, query: { page: candidatePage, limit: 10 } }))}>
-                <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  dispatch(
+                    fetchCandidates({
+                      jobId: selectedJob.id,
+                      query: { page: candidatePage, limit: 10 },
+                    }),
+                  )
+                }
+              >
+                <RefreshCw
+                  className={`w-4 h-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
+                />{" "}
+                Refresh
               </Button>
             </div>
           )}
@@ -435,11 +605,19 @@ export default function HRManagerRecruitment() {
                 <TableBody>
                   {isLoading && candidates.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-10">Loading candidates...</TableCell>
+                      <TableCell
+                        colSpan={6}
+                        className="text-center text-muted-foreground py-10"
+                      >
+                        Loading candidates...
+                      </TableCell>
                     </TableRow>
                   ) : candidates.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-10">
+                      <TableCell
+                        colSpan={6}
+                        className="text-center text-muted-foreground py-10"
+                      >
                         No candidates yet. Upload resumes to start screening.
                       </TableCell>
                     </TableRow>
@@ -450,62 +628,106 @@ export default function HRManagerRecruitment() {
                       const matchedSkills = screening?.matched_skills ?? [];
                       const displayName = c.users
                         ? `${c.users.first_name} ${c.users.last_name}`
-                        : c.candidate_email ?? c.original_file_name ?? `Candidate #${c.id}`;
+                        : (c.candidate_email ??
+                          c.original_file_name ??
+                          `Candidate #${c.id}`);
                       return (
                         <TableRow key={c.id}>
                           <TableCell className="font-medium">
                             <div>
                               <p>{displayName}</p>
                               {c.original_file_name && (
-                                <p className="text-xs text-muted-foreground truncate max-w-[180px]">{c.original_file_name}</p>
+                                <p className="text-xs text-muted-foreground truncate max-w-[180px]">
+                                  {c.original_file_name}
+                                </p>
                               )}
                             </div>
                           </TableCell>
-                          <TableCell>{c.candidate_email ?? '—'}</TableCell>
+                          <TableCell>{c.candidate_email ?? "—"}</TableCell>
                           <TableCell>
                             <span className={scoreColor(score)}>
-                              {score != null ? `${Number(score)}%` : '—'}
+                              {score != null ? `${Number(score)}%` : "—"}
                             </span>
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-wrap gap-1 max-w-xs">
                               {matchedSkills.slice(0, 3).map((skill) => (
-                                <Badge key={skill} variant="secondary" className="text-xs">{skill}</Badge>
+                                <Badge
+                                  key={skill}
+                                  variant="secondary"
+                                  className="text-xs"
+                                >
+                                  {skill}
+                                </Badge>
                               ))}
                               {matchedSkills.length > 3 && (
-                                <Badge variant="outline" className="text-xs">+{matchedSkills.length - 3}</Badge>
+                                <Badge variant="outline" className="text-xs">
+                                  +{matchedSkills.length - 3}
+                                </Badge>
                               )}
                             </div>
                           </TableCell>
-                          <TableCell>{getApplicationStatusBadge(c.status)}</TableCell>
+                          <TableCell>
+                            {getApplicationStatusBadge(c.status)}
+                          </TableCell>
                           <TableCell>
                             <div className="flex items-center justify-end gap-1">
                               <Button
-                                variant="ghost" size="icon" title="View AI analysis"
+                                variant="ghost"
+                                size="icon"
+                                title="View AI analysis"
                                 onClick={() => setCandidateDetail(c)}
                               >
                                 <Eye className="w-4 h-4 text-muted-foreground" />
                               </Button>
-                              {(c.status === APPLICATION_STATUS.FAILED || c.status === APPLICATION_STATUS.DUPLICATE_REJECTED) && (
+                              {(c.status === APPLICATION_STATUS.FAILED ||
+                                c.status ===
+                                  APPLICATION_STATUS.DUPLICATE_REJECTED) && (
                                 <Button
-                                  variant="ghost" size="icon" title="Retry AI screening"
+                                  variant="ghost"
+                                  size="icon"
+                                  title="Retry AI screening"
                                   disabled={isUploadingResumes}
                                   onClick={() => handleRetryScreening(c.id)}
                                 >
-                                  <RefreshCw className={`w-4 h-4 text-amber-600 ${isUploadingResumes ? 'animate-spin' : ''}`} />
+                                  <RefreshCw
+                                    className={`w-4 h-4 text-amber-600 ${isUploadingResumes ? "animate-spin" : ""}`}
+                                  />
                                 </Button>
                               )}
                               <Button
-                                variant="ghost" size="icon" title="Shortlist"
-                                disabled={c.status === APPLICATION_STATUS.SHORTLISTED}
-                                onClick={() => handleStatusChange(selectedJob!.id, c.id, APPLICATION_STATUS.SHORTLISTED)}
+                                variant="ghost"
+                                size="icon"
+                                title="Shortlist"
+                                disabled={
+                                  c.status === APPLICATION_STATUS.SHORTLISTED ||
+                                  c.status ===
+                                    APPLICATION_STATUS.CONFIRMED_INTERVIEW
+                                }
+                                onClick={() =>
+                                  handleStatusChange(
+                                    selectedJob!.id,
+                                    c.id,
+                                    APPLICATION_STATUS.SHORTLISTED,
+                                  )
+                                }
                               >
                                 <CheckCircle className="w-4 h-4 text-green-600" />
                               </Button>
                               <Button
-                                variant="ghost" size="icon" title="Reject"
-                                disabled={c.status === APPLICATION_STATUS.REJECTED}
-                                onClick={() => handleStatusChange(selectedJob!.id, c.id, APPLICATION_STATUS.REJECTED)}
+                                variant="ghost"
+                                size="icon"
+                                title="Reject"
+                                disabled={
+                                  c.status === APPLICATION_STATUS.REJECTED
+                                }
+                                onClick={() =>
+                                  handleStatusChange(
+                                    selectedJob!.id,
+                                    c.id,
+                                    APPLICATION_STATUS.REJECTED,
+                                  )
+                                }
                               >
                                 <XCircle className="w-4 h-4 text-destructive" />
                               </Button>
@@ -523,13 +745,24 @@ export default function HRManagerRecruitment() {
           {candidatePagination.totalPages > 1 && (
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
-                Page {candidatePagination.page} of {candidatePagination.totalPages}
+                Page {candidatePagination.page} of{" "}
+                {candidatePagination.totalPages}
               </p>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" disabled={candidatePage <= 1} onClick={() => setCandidatePage((p) => p - 1)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={candidatePage <= 1}
+                  onClick={() => setCandidatePage((p) => p - 1)}
+                >
                   <ChevronLeft className="w-4 h-4" />
                 </Button>
-                <Button variant="outline" size="sm" disabled={candidatePage >= candidatePagination.totalPages} onClick={() => setCandidatePage((p) => p + 1)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={candidatePage >= candidatePagination.totalPages}
+                  onClick={() => setCandidatePage((p) => p + 1)}
+                >
                   <ChevronRight className="w-4 h-4" />
                 </Button>
               </div>
@@ -543,31 +776,59 @@ export default function HRManagerRecruitment() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Create Job Posting</DialogTitle>
-            <DialogDescription>Add a new position to start screening candidates.</DialogDescription>
+            <DialogDescription>
+              Add a new position to start screening candidates.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1">
               <Label>Job Title *</Label>
-              <Input placeholder="e.g. Senior Backend Engineer" value={createForm.title} onChange={(e) => setCreateForm((f) => ({ ...f, title: e.target.value }))} />
+              <Input
+                placeholder="e.g. Senior Backend Engineer"
+                value={createForm.title}
+                onChange={(e) =>
+                  setCreateForm((f) => ({ ...f, title: e.target.value }))
+                }
+              />
             </div>
             <div className="space-y-1">
               <Label>Description</Label>
-              <Textarea placeholder="Job requirements, responsibilities..." value={createForm.description ?? ''} onChange={(e) => setCreateForm((f) => ({ ...f, description: e.target.value }))} rows={4} />
+              <Textarea
+                placeholder="Job requirements, responsibilities..."
+                value={createForm.description ?? ""}
+                onChange={(e) =>
+                  setCreateForm((f) => ({ ...f, description: e.target.value }))
+                }
+                rows={4}
+              />
             </div>
             <div className="space-y-1">
               <Label>Status</Label>
-              <Select value={createForm.status} onValueChange={(v) => setCreateForm((f) => ({ ...f, status: v as JOB_STATUS }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Select
+                value={createForm.status}
+                onValueChange={(v) =>
+                  setCreateForm((f) => ({ ...f, status: v as JOB_STATUS }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
-                  {Object.values(JOB_STATUS).map((s) => <SelectItem key={s} value={s}>{JOB_STATUS_LABELS[s]}</SelectItem>)}
+                  {Object.values(JOB_STATUS).map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {JOB_STATUS_LABELS[s]}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowCreateModal(false)}>
+              Cancel
+            </Button>
             <Button onClick={handleCreate} disabled={isLoading}>
-              {isLoading ? 'Creating...' : 'Create Job'}
+              {isLoading ? "Creating..." : "Create Job"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -582,26 +843,50 @@ export default function HRManagerRecruitment() {
           <div className="space-y-4 py-2">
             <div className="space-y-1">
               <Label>Job Title</Label>
-              <Input value={editForm.title ?? ''} onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))} />
+              <Input
+                value={editForm.title ?? ""}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, title: e.target.value }))
+                }
+              />
             </div>
             <div className="space-y-1">
               <Label>Description</Label>
-              <Textarea value={editForm.description ?? ''} onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))} rows={4} />
+              <Textarea
+                value={editForm.description ?? ""}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, description: e.target.value }))
+                }
+                rows={4}
+              />
             </div>
             <div className="space-y-1">
               <Label>Status</Label>
-              <Select value={editForm.status ?? JOB_STATUS.OPEN} onValueChange={(v) => setEditForm((f) => ({ ...f, status: v as JOB_STATUS }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Select
+                value={editForm.status ?? JOB_STATUS.OPEN}
+                onValueChange={(v) =>
+                  setEditForm((f) => ({ ...f, status: v as JOB_STATUS }))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
-                  {Object.values(JOB_STATUS).map((s) => <SelectItem key={s} value={s}>{JOB_STATUS_LABELS[s]}</SelectItem>)}
+                  {Object.values(JOB_STATUS).map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {JOB_STATUS_LABELS[s]}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditModal(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setShowEditModal(false)}>
+              Cancel
+            </Button>
             <Button onClick={handleEdit} disabled={isLoading}>
-              {isLoading ? 'Saving...' : 'Save Changes'}
+              {isLoading ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -613,24 +898,40 @@ export default function HRManagerRecruitment() {
           <DialogHeader>
             <DialogTitle>Delete Job Posting</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete <strong>{jobToDelete?.title}</strong>? This action cannot be undone.
+              Are you sure you want to delete{" "}
+              <strong>{jobToDelete?.title}</strong>? This action cannot be
+              undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={isLoading}>
-              {isLoading ? 'Deleting...' : 'Delete'}
+            <Button variant="outline" onClick={() => setShowDeleteModal(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={isLoading}
+            >
+              {isLoading ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* ── Upload Resumes Modal ── */}
-      <Dialog open={showUploadModal} onOpenChange={(open) => { if (!isUploadingResumes) setShowUploadModal(open); }}>
+      <Dialog
+        open={showUploadModal}
+        onOpenChange={(open) => {
+          if (!isUploadingResumes) setShowUploadModal(open);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Upload Resumes</DialogTitle>
-            <DialogDescription>Upload PDF or DOCX resumes. Each will be screened by AI and ranked against the job description.</DialogDescription>
+            <DialogDescription>
+              Upload PDF or DOCX resumes. Each will be screened by AI and ranked
+              against the job description.
+            </DialogDescription>
           </DialogHeader>
           {isUploadingResumes ? (
             <div className="flex flex-col gap-3 py-4">
@@ -642,8 +943,14 @@ export default function HRManagerRecruitment() {
                   <Zap className="absolute inset-0 m-auto w-4 h-4 text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold">AI Screening in Progress</p>
-                  <p className="text-xs text-muted-foreground">Analyzing {selectedFiles.length} resume{selectedFiles.length > 1 ? 's' : ''} against the job description…</p>
+                  <p className="text-sm font-semibold">
+                    AI Screening in Progress
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Analyzing {selectedFiles.length} resume
+                    {selectedFiles.length > 1 ? "s" : ""} against the job
+                    description…
+                  </p>
                 </div>
               </div>
 
@@ -660,21 +967,32 @@ export default function HRManagerRecruitment() {
                     {/* Shimmer scan line */}
                     <motion.div
                       className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-primary/20 to-transparent pointer-events-none"
-                      initial={{ left: '-4rem' }}
-                      animate={{ left: ['calc(-4rem)', 'calc(100% + 4rem)'] }}
-                      transition={{ repeat: Infinity, duration: 1.4 + i * 0.3, ease: 'linear', delay: i * 0.2 }}
+                      initial={{ left: "-4rem" }}
+                      animate={{ left: ["calc(-4rem)", "calc(100% + 4rem)"] }}
+                      transition={{
+                        repeat: Infinity,
+                        duration: 1.4 + i * 0.3,
+                        ease: "linear",
+                        delay: i * 0.2,
+                      }}
                     />
                     <div className="w-7 h-7 rounded flex items-center justify-center bg-primary/10 flex-shrink-0 z-10">
                       <motion.div
                         animate={{ rotate: 360 }}
-                        transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}
+                        transition={{
+                          repeat: Infinity,
+                          duration: 2,
+                          ease: "linear",
+                        }}
                       >
                         <RefreshCw className="w-3.5 h-3.5 text-primary" />
                       </motion.div>
                     </div>
                     <div className="flex-1 min-w-0 z-10">
                       <p className="text-xs font-medium truncate">{f.name}</p>
-                      <p className="text-[10px] text-muted-foreground">{(f.size / 1024).toFixed(0)} KB · Scanning…</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {(f.size / 1024).toFixed(0)} KB · Scanning…
+                      </p>
                     </div>
                     <motion.div
                       className="flex gap-0.5 items-end z-10"
@@ -684,8 +1002,13 @@ export default function HRManagerRecruitment() {
                         <motion.div
                           key={bar}
                           className="w-0.5 bg-primary rounded-full"
-                          animate={{ height: ['4px', '14px', '4px'] }}
-                          transition={{ repeat: Infinity, duration: 0.8, delay: bar * 0.15 + i * 0.1, ease: 'easeInOut' }}
+                          animate={{ height: ["4px", "14px", "4px"] }}
+                          transition={{
+                            repeat: Infinity,
+                            duration: 0.8,
+                            delay: bar * 0.15 + i * 0.1,
+                            ease: "easeInOut",
+                          }}
                         />
                       ))}
                     </motion.div>
@@ -701,14 +1024,20 @@ export default function HRManagerRecruitment() {
             <div className="space-y-3 py-2">
               {/* Drop zone — compact when files already selected */}
               <div
-                className={`border-2 border-dashed rounded-lg text-center cursor-pointer hover:border-primary transition-colors ${selectedFiles.length > 0 ? 'p-3' : 'p-8'}`}
+                className={`border-2 border-dashed rounded-lg text-center cursor-pointer hover:border-primary transition-colors ${selectedFiles.length > 0 ? "p-3" : "p-8"}`}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Upload className={`mx-auto mb-1 text-muted-foreground ${selectedFiles.length > 0 ? 'w-5 h-5' : 'w-8 h-8 mb-2'}`} />
+                <Upload
+                  className={`mx-auto mb-1 text-muted-foreground ${selectedFiles.length > 0 ? "w-5 h-5" : "w-8 h-8 mb-2"}`}
+                />
                 <p className="text-sm text-muted-foreground">
-                  {selectedFiles.length > 0 ? 'Click to add more files' : 'Click to select files or drag and drop'}
+                  {selectedFiles.length > 0
+                    ? "Click to add more files"
+                    : "Click to select files or drag and drop"}
                 </p>
-                <p className="text-xs text-muted-foreground">PDF, DOCX · up to 20 files</p>
+                <p className="text-xs text-muted-foreground">
+                  PDF, DOCX · up to 20 files
+                </p>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -723,22 +1052,35 @@ export default function HRManagerRecruitment() {
               {selectedFiles.length > 0 && (
                 <div>
                   <p className="text-xs font-medium text-muted-foreground mb-1.5">
-                    {selectedFiles.length} file{selectedFiles.length > 1 ? 's' : ''} selected
+                    {selectedFiles.length} file
+                    {selectedFiles.length > 1 ? "s" : ""} selected
                   </p>
                   <div className="space-y-1 max-h-52 overflow-y-auto pr-0.5">
                     {selectedFiles.map((f, i) => (
-                      <div key={i} className="flex items-center gap-2 text-sm bg-muted rounded px-3 py-2">
+                      <div
+                        key={i}
+                        className="flex items-center gap-2 text-sm bg-muted rounded px-3 py-2"
+                      >
                         <div className="w-6 h-6 rounded flex items-center justify-center bg-primary/10 flex-shrink-0">
                           <span className="text-[9px] font-bold text-primary uppercase">
-                            {f.name.split('.').pop()}
+                            {f.name.split(".").pop()}
                           </span>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="truncate text-xs font-medium">{f.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{(f.size / 1024).toFixed(0)} KB</p>
+                          <p className="truncate text-xs font-medium">
+                            {f.name}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {(f.size / 1024).toFixed(0)} KB
+                          </p>
                         </div>
                         <button
-                          onClick={(e) => { e.stopPropagation(); setSelectedFiles((prev) => prev.filter((_, j) => j !== i)); }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedFiles((prev) =>
+                              prev.filter((_, j) => j !== i),
+                            );
+                          }}
                           className="flex-shrink-0"
                         >
                           <X className="w-4 h-4 text-muted-foreground hover:text-destructive" />
@@ -751,167 +1093,276 @@ export default function HRManagerRecruitment() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowUploadModal(false)} disabled={isUploadingResumes}>Cancel</Button>
-            <Button onClick={handleUploadResumes} disabled={isUploadingResumes || selectedFiles.length === 0}>
-              {isUploadingResumes ? 'Uploading...' : `Upload ${selectedFiles.length > 0 ? `(${selectedFiles.length})` : ''}`}
+            <Button
+              variant="outline"
+              onClick={() => setShowUploadModal(false)}
+              disabled={isUploadingResumes}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUploadResumes}
+              disabled={isUploadingResumes || selectedFiles.length === 0}
+            >
+              {isUploadingResumes
+                ? "Uploading..."
+                : `Upload ${selectedFiles.length > 0 ? `(${selectedFiles.length})` : ""}`}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* ── Candidate AI Detail Modal ── */}
-      <Dialog open={!!candidateDetail} onOpenChange={(open) => { if (!open) setCandidateDetail(null); }}>
+      <Dialog
+        open={!!candidateDetail}
+        onOpenChange={(open) => {
+          if (!open) setCandidateDetail(null);
+        }}
+      >
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          {candidateDetail && (() => {
-            const s = candidateDetail.application_screenings;
-            const score = s?.match_score_percent != null ? Number(s.match_score_percent) : null;
-            const displayName = candidateDetail.users
-              ? `${candidateDetail.users.first_name} ${candidateDetail.users.last_name}`
-              : candidateDetail.candidate_email ?? candidateDetail.original_file_name ?? `Candidate #${candidateDetail.id}`;
-            return (
-              <>
-                <DialogHeader>
-                  <DialogTitle className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <Users className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-bold text-lg leading-tight">{displayName}</p>
-                      {candidateDetail.original_file_name && (
-                        <p className="text-sm text-muted-foreground font-normal">{candidateDetail.original_file_name}</p>
+          {candidateDetail &&
+            (() => {
+              const s = candidateDetail.application_screenings;
+              const score =
+                s?.match_score_percent != null
+                  ? Number(s.match_score_percent)
+                  : null;
+              const displayName = candidateDetail.users
+                ? `${candidateDetail.users.first_name} ${candidateDetail.users.last_name}`
+                : (candidateDetail.candidate_email ??
+                  candidateDetail.original_file_name ??
+                  `Candidate #${candidateDetail.id}`);
+              return (
+                <>
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Users className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-lg leading-tight">
+                          {displayName}
+                        </p>
+                        {candidateDetail.original_file_name && (
+                          <p className="text-sm text-muted-foreground font-normal">
+                            {candidateDetail.original_file_name}
+                          </p>
+                        )}
+                      </div>
+                    </DialogTitle>
+                  </DialogHeader>
+
+                  <div className="space-y-6 pt-2">
+                    {/* Score + Status row */}
+                    <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/40">
+                      <div className="text-center">
+                        <p
+                          className="text-3xl font-bold leading-none"
+                          style={{
+                            color:
+                              score == null
+                                ? undefined
+                                : score >= 75
+                                  ? "#16a34a"
+                                  : score >= 50
+                                    ? "#d97706"
+                                    : "#dc2626",
+                          }}
+                        >
+                          {score != null ? `${score}%` : "—"}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Match Score
+                        </p>
+                      </div>
+                      <div className="h-10 w-px bg-border" />
+                      <div>
+                        <p className="text-xs text-muted-foreground mb-1">
+                          Status
+                        </p>
+                        {getApplicationStatusBadge(candidateDetail.status)}
+                      </div>
+                      {candidateDetail.candidate_email && (
+                        <>
+                          <div className="h-10 w-px bg-border" />
+                          <div>
+                            <p className="text-xs text-muted-foreground mb-1">
+                              Email
+                            </p>
+                            <p className="text-sm font-medium">
+                              {candidateDetail.candidate_email}
+                            </p>
+                          </div>
+                        </>
+                      )}
+                      {candidateDetail.screened_at && (
+                        <>
+                          <div className="h-10 w-px bg-border ml-auto" />
+                          <div className="text-right">
+                            <p className="text-xs text-muted-foreground mb-1">
+                              Screened
+                            </p>
+                            <p className="text-xs">
+                              {new Date(
+                                candidateDetail.screened_at,
+                              ).toLocaleString()}
+                            </p>
+                          </div>
+                        </>
                       )}
                     </div>
-                  </DialogTitle>
-                </DialogHeader>
 
-                <div className="space-y-6 pt-2">
-                  {/* Score + Status row */}
-                  <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/40">
-                    <div className="text-center">
-                      <p className="text-3xl font-bold leading-none"
-                        style={{ color: score == null ? undefined : score >= 75 ? '#16a34a' : score >= 50 ? '#d97706' : '#dc2626' }}>
-                        {score != null ? `${score}%` : '—'}
+                    {candidateDetail.status ===
+                      APPLICATION_STATUS.CONFIRMED_INTERVIEW &&
+                      candidateDetail.interview_at && (
+                        <p className="text-sm text-gray-600">
+                          Interview scheduled:{" "}
+                          {new Date(
+                            candidateDetail.interview_at,
+                          ).toLocaleString()}
+                        </p>
+                      )}
+
+                    {s ? (
+                      <>
+                        {/* Matched Skills */}
+                        {(s.matched_skills ?? []).length > 0 && (
+                          <div>
+                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                              <CheckCircle className="w-4 h-4 text-green-600" />{" "}
+                              Matched Skills
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {s.matched_skills.map((sk) => (
+                                <Badge
+                                  key={sk}
+                                  className="bg-green-100 text-green-800 hover:bg-green-100"
+                                >
+                                  {sk}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Missing Skills */}
+                        {(s.missing_skills ?? []).length > 0 && (
+                          <div>
+                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                              <XCircle className="w-4 h-4 text-red-500" />{" "}
+                              Missing Skills
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {s.missing_skills.map((sk) => (
+                                <Badge
+                                  key={sk}
+                                  variant="outline"
+                                  className="border-red-200 text-red-700"
+                                >
+                                  {sk}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Transferable Skills */}
+                        {(s.transferable_skills ?? []).length > 0 && (
+                          <div>
+                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                              <Zap className="w-4 h-4 text-yellow-500" />{" "}
+                              Transferable Skills
+                            </p>
+                            <div className="space-y-2">
+                              {s.transferable_skills.map((sk, i) => (
+                                <div
+                                  key={i}
+                                  className="flex items-start gap-2 p-2 rounded-md bg-yellow-50 border border-yellow-100"
+                                >
+                                  <ArrowRight className="w-3.5 h-3.5 mt-0.5 text-yellow-600 flex-shrink-0" />
+                                  <p className="text-sm text-yellow-900">
+                                    {sk}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Ramp-up */}
+                        {s.ramp_up_verdict && (
+                          <div className="p-4 rounded-lg border border-blue-100 bg-blue-50">
+                            <p className="text-sm font-semibold mb-1 flex items-center gap-2 text-blue-800">
+                              <Clock className="w-4 h-4" /> Ramp-up Assessment
+                            </p>
+                            <p className="text-sm text-blue-900">
+                              {s.ramp_up_verdict}
+                            </p>
+                          </div>
+                        )}
+
+                        {/* AI Summary */}
+                        {s.summary_verdict && (
+                          <div className="p-4 rounded-lg border bg-muted/30">
+                            <p className="text-sm font-semibold mb-2 flex items-center gap-2">
+                              <Star className="w-4 h-4 text-primary" /> AI
+                              Summary
+                            </p>
+                            <p className="text-sm text-muted-foreground leading-relaxed">
+                              {s.summary_verdict}
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground text-center py-6">
+                        No screening data available for this candidate.
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">Match Score</p>
-                    </div>
-                    <div className="h-10 w-px bg-border" />
-                    <div>
-                      <p className="text-xs text-muted-foreground mb-1">Status</p>
-                      {getApplicationStatusBadge(candidateDetail.status)}
-                    </div>
-                    {candidateDetail.candidate_email && (
-                      <>
-                        <div className="h-10 w-px bg-border" />
-                        <div>
-                          <p className="text-xs text-muted-foreground mb-1">Email</p>
-                          <p className="text-sm font-medium">{candidateDetail.candidate_email}</p>
-                        </div>
-                      </>
                     )}
-                    {candidateDetail.screened_at && (
-                      <>
-                        <div className="h-10 w-px bg-border ml-auto" />
-                        <div className="text-right">
-                          <p className="text-xs text-muted-foreground mb-1">Screened</p>
-                          <p className="text-xs">{new Date(candidateDetail.screened_at).toLocaleString()}</p>
-                        </div>
-                      </>
-                    )}
+
+                    {/* Actions */}
+                    <div className="flex justify-end gap-2 pt-2 border-t">
+                      <Button
+                        variant="outline"
+                        className="gap-2"
+                        disabled={
+                          candidateDetail.status === APPLICATION_STATUS.REJECTED
+                        }
+                        onClick={() => {
+                          handleStatusChange(
+                            selectedJob!.id,
+                            candidateDetail.id,
+                            APPLICATION_STATUS.REJECTED,
+                          );
+                          setCandidateDetail(null);
+                        }}
+                      >
+                        <XCircle className="w-4 h-4 text-destructive" /> Reject
+                      </Button>
+                      <Button
+                        className="gap-2"
+                        disabled={
+                          candidateDetail.status ===
+                            APPLICATION_STATUS.SHORTLISTED ||
+                          candidateDetail.status ===
+                            APPLICATION_STATUS.CONFIRMED_INTERVIEW
+                        }
+                        onClick={() => {
+                          handleStatusChange(
+                            selectedJob!.id,
+                            candidateDetail.id,
+                            APPLICATION_STATUS.SHORTLISTED,
+                          );
+                          setCandidateDetail(null);
+                        }}
+                      >
+                        <CheckCircle className="w-4 h-4" /> Shortlist
+                      </Button>
+                    </div>
                   </div>
-
-                  {s ? (
-                    <>
-                      {/* Matched Skills */}
-                      {(s.matched_skills ?? []).length > 0 && (
-                        <div>
-                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                            <CheckCircle className="w-4 h-4 text-green-600" /> Matched Skills
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            {s.matched_skills.map((sk) => (
-                              <Badge key={sk} className="bg-green-100 text-green-800 hover:bg-green-100">{sk}</Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Missing Skills */}
-                      {(s.missing_skills ?? []).length > 0 && (
-                        <div>
-                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                            <XCircle className="w-4 h-4 text-red-500" /> Missing Skills
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            {s.missing_skills.map((sk) => (
-                              <Badge key={sk} variant="outline" className="border-red-200 text-red-700">{sk}</Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Transferable Skills */}
-                      {(s.transferable_skills ?? []).length > 0 && (
-                        <div>
-                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                            <Zap className="w-4 h-4 text-yellow-500" /> Transferable Skills
-                          </p>
-                          <div className="space-y-2">
-                            {s.transferable_skills.map((sk, i) => (
-                              <div key={i} className="flex items-start gap-2 p-2 rounded-md bg-yellow-50 border border-yellow-100">
-                                <ArrowRight className="w-3.5 h-3.5 mt-0.5 text-yellow-600 flex-shrink-0" />
-                                <p className="text-sm text-yellow-900">{sk}</p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Ramp-up */}
-                      {s.ramp_up_verdict && (
-                        <div className="p-4 rounded-lg border border-blue-100 bg-blue-50">
-                          <p className="text-sm font-semibold mb-1 flex items-center gap-2 text-blue-800">
-                            <Clock className="w-4 h-4" /> Ramp-up Assessment
-                          </p>
-                          <p className="text-sm text-blue-900">{s.ramp_up_verdict}</p>
-                        </div>
-                      )}
-
-                      {/* AI Summary */}
-                      {s.summary_verdict && (
-                        <div className="p-4 rounded-lg border bg-muted/30">
-                          <p className="text-sm font-semibold mb-2 flex items-center gap-2">
-                            <Star className="w-4 h-4 text-primary" /> AI Summary
-                          </p>
-                          <p className="text-sm text-muted-foreground leading-relaxed">{s.summary_verdict}</p>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-sm text-muted-foreground text-center py-6">No screening data available for this candidate.</p>
-                  )}
-
-                  {/* Actions */}
-                  <div className="flex justify-end gap-2 pt-2 border-t">
-                    <Button
-                      variant="outline"
-                      className="gap-2"
-                      disabled={candidateDetail.status === APPLICATION_STATUS.REJECTED}
-                      onClick={() => { handleStatusChange(selectedJob!.id, candidateDetail.id, APPLICATION_STATUS.REJECTED); setCandidateDetail(null); }}
-                    >
-                      <XCircle className="w-4 h-4 text-destructive" /> Reject
-                    </Button>
-                    <Button
-                      className="gap-2"
-                      disabled={candidateDetail.status === APPLICATION_STATUS.SHORTLISTED}
-                      onClick={() => { handleStatusChange(selectedJob!.id, candidateDetail.id, APPLICATION_STATUS.SHORTLISTED); setCandidateDetail(null); }}
-                    >
-                      <CheckCircle className="w-4 h-4" /> Shortlist
-                    </Button>
-                  </div>
-                </div>
-              </>
-            );
-          })()}
+                </>
+              );
+            })()}
         </DialogContent>
       </Dialog>
     </div>

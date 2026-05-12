@@ -21,6 +21,7 @@ export enum APPLICATION_STATUS {
   SCREENED = 'screened',
   FAILED = 'failed',
   DUPLICATE_REJECTED = 'duplicate_rejected',
+  CONFIRMED_INTERVIEW = 'confirmed_interview',
 }
 
 export const APPLICATION_STATUS_LABELS: Record<APPLICATION_STATUS, string> = {
@@ -33,6 +34,7 @@ export const APPLICATION_STATUS_LABELS: Record<APPLICATION_STATUS, string> = {
   [APPLICATION_STATUS.SCREENED]: 'Screened',
   [APPLICATION_STATUS.FAILED]: 'Failed',
   [APPLICATION_STATUS.DUPLICATE_REJECTED]: 'Duplicate',
+  [APPLICATION_STATUS.CONFIRMED_INTERVIEW]: 'Interview Confirmed',
 };
 
 export interface Job {
@@ -112,6 +114,7 @@ export interface Candidate {
   status: APPLICATION_STATUS;
   failure_reason?: string | null;
   candidate_email?: string | null;
+  interview_at?: string | null;
   candidate_email_source?: string | null;
   screened_at?: string | null;
   created_at: string;
