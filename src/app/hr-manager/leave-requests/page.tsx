@@ -20,6 +20,7 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,16 +65,33 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useTheme } from '@/hooks/useTheme';
-import { useHrLeaves } from '@/hooks/useHrLeaves';
+import { useHrLeaves, inclusiveCalendarDays } from '@/hooks/useHrLeaves';
 import type { HrLeaveRequestRow } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { fetchLeaveTypes, fetchLeaveBalances, updateLeaveBalance as updateLeaveBalanceThunk, fetchLeaveReport } from '@/store/slices/leaveSlice';
+import { fetchLeaveTypes, fetchLeaveBalances, updateLeaveBalance as updateLeaveBalanceThunk, fetchLeaveReport, clearOrgLeaveBalances, submitLeaveRequest } from '@/store/slices/leaveSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
+import { fetchEmployees } from '@/store/slices/employeesSlice';
+import { fetchHRManagers } from '@/store/slices/hrManagersSlice';
+import { isEmployeeUserRole } from '@/lib/attendanceScope';
+import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
+import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
+import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
+
+function leaveBalanceRemainingDays(bal: {
+  total_allocated?: number | null;
+  carried_forward?: number | null;
+  used?: number | null;
+}): number {
+  const alloc = (Number(bal.total_allocated) || 0) + (Number(bal.carried_forward) || 0);
+  const used = Number(bal.used) || 0;
+  return Math.max(0, alloc - used);
+}
 
 export default function HRManagerLeaveRequests() {
-  const { theme, themeClasses, cssVariables } = useTheme();
+  const { theme, themeClasses, cssVariables, role } = useTheme();
+  const isAdminConsole = role === "admin";
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
@@ -84,15 +102,8 @@ export default function HRManagerLeaveRequests() {
   const leaveBalancesLoading = useAppSelector((state) => state.leave.leaveBalancesLoading);
   const leaveReport = useAppSelector((state) => state.leave.leaveReport);
   const leaveReportLoading = useAppSelector((state) => state.leave.leaveReportLoading);
-
-  // View Details modal state
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [detailsRequest, setDetailsRequest] = useState<HrLeaveRequestRow | null>(null);
-
-  const handleViewDetails = (request: HrLeaveRequestRow) => {
-    setDetailsRequest(request);
-    setShowDetailsModal(true);
-  };
+  const rosterEmployees = useAppSelector((state) => state.employees.employees) ?? [];
+  const hrManagers = useAppSelector((state) => state.hrManagers.hrManagers) ?? [];
 
   // Adjust Balance modal state
   const [showAdjustBalanceModal, setShowAdjustBalanceModal] = useState(false);
@@ -100,7 +111,8 @@ export default function HRManagerLeaveRequests() {
     employee_id: '',
     leave_type_id: '',
     year: new Date().getFullYear(),
-    balance: 0,
+    total_allocated: '' as number | '',
+    carried_forward: '' as number | '',
   });
   const [adjustBalanceSaving, setAdjustBalanceSaving] = useState(false);
 
@@ -108,13 +120,24 @@ export default function HRManagerLeaveRequests() {
   const [reportYear, setReportYear] = useState(new Date().getFullYear());
   const [reportMonth, setReportMonth] = useState<number | undefined>(undefined);
   const [reportDeptId, setReportDeptId] = useState<string>('');
+  const [reportEmployeeId, setReportEmployeeId] = useState<string>('');
+  const [reportLeaveTypeId, setReportLeaveTypeId] = useState<string>('');
+  const [reportFrom, setReportFrom] = useState<string>('');
+  const [reportTo, setReportTo] = useState<string>('');
 
-  React.useEffect(() => {
-    dispatch(fetchLeaveTypes());
-    dispatch(fetchDepartments({ page: 1, limit: 100 }));
-    dispatch(fetchLeaveBalances());
-    dispatch(fetchLeaveReport());
-  }, [dispatch]);
+  const [balanceEmployeeId, setBalanceEmployeeId] = useState<string>('');
+  const [balanceYear, setBalanceYear] = useState(new Date().getFullYear());
+
+  const [approvalComment, setApprovalComment] = useState('');
+
+  const [delegatedApply, setDelegatedApply] = useState({
+    employee_id: '',
+    leave_type_id: '',
+    start_date: '',
+    end_date: '',
+    reason: '',
+  });
+  const [delegatedSubmitting, setDelegatedSubmitting] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
@@ -126,6 +149,37 @@ export default function HRManagerLeaveRequests() {
   const [selectedRequest, setSelectedRequest] = useState<HrLeaveRequestRow | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
+  const [detailRequest, setDetailRequest] = useState<HrLeaveRequestRow | null>(null);
+  const [editLeaveState, setEditLeaveState] = useState<{
+    request: HrLeaveRequestRow;
+    start_date: string;
+    end_date: string;
+    leave_type_id: string;
+    reason: string;
+  } | null>(null);
+  const [editLeaveSaving, setEditLeaveSaving] = useState(false);
+
+  React.useEffect(() => {
+    dispatch(fetchLeaveTypes());
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
+    dispatch(fetchEmployees({ page: 1, pageSize: 500, filters: {} }));
+    if (role === "admin") {
+      dispatch(fetchHRManagers({ page: 1, pageSize: 200, filters: {} }));
+    }
+  }, [dispatch, role]);
+
+  React.useEffect(() => {
+    dispatch(fetchLeaveReport({ year: new Date().getFullYear() }));
+  }, [dispatch]);
+
+  React.useEffect(() => {
+    const id = balanceEmployeeId ? Number(balanceEmployeeId) : NaN;
+    if (Number.isNaN(id) || id <= 0) {
+      dispatch(clearOrgLeaveBalances());
+      return;
+    }
+    void dispatch(fetchLeaveBalances({ employee_id: id, year: balanceYear }));
+  }, [dispatch, balanceEmployeeId, balanceYear]);
 
   const leaveQuery = useMemo(() => {
     const q: {
@@ -164,6 +218,51 @@ export default function HRManagerLeaveRequests() {
 
   const { rows: leaveRequests, pagination, isLoading, error, refetch } =
     useHrLeaves(leaveQuery);
+
+  const balanceFilterOptions = useMemo(() => {
+    if (role === "admin") {
+      const m = new Map<number, { id: number; name: string; email: string; role?: string }>();
+      for (const e of rosterEmployees) {
+        m.set(e.id, { id: e.id, name: e.name, email: e.email, role: e.role });
+      }
+      for (const h of hrManagers) {
+        if (!m.has(h.id)) {
+          m.set(h.id, { id: h.id, name: h.name, email: h.email, role: "hr_manager" });
+        }
+      }
+      return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return [...rosterEmployees]
+      .filter((e) => isEmployeeUserRole(e.role))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [role, rosterEmployees, hrManagers]);
+
+  const selectedBalanceEmployeeName = useMemo(() => {
+    if (!balanceEmployeeId) return "";
+    const id = Number(balanceEmployeeId);
+    const found = balanceFilterOptions.find((o) => o.id === id);
+    return found?.name ?? "";
+  }, [balanceEmployeeId, balanceFilterOptions]);
+
+  const hrBalanceDisplayRows = useMemo(() => {
+    if (!balanceEmployeeId) return [];
+    return mergeLeaveTypesWithBalanceRecords(
+      leaveTypes.map((lt) => ({
+        id: lt.id,
+        name: lt.name,
+        annual_allowance: lt.annual_allowance,
+      })),
+      leaveBalances,
+      balanceYear,
+    );
+  }, [balanceEmployeeId, leaveTypes, leaveBalances, balanceYear]);
+
+  const leaveReportRows = useMemo(() => {
+    if (!leaveReport || typeof leaveReport !== "object") return [];
+    const raw = leaveReport as Record<string, unknown>;
+    const leaves = raw.leaves;
+    return Array.isArray(leaves) ? leaves : [];
+  }, [leaveReport]);
 
   const statuses = ["All", "Pending", "Approved", "Rejected"];
   const leaveTypeOptions = ["All", ...leaveTypes.map((lt) => lt.name)];
@@ -227,20 +326,46 @@ export default function HRManagerLeaveRequests() {
       toast({ title: 'Error', description: 'Employee and leave type are required.', variant: 'destructive' });
       return;
     }
+    const totalAllocated =
+      adjustBalanceForm.total_allocated === '' || adjustBalanceForm.total_allocated === undefined
+        ? undefined
+        : Number(adjustBalanceForm.total_allocated);
+    const carried =
+      adjustBalanceForm.carried_forward === '' || adjustBalanceForm.carried_forward === undefined
+        ? undefined
+        : Number(adjustBalanceForm.carried_forward);
+    if (totalAllocated === undefined && carried === undefined) {
+      toast({
+        title: 'Error',
+        description: 'Provide at least total allocated days and/or carried forward.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setAdjustBalanceSaving(true);
     try {
-      const result = await dispatch(updateLeaveBalanceThunk({
-        employee_id: Number(adjustBalanceForm.employee_id),
-        leave_type_id: Number(adjustBalanceForm.leave_type_id),
-        year: adjustBalanceForm.year,
-        balance: adjustBalanceForm.balance,
-      }));
+      const result = await dispatch(
+        updateLeaveBalanceThunk({
+          employee_id: Number(adjustBalanceForm.employee_id),
+          leave_type_id: Number(adjustBalanceForm.leave_type_id),
+          year: adjustBalanceForm.year,
+          ...(totalAllocated !== undefined ? { total_allocated: totalAllocated } : {}),
+          ...(carried !== undefined ? { carried_forward: carried } : {}),
+        }),
+      );
       if (updateLeaveBalanceThunk.rejected.match(result)) {
         throw new Error(result.payload as string);
       }
       toast({ title: 'Balance Updated', description: 'Employee leave balance has been adjusted.' });
       setShowAdjustBalanceModal(false);
-      dispatch(fetchLeaveBalances());
+      if (balanceEmployeeId) {
+        void dispatch(
+          fetchLeaveBalances({
+            employee_id: Number(balanceEmployeeId),
+            year: balanceYear,
+          }),
+        );
+      }
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to update balance', variant: 'destructive' });
     } finally {
@@ -249,21 +374,48 @@ export default function HRManagerLeaveRequests() {
   };
 
   const handleFetchReport = () => {
-    dispatch(fetchLeaveReport({
+    if ((reportFrom && !reportTo) || (!reportFrom && reportTo)) {
+      toast({
+        title: 'Date range',
+        description: 'Provide both From and To, or clear both to use year/month.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const q: {
+      year?: number;
+      month?: number;
+      department_id?: number;
+      employee_id?: number;
+      leave_type_id?: number;
+      from?: string;
+      to?: string;
+    } = {
       year: reportYear,
       month: reportMonth,
       department_id: reportDeptId ? Number(reportDeptId) : undefined,
-    }));
+      employee_id: reportEmployeeId ? Number(reportEmployeeId) : undefined,
+      leave_type_id: reportLeaveTypeId ? Number(reportLeaveTypeId) : undefined,
+    };
+    if (reportFrom && reportTo) {
+      q.from = reportFrom;
+      q.to = reportTo;
+    }
+    void dispatch(fetchLeaveReport(q));
   };
 
   const submitApprove = async () => {
     if (!selectedRequest) return;
     try {
       setActionLoading(true);
-      await apiClient.approveLeave(selectedRequest.id, { status: "approved" });
+      await apiClient.approveLeave(selectedRequest.id, {
+        status: "approved",
+        comments: approvalComment.trim() || undefined,
+      });
       toast({ title: "Leave updated", description: "The request was approved." });
       setShowApprovalModal(false);
       setSelectedRequest(null);
+      setApprovalComment("");
       await refetch();
     } catch (e) {
       toast({
@@ -300,14 +452,102 @@ export default function HRManagerLeaveRequests() {
     }
   };
 
+  const handleCancelLeaveForUser = async (request: HrLeaveRequestRow) => {
+    if (request.statusRaw !== "pending") return;
+    try {
+      setActionLoading(true);
+      await apiClient.cancelLeave(request.id);
+      toast({ title: "Cancelled", description: "Leave application was cancelled." });
+      await refetch();
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Cancel failed",
+        description: e instanceof Error ? e.message : "Could not cancel leave.",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const submitEditLeave = async () => {
+    if (!editLeaveState) return;
+    const ltid = Number(editLeaveState.leave_type_id);
+    if (!editLeaveState.start_date || !editLeaveState.end_date || Number.isNaN(ltid) || ltid <= 0) {
+      toast({
+        title: "Validation",
+        description: "Start date, end date, and leave type are required.",
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      setEditLeaveSaving(true);
+      await apiClient.updatePendingLeave(editLeaveState.request.id, {
+        start_date: editLeaveState.start_date,
+        end_date: editLeaveState.end_date,
+        leave_type_id: ltid,
+        reason: editLeaveState.reason.trim() || undefined,
+      });
+      toast({ title: "Updated", description: "Pending leave was updated." });
+      setEditLeaveState(null);
+      await refetch();
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "Update failed",
+        description: e instanceof Error ? e.message : "Could not update leave.",
+      });
+    } finally {
+      setEditLeaveSaving(false);
+    }
+  };
+
+  const handleDelegatedApplySubmit = async () => {
+    if (!delegatedApply.employee_id || !delegatedApply.leave_type_id || !delegatedApply.start_date || !delegatedApply.end_date) {
+      toast({ title: 'Missing fields', description: 'Employee, leave type, start and end dates are required.', variant: 'destructive' });
+      return;
+    }
+    setDelegatedSubmitting(true);
+    try {
+      const result = await dispatch(
+        submitLeaveRequest({
+          leave_type_id: Number(delegatedApply.leave_type_id),
+          start_date: delegatedApply.start_date,
+          end_date: delegatedApply.end_date,
+          reason: delegatedApply.reason.trim() || undefined,
+          employee_id: Number(delegatedApply.employee_id),
+        }),
+      );
+      if (submitLeaveRequest.rejected.match(result)) {
+        throw new Error(result.payload as string);
+      }
+      toast({ title: 'Leave submitted', description: 'Leave was submitted for the selected employee.' });
+      setDelegatedApply({ employee_id: '', leave_type_id: '', start_date: '', end_date: '', reason: '' });
+      await refetch();
+    } catch (e) {
+      toast({
+        variant: 'destructive',
+        title: 'Apply failed',
+        description: e instanceof Error ? e.message : 'Could not apply leave.',
+      });
+    } finally {
+      setDelegatedSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-8" style={cssVariables}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>Leave Request Management</h1>
+          <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>
+            {role === "admin" ? "Leave management (Admin)" : "Leave request management (HR)"}
+          </h1>
           <p className="text-foreground/70 mt-2">
-            Review, approve, and manage employee leave requests
+            {role === "admin"
+              ? "Review organization-wide leave requests, adjust balances, and run reports."
+              : "Review employee leave requests, balances, and reports for your organization."}
           </p>
         </div>
         <div className="flex gap-3">
@@ -414,15 +654,32 @@ export default function HRManagerLeaveRequests() {
       ) : null}
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue="requests" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="requests">Leave Requests</TabsTrigger>
+      <Tabs defaultValue={isAdminConsole ? "team-requests" : "my-leave"} className="space-y-6">
+        <TabsList
+          className={`grid w-full gap-2 h-auto ${
+            isAdminConsole
+              ? "grid-cols-2 sm:grid-cols-2 lg:grid-cols-4"
+              : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
+          }`}
+        >
+          {!isAdminConsole ? <TabsTrigger value="my-leave">My leave</TabsTrigger> : null}
+          <TabsTrigger value="team-requests">Team requests</TabsTrigger>
           <TabsTrigger value="calendar">Calendar</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
-        {/* Leave Requests Tab */}
-        <TabsContent value="requests" className="space-y-6">
+        {!isAdminConsole ? (
+          <TabsContent value="my-leave" className="space-y-6">
+            <MyLeaveSelfService
+              compact
+              subtitle="Apply and track your own leave here. Use Team requests to approve or manage employee leave. Use Apply on behalf only for employee accounts."
+            />
+          </TabsContent>
+        ) : null}
+
+        {/* Team leave requests */}
+        <TabsContent value="team-requests" className="space-y-6">
           {/* Filters */}
           <Card>
             <CardContent className="p-6">
@@ -487,6 +744,83 @@ export default function HRManagerLeaveRequests() {
                     </>
                   )}
                 </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="frosted-glass border-dashed">
+            <CardHeader>
+              <CardTitle className="text-lg">Apply leave on behalf</CardTitle>
+              <CardDescription>
+                Submit a leave request for someone else when they cannot do it themselves. HR can only select employees; admins can select anyone shown in the list.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="space-y-2 md:col-span-2">
+                <Label>Employee</Label>
+                <Select
+                  value={delegatedApply.employee_id || 'none'}
+                  onValueChange={(v) => setDelegatedApply((p) => ({ ...p, employee_id: v === 'none' ? '' : v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select employee" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Select…</SelectItem>
+                    {balanceFilterOptions.map((emp) => (
+                      <SelectItem key={emp.id} value={String(emp.id)}>
+                        {emp.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Leave type</Label>
+                <Select
+                  value={delegatedApply.leave_type_id || 'none'}
+                  onValueChange={(v) => setDelegatedApply((p) => ({ ...p, leave_type_id: v === 'none' ? '' : v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Select…</SelectItem>
+                    {leaveTypes.map((lt) => (
+                      <SelectItem key={lt.id} value={String(lt.id)}>{lt.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Start date</Label>
+                <Input
+                  type="date"
+                  value={delegatedApply.start_date}
+                  onChange={(e) => setDelegatedApply((p) => ({ ...p, start_date: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>End date</Label>
+                <Input
+                  type="date"
+                  value={delegatedApply.end_date}
+                  onChange={(e) => setDelegatedApply((p) => ({ ...p, end_date: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2 lg:col-span-3">
+                <Label>Reason</Label>
+                <Input
+                  placeholder="Optional"
+                  value={delegatedApply.reason}
+                  onChange={(e) => setDelegatedApply((p) => ({ ...p, reason: e.target.value }))}
+                />
+              </div>
+              <div className="md:col-span-2 lg:col-span-3 flex justify-end">
+                <Button type="button" className={themeClasses.primaryButton} disabled={delegatedSubmitting} onClick={() => void handleDelegatedApplySubmit()}>
+                  {delegatedSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Submit application
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -580,6 +914,15 @@ export default function HRManagerLeaveRequests() {
                               >
                                 <XCircle className="w-4 h-4" />
                               </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                title="Cancel this pending leave request"
+                                disabled={actionLoading}
+                                onClick={() => void handleCancelLeaveForUser(request)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
                             </>
                           )}
                           <DropdownMenu>
@@ -589,13 +932,28 @@ export default function HRManagerLeaveRequests() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => handleViewDetails(request)}>
+                              <DropdownMenuItem onClick={() => setDetailRequest(request)}>
                                 <Eye className="w-4 h-4 mr-2" />
                                 View Details
                               </DropdownMenuItem>
-                              <DropdownMenuItem disabled className="opacity-50 cursor-not-allowed">
+                              <DropdownMenuItem
+                                disabled={request.statusRaw !== "pending"}
+                                onClick={() =>
+                                  setEditLeaveState({
+                                    request,
+                                    start_date: request.startDate,
+                                    end_date: request.endDate,
+                                    leave_type_id: String(request.leaveTypeId),
+                                    reason: request.reason === "—" ? "" : request.reason,
+                                  })
+                                }
+                              >
                                 <Edit className="w-4 h-4 mr-2" />
-                                Edit Request (not available)
+                                Edit Request
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => downloadLeaveRequestRowCsv(request)}>
+                                <Download className="w-4 h-4 mr-2" />
+                                Export Data
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -732,6 +1090,50 @@ export default function HRManagerLeaveRequests() {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="space-y-1">
+                  <Label>Employee (optional)</Label>
+                  <Select
+                    value={reportEmployeeId || 'all'}
+                    onValueChange={(v) => setReportEmployeeId(v === 'all' ? '' : v)}
+                  >
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="All" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All employees</SelectItem>
+                      {balanceFilterOptions.map((emp) => (
+                        <SelectItem key={emp.id} value={String(emp.id)}>
+                          {emp.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>Leave type (optional)</Label>
+                  <Select
+                    value={reportLeaveTypeId || 'all'}
+                    onValueChange={(v) => setReportLeaveTypeId(v === 'all' ? '' : v)}
+                  >
+                    <SelectTrigger className="w-44">
+                      <SelectValue placeholder="All types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All types</SelectItem>
+                      {leaveTypes.map((lt) => (
+                        <SelectItem key={lt.id} value={String(lt.id)}>{lt.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>From (optional)</Label>
+                  <Input type="date" className="w-40" value={reportFrom} onChange={(e) => setReportFrom(e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <Label>To (optional)</Label>
+                  <Input type="date" className="w-40" value={reportTo} onChange={(e) => setReportTo(e.target.value)} />
+                </div>
                 <Button onClick={handleFetchReport} disabled={leaveReportLoading}>
                   {leaveReportLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
                   Generate Report
@@ -763,32 +1165,65 @@ export default function HRManagerLeaveRequests() {
                 </div>
               )}
               {leaveReport && (
-                <div className="rounded-md border mt-4">
+                <div className="rounded-md border mt-4 space-y-3">
+                  {(() => {
+                    const summary =
+                      typeof leaveReport === 'object' && leaveReport !== null && 'summary' in leaveReport
+                        ? (leaveReport as { summary?: { total_leaves?: number; total_days?: number } }).summary
+                        : undefined;
+                    return summary ? (
+                      <div className="px-4 pt-3 text-sm text-muted-foreground flex flex-wrap gap-4">
+                        <span>Approved records: <strong className="text-foreground">{summary.total_leaves ?? 0}</strong></span>
+                        <span>Total leave days (net): <strong className="text-foreground">{summary.total_days ?? 0}</strong></span>
+                      </div>
+                    ) : null;
+                  })()}
                   <Table>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Employee</TableHead>
                         <TableHead>Leave Type</TableHead>
-                        <TableHead>Days Taken</TableHead>
+                        <TableHead>Dates</TableHead>
+                        <TableHead>Calendar days (inclusive)</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {leaveReport?.leaves && Array.isArray(leaveReport.leaves) && leaveReport.leaves.length > 0 ? (
-                        leaveReport.leaves.map((row: any, idx: number) => (
-                          <TableRow key={idx}>
-                            <TableCell>{row.employee_name || row.employee_id || '-'}</TableCell>
-                            <TableCell>{row.leave_type || '-'}</TableCell>
-                            <TableCell>{row.days_taken ?? row.total_days ?? '-'}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">{row.status || '-'}</Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))
+                      {leaveReportRows.length > 0 ? (
+                        leaveReportRows.map((raw: unknown, idx: number) => {
+                          const row = raw as Record<string, unknown>;
+                          const emp = row.employees as Record<string, unknown> | undefined;
+                          const u = emp?.users_employees_user_idTousers as Record<string, unknown> | undefined;
+                          const name = u ? `${String(u.first_name ?? '')} ${String(u.last_name ?? '')}`.trim() : '—';
+                          const lt = row.leave_types as { name?: string } | undefined;
+                          const sd =
+                            typeof row.start_date === 'string'
+                              ? row.start_date.slice(0, 10)
+                              : '';
+                          const ed =
+                            typeof row.end_date === 'string'
+                              ? row.end_date.slice(0, 10)
+                              : '';
+                          const days =
+                            sd && ed ? inclusiveCalendarDays(sd, ed) : '—';
+                          const st = String(row.status ?? '—');
+                          const id = typeof row.id === 'number' ? row.id : idx;
+                          return (
+                            <TableRow key={id}>
+                              <TableCell>{name || '—'}</TableCell>
+                              <TableCell>{lt?.name ?? '—'}</TableCell>
+                              <TableCell className="font-mono text-sm">{sd} → {ed}</TableCell>
+                              <TableCell>{days}</TableCell>
+                              <TableCell>
+                                <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">{st}</Badge>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={4} className="text-center py-4 text-muted-foreground">
-                            {leaveReport ? 'No leave records for the selected filters.' : 'No report data. Click Generate Report to load.'}
+                          <TableCell colSpan={5} className="text-center py-4 text-muted-foreground">
+                            No approved leave rows in this period. Adjust filters and click Generate Report.
                           </TableCell>
                         </TableRow>
                       )}
@@ -807,51 +1242,120 @@ export default function HRManagerLeaveRequests() {
                   <CardTitle>Employee Leave Balances</CardTitle>
                   <CardDescription>View and adjust individual employee leave balances</CardDescription>
                 </div>
-                <Button onClick={() => setShowAdjustBalanceModal(true)}>
+                <Button
+                  onClick={() => {
+                    setAdjustBalanceForm((prev) => ({
+                      ...prev,
+                      employee_id: balanceEmployeeId || prev.employee_id,
+                      year: balanceYear,
+                    }));
+                    setShowAdjustBalanceModal(true);
+                  }}
+                >
                   <Edit className="w-4 h-4 mr-2" />
                   Adjust Balance
                 </Button>
               </div>
             </CardHeader>
             <CardContent>
+              <div className="flex flex-wrap gap-4 items-end mb-4">
+                <div className="space-y-1 min-w-[220px]">
+                  <Label>Employee</Label>
+                  <Select
+                    value={balanceEmployeeId || 'none'}
+                    onValueChange={(v) => setBalanceEmployeeId(v === 'none' ? '' : v)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select employee" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Select employee…</SelectItem>
+                      {balanceFilterOptions.map((emp) => (
+                        <SelectItem key={emp.id} value={String(emp.id)}>
+                          {emp.name} ({emp.email})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>Year</Label>
+                  <Input
+                    type="number"
+                    className="w-28"
+                    value={balanceYear}
+                    onChange={(e) => setBalanceYear(Number(e.target.value))}
+                  />
+                </div>
+              </div>
+              {balanceEmployeeId ? (
+                <p className="text-sm text-muted-foreground mb-2">
+                  Balances for <strong className="text-foreground">{selectedBalanceEmployeeName || `user #${balanceEmployeeId}`}</strong> for the selected year.
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground mb-2">
+                  Select an employee to load leave balances (HR: employees only; Admin: organization users with profiles).
+                </p>
+              )}
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Employee</TableHead>
-                      <TableHead>Leave Type</TableHead>
+                      <TableHead>Leave type</TableHead>
                       <TableHead>Year</TableHead>
-                      <TableHead>Balance (days)</TableHead>
-                      <TableHead>Used (days)</TableHead>
+                      <TableHead>Allocated</TableHead>
+                      <TableHead>Carried</TableHead>
+                      <TableHead>Used</TableHead>
+                      <TableHead>Remaining</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {leaveBalancesLoading ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8">
+                        <TableCell colSpan={6} className="text-center py-8">
                           <div className="flex items-center justify-center gap-2">
                             <Loader2 className="w-4 h-4 animate-spin" />
                             Loading balances...
                           </div>
                         </TableCell>
                       </TableRow>
-                    ) : leaveBalances.length === 0 ? (
+                    ) : !balanceEmployeeId ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                          No leave balance records found.
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          No employee selected.
+                        </TableCell>
+                      </TableRow>
+                    ) : hrBalanceDisplayRows.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          No leave types configured for this organization, and no balance rows for this year.
                         </TableCell>
                       </TableRow>
                     ) : (
-                      leaveBalances.map((bal: any, idx: number) => (
-                        <TableRow key={idx}>
-                          <TableCell>{bal.employee_name || bal.employee_id || '-'}</TableCell>
-                          <TableCell>{bal.leave_type_name || bal.leave_type_id || '-'}</TableCell>
-                          <TableCell>{bal.year || '-'}</TableCell>
+                      hrBalanceDisplayRows.map((bal, idx: number) => (
+                        <TableRow key={bal.id ?? idx}>
                           <TableCell>
-                            <Badge variant="outline">{bal.balance ?? '-'} days</Badge>
+                            <div className="flex flex-col gap-0.5">
+                              <span>{bal.leave_types?.name ?? bal.leave_type_id ?? "—"}</span>
+                              {bal.fromPolicy ? (
+                                <span className="text-xs text-muted-foreground">
+                                  No balance row yet — default from leave type. Use Adjust Balance to record.
+                                </span>
+                              ) : null}
+                            </div>
+                          </TableCell>
+                          <TableCell>{bal.year ?? '—'}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{bal.total_allocated ?? 0}</Badge>
                           </TableCell>
                           <TableCell>
-                            <Badge variant="secondary">{bal.used_days ?? bal.days_used ?? '-'} days</Badge>
+                            <Badge variant="secondary">{bal.carried_forward ?? 0}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">{bal.used ?? 0}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{leaveBalanceRemainingDays(bal)}</Badge>
                           </TableCell>
                         </TableRow>
                       ))
@@ -910,24 +1414,39 @@ export default function HRManagerLeaveRequests() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Employee ID <span className="text-red-500">*</span></Label>
-              <Input
-                type="number"
-                placeholder="Enter employee ID"
-                value={adjustBalanceForm.employee_id}
-                onChange={(e) => setAdjustBalanceForm({ ...adjustBalanceForm, employee_id: e.target.value })}
-              />
+              <Label>Employee <span className="text-red-500">*</span></Label>
+              <Select
+                value={adjustBalanceForm.employee_id || 'none'}
+                onValueChange={(v) =>
+                  setAdjustBalanceForm({ ...adjustBalanceForm, employee_id: v === 'none' ? '' : v })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select employee (user id)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Select…</SelectItem>
+                  {balanceFilterOptions.map((emp) => (
+                    <SelectItem key={emp.id} value={String(emp.id)}>
+                      {emp.name} ({emp.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label>Leave Type <span className="text-red-500">*</span></Label>
               <Select
-                value={adjustBalanceForm.leave_type_id}
-                onValueChange={(v) => setAdjustBalanceForm({ ...adjustBalanceForm, leave_type_id: v })}
+                value={adjustBalanceForm.leave_type_id || 'none'}
+                onValueChange={(v) =>
+                  setAdjustBalanceForm({ ...adjustBalanceForm, leave_type_id: v === 'none' ? '' : v })
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select leave type" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">Select…</SelectItem>
                   {leaveTypes.map((lt) => (
                     <SelectItem key={lt.id} value={String(lt.id)}>{lt.name}</SelectItem>
                   ))}
@@ -943,14 +1462,40 @@ export default function HRManagerLeaveRequests() {
               />
             </div>
             <div className="space-y-2">
-              <Label>New Balance (days) <span className="text-red-500">*</span></Label>
+              <Label>Total allocated (days)</Label>
               <Input
                 type="number"
-                step="0.5"
-                value={adjustBalanceForm.balance}
-                onChange={(e) => setAdjustBalanceForm({ ...adjustBalanceForm, balance: Number(e.target.value) })}
+                min={0}
+                placeholder="e.g. 20"
+                value={adjustBalanceForm.total_allocated === '' ? '' : adjustBalanceForm.total_allocated}
+                onChange={(e) => {
+                  const t = e.target.value;
+                  setAdjustBalanceForm({
+                    ...adjustBalanceForm,
+                    total_allocated: t === '' ? '' : Number(t),
+                  });
+                }}
               />
             </div>
+            <div className="space-y-2">
+              <Label>Carried forward (days)</Label>
+              <Input
+                type="number"
+                min={0}
+                placeholder="Optional"
+                value={adjustBalanceForm.carried_forward === '' ? '' : adjustBalanceForm.carried_forward}
+                onChange={(e) => {
+                  const t = e.target.value;
+                  setAdjustBalanceForm({
+                    ...adjustBalanceForm,
+                    carried_forward: t === '' ? '' : Number(t),
+                  });
+                }}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Enter at least total allocated days and/or carried forward. Leave either field blank if you do not want to change it.
+            </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAdjustBalanceModal(false)}>Cancel</Button>
@@ -962,80 +1507,110 @@ export default function HRManagerLeaveRequests() {
         </DialogContent>
       </Dialog>
 
-      {/* View Details Modal */}
-      <Dialog open={showDetailsModal} onOpenChange={(v) => { if (!v) { setShowDetailsModal(false); setDetailsRequest(null); } }}>
-        <DialogContent className="sm:max-w-lg">
+      <Dialog open={!!detailRequest} onOpenChange={(o) => !o && setDetailRequest(null)}>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Eye className="w-5 h-5 text-primary" />
-              Leave Request Details
-            </DialogTitle>
-            <DialogDescription>Full details for this leave request</DialogDescription>
+            <DialogTitle>Leave request details</DialogTitle>
+            <DialogDescription>Read-only view of this application.</DialogDescription>
           </DialogHeader>
-          {detailsRequest && (
-            <div className="space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Employee</p>
-                  <p className="font-medium mt-0.5">{detailsRequest.name}</p>
+          {detailRequest ? (
+            <div className="grid gap-2 text-sm">
+              <p><span className="text-muted-foreground">Employee:</span> {detailRequest.name}</p>
+              <p><span className="text-muted-foreground">Ref:</span> {detailRequest.employeeId}</p>
+              <p><span className="text-muted-foreground">Department:</span> {detailRequest.department}</p>
+              <p><span className="text-muted-foreground">Position:</span> {detailRequest.position}</p>
+              <p><span className="text-muted-foreground">Manager:</span> {detailRequest.manager}</p>
+              <p><span className="text-muted-foreground">Contact:</span> {detailRequest.contact || "—"}</p>
+              <p><span className="text-muted-foreground">Leave type:</span> {detailRequest.leaveType}</p>
+              <p>
+                <span className="text-muted-foreground">Dates:</span>{" "}
+                {detailRequest.startDate} → {detailRequest.endDate} ({detailRequest.totalDays} days)
+              </p>
+              <p><span className="text-muted-foreground">Status:</span> {detailRequest.status}</p>
+              <p><span className="text-muted-foreground">Submitted:</span> {detailRequest.submittedDate}</p>
+              <p><span className="text-muted-foreground">Reason:</span> {detailRequest.reason}</p>
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDetailRequest(null)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editLeaveState} onOpenChange={(o) => !o && !editLeaveSaving && setEditLeaveState(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit pending leave</DialogTitle>
+            <DialogDescription>
+              Saving changes resets the approval workflow for this request. Only pending requests can be edited.
+            </DialogDescription>
+          </DialogHeader>
+          {editLeaveState ? (
+            <div className="grid gap-3 py-2">
+              <div className="grid gap-2">
+                <Label>Leave type</Label>
+                <Select
+                  value={editLeaveState.leave_type_id || "none"}
+                  onValueChange={(v) =>
+                    setEditLeaveState((s) =>
+                      s ? { ...s, leave_type_id: v === "none" ? "" : v } : s,
+                    )
+                  }
+                  disabled={leaveTypesLoading}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Select…</SelectItem>
+                    {leaveTypes.map((lt) => (
+                      <SelectItem key={lt.id} value={String(lt.id)}>{lt.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid gap-2">
+                  <Label>Start</Label>
+                  <Input
+                    type="date"
+                    value={editLeaveState.start_date}
+                    onChange={(e) =>
+                      setEditLeaveState((s) => (s ? { ...s, start_date: e.target.value } : s))
+                    }
+                  />
                 </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Employee ID</p>
-                  <p className="font-medium mt-0.5">{detailsRequest.employeeId || '—'}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Department</p>
-                  <p className="font-medium mt-0.5">{detailsRequest.department || '—'}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Manager</p>
-                  <p className="font-medium mt-0.5">{detailsRequest.manager || '—'}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Leave Type</p>
-                  <p className="font-medium mt-0.5">{detailsRequest.leaveType}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Status</p>
-                  <div className="mt-0.5">{getStatusBadge(detailsRequest.status)}</div>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Start Date</p>
-                  <p className="font-medium mt-0.5">{detailsRequest.startDate}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">End Date</p>
-                  <p className="font-medium mt-0.5">{detailsRequest.endDate}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Duration</p>
-                  <p className="font-medium mt-0.5">{detailsRequest.totalDays} day{detailsRequest.totalDays !== 1 ? 's' : ''}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Contact</p>
-                  <p className="font-medium mt-0.5">{detailsRequest.contact || '—'}</p>
+                <div className="grid gap-2">
+                  <Label>End</Label>
+                  <Input
+                    type="date"
+                    value={editLeaveState.end_date}
+                    onChange={(e) =>
+                      setEditLeaveState((s) => (s ? { ...s, end_date: e.target.value } : s))
+                    }
+                  />
                 </div>
               </div>
-              {detailsRequest.reason && (
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Reason</p>
-                  <p className="mt-0.5 p-3 bg-muted/20 rounded-md border">{detailsRequest.reason}</p>
-                </div>
-              )}
+              <div className="grid gap-2">
+                <Label>Reason</Label>
+                <Textarea
+                  rows={3}
+                  value={editLeaveState.reason}
+                  onChange={(e) =>
+                    setEditLeaveState((s) => (s ? { ...s, reason: e.target.value } : s))
+                  }
+                />
+              </div>
             </div>
-          )}
+          ) : null}
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setShowDetailsModal(false); setDetailsRequest(null); }}>Close</Button>
-            {detailsRequest?.statusRaw === 'pending' && (
-              <>
-                <Button variant="destructive" onClick={() => { setShowDetailsModal(false); if (detailsRequest) handleReject(detailsRequest); }}>
-                  <XCircle className="w-4 h-4 mr-2" />Reject
-                </Button>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground" onClick={() => { setShowDetailsModal(false); if (detailsRequest) handleApprove(detailsRequest); }}>
-                  <CheckCircle className="w-4 h-4 mr-2" />Approve
-                </Button>
-              </>
-            )}
+            <Button type="button" variant="outline" disabled={editLeaveSaving} onClick={() => setEditLeaveState(null)}>
+              Cancel
+            </Button>
+            <Button type="button" disabled={editLeaveSaving} onClick={() => void submitEditLeave()}>
+              {editLeaveSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Save changes
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1061,6 +1636,16 @@ export default function HRManagerLeaveRequests() {
                 </div>
                 <div className="text-sm text-primary/80 mt-1">{selectedRequest.reason}</div>
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="approvalComment">Comments (optional)</Label>
+                <Textarea
+                  id="approvalComment"
+                  placeholder="Optional note for the employee…"
+                  value={approvalComment}
+                  onChange={(e) => setApprovalComment(e.target.value)}
+                  rows={2}
+                />
+              </div>
               <div className="flex justify-end gap-3">
                 <Button
                   variant="outline"
@@ -1068,6 +1653,7 @@ export default function HRManagerLeaveRequests() {
                   onClick={() => {
                     setShowApprovalModal(false);
                     setSelectedRequest(null);
+                    setApprovalComment("");
                   }}
                 >
                   Cancel

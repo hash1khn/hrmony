@@ -83,20 +83,44 @@ import {
   AnnouncementPaginatedResponse,
 } from "@/types/announcement";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+/**
+ * Resolves the API origin for `fetch`.
+ * - If `NEXT_PUBLIC_API_URL` is set, it wins (direct to your API host).
+ * - In the browser with no env: same-origin `/api/backend/...` (see `next.config.ts` rewrites → Nest).
+ * - On the server with no env: `BACKEND_URL` or `http://127.0.0.1:8080` (SSR / scripts).
+ */
+function resolveApiBaseUrl(fixedFromEnv?: string | null): string {
+  const trimmed = fixedFromEnv?.trim().replace(/\/$/, "");
+  if (trimmed) return trimmed;
+  if (typeof window !== "undefined") {
+    return `${window.location.origin.replace(/\/$/, "")}/api/backend`;
+  }
+  const serverFallback =
+    (typeof process !== "undefined" &&
+      process.env.BACKEND_URL?.trim().replace(/\/$/, "")) ||
+    "http://127.0.0.1:8080";
+  return serverFallback;
+}
+
+/** Same base URL logic as `apiClient` (for raw `fetch` outside the client). */
+export function getApiBaseUrl(): string {
+  return resolveApiBaseUrl(process.env.NEXT_PUBLIC_API_URL?.trim() || undefined);
+}
 
 class ApiClient {
-  private baseURL: string;
+  constructor(private readonly fixedBase?: string | null) {}
 
-  constructor(baseURL: string) {
-    this.baseURL = baseURL;
+  private getBaseUrl(): string {
+    return resolveApiBaseUrl(this.fixedBase ?? null);
   }
 
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
-    const url = `${this.baseURL}${endpoint}`;
+    const base = this.getBaseUrl().replace(/\/$/, "");
+    const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+    const url = `${base}${path}`;
 
     const defaultHeaders: Record<string, string> = {
       "Content-Type": "application/json",
@@ -176,12 +200,26 @@ class ApiClient {
     } catch (error) {
       console.error("API request failed:", error);
       console.error("Request URL:", url);
-      console.error("Request config:", config);
+      const headers = config.headers;
+      const headerLog =
+        headers instanceof Headers
+          ? Object.fromEntries(headers.entries())
+          : { ...(headers as Record<string, string>) };
+      console.error("Request config:", {
+        method: config.method ?? "GET",
+        headers: headerLog,
+        body: config.body,
+      });
 
       // Provide more specific error messages
       if (error instanceof TypeError && error.message === "Failed to fetch") {
+        const base = this.getBaseUrl();
+        const hint =
+          base.includes("/api/backend")
+            ? " Ensure the Nest API is running and matches BACKEND_URL in next.config (default http://127.0.0.1:8080), or set NEXT_PUBLIC_API_URL to your API base."
+            : " Ensure the API is reachable and CORS allows this origin, or set NEXT_PUBLIC_API_URL.";
         throw new Error(
-          `Cannot connect to backend server. Please check if the backend is running on ${this.baseURL}`
+          `Cannot reach API at ${base}.${hint} Request: ${url}`
         );
       }
 
@@ -478,6 +516,8 @@ class ApiClient {
     start_date: string;
     end_date: string;
     reason?: string;
+    /** HR/Admin only — target user id (same as employees.user_id) */
+    employee_id?: number;
   }): Promise<ApiResponse<any>> {
     return this.request<any>("/leaves/apply", {
       method: "POST",
@@ -504,6 +544,22 @@ class ApiClient {
 
   async cancelLeave(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/leaves/${id}`, { method: "DELETE" });
+  }
+
+  /** Update pending leave (dates, type, reason). Resets approval workflow on the server. */
+  async updatePendingLeave(
+    id: number,
+    body: {
+      start_date: string;
+      end_date: string;
+      leave_type_id: number;
+      reason?: string;
+    }
+  ): Promise<ApiResponse<unknown>> {
+    return this.request<unknown>(`/leaves/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
   }
 
   // Employee API methods - Base URL: /api/employee
@@ -1440,15 +1496,27 @@ class ApiClient {
   }
 
   // ── Leave Balance ────────────────────────────────────────────────────────
-  async getLeaveBalances(query?: { employee_id?: number; year?: number }): Promise<ApiResponse<any[]>> {
+  async getLeaveBalances(query?: {
+    employee_id?: number;
+    leave_type_id?: number;
+    year?: number;
+  }): Promise<ApiResponse<any[]>> {
     const params = new URLSearchParams();
-    if (query?.employee_id) params.append("employee_id", String(query.employee_id));
-    if (query?.year) params.append("year", String(query.year));
+    if (query?.employee_id != null) params.append("employee_id", String(query.employee_id));
+    if (query?.leave_type_id != null) params.append("leave_type_id", String(query.leave_type_id));
+    if (query?.year != null) params.append("year", String(query.year));
     const qs = params.toString();
     return this.request<any[]>(`/leaves/balance${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
 
-  async updateLeaveBalance(data: { employee_id: number; leave_type_id: number; year: number; balance: number }): Promise<ApiResponse<any>> {
+  /** Manual leave balance adjustment (HR/Admin). */
+  async updateLeaveBalance(data: {
+    leave_type_id: number;
+    employee_id?: number;
+    year?: number;
+    total_allocated?: number;
+    carried_forward?: number;
+  }): Promise<ApiResponse<any>> {
     return this.request<any>(`/leaves/balance`, {
       method: "PATCH",
       body: JSON.stringify(data),
@@ -1456,22 +1524,45 @@ class ApiClient {
   }
 
   // ── Leave Report ────────────────────────────────────────────
-  async getLeaveReport(query?: { year?: number; month?: number; department_id?: number }): Promise<ApiResponse<any>> {
+  async getLeaveReport(query?: {
+    year?: number;
+    month?: number;
+    department_id?: number;
+    employee_id?: number;
+    leave_type_id?: number;
+    /** YYYY-MM-DD — takes precedence over year/month when both from and to are set */
+    from?: string;
+    to?: string;
+  }): Promise<ApiResponse<any>> {
     const params = new URLSearchParams();
-    // Convert year/month to ISO from/to date strings the backend expects
-    const year = query?.year ?? new Date().getFullYear();
-    const month = query?.month;
-    if (month) {
-      const from = `${year}-${String(month).padStart(2, '0')}-01`;
-      const lastDay = new Date(year, month, 0).getDate();
-      const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-      params.append("from", from);
-      params.append("to", to);
+    const hasExplicitRange =
+      query?.from &&
+      query?.to &&
+      typeof query.from === "string" &&
+      typeof query.to === "string";
+    if (hasExplicitRange) {
+      params.append("from", query!.from!);
+      params.append("to", query!.to!);
     } else {
-      params.append("from", `${year}-01-01`);
-      params.append("to", `${year}-12-31`);
+      const year = query?.year ?? new Date().getFullYear();
+      const month = query?.month;
+      if (month) {
+        const from = `${year}-${String(month).padStart(2, "0")}-01`;
+        const lastDay = new Date(year, month, 0).getDate();
+        const to = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+        params.append("from", from);
+        params.append("to", to);
+      } else {
+        params.append("from", `${year}-01-01`);
+        params.append("to", `${year}-12-31`);
+      }
     }
-    if (query?.department_id) params.append("department_id", String(query.department_id));
+    if (query?.department_id != null)
+      params.append("department_id", String(query.department_id));
+    if (query?.employee_id != null)
+      params.append("employee_id", String(query.employee_id));
+    if (query?.leave_type_id != null)
+      params.append("leave_type_id", String(query.leave_type_id));
     const qs = params.toString();
     return this.request<any>(`/leaves/report${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
@@ -1515,7 +1606,7 @@ class ApiClient {
     const token = this.getToken();
     const formData = new FormData();
     files.forEach((f) => formData.append("resume_files", f));
-    const response = await fetch(`${this.baseURL}/jobs/${jobId}/resumes/upload`, {
+    const response = await fetch(`${this.getBaseUrl()}/jobs/${jobId}/resumes/upload`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
@@ -1561,7 +1652,7 @@ class ApiClient {
   }
 
   getCalendarConnectUrl(provider: 'google'): string {
-    return `${this.baseURL}/calendar/connect/${provider}`;
+    return `${this.getBaseUrl()}/calendar/connect/${provider}`;
   }
 
   // ── Announcements ─────────────────────────────────────────────────────────────
@@ -1611,4 +1702,6 @@ class ApiClient {
   }
 }
 
-export const apiClient = new ApiClient(API_BASE_URL);
+export const apiClient = new ApiClient(
+  process.env.NEXT_PUBLIC_API_URL?.trim() || undefined
+);

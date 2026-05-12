@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+import { getApiBaseUrl } from "@/lib/api";
 
 export default function CalendarOAuthCallback() {
   const router = useRouter();
@@ -24,7 +24,7 @@ export default function CalendarOAuthCallback() {
     }
 
     const params = new URLSearchParams({ code, state });
-    fetch(`${API_BASE}/calendar/oauth/callback?${params.toString()}`)
+    fetch(`${getApiBaseUrl()}/calendar/oauth/callback?${params.toString()}`)
       .then((res) => {
         if (res.ok) {
           router.replace("/hr-manager/settings?calendar=connected");

@@ -62,14 +62,15 @@ const initialState: TicketsState = {
 
 const extractPaginated = (data: any): { items: Ticket[]; pagination: TicketPagination } => {
   const items: Ticket[] = Array.isArray(data?.items) ? data.items : [];
-  const meta = data?.meta ?? {};
+  // apiClient maps Nest `pagination` → `meta`; accept either shape if a caller passes raw API data.
+  const meta = data?.meta ?? data?.pagination ?? {};
   return {
     items,
     pagination: {
       total: meta.total ?? 0,
       page: meta.page ?? 1,
       limit: meta.limit ?? 10,
-      totalPages: meta.totalPages ?? 0,
+      totalPages: meta.totalPages ?? meta.pages ?? 0,
     },
   };
 };

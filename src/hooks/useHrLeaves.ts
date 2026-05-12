@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { apiClient } from "@/lib/api";
 import type {
   HrLeaveRequestRow,
@@ -7,7 +7,7 @@ import type {
   LeaveListPaginationMeta,
 } from "@/types/leave.types";
 
-function inclusiveCalendarDays(startIso: string, endIso: string): number {
+export function inclusiveCalendarDays(startIso: string, endIso: string): number {
   const s = new Date(`${startIso}T12:00:00`);
   const e = new Date(`${endIso}T12:00:00`);
   if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 0;
@@ -23,12 +23,26 @@ function statusLabel(
   return "Pending";
 }
 
+function toPositiveInt(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.trunc(value);
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.trunc(n) : null;
+  }
+  return null;
+}
+
 function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
   if (!raw || typeof raw !== "object") return null;
   const leave = raw as Record<string, unknown>;
-  const id = leave.id;
-  const employeeId = leave.employee_id;
-  if (typeof id !== "number" || typeof employeeId !== "number") return null;
+  const id = toPositiveInt(leave.id);
+  const employeeId = toPositiveInt(leave.employee_id);
+  const ltObj = leave.leave_types as { id?: unknown } | undefined;
+  const leaveTypeId =
+    toPositiveInt(leave.leave_type_id) ?? toPositiveInt(ltObj?.id);
+  if (id == null || employeeId == null || leaveTypeId == null) return null;
 
   const emp = leave.employees as Record<string, unknown> | undefined;
   const user = emp?.users_employees_user_idTousers as
@@ -69,6 +83,7 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
 
   return {
     id,
+    leaveTypeId,
     employeeId: `EMP${String(employeeId).padStart(3, "0")}`,
     name,
     contact: phone,
@@ -89,6 +104,36 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
   };
 }
 
+function extractPaginatedLeaves(response: unknown): {
+  items: unknown[];
+  pagination: LeaveListPaginationMeta | null;
+} {
+  if (!response || typeof response !== "object") {
+    return { items: [], pagination: null };
+  }
+  const r = response as Record<string, unknown>;
+  const d = r.data;
+  if (
+    d &&
+    typeof d === "object" &&
+    Array.isArray((d as { items?: unknown }).items)
+  ) {
+    const p = d as {
+      items: unknown[];
+      pagination?: LeaveListPaginationMeta;
+    };
+    return { items: p.items, pagination: p.pagination ?? null };
+  }
+  if (Array.isArray((r as { items?: unknown }).items)) {
+    const p = r as {
+      items: unknown[];
+      pagination?: LeaveListPaginationMeta;
+    };
+    return { items: p.items, pagination: p.pagination ?? null };
+  }
+  return { items: [], pagination: null };
+}
+
 export function useHrLeaves(query: LeaveListQueryParams) {
   const [rows, setRows] = useState<HrLeaveRequestRow[]>([]);
   const [pagination, setPagination] = useState<LeaveListPaginationMeta | null>(
@@ -97,8 +142,18 @@ export function useHrLeaves(query: LeaveListQueryParams) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const stableQuery = useMemo(
-    () => query,
+  const querySig = useMemo(
+    () =>
+      JSON.stringify({
+        employee_id: query.employee_id ?? null,
+        department_id: query.department_id ?? null,
+        leave_type_id: query.leave_type_id ?? null,
+        status: query.status ?? null,
+        from: query.from ?? null,
+        to: query.to ?? null,
+        page: query.page ?? null,
+        limit: query.limit ?? null,
+      }),
     [
       query.employee_id,
       query.department_id,
@@ -111,22 +166,22 @@ export function useHrLeaves(query: LeaveListQueryParams) {
     ]
   );
 
+  // Parent often passes an inline object `{ status, limit }`; that reference changes every render.
+  // Only `querySig` should drive refetch — read latest params from a ref.
+  const queryRef = useRef(query);
+  queryRef.current = query;
+
   const fetchLeaves = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const response = await apiClient.getLeaves(stableQuery);
-      const payload = response.data;
-      if (!payload?.items) {
-        setRows([]);
-        setPagination(payload?.pagination ?? null);
-        return;
-      }
-      const mapped = (payload.items as unknown[])
+      const response = await apiClient.getLeaves(queryRef.current);
+      const { items, pagination: meta } = extractPaginatedLeaves(response);
+      const mapped = items
         .map(mapApiLeaveToRow)
         .filter((r): r is HrLeaveRequestRow => r !== null);
       setRows(mapped);
-      setPagination(payload.pagination ?? null);
+      setPagination(meta);
     } catch (err) {
       console.error("Error fetching leaves:", err);
       setError(
@@ -137,11 +192,11 @@ export function useHrLeaves(query: LeaveListQueryParams) {
     } finally {
       setIsLoading(false);
     }
-  }, [stableQuery]);
+  }, []);
 
   useEffect(() => {
-    fetchLeaves();
-  }, [fetchLeaves]);
+    void fetchLeaves();
+  }, [querySig, fetchLeaves]);
 
   return {
     rows,

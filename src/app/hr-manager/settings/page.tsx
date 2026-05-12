@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { CheckCircle, Link as LinkIcon, Unlink } from "lucide-react";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+import { getApiBaseUrl } from "@/lib/api";
 
 const getAuthHeaders = (): Record<string, string> => {
   const token =
@@ -40,7 +40,7 @@ export default function HRManagerSettings() {
   const fetchStatus = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/calendar/status`, {
+      const res = await fetch(`${getApiBaseUrl()}/calendar/status`, {
         headers: getAuthHeaders(),
       });
       if (res.ok) {
@@ -62,7 +62,7 @@ export default function HRManagerSettings() {
   const handleConnectGoogle = async () => {
     setConnecting(true);
     try {
-      const res = await fetch(`${API_BASE}/calendar/connect/google`, {
+      const res = await fetch(`${getApiBaseUrl()}/calendar/connect/google`, {
         headers: getAuthHeaders(),
       });
       const data = await res.json();
@@ -90,7 +90,7 @@ export default function HRManagerSettings() {
   const handleDisconnect = async () => {
     setDisconnecting(true);
     try {
-      const res = await fetch(`${API_BASE}/calendar/disconnect`, {
+      const res = await fetch(`${getApiBaseUrl()}/calendar/disconnect`, {
         method: "DELETE",
         headers: getAuthHeaders(),
       });

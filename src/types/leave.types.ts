@@ -103,6 +103,8 @@ export interface LeaveListPaginationMeta {
 /** Row shape for HR leave management table (mapped from API) */
 export interface HrLeaveRequestRow {
   id: number;
+  /** Backend `leave_types.id` for edits and filters */
+  leaveTypeId: number;
   employeeId: string;
   name: string;
   contact: string;

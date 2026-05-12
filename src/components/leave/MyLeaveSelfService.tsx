@@ -1,0 +1,526 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Search,
+  Plus,
+  CalendarDays,
+  Clock3,
+  CheckCircle2,
+  X,
+  Send,
+  Loader2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useTheme } from "@/hooks/useTheme";
+import { useToast } from "@/components/ui/use-toast";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  fetchLeaveTypes,
+  fetchMyLeaves,
+  submitLeaveRequest,
+  cancelMyLeave,
+  fetchMyLeaveBalances,
+} from "@/store/slices/leaveSlice";
+import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
+
+export interface MyLeaveSelfServiceProps {
+  /** Shorter layout for embedding under HR/Admin leave management. */
+  compact?: boolean;
+  /** Extra line under the title. */
+  subtitle?: string;
+}
+
+export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProps) {
+  const { themeClasses, cssVariables } = useTheme();
+  const { toast } = useToast();
+  const dispatch = useAppDispatch();
+  const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
+  const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
+  const myLeaves = useAppSelector((state) => state.leave.myLeaves) ?? [];
+  const myLeavesLoading = useAppSelector((state) => state.leave.myLeavesLoading);
+  const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
+  const myLeaveBalancesLoading = useAppSelector((state) => state.leave.myLeaveBalancesLoading);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("");
+  const [selectedType, setSelectedType] = useState("");
+  const [showNewRequestModal, setShowNewRequestModal] = useState(false);
+  const [newRequest, setNewRequest] = useState({
+    leaveTypeId: "",
+    startDate: "",
+    endDate: "",
+    reason: "",
+  });
+
+  useEffect(() => {
+    const year = new Date().getFullYear();
+    dispatch(fetchLeaveTypes());
+    dispatch(fetchMyLeaves(undefined));
+    dispatch(fetchMyLeaveBalances(year));
+  }, [dispatch]);
+
+  const balanceYear = new Date().getFullYear();
+
+  const mergedMyLeaveBalances = useMemo(
+    () =>
+      mergeLeaveTypesWithBalanceRecords(
+        leaveTypes.map((lt) => ({
+          id: lt.id,
+          name: lt.name,
+          annual_allowance: lt.annual_allowance,
+        })),
+        myLeaveBalances,
+        balanceYear,
+      ),
+    [leaveTypes, myLeaveBalances, balanceYear],
+  );
+
+  const leaveBalance = useMemo(() => {
+    const totalUsed = mergedMyLeaveBalances.reduce((sum, b) => sum + b.used, 0);
+    const totalAllowed = mergedMyLeaveBalances.reduce(
+      (sum, b) => sum + b.total_allocated + b.carried_forward,
+      0,
+    );
+    const totalRemaining = mergedMyLeaveBalances.reduce(
+      (sum, b) => sum + Math.max(0, b.total_allocated + b.carried_forward - b.used),
+      0,
+    );
+    return { totalUsed, totalRemaining, totalAllowed };
+  }, [mergedMyLeaveBalances]);
+
+  const leaveTypeOptions = ["All", ...leaveTypes.map((lt) => lt.name)];
+  const statuses = ["All", "pending", "approved", "rejected"];
+
+  const filteredRequests = myLeaves.filter((request: any) => {
+    const typeName = request.leave_types?.name ?? "";
+    const matchesSearch =
+      typeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (request.reason ?? "").toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      !selectedStatus ||
+      selectedStatus === "All" ||
+      (request.status ?? "").toLowerCase() === selectedStatus.toLowerCase();
+    const matchesType =
+      !selectedType || selectedType === "All" || typeName === selectedType;
+    return matchesSearch && matchesStatus && matchesType;
+  });
+
+  const totalRequests = myLeaves.length;
+  const pendingRequests = myLeaves.filter((r: any) => r.status === "pending").length;
+
+  const getStatusBadge = (status: string) => {
+    const s = status?.toLowerCase();
+    switch (s) {
+      case "pending":
+        return (
+          <Badge
+            variant="outline"
+            className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent"
+          >
+            <Clock3 className="w-3 h-3 mr-1" />
+            Pending
+          </Badge>
+        );
+      case "approved":
+        return (
+          <Badge
+            variant="outline"
+            className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent"
+          >
+            <CheckCircle2 className="w-3 h-3 mr-1" />
+            Approved
+          </Badge>
+        );
+      case "rejected":
+        return (
+          <Badge
+            variant="outline"
+            className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent"
+          >
+            <X className="w-3 h-3 mr-1" />
+            Rejected
+          </Badge>
+        );
+      default:
+        return <Badge variant="secondary">{status}</Badge>;
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      weekday: "short",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  const handleSubmitNewRequest = async () => {
+    if (!newRequest.leaveTypeId || !newRequest.startDate || !newRequest.endDate || !newRequest.reason) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+    const result = await dispatch(
+      submitLeaveRequest({
+        leave_type_id: Number(newRequest.leaveTypeId),
+        start_date: newRequest.startDate,
+        end_date: newRequest.endDate,
+        reason: newRequest.reason,
+      }),
+    );
+    if (submitLeaveRequest.rejected.match(result)) {
+      toast({
+        title: "Error",
+        description: (result.payload as string) || "Failed to submit request",
+        variant: "destructive",
+      });
+      return;
+    }
+    toast({
+      title: "Leave request submitted",
+      description: "Your leave request has been submitted for approval.",
+    });
+    setShowNewRequestModal(false);
+    setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "" });
+    dispatch(fetchMyLeaves(undefined));
+    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
+  };
+
+  const calculateDays = () => {
+    if (newRequest.startDate && newRequest.endDate) {
+      const start = new Date(newRequest.startDate);
+      const end = new Date(newRequest.endDate);
+      const diffTime = Math.abs(end.getTime() - start.getTime());
+      return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    }
+    return 0;
+  };
+
+  return (
+    <div className="space-y-6" style={cssVariables}>
+      <Card className="frosted-glass">
+        <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <CardTitle>{compact ? "My leave (self-service)" : "My leave"}</CardTitle>
+            <CardDescription className="mt-1 max-w-2xl">
+              {subtitle ??
+                "Apply for leave, see your requests, and check remaining days by type. You can cancel pending requests from the list."}
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            className={themeClasses.primaryButton}
+            onClick={() => setShowNewRequestModal(true)}
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            New request
+          </Button>
+        </CardHeader>
+        {compact ? (
+          <CardContent className="flex flex-wrap gap-4 text-sm text-muted-foreground border-t pt-4">
+            <span>
+              <strong className="text-foreground">{totalRequests}</strong> total
+            </span>
+            <span>
+              <strong className="text-foreground">{pendingRequests}</strong> pending
+            </span>
+            <span>
+              <strong className="text-foreground">{leaveBalance.totalRemaining}</strong> days remaining (all types)
+            </span>
+          </CardContent>
+        ) : null}
+      </Card>
+
+      <Tabs defaultValue="requests" className="space-y-6">
+        <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsTrigger value="requests">My requests</TabsTrigger>
+          <TabsTrigger value="balance">My balance</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="requests" className="space-y-6">
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative w-full sm:flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
+                    <Input
+                      placeholder="Search…"
+                      className="pl-10"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+                  <select
+                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
+                    value={selectedType}
+                    onChange={(e) => setSelectedType(e.target.value)}
+                    disabled={leaveTypesLoading}
+                  >
+                    {leaveTypeOptions.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
+                    value={selectedStatus}
+                    onChange={(e) => setSelectedStatus(e.target.value)}
+                  >
+                    {statuses.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Showing {filteredRequests.length} of {totalRequests} requests
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-0">
+              <div className="w-full overflow-x-auto">
+                <Table className="min-w-[720px]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className={themeClasses.primaryText}>Leave type</TableHead>
+                      <TableHead className={themeClasses.primaryText}>Dates</TableHead>
+                      <TableHead className={themeClasses.primaryText}>Duration</TableHead>
+                      <TableHead className={themeClasses.primaryText}>Reason</TableHead>
+                      <TableHead className={themeClasses.primaryText}>Status</TableHead>
+                      <TableHead className={`text-right ${themeClasses.primaryText}`}>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {myLeavesLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          Loading…
+                        </TableCell>
+                      </TableRow>
+                    ) : filteredRequests.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          No leave requests yet. Use New request to apply.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredRequests.map((request: any) => (
+                        <TableRow key={request.id}>
+                          <TableCell className="font-medium">
+                            {request.leave_types?.name ?? "—"}
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-mono text-sm">{formatDate(request.start_date)}</div>
+                            <div className="font-mono text-sm text-muted-foreground">
+                              to {formatDate(request.end_date)}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <CalendarDays className="w-4 h-4 text-muted-foreground" />
+                              <span>{request.calculated_days ?? request.days_taken ?? "—"} days</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="max-w-[200px] truncate" title={request.reason}>
+                            {request.reason ?? "—"}
+                          </TableCell>
+                          <TableCell>{getStatusBadge(request.status)}</TableCell>
+                          <TableCell className="text-right">
+                            {request.status === "pending" && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={async () => {
+                                  const result = await dispatch(cancelMyLeave(request.id));
+                                  if (cancelMyLeave.rejected.match(result)) {
+                                    toast({
+                                      title: "Error",
+                                      description: "Failed to cancel leave",
+                                      variant: "destructive",
+                                    });
+                                  } else {
+                                    toast({ title: "Cancelled", description: "Leave request cancelled." });
+                                    dispatch(fetchMyLeaves(undefined));
+                                    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
+                                  }
+                                }}
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="balance" className="space-y-6">
+          {myLeaveBalancesLoading ? (
+            <div className="flex justify-center py-12 text-muted-foreground">
+              <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+                {mergedMyLeaveBalances.length === 0 ? (
+                  <div className="sm:col-span-2 xl:col-span-4 text-center py-8 text-muted-foreground">
+                    No leave balance data
+                  </div>
+                ) : (
+                  mergedMyLeaveBalances.map((b) => (
+                    <Card key={b.id} className="frosted-glass">
+                      <CardHeader>
+                        <CardTitle className="text-lg">
+                          {b.leave_types?.name ?? "Leave"}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-3xl font-bold mb-2">
+                          {Math.max(0, b.total_allocated + b.carried_forward - b.used)}
+                        </div>
+                        <p className="text-sm text-muted-foreground">days remaining</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {b.used} used of {b.total_allocated + b.carried_forward} allocated
+                        </p>
+                        {b.fromPolicy ? (
+                          <p className="text-xs text-muted-foreground mt-2">
+                            No balance record for {balanceYear} yet — default from leave type.
+                          </p>
+                        ) : null}
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
+
+              <Card className="frosted-glass">
+                <CardHeader>
+                  <CardTitle>Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <span className="text-sm font-medium">Total used</span>
+                    <span className="text-xl font-bold text-red-600">{leaveBalance.totalUsed}</span>
+                  </div>
+                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <span className="text-sm font-medium">Total remaining</span>
+                    <span className="text-xl font-bold text-green-600">{leaveBalance.totalRemaining}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={showNewRequestModal} onOpenChange={setShowNewRequestModal}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>New leave request</DialogTitle>
+            <DialogDescription>
+              Submit a leave request for yourself. Your manager or HR will review it.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>Leave type *</Label>
+              <select
+                className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                value={newRequest.leaveTypeId}
+                onChange={(e) => setNewRequest({ ...newRequest, leaveTypeId: e.target.value })}
+                disabled={leaveTypesLoading}
+              >
+                <option value="">Select…</option>
+                {leaveTypes.map((lt) => (
+                  <option key={lt.id} value={lt.id}>
+                    {lt.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Start *</Label>
+                <Input
+                  type="date"
+                  value={newRequest.startDate}
+                  onChange={(e) => setNewRequest({ ...newRequest, startDate: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>End *</Label>
+                <Input
+                  type="date"
+                  value={newRequest.endDate}
+                  min={newRequest.startDate}
+                  onChange={(e) => setNewRequest({ ...newRequest, endDate: e.target.value })}
+                />
+              </div>
+            </div>
+            {newRequest.startDate && newRequest.endDate ? (
+              <p className="text-sm text-muted-foreground">
+                Calendar span: <strong>{calculateDays()}</strong> day(s)
+              </p>
+            ) : null}
+            <div className="space-y-2">
+              <Label>Reason *</Label>
+              <Textarea
+                rows={3}
+                value={newRequest.reason}
+                onChange={(e) => setNewRequest({ ...newRequest, reason: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowNewRequestModal(false)}>
+              Cancel
+            </Button>
+            <Button className={themeClasses.primaryButton} onClick={() => void handleSubmitNewRequest()}>
+              <Send className="w-4 h-4 mr-2" />
+              Submit
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

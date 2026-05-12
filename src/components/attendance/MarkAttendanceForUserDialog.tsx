@@ -41,7 +41,7 @@ export function MarkAttendanceForUserDialog({
   employeeOptions,
   onSuccess,
   title = "Record attendance for someone else",
-  description = "Uses POST /attendance/mark with employeeId. Event time sets both the attendance date and clock time.",
+  description = "Choose who to record attendance for, then check in or out. The date and time you set are stored with the record.",
 }: MarkAttendanceForUserDialogProps) {
   const { themeClasses } = useTheme();
   const { toast } = useToast();
@@ -98,12 +98,14 @@ export function MarkAttendanceForUserDialog({
         action: AttendanceAction;
         employeeId: number;
         eventTime: string;
+        attendanceDate: string;
         shiftId?: number;
         notes?: string;
       } = {
         action,
         employeeId: uid,
         eventTime,
+        attendanceDate: eventLocal.slice(0, 10),
       };
       const sid = shiftId ? parseInt(shiftId, 10) : NaN;
       if (shiftId && !Number.isNaN(sid)) payload.shiftId = sid;

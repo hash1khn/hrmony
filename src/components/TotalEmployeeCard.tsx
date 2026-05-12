@@ -26,20 +26,19 @@ interface DepartmentData {
 const TotalEmployeeCard = () => {
   const dispatch = useAppDispatch();
   const { employees, totalCount, isLoading } = useAppSelector((s) => s.employees);
-  const { departments } = useAppSelector((s) => s.organization);
 
   useEffect(() => {
     dispatch(fetchEmployees({ pageSize: 100 }));
-    dispatch(fetchDepartments(undefined));
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
 
-  // Group employees by department
+  // Group employees by department name on each row (do not require /department/search to succeed first).
   const departmentData: DepartmentData[] = useMemo(() => {
-    if (!employees.length || !departments.length) return [];
+    if (!employees.length) return [];
 
     const deptMap: Record<string, number> = {};
     employees.forEach((emp) => {
-      const deptName = emp.department || "Other";
+      const deptName = (emp.department && emp.department.trim()) || "Other";
       deptMap[deptName] = (deptMap[deptName] ?? 0) + 1;
     });
 
@@ -53,7 +52,7 @@ const TotalEmployeeCard = () => {
         percentage: Math.round((value / total) * 100),
         color: CHART_COLORS[i % CHART_COLORS.length],
       }));
-  }, [employees, departments]);
+  }, [employees]);
 
   const chartRef = useRef<HTMLDivElement>(null);
   const [chartSize, setChartSize] = useState({ inner: 40, outer: 70 });
