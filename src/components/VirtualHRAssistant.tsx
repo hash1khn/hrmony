@@ -280,7 +280,7 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
         onClick={handleToggle}
         className={cn(
           "h-14 w-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center relative overflow-hidden",
-          !hasInteracted && "animate-bounce"
+          !hasInteracted && "hover:animate-bounce"
         )}
         style={{
           background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})`,

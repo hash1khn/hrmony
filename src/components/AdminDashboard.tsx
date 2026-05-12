@@ -4,7 +4,7 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import CalendarCard from './CalendarCard';
-import { Users, BarChart3, Sparkles, UserPlus, ShieldPlus, BadgeDollarSign, LineChart, Settings } from 'lucide-react';
+import { Users, BarChart3, Sparkles, UserPlus, ShieldPlus, BadgeDollarSign, LineChart, Settings, Clock } from 'lucide-react';
 
 const AdminDashboard = () => {
   const mainKpiData = [
@@ -29,6 +29,7 @@ const AdminDashboard = () => {
   const quickActions = [
     { name: 'Add Employee', icon: UserPlus, color: 'bg-primary/15', href: '/admin/hr-management' },
     { name: 'Create HR Manager', icon: ShieldPlus, color: 'bg-secondary/15', href: '/admin/hr-management' },
+    { name: 'Attendance', icon: Clock, color: 'bg-emerald-500/15', href: '/admin/attendance' },
     { name: 'Approve Payroll', icon: BadgeDollarSign, color: 'bg-chart-1/15', href: '/admin/approvals' },
     { name: 'Org Setup', icon: Settings, color: 'bg-muted/15', href: '/admin/organization' },
     { name: 'View Reports', icon: LineChart, color: 'bg-chart-3/15', href: '/admin/reports' }

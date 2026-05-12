@@ -335,7 +335,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
             </Button>
           )}
           {run.status === 'in_review' && (
-            <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white"
+            <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground"
               onClick={() => setConfirmReleaseOpen(true)} disabled={!!actionLoading}>
               {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Release Payroll
@@ -477,7 +477,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
           </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmReleaseOpen(false)}>Cancel</Button>
-            <Button className="bg-green-600 hover:bg-green-700 text-white"
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground"
               onClick={() => { setConfirmReleaseOpen(false); onAction('release'); }}
               disabled={!!actionLoading}>
               {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -570,7 +570,7 @@ function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, o
                             )}
                             {run.status === 'in_review' && (
                               <DropdownMenuItem onClick={() => onRelease(run.id)}>
-                                <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release Payroll
+                                <CheckCircle2 className="mr-2 h-4 w-4 text-primary" /> Release Payroll
                               </DropdownMenuItem>
                             )}
                             {run.status === 'released' && (

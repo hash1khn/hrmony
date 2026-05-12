@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { UserPlus, Users, Settings, BarChart3, ArrowRight } from "lucide-react";
+import { UserPlus, Users, Settings, BarChart3, ArrowRight, Clock } from "lucide-react";
 import Link from "next/link";
 
 const QuickActionBar: React.FC = () => {
@@ -14,6 +14,15 @@ const QuickActionBar: React.FC = () => {
       color: "theme-primary",
       iconColor: "text-icon-primary",
       hoverColor: "hover-theme-primary"
+    },
+    {
+      title: "Attendance",
+      description: "View and manage attendance records",
+      icon: Clock,
+      href: "/admin/attendance",
+      color: "theme-secondary",
+      iconColor: "text-icon-secondary",
+      hoverColor: "hover-theme-secondary"
     },
     {
       title: "Add Employee",

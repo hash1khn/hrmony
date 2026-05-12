@@ -806,15 +806,15 @@ export default function EmployeeManagement() {
               <div>
                 <h3 className="font-semibold mb-3">Quick Stats</h3>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-blue-50 rounded-lg">
-                    <p className="text-sm text-blue-600">Tenure</p>
-                    <p className="font-bold text-blue-900">
+                  <div className="p-4 bg-primary/5 rounded-lg">
+                    <p className="text-sm text-primary">Tenure</p>
+                    <p className="font-bold text-primary">
                       {Math.floor((new Date().getTime() - new Date(selectedEmployee.hireDate).getTime()) / (1000 * 60 * 60 * 24 * 30))} months
                     </p>
                   </div>
-                  <div className="p-4 bg-green-50 rounded-lg">
-                    <p className="text-sm text-green-600">Department</p>
-                    <p className="font-bold text-green-900">
+                  <div className="p-4 bg-primary/5 rounded-lg">
+                    <p className="text-sm text-primary">Department</p>
+                    <p className="font-bold text-primary">
                       {departmentStats[selectedEmployee.department]} employees
                     </p>
                   </div>

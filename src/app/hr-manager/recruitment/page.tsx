@@ -1361,11 +1361,11 @@ export default function HRManagerRecruitment() {
 
                         {/* Ramp-up */}
                         {s.ramp_up_verdict && (
-                          <div className="p-4 rounded-lg border border-blue-100 bg-blue-50">
-                            <p className="text-sm font-semibold mb-1 flex items-center gap-2 text-blue-800">
+                          <div className="p-4 rounded-lg border border-primary/20 bg-primary/5">
+                            <p className="text-sm font-semibold mb-1 flex items-center gap-2 text-primary">
                               <Clock className="w-4 h-4" /> Ramp-up Assessment
                             </p>
-                            <p className="text-sm text-blue-900">
+                            <p className="text-sm text-primary/80">
                               {s.ramp_up_verdict}
                             </p>
                           </div>

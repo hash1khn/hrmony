@@ -39,6 +39,8 @@ export interface AttendanceEmployee {
     last_name: string;
     phone?: string;
     email?: string;
+    /** Account role on `public_users` (used for HR-scoped attendance APIs). */
+    role?: string;
   };
 }
 
@@ -117,9 +119,9 @@ export interface MyAttendanceResponse {
   dateTo: string;
 }
 
-// Paginated Attendance Response
+// Paginated Attendance Response (matches backend SerializePaginatedResponse: { items, pagination })
 export interface PaginatedAttendanceResponse {
-  data: Attendance[];
+  items: Attendance[];
   pagination: {
     page: number;
     limit: number;
