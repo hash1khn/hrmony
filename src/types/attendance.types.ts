@@ -64,6 +64,8 @@ export interface MarkAttendanceDto {
   action: AttendanceAction;
   employeeId?: number;
   eventTime?: string; // ISO 8601 datetime
+  /** Local calendar date (YYYY-MM-DD) for the row; should match dashboard filters */
+  attendanceDate?: string;
   shiftId?: number;
   notes?: string; // max 500 characters
 }
@@ -95,7 +97,7 @@ export interface AttendanceQueryDto {
   from?: string; // YYYY-MM-DD
   to?: string; // YYYY-MM-DD
   page?: number;
-  limit?: number; // max 100
+  limit?: number; // server max 500 (org-wide list)
 }
 
 // Attendance Summary

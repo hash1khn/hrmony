@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { apiClient } from "@/lib/api";
 import type {
   HrLeaveRequestRow,
@@ -166,11 +166,16 @@ export function useHrLeaves(query: LeaveListQueryParams) {
     ]
   );
 
+  // Parent often passes an inline object `{ status, limit }`; that reference changes every render.
+  // Only `querySig` should drive refetch — read latest params from a ref.
+  const queryRef = useRef(query);
+  queryRef.current = query;
+
   const fetchLeaves = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const response = await apiClient.getLeaves(query);
+      const response = await apiClient.getLeaves(queryRef.current);
       const { items, pagination: meta } = extractPaginatedLeaves(response);
       const mapped = items
         .map(mapApiLeaveToRow)
@@ -187,11 +192,11 @@ export function useHrLeaves(query: LeaveListQueryParams) {
     } finally {
       setIsLoading(false);
     }
-  }, [querySig, query]);
+  }, []);
 
   useEffect(() => {
-    fetchLeaves();
-  }, [fetchLeaves]);
+    void fetchLeaves();
+  }, [querySig, fetchLeaves]);
 
   return {
     rows,

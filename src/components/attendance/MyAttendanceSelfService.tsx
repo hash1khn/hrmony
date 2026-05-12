@@ -45,6 +45,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyAttendance, markAttendance } from "@/store/slices/attendanceSlice";
 import { fetchLeaveTypes, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
 import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
+import { localDateString } from "@/lib/dateUtils";
 import {
   AttendanceViewType,
   AttendanceStatus,
@@ -76,9 +77,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
 
   const [viewType, setViewType] = useState<AttendanceViewType>(AttendanceViewType.MONTHLY);
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split("T")[0],
-  );
+  const [selectedDate, setSelectedDate] = useState<string>(localDateString);
   const [location, setLocation] = useState<string>("Office");
   const [shiftIdMark, setShiftIdMark] = useState<string>("");
   const [isActionLoading, setIsActionLoading] = useState(false);
@@ -118,19 +117,29 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
     [leaveTypes, myLeaveBalances, balanceYear],
   );
 
-  const today = new Date().toISOString().split("T")[0];
-  const dayKey = (d: string) => (d || "").split("T")[0];
+  // Use local calendar date so it matches how attendance was saved (attendanceDate: localDateString()).
+  // new Date().toISOString() gives the UTC date, which is yesterday in UTC+5 before midnight UTC.
+  const today = localDateString();
+  const dayKey = (d: string | null | undefined) => {
+    if (!d) return "";
+    // Prisma @db.Date fields come back as "YYYY-MM-DDT00:00:00.000Z"; take the calendar portion.
+    const s = String(d).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    return s.slice(0, 10);
+  };
 
   const refreshTodayRow = React.useCallback(async () => {
+    // `today` is in the dep array so the callback re-creates after midnight.
+    const localToday = localDateString();
     try {
       const res = await apiClient.getMyAttendance({
         view: AttendanceViewType.DAILY,
-        date: today,
+        date: localToday,
         limit: 50,
       });
       const rows = res?.data?.attendances ?? [];
       const match =
-        rows.find((a: Attendance) => dayKey(a.date) === today) ?? null;
+        rows.find((a: Attendance) => dayKey(a.date) === localToday) ?? null;
       setTodayRow(match);
     } catch {
       setTodayRow(null);
@@ -206,8 +215,10 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
         action: AttendanceAction;
         notes?: string;
         shiftId?: number;
+        attendanceDate: string;
       } = {
         action: AttendanceAction.CHECK_IN,
+        attendanceDate: localDateString(),
         notes: location !== "Office" ? `Location: ${location}` : undefined,
       };
       const sid = shiftIdMark ? parseInt(shiftIdMark, 10) : NaN;
@@ -245,8 +256,10 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
         action: AttendanceAction;
         notes?: string;
         shiftId?: number;
+        attendanceDate: string;
       } = {
         action: AttendanceAction.CHECK_OUT,
+        attendanceDate: localDateString(),
         notes: location !== "Office" ? `Location: ${location}` : undefined,
       };
       const sidOut = shiftIdMark ? parseInt(shiftIdMark, 10) : NaN;

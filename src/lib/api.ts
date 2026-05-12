@@ -83,20 +83,44 @@ import {
   AnnouncementPaginatedResponse,
 } from "@/types/announcement";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+/**
+ * Resolves the API origin for `fetch`.
+ * - If `NEXT_PUBLIC_API_URL` is set, it wins (direct to your API host).
+ * - In the browser with no env: same-origin `/api/backend/...` (see `next.config.ts` rewrites → Nest).
+ * - On the server with no env: `BACKEND_URL` or `http://127.0.0.1:8080` (SSR / scripts).
+ */
+function resolveApiBaseUrl(fixedFromEnv?: string | null): string {
+  const trimmed = fixedFromEnv?.trim().replace(/\/$/, "");
+  if (trimmed) return trimmed;
+  if (typeof window !== "undefined") {
+    return `${window.location.origin.replace(/\/$/, "")}/api/backend`;
+  }
+  const serverFallback =
+    (typeof process !== "undefined" &&
+      process.env.BACKEND_URL?.trim().replace(/\/$/, "")) ||
+    "http://127.0.0.1:8080";
+  return serverFallback;
+}
+
+/** Same base URL logic as `apiClient` (for raw `fetch` outside the client). */
+export function getApiBaseUrl(): string {
+  return resolveApiBaseUrl(process.env.NEXT_PUBLIC_API_URL?.trim() || undefined);
+}
 
 class ApiClient {
-  private baseURL: string;
+  constructor(private readonly fixedBase?: string | null) {}
 
-  constructor(baseURL: string) {
-    this.baseURL = baseURL;
+  private getBaseUrl(): string {
+    return resolveApiBaseUrl(this.fixedBase ?? null);
   }
 
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
-    const url = `${this.baseURL}${endpoint}`;
+    const base = this.getBaseUrl().replace(/\/$/, "");
+    const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+    const url = `${base}${path}`;
 
     const defaultHeaders: Record<string, string> = {
       "Content-Type": "application/json",
@@ -176,12 +200,26 @@ class ApiClient {
     } catch (error) {
       console.error("API request failed:", error);
       console.error("Request URL:", url);
-      console.error("Request config:", config);
+      const headers = config.headers;
+      const headerLog =
+        headers instanceof Headers
+          ? Object.fromEntries(headers.entries())
+          : { ...(headers as Record<string, string>) };
+      console.error("Request config:", {
+        method: config.method ?? "GET",
+        headers: headerLog,
+        body: config.body,
+      });
 
       // Provide more specific error messages
       if (error instanceof TypeError && error.message === "Failed to fetch") {
+        const base = this.getBaseUrl();
+        const hint =
+          base.includes("/api/backend")
+            ? " Ensure the Nest API is running and matches BACKEND_URL in next.config (default http://127.0.0.1:8080), or set NEXT_PUBLIC_API_URL to your API base."
+            : " Ensure the API is reachable and CORS allows this origin, or set NEXT_PUBLIC_API_URL.";
         throw new Error(
-          `Cannot connect to backend server. Please check if the backend is running on ${this.baseURL}`
+          `Cannot reach API at ${base}.${hint} Request: ${url}`
         );
       }
 
@@ -1568,7 +1606,7 @@ class ApiClient {
     const token = this.getToken();
     const formData = new FormData();
     files.forEach((f) => formData.append("resume_files", f));
-    const response = await fetch(`${this.baseURL}/jobs/${jobId}/resumes/upload`, {
+    const response = await fetch(`${this.getBaseUrl()}/jobs/${jobId}/resumes/upload`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
@@ -1614,7 +1652,7 @@ class ApiClient {
   }
 
   getCalendarConnectUrl(provider: 'google'): string {
-    return `${this.baseURL}/calendar/connect/${provider}`;
+    return `${this.getBaseUrl()}/calendar/connect/${provider}`;
   }
 
   // ── Announcements ─────────────────────────────────────────────────────────────
@@ -1664,4 +1702,6 @@ class ApiClient {
   }
 }
 
-export const apiClient = new ApiClient(API_BASE_URL);
+export const apiClient = new ApiClient(
+  process.env.NEXT_PUBLIC_API_URL?.trim() || undefined
+);

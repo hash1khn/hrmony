@@ -18,9 +18,10 @@ const RecruitmentOverview = () => {
 
   // Derive pipeline counts from jobs data
   const pipelineData = useMemo(() => {
-    const openJobs = jobs.filter((j) => j.status === JOB_STATUS.OPEN).length;
-    const closedJobs = jobs.filter((j) => j.status === JOB_STATUS.CLOSED).length;
-    const filledJobs = jobs.filter((j) => j.status === JOB_STATUS.FILLED).length;
+    const norm = (j: (typeof jobs)[0]) => String(j.status ?? "").trim().toLowerCase();
+    const openJobs = jobs.filter((j) => norm(j) === JOB_STATUS.OPEN).length;
+    const closedJobs = jobs.filter((j) => norm(j) === JOB_STATUS.CLOSED).length;
+    const filledJobs = jobs.filter((j) => norm(j) === JOB_STATUS.FILLED).length;
     const totalApplications = jobs.reduce((sum, j) => sum + (j._count?.job_applications ?? 0), 0);
 
     return [
@@ -38,8 +39,9 @@ const RecruitmentOverview = () => {
       .slice(0, 3);
   }, [jobs]);
 
-  const getStatusBadge = (status: JOB_STATUS) => {
-    switch (status) {
+  const getStatusBadge = (status: JOB_STATUS | string) => {
+    const s = String(status ?? "").trim().toLowerCase() as JOB_STATUS;
+    switch (s) {
       case JOB_STATUS.OPEN:
         return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Open</Badge>;
       case JOB_STATUS.FILLED:
@@ -143,7 +145,7 @@ const RecruitmentOverview = () => {
             <div>
               <p className="text-sm text-gray-600">Open Positions</p>
               <p className="text-lg font-bold text-gray-900">
-                {isLoading ? "—" : jobs.filter((j) => j.status === JOB_STATUS.OPEN).length}
+                {isLoading ? "—" : jobs.filter((j) => String(j.status ?? "").trim().toLowerCase() === JOB_STATUS.OPEN).length}
               </p>
             </div>
           </div>

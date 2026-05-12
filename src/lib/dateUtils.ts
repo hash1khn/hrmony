@@ -19,3 +19,19 @@ export function localDateStringDaysAgo(daysAgo: number): string {
   d.setDate(d.getDate() - daysAgo);
   return localDateString(d);
 }
+
+/**
+ * Normalizes an API `date` / datetime to a calendar key `YYYY-MM-DD` for comparisons with `localDateString()`.
+ * Plain `YYYY-MM-DD` is returned as-is (avoid `Date` parsing, which treats that form as UTC and can shift the local day).
+ * Values with a time component are interpreted in local time via `Date`.
+ */
+export function toLocalDateKey(iso: string | undefined | null): string {
+  if (iso == null || iso === "") return "";
+  const s = String(iso).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) {
+    return s.length >= 10 ? s.slice(0, 10) : s;
+  }
+  return localDateString(d);
+}

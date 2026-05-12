@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Users, CalendarDays, Ticket } from "lucide-react";
 import KPICard from "@/components/KPICard";
 import WelcomeBanner from "@/components/WelcomeBanner";
@@ -10,12 +10,11 @@ import TicketManagement from "@/components/TicketManagement";
 import RecruitmentOverview from "@/components/RecruitmentOverview";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { fetchAttendances } from "@/store/slices/attendanceSlice";
 import { fetchTickets } from "@/store/slices/ticketsSlice";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
 import { AttendanceStatus } from "@/types/attendance.types";
 import { TICKET_STATUS } from "@/types/ticket.types";
-import { localDateString } from "@/lib/dateUtils";
+import { localDateString, toLocalDateKey } from "@/lib/dateUtils";
 
 const HRManagerDashboard = () => {
   const dispatch = useAppDispatch();
@@ -23,11 +22,12 @@ const HRManagerDashboard = () => {
   // Get today's date string using local timezone (avoids UTC-offset issue)
   const todayStr = localDateString();
 
-  // Fetch today's attendance data
   const { attendances, listLoading: attendanceLoading } = useAppSelector((s) => s.attendance);
-  useEffect(() => {
-    dispatch(fetchAttendances({ from: todayStr, to: todayStr, limit: 100 }));
-  }, [dispatch, todayStr]);
+
+  const todayAttendancesKpi = useMemo(
+    () => attendances.filter((a) => toLocalDateKey(a.date) === todayStr),
+    [attendances, todayStr]
+  );
 
   // Fetch tickets
   const { tickets, isLoading: ticketsLoading } = useAppSelector((s) => s.tickets);
@@ -39,8 +39,8 @@ const HRManagerDashboard = () => {
   const { rows: leaveRows, pagination: leavePagination, isLoading: leavesLoading } = useHrLeaves({ status: "pending", limit: 100 });
 
   // Derive KPI values from real data
-  const todayAbsent = attendances.filter((a) => a.status === AttendanceStatus.ABSENT).length;
-  const todayLate = attendances.filter((a) => a.status === AttendanceStatus.LATE).length;
+  const todayAbsent = todayAttendancesKpi.filter((a) => a.status === AttendanceStatus.ABSENT).length;
+  const todayLate = todayAttendancesKpi.filter((a) => a.status === AttendanceStatus.LATE).length;
   const openTickets = tickets.filter((t) => t.status === TICKET_STATUS.OPEN || t.status === TICKET_STATUS.IN_PROGRESS).length;
   // Use pagination.total for the accurate server-side count; fall back to rows.length while loading
   const pendingLeaves = leavePagination?.total ?? leaveRows.length;

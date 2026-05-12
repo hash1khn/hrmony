@@ -14,7 +14,7 @@ const KPIGrid: React.FC = () => {
   // Real departments data
   const { departments, isLoading: deptsLoading } = useAppSelector((s) => s.organization);
   useEffect(() => {
-    dispatch(fetchDepartments(undefined));
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
 
   const { runs, runsLoading } = useAppSelector((s) => s.payroll);

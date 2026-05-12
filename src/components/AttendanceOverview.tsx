@@ -3,126 +3,141 @@
 import React, { useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, LineChart, Line,
+} from "recharts";
 import { Users, Clock, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
 import CalendarCard from "@/components/CalendarCard";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchAttendances } from "@/store/slices/attendanceSlice";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
-import { AttendanceStatus } from "@/types/attendance.types";
+import { AttendanceStatus, type Attendance } from "@/types/attendance.types";
+import { localDateString, localDateStringDaysAgo, toLocalDateKey } from "@/lib/dateUtils";
+
+/** Normalize API / Prisma enum quirks (spacing, casing). */
+function normStatus(status: unknown): string {
+  return String(status ?? "").trim().toLowerCase().replace(/\s+/g, "_");
+}
+
+/**
+ * An employee row counts as "attended" when:
+ *  a) they have a check-in timestamp (most reliable), OR
+ *  b) their status is present / late / half_day (covers manually-entered rows).
+ */
+function hasAttended(a: Attendance): boolean {
+  if (a.check_in_time) return true;
+  const s = normStatus(a.status);
+  return s === AttendanceStatus.PRESENT || s === AttendanceStatus.LATE || s === AttendanceStatus.HALF_DAY;
+}
+
+function getLabel(a: Attendance): string {
+  const s = normStatus(a.status);
+  if (s === AttendanceStatus.ABSENT) return "Absent";
+  if (s === AttendanceStatus.LATE) return "Late";
+  if (s === AttendanceStatus.ON_LEAVE) return "On Leave";
+  if (s === AttendanceStatus.HALF_DAY) return "Half Day";
+  if (s === AttendanceStatus.HOLIDAY) return "Holiday";
+  if (s === AttendanceStatus.WEEKEND) return "Weekend";
+  return "Present";
+}
 
 const AttendanceOverview = () => {
   const dispatch = useAppDispatch();
 
-  // Compute "today" and "last 7 days" using local dates
-  const todayStr = useMemo(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  }, []);
-
-  const sevenDaysAgoStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 6);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  }, []);
+  // Stable date strings — memoized so useEffect deps don't flicker between renders
+  const todayStr = useMemo(() => localDateString(), []);
+  const sevenDaysAgoStr = useMemo(() => localDateStringDaysAgo(6), []);
 
   const { attendances, listLoading: isLoading } = useAppSelector((s) => s.attendance);
   const { departments } = useAppSelector((s) => s.organization);
 
   useEffect(() => {
-    // Attendance stats derived from fetched records (limit: 100).
-    // May be approximate for organisations with more than 100 daily attendance records.
-    // A backend aggregate endpoint would be needed for exact counts.
-    dispatch(fetchAttendances({ from: sevenDaysAgoStr, to: todayStr, limit: 100 }));
-    dispatch(fetchDepartments(undefined));
+    dispatch(fetchAttendances({ from: sevenDaysAgoStr, to: todayStr, limit: 500 }));
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch, sevenDaysAgoStr, todayStr]);
 
-  // Split into today and last 7 days for different visualizations
+  // Today's attendance rows (matched by local calendar date)
   const todayAttendances = useMemo(
-    () => attendances.filter((a) => a.date?.slice(0, 10) === todayStr),
-    [attendances, todayStr]
+    () => attendances.filter((a) => toLocalDateKey(a.date) === todayStr),
+    [attendances, todayStr],
   );
 
-  // Department attendance for "today" bar chart
+  // Department bar chart — seeded from departments, counted from today's rows
   const departmentData = useMemo(() => {
-    if (!departments.length || !todayAttendances.length) return [];
     const deptMap: Record<number, { name: string; present: number; total: number }> = {};
-    departments.forEach((d) => {
-      deptMap[d.id] = { name: d.name, present: 0, total: 0 };
-    });
+    departments.forEach((d) => { deptMap[d.id] = { name: d.name, present: 0, total: 0 }; });
+
     todayAttendances.forEach((a) => {
       const deptId = a.employees?.department_id;
-      if (deptId != null && deptMap[deptId]) {
-        deptMap[deptId].total += 1;
-        if (
-          a.status === AttendanceStatus.PRESENT ||
-          a.status === AttendanceStatus.LATE ||
-          a.status === AttendanceStatus.HALF_DAY
-        ) {
-          deptMap[deptId].present += 1;
-        }
+      if (deptId == null) return;
+      if (!deptMap[deptId]) {
+        deptMap[deptId] = {
+          name: departments.find((d) => d.id === deptId)?.name ?? `Dept #${deptId}`,
+          present: 0,
+          total: 0,
+        };
       }
+      deptMap[deptId].total += 1;
+      if (hasAttended(a)) deptMap[deptId].present += 1;
     });
+
     return Object.values(deptMap)
       .filter((d) => d.total > 0)
       .map((d) => ({
-        department: d.name.length > 10 ? d.name.slice(0, 10) + "…" : d.name,
-        attendance: d.total > 0 ? Math.round((d.present / d.total) * 100) : 0,
+        department: d.name.length > 12 ? d.name.slice(0, 12) + "\u2026" : d.name,
         present: d.present,
         total: d.total,
+        attendance: Math.round((d.present / Math.max(d.total, 1)) * 100),
       }));
   }, [departments, todayAttendances]);
 
-  // 7-day trend: attendance % per day
+  // 7-day trend — null rate for days with no data so the line doesn't render a misleading 0
   const trendData = useMemo(() => {
     const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const dayMap: Record<string, { present: number; total: number; label: string }> = {};
+
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      dayMap[key] = { present: 0, total: 0, label: DAY_LABELS[d.getDay()] };
+      dayMap[localDateString(d)] = { present: 0, total: 0, label: DAY_LABELS[d.getDay()] };
     }
+
     attendances.forEach((a) => {
-      const key = a.date?.slice(0, 10) ?? "";
+      const key = toLocalDateKey(a.date);
       if (!dayMap[key]) return;
       dayMap[key].total += 1;
-      if (
-        a.status === AttendanceStatus.PRESENT ||
-        a.status === AttendanceStatus.LATE ||
-        a.status === AttendanceStatus.HALF_DAY
-      ) {
-        dayMap[key].present += 1;
-      }
+      if (hasAttended(a)) dayMap[key].present += 1;
     });
+
     return Object.entries(dayMap).map(([, v]) => ({
       day: v.label,
-      attendance: v.total > 0 ? Math.round((v.present / v.total) * 100) : 0,
+      present: v.present,
+      total: v.total,
+      rate: v.total > 0 ? Math.round((v.present / v.total) * 100) : null,
     }));
   }, [attendances]);
 
-  // Today's employee list (up to 6 entries)
+  const trendHasData = trendData.some((d) => d.total > 0);
+
+  // Today's employee list (up to 8 entries)
   const employeeList = useMemo(() => {
-    return todayAttendances.slice(0, 6).map((a) => {
+    return todayAttendances.slice(0, 8).map((a) => {
       const userInfo = a.employees?.users_employees_user_idTousers;
       const firstName = userInfo?.first_name ?? "";
       const lastName = userInfo?.last_name ?? "";
       const name = `${firstName} ${lastName}`.trim() || `Employee #${a.employee_id}`;
       const checkIn = a.check_in_time
         ? new Date(a.check_in_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-        : "-";
-      let statusLabel = "Present";
-      if (a.status === AttendanceStatus.ABSENT) statusLabel = "Absent";
-      else if (a.status === AttendanceStatus.LATE) statusLabel = "Late";
-      else if (a.status === AttendanceStatus.ON_LEAVE) statusLabel = "On Leave";
+        : "\u2014";
       const deptId = a.employees?.department_id;
       const dept = deptId != null ? (departments.find((d) => d.id === deptId)?.name ?? "") : "";
-      return { name, checkIn, status: statusLabel, department: dept };
+      return { name, checkIn, status: getLabel(a), department: dept };
     });
   }, [todayAttendances, departments]);
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
+  const getStatusBadge = (s: string) => {
+    switch (s) {
       case "Present":
         return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
       case "Late":
@@ -132,7 +147,7 @@ const AttendanceOverview = () => {
       case "On Leave":
         return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent"><AlertTriangle className="w-3 h-3 mr-1" />On Leave</Badge>;
       default:
-        return <Badge variant="secondary">{status}</Badge>;
+        return <Badge variant="secondary">{s}</Badge>;
     }
   };
 
@@ -141,33 +156,34 @@ const AttendanceOverview = () => {
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Department Attendance Chart */}
-        <Card className="p-6 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
-          <CardHeader>
+        <Card className="frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl overflow-hidden">
+          <CardHeader className="px-6 pt-6 pb-2">
             <CardTitle className="flex items-center gap-2">
               <Users className="w-5 h-5" />
               Attendance by Department
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-2 pb-4">
             {isLoading ? (
-              <div className="flex items-center justify-center h-[300px] text-gray-400">Loading…</div>
+              <div className="flex items-center justify-center h-[300px] text-gray-400">Loading&hellip;</div>
             ) : departmentData.length === 0 ? (
-              <div className="flex items-center justify-center h-[300px] text-gray-400">No attendance data for today</div>
+              <div className="flex items-center justify-center h-[300px] text-gray-400 text-sm">
+                No attendance records for today
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={departmentData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="department" />
-                  <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+                <BarChart data={departmentData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="department" tick={{ fontSize: 12 }} />
+                  <YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 12 }} width={40} />
                   <Tooltip
-                    formatter={(value) => [`${value}%`, "Attendance"]}
-                    labelFormatter={(label) => `Department: ${label}`}
+                    formatter={(value: number, _name: string, props: { payload?: { present?: number; total?: number } }) => [
+                      `${value}% (${props.payload?.present ?? 0}/${props.payload?.total ?? 0} employees)`,
+                      "Attendance",
+                    ]}
+                    labelFormatter={(label: string) => `Department: ${label}`}
                   />
-                  <Bar
-                    dataKey="attendance"
-                    fill={`hsl(var(--theme-primary))`}
-                    radius={[12, 12, 0, 0]}
-                  />
+                  <Bar dataKey="attendance" fill="hsl(var(--theme-primary))" radius={[8, 8, 0, 0]} maxBarSize={60} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -175,32 +191,40 @@ const AttendanceOverview = () => {
         </Card>
 
         {/* 7-Day Trend Chart */}
-        <Card className="p-6 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
-          <CardHeader>
+        <Card className="frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl overflow-hidden">
+          <CardHeader className="px-6 pt-6 pb-2">
             <CardTitle className="flex items-center gap-2">
               <Clock className="w-5 h-5" />
               Attendance Trend (Last 7 Days)
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-2 pb-4">
             {isLoading ? (
-              <div className="flex items-center justify-center h-[300px] text-gray-400">Loading…</div>
+              <div className="flex items-center justify-center h-[300px] text-gray-400">Loading&hellip;</div>
+            ) : !trendHasData ? (
+              <div className="flex items-center justify-center h-[300px] text-gray-400 text-sm">
+                No attendance records in the last 7 days
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={trendData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="day" />
-                  <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+                <LineChart data={trendData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fontSize: 12 }} />
+                  <YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 12 }} width={40} />
                   <Tooltip
-                    formatter={(value) => [`${value}%`, "Attendance"]}
-                    labelFormatter={(label) => `Day: ${label}`}
+                    formatter={(value: number | string, _name: string, props: { payload?: { present?: number; total?: number } }) => {
+                      if (value == null) return ["No data", "Attendance"];
+                      return [`${value}% (${props.payload?.present ?? 0}/${props.payload?.total ?? 0})`, "Attendance"];
+                    }}
+                    labelFormatter={(label: string) => `Day: ${label}`}
                   />
                   <Line
                     type="monotone"
-                    dataKey="attendance"
-                    stroke={`hsl(var(--theme-primary))`}
+                    dataKey="rate"
+                    stroke="hsl(var(--theme-primary))"
                     strokeWidth={3}
-                    dot={{ fill: `hsl(var(--theme-primary))`, strokeWidth: 2, r: 4 }}
+                    dot={{ fill: "hsl(var(--theme-primary))", strokeWidth: 2, r: 5 }}
+                    connectNulls={false}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -209,7 +233,7 @@ const AttendanceOverview = () => {
         </Card>
       </div>
 
-      {/* Employee Attendance Table and Calendar - Side by Side */}
+      {/* Today's Employee List and Calendar */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
           <CardHeader className="pb-3">
@@ -220,7 +244,7 @@ const AttendanceOverview = () => {
           </CardHeader>
           <CardContent className="pt-0">
             {isLoading ? (
-              <div className="py-8 text-center text-gray-400">Loading…</div>
+              <div className="py-8 text-center text-gray-400">Loading&hellip;</div>
             ) : employeeList.length === 0 ? (
               <div className="py-8 text-center text-gray-400">No attendance records for today</div>
             ) : (
@@ -249,7 +273,6 @@ const AttendanceOverview = () => {
           </CardContent>
         </Card>
 
-        {/* Calendar Card */}
         <CalendarCard />
       </div>
     </div>
