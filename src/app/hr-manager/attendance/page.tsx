@@ -23,7 +23,8 @@ import {
   MapPin,
   ChevronLeft,
   ChevronRight,
-  FileText
+  FileText,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,15 +52,16 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { useAuth } from '@/contexts/AuthContext';
-import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { useShifts } from '@/hooks/useShifts';
-import { AttendanceQueryDto, AttendanceStatus, AttendanceAction } from '@/types/attendance.types';
+import { AttendanceQueryDto, AttendanceStatus } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchAttendances, updateAttendance as updateAttendanceThunk } from '@/store/slices/attendanceSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
+import { fetchEmployees } from '@/store/slices/employeesSlice';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { formatAttendanceUserRole, isEmployeeUserRole } from '@/lib/attendanceScope';
 import {
   Dialog,
   DialogContent,
@@ -69,16 +71,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { MyAttendanceSelfService } from '@/components/attendance/MyAttendanceSelfService';
+import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
 
 export default function HRManagerAttendance() {
-  const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
 
   // Redux state
   const attendances = useAppSelector((state) => state.attendance.attendances) ?? [];
-  const isLoading = useAppSelector((state) => state.attendance.isLoading);
+  const listLoading = useAppSelector((state) => state.attendance.listLoading);
+  const mutationLoading = useAppSelector((state) => state.attendance.mutationLoading);
   const error = useAppSelector((state) => state.attendance.error) ?? null;
   const pagination = useAppSelector((state) => state.attendance.pagination);
   
@@ -87,9 +91,11 @@ export default function HRManagerAttendance() {
   const [selectedDepartment, setSelectedDepartment] = useState<number | undefined>(undefined);
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus | undefined>(undefined);
   const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
-  const [dateFrom, setDateFrom] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
+  const [dateFrom, setDateFrom] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return d.toISOString().split('T')[0];
+  });
   const [dateTo, setDateTo] = useState<string>(
     new Date().toISOString().split('T')[0]
   );
@@ -101,14 +107,35 @@ export default function HRManagerAttendance() {
   const [updateReason, setUpdateReason] = useState("");
   const [updateCheckIn, setUpdateCheckIn] = useState("");
   const [updateCheckOut, setUpdateCheckOut] = useState("");
+  const [updateShiftId, setUpdateShiftId] = useState("");
+  const [showMarkForUser, setShowMarkForUser] = useState(false);
 
   // Fetch departments from Redux & shifts from hook
   const departments = useAppSelector((state) => state.organization.departments) ?? [];
+  const rosterEmployees = useAppSelector((state) => state.employees.employees) ?? [];
   const { shifts } = useShifts();
+
+  const employeesForAttendanceFilter = useMemo(
+    () =>
+      [...rosterEmployees]
+        .filter((e) => isEmployeeUserRole(e.role))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [rosterEmployees],
+  );
 
   useEffect(() => {
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
+
+  useEffect(() => {
+    dispatch(fetchEmployees({ page: 1, pageSize: 100, filters: {} }));
+  }, [dispatch]);
+
+  React.useEffect(() => {
+    if (showUpdateModal && selectedAttendance) {
+      setUpdateShiftId(selectedAttendance.shifts?.id ? String(selectedAttendance.shifts.id) : "");
+    }
+  }, [showUpdateModal, selectedAttendance]);
 
   // Build query for attendance (memoized to prevent unnecessary re-renders)
   const attendanceQuery: AttendanceQueryDto = useMemo(() => ({
@@ -172,16 +199,17 @@ export default function HRManagerAttendance() {
   };
 
   const exportToCSV = () => {
-    const headers = ["Employee", "Department", "Date", "Check In", "Check Out", "Hours", "Status", "Late Minutes"];
+    const headers = ["Employee", "Account role", "Department", "Date", "Check In", "Check Out", "Hours", "Status", "Late Minutes"];
     const rows = filteredAttendance.map(record => {
       const employee = record.employees?.users_employees_user_idTousers;
       const name = employee ? `${employee.first_name} ${employee.last_name}` : "Unknown";
+      const roleLabel = formatAttendanceUserRole(employee?.role);
       const dept = getDeptName(record.employees?.department_id);
       const date = new Date(record.date).toLocaleDateString();
       const ci = record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
       const co = record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
       const hours = calculateHours(record.check_in_time, record.check_out_time);
-      return [name, dept, date, ci, co, hours, record.status || "-", record.late_minutes ?? 0];
+      return [name, roleLabel, dept, date, ci, co, hours, record.status || "-", record.late_minutes ?? 0];
     });
     const csv = [headers, ...rows].map(row => row.map(v => `"${v}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
@@ -214,10 +242,14 @@ export default function HRManagerAttendance() {
       if (updateCheckOut) {
         updateData.check_out_time = new Date(updateCheckOut).toISOString();
       }
+      if (updateShiftId) {
+        const si = parseInt(updateShiftId, 10);
+        if (!Number.isNaN(si)) updateData.shift_id = si;
+      }
 
       const result = await dispatch(updateAttendanceThunk({ id: selectedAttendance.id, data: updateData }));
       if (updateAttendanceThunk.rejected.match(result)) {
-        throw new Error(result.error.message || 'Failed to update attendance');
+        throw new Error((result.payload as string) || result.error.message || 'Failed to update attendance');
       }
       // Re-fetch to refresh data
       dispatch(fetchAttendances(attendanceQuery));
@@ -225,6 +257,7 @@ export default function HRManagerAttendance() {
       setUpdateReason("");
       setUpdateCheckIn("");
       setUpdateCheckOut("");
+      setUpdateShiftId("");
       setSelectedAttendance(null);
       toast({
         title: "Success",
@@ -278,6 +311,17 @@ export default function HRManagerAttendance() {
         </div>
       </div>
 
+      <Alert>
+        <Info className="h-4 w-4" />
+        <AlertTitle>HR attendance scope</AlertTitle>
+        <AlertDescription>
+          Use the My attendance tab to check in and out for yourself (same API as employees).
+          On Team records, you can list and correct attendance only for accounts with the employee role.
+          Marking or editing attendance for administrators or other HR managers is reserved for administrators.
+          The employee filter lists employee accounts only; the API returns an error if you target a non-employee account.
+        </AlertDescription>
+      </Alert>
+
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <motion.div
@@ -293,7 +337,7 @@ export default function HRManagerAttendance() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-foreground">{totalEmployees}</p>
-                  <p className="text-sm text-foreground/70">Total Employees</p>
+                  <p className="text-sm text-foreground/70">Rows on this page</p>
                 </div>
               </div>
             </CardContent>
@@ -362,13 +406,18 @@ export default function HRManagerAttendance() {
       </div>
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+      <Tabs defaultValue="self" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 h-auto min-h-10">
+          <TabsTrigger value="self">My attendance</TabsTrigger>
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="records">Attendance Records</TabsTrigger>
+          <TabsTrigger value="records">Team records</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="self" className="space-y-6">
+          <MyAttendanceSelfService embedded />
+        </TabsContent>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-6">
@@ -455,7 +504,7 @@ export default function HRManagerAttendance() {
                         <TrendingUp className="w-5 h-5 text-white" />
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-foreground/80">Total Employees</div>
+                        <div className="text-sm font-medium text-foreground/80">People in view</div>
                         <div className="text-xs text-foreground/60">Active workforce</div>
                       </div>
                     </div>
@@ -506,8 +555,8 @@ export default function HRManagerAttendance() {
           <Card>
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
-                <div className="flex gap-4">
-                  <div className="relative flex-1">
+                <div className="flex flex-wrap gap-4 items-end">
+                  <div className="relative flex-1 min-w-[200px]">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
                     <Input
                       placeholder="Search employees..."
@@ -519,7 +568,7 @@ export default function HRManagerAttendance() {
                   <select
                     className="px-3 py-2 border border-input rounded-md min-w-[150px] bg-background"
                     value={selectedDepartment || ""}
-                    onChange={(e) => setSelectedDepartment(e.target.value ? parseInt(e.target.value) : undefined)}
+                    onChange={(e) => { setSelectedDepartment(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
                   >
                     <option value="">All Departments</option>
                     {departments.map((dept) => (
@@ -561,12 +610,37 @@ export default function HRManagerAttendance() {
                     placeholder="To Date"
                   />
                 </div>
+                <div className="flex flex-wrap gap-4 items-center">
+                  <Label className="text-sm text-muted-foreground shrink-0">Filter by employee</Label>
+                  <select
+                    className="px-3 py-2 border border-input rounded-md min-w-[220px] max-w-md flex-1 bg-background"
+                    value={selectedEmployeeId ?? ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setSelectedEmployeeId(v ? parseInt(v, 10) : undefined);
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <option value="">All employees (role: employee)</option>
+                    {employeesForAttendanceFilter.map((emp) => (
+                      <option key={emp.id} value={emp.id}>
+                        {emp.name} — {emp.email}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-wrap gap-3 items-center">
+                  <Button type="button" className={themeClasses.primaryButton} onClick={() => setShowMarkForUser(true)}>
+                    <Clock className="w-4 h-4 mr-2" />
+                    Record attendance for employee
+                  </Button>
+                </div>
                 {error && (
                   <p className="text-sm text-red-600">{error}</p>
                 )}
                 <p className="text-sm text-muted-foreground">
                   Showing {filteredAttendance.length} of {pagination.total} records
-                  {isLoading && " (Loading...)"}
+                  {listLoading && " (Loading...)"}
                 </p>
               </div>
             </CardContent>
@@ -579,6 +653,7 @@ export default function HRManagerAttendance() {
                 <TableHeader>
                   <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
                     <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Employee</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Account role</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>
@@ -589,15 +664,15 @@ export default function HRManagerAttendance() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isLoading ? (
+                  {listLoading ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center py-8">
+                      <TableCell colSpan={9} className="text-center py-8">
                         Loading attendance records...
                       </TableCell>
                     </TableRow>
                   ) : filteredAttendance.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                         No attendance records found
                       </TableCell>
                     </TableRow>
@@ -611,6 +686,8 @@ export default function HRManagerAttendance() {
                         ? `${employee.first_name?.[0] || ''}${employee.last_name?.[0] || ''}`.toUpperCase()
                         : "??";
                       const hours = calculateHours(record.check_in_time, record.check_out_time);
+                      const accountRole = employee?.role;
+                      const canHrEdit = isEmployeeUserRole(accountRole);
                       
                       return (
                         <TableRow key={record.id}>
@@ -623,9 +700,14 @@ export default function HRManagerAttendance() {
                               </Avatar>
                               <div>
                                 <div className="font-medium">{employeeName}</div>
-                                <div className="text-sm text-foreground/70">ID: {record.employee_id}</div>
+                                <div className="text-sm text-foreground/70">User ID: {record.employee_id}</div>
                               </div>
                             </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="font-normal">
+                              {formatAttendanceUserRole(accountRole)}
+                            </Badge>
                           </TableCell>
                           <TableCell>
                             <span className="text-sm font-medium">{getDeptName(record.employees?.department_id)}</span>
@@ -662,7 +744,9 @@ export default function HRManagerAttendance() {
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 <DropdownMenuItem
+                                  disabled={!canHrEdit}
                                   onClick={() => {
+                                    if (!canHrEdit) return;
                                     setSelectedAttendance(record);
                                     setUpdateCheckIn(record.check_in_time || "");
                                     setUpdateCheckOut(record.check_out_time || "");
@@ -695,7 +779,7 @@ export default function HRManagerAttendance() {
                   variant="outline"
                   size="sm"
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={!pagination.hasPrev || isLoading}
+                  disabled={!pagination.hasPrev || listLoading}
                 >
                   <ChevronLeft className="w-4 h-4 mr-1" />
                   Previous
@@ -713,7 +797,7 @@ export default function HRManagerAttendance() {
                         size="sm"
                         className="w-8 h-8 p-0"
                         onClick={() => setCurrentPage(page)}
-                        disabled={isLoading}
+                        disabled={listLoading}
                       >
                         {page}
                       </Button>
@@ -724,7 +808,7 @@ export default function HRManagerAttendance() {
                   variant="outline"
                   size="sm"
                   onClick={() => setCurrentPage(p => Math.min(pagination.pages, p + 1))}
-                  disabled={!pagination.hasNext || isLoading}
+                  disabled={!pagination.hasNext || listLoading}
                 >
                   Next
                   <ChevronRight className="w-4 h-4 ml-1" />
@@ -813,6 +897,22 @@ export default function HRManagerAttendance() {
         </TabsContent>
       </Tabs>
 
+      <MarkAttendanceForUserDialog
+        open={showMarkForUser}
+        onOpenChange={setShowMarkForUser}
+        employeeOptions={employeesForAttendanceFilter.map((e) => ({
+          id: e.id,
+          name: e.name,
+          email: e.email,
+          role: e.role,
+        }))}
+        onSuccess={() => {
+          dispatch(fetchAttendances(attendanceQuery));
+        }}
+        title="Record attendance for an employee"
+        description="HR may only use employeeId for accounts with the employee role. Uses POST /attendance/mark."
+      />
+
       {/* Update Attendance Modal */}
       <Dialog open={showUpdateModal} onOpenChange={setShowUpdateModal}>
         <DialogContent className="sm:max-w-[500px]">
@@ -842,6 +942,20 @@ export default function HRManagerAttendance() {
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="shiftPatchHr">Shift (PATCH)</Label>
+              <select
+                id="shiftPatchHr"
+                className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                value={updateShiftId}
+                onChange={(e) => setUpdateShiftId(e.target.value)}
+              >
+                <option value="">Unchanged / clear selection to keep as-is</option>
+                {shifts.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="reason">Reason for Update *</Label>
               <Textarea
                 id="reason"
@@ -860,6 +974,7 @@ export default function HRManagerAttendance() {
                 setUpdateReason("");
                 setUpdateCheckIn("");
                 setUpdateCheckOut("");
+                setUpdateShiftId("");
                 setSelectedAttendance(null);
               }}
             >
@@ -867,10 +982,10 @@ export default function HRManagerAttendance() {
             </Button>
             <Button
               onClick={handleUpdateAttendance}
-              disabled={!updateReason || isLoading}
+              disabled={!updateReason || mutationLoading}
               className={themeClasses.primaryButton}
             >
-              {isLoading ? "Updating..." : "Update Record"}
+              {mutationLoading ? "Updating..." : "Update Record"}
             </Button>
           </DialogFooter>
         </DialogContent>

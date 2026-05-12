@@ -7,8 +7,6 @@ import {
   MyAttendanceQueryDto,
   AttendanceQueryDto,
   AttendanceSummary,
-  AttendanceViewType,
-  AttendanceStatus,
 } from '@/types/attendance.types';
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -19,7 +17,12 @@ export interface AttendanceState {
   mySummary: AttendanceSummary | null;
   myViewInfo: { view: string; dateFrom: string; dateTo: string } | null;
   selectedAttendance: Attendance | null;
-  isLoading: boolean;
+  /** GET /attendance (admin / HR team list) */
+  listLoading: boolean;
+  /** GET /attendance/my (self-service) */
+  myAttendanceLoading: boolean;
+  /** POST mark + PATCH update */
+  mutationLoading: boolean;
   error: string | null;
   pagination: {
     page: number;
@@ -37,7 +40,9 @@ const initialState: AttendanceState = {
   mySummary: null,
   myViewInfo: null,
   selectedAttendance: null,
-  isLoading: false,
+  listLoading: false,
+  myAttendanceLoading: false,
+  mutationLoading: false,
   error: null,
   pagination: {
     page: 1,
@@ -56,10 +61,17 @@ export const fetchAttendances = createAsyncThunk(
   async (query?: AttendanceQueryDto) => {
     try {
       const response = await apiClient.getAttendances(query);
-      if (response && response.data) {
+      const payload = response?.data as
+        | { items?: Attendance[]; data?: Attendance[]; pagination?: AttendanceState['pagination'] }
+        | undefined;
+      if (payload) {
+        const list =
+          (Array.isArray(payload.items) && payload.items) ||
+          (Array.isArray(payload.data) && payload.data) ||
+          [];
         return {
-          attendances: response.data.data ?? [],
-          pagination: response.data.pagination ?? {
+          attendances: list,
+          pagination: payload.pagination ?? {
             page: 1,
             limit: 10,
             total: 0,
@@ -101,26 +113,31 @@ export const fetchMyAttendance = createAsyncThunk(
 
 export const markAttendance = createAsyncThunk(
   'attendance/markAttendance',
-  async (data: MarkAttendanceDto) => {
+  async (data: MarkAttendanceDto, { rejectWithValue }) => {
     try {
       const response = await apiClient.markAttendance(data);
       if (response?.data) return response.data;
-      throw new Error('No data returned from markAttendance');
+      return rejectWithValue('No data returned from markAttendance');
     } catch (err: unknown) {
-      throw new Error(err instanceof Error ? err.message : 'Failed to mark attendance');
+      const msg = err instanceof Error ? err.message : 'Failed to mark attendance';
+      return rejectWithValue(msg);
     }
   }
 );
 
 export const updateAttendance = createAsyncThunk(
   'attendance/updateAttendance',
-  async ({ id, data }: { id: number; data: UpdateAttendanceDto }) => {
+  async (
+    { id, data }: { id: number; data: UpdateAttendanceDto },
+    { rejectWithValue },
+  ) => {
     try {
       const response = await apiClient.updateAttendance(id, data);
       if (response?.data) return response.data;
-      throw new Error('No data returned from updateAttendance');
+      return rejectWithValue('No data returned from updateAttendance');
     } catch (err: unknown) {
-      throw new Error(err instanceof Error ? err.message : 'Failed to update attendance');
+      const msg = err instanceof Error ? err.message : 'Failed to update attendance';
+      return rejectWithValue(msg);
     }
   }
 );
@@ -139,67 +156,69 @@ const attendanceSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // fetchAttendances
     builder
       .addCase(fetchAttendances.pending, (state) => {
-        state.isLoading = true;
+        state.listLoading = true;
         state.error = null;
       })
       .addCase(fetchAttendances.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.listLoading = false;
         state.attendances = action.payload.attendances;
         state.pagination = action.payload.pagination;
       })
       .addCase(fetchAttendances.rejected, (state, action) => {
-        state.isLoading = false;
+        state.listLoading = false;
         state.error = action.error.message ?? 'Failed to fetch attendances';
       });
 
-    // fetchMyAttendance
     builder
       .addCase(fetchMyAttendance.pending, (state) => {
-        state.isLoading = true;
+        state.myAttendanceLoading = true;
         state.error = null;
       })
       .addCase(fetchMyAttendance.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.myAttendanceLoading = false;
         state.myAttendances = action.payload.attendances;
         state.mySummary = action.payload.summary;
         state.myViewInfo = action.payload.viewInfo;
       })
       .addCase(fetchMyAttendance.rejected, (state, action) => {
-        state.isLoading = false;
+        state.myAttendanceLoading = false;
         state.error = action.error.message ?? 'Failed to fetch my attendance';
       });
 
-    // markAttendance
     builder
       .addCase(markAttendance.pending, (state) => {
-        state.isLoading = true;
+        state.mutationLoading = true;
         state.error = null;
       })
       .addCase(markAttendance.fulfilled, (state) => {
-        state.isLoading = false;
+        state.mutationLoading = false;
       })
       .addCase(markAttendance.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to mark attendance';
+        state.mutationLoading = false;
+        state.error =
+          (typeof action.payload === 'string' && action.payload) ||
+          action.error.message ||
+          'Failed to mark attendance';
       });
 
-    // updateAttendance
     builder
       .addCase(updateAttendance.pending, (state) => {
-        state.isLoading = true;
+        state.mutationLoading = true;
         state.error = null;
       })
       .addCase(updateAttendance.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.mutationLoading = false;
         const index = state.attendances.findIndex((a) => a.id === action.payload.id);
         if (index !== -1) state.attendances[index] = action.payload;
       })
       .addCase(updateAttendance.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to update attendance';
+        state.mutationLoading = false;
+        state.error =
+          (typeof action.payload === 'string' && action.payload) ||
+          action.error.message ||
+          'Failed to update attendance';
       });
   },
 });
