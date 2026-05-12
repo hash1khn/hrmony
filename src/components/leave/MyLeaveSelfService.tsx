@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   X,
   Send,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,7 @@ import {
   cancelMyLeave,
   fetchMyLeaveBalances,
 } from "@/store/slices/leaveSlice";
+import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 
 export interface MyLeaveSelfServiceProps {
   /** Shorter layout for embedding under HR/Admin leave management. */
@@ -60,6 +62,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   const myLeaves = useAppSelector((state) => state.leave.myLeaves) ?? [];
   const myLeavesLoading = useAppSelector((state) => state.leave.myLeavesLoading);
   const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
+  const myLeaveBalancesLoading = useAppSelector((state) => state.leave.myLeaveBalancesLoading);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
@@ -73,21 +76,40 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   });
 
   useEffect(() => {
+    const year = new Date().getFullYear();
     dispatch(fetchLeaveTypes());
     dispatch(fetchMyLeaves(undefined));
-    dispatch(fetchMyLeaveBalances(undefined));
+    dispatch(fetchMyLeaveBalances(year));
   }, [dispatch]);
 
+  const balanceYear = new Date().getFullYear();
+
+  const mergedMyLeaveBalances = useMemo(
+    () =>
+      mergeLeaveTypesWithBalanceRecords(
+        leaveTypes.map((lt) => ({
+          id: lt.id,
+          name: lt.name,
+          annual_allowance: lt.annual_allowance,
+        })),
+        myLeaveBalances,
+        balanceYear,
+      ),
+    [leaveTypes, myLeaveBalances, balanceYear],
+  );
+
   const leaveBalance = useMemo(() => {
-    const alloc = (b: Record<string, unknown>) =>
-      (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
-    const used = (b: Record<string, unknown>) => Number(b.used) || 0;
-    const rem = (b: Record<string, unknown>) => Math.max(0, alloc(b) - used(b));
-    const totalUsed = myLeaveBalances.reduce((sum: number, b: any) => sum + used(b), 0);
-    const totalAllowed = myLeaveBalances.reduce((sum: number, b: any) => sum + alloc(b), 0);
-    const totalRemaining = myLeaveBalances.reduce((sum: number, b: any) => sum + rem(b), 0);
+    const totalUsed = mergedMyLeaveBalances.reduce((sum, b) => sum + b.used, 0);
+    const totalAllowed = mergedMyLeaveBalances.reduce(
+      (sum, b) => sum + b.total_allocated + b.carried_forward,
+      0,
+    );
+    const totalRemaining = mergedMyLeaveBalances.reduce(
+      (sum, b) => sum + Math.max(0, b.total_allocated + b.carried_forward - b.used),
+      0,
+    );
     return { totalUsed, totalRemaining, totalAllowed };
-  }, [myLeaveBalances]);
+  }, [mergedMyLeaveBalances]);
 
   const leaveTypeOptions = ["All", ...leaveTypes.map((lt) => lt.name)];
   const statuses = ["All", "pending", "approved", "rejected"];
@@ -189,7 +211,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
     setShowNewRequestModal(false);
     setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "" });
     dispatch(fetchMyLeaves(undefined));
-    dispatch(fetchMyLeaveBalances(undefined));
+    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
   };
 
   const calculateDays = () => {
@@ -353,7 +375,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                                   } else {
                                     toast({ title: "Cancelled", description: "Leave request cancelled." });
                                     dispatch(fetchMyLeaves(undefined));
-                                    dispatch(fetchMyLeaveBalances(undefined));
+                                    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
                                   }
                                 }}
                               >
@@ -372,54 +394,61 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
         </TabsContent>
 
         <TabsContent value="balance" className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-            {myLeaveBalances.length === 0 ? (
-              <div className="sm:col-span-2 xl:col-span-4 text-center py-8 text-muted-foreground">
-                No leave balance data
+          {myLeaveBalancesLoading ? (
+            <div className="flex justify-center py-12 text-muted-foreground">
+              <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+                {mergedMyLeaveBalances.length === 0 ? (
+                  <div className="sm:col-span-2 xl:col-span-4 text-center py-8 text-muted-foreground">
+                    No leave balance data
+                  </div>
+                ) : (
+                  mergedMyLeaveBalances.map((b) => (
+                    <Card key={b.id} className="frosted-glass">
+                      <CardHeader>
+                        <CardTitle className="text-lg">
+                          {b.leave_types?.name ?? "Leave"}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-3xl font-bold mb-2">
+                          {Math.max(0, b.total_allocated + b.carried_forward - b.used)}
+                        </div>
+                        <p className="text-sm text-muted-foreground">days remaining</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {b.used} used of {b.total_allocated + b.carried_forward} allocated
+                        </p>
+                        {b.fromPolicy ? (
+                          <p className="text-xs text-muted-foreground mt-2">
+                            No balance record for {balanceYear} yet — default from leave type.
+                          </p>
+                        ) : null}
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
               </div>
-            ) : (
-              myLeaveBalances.map((b: any) => (
-                <Card key={b.id ?? b.leave_type_id} className="frosted-glass">
-                  <CardHeader>
-                    <CardTitle className="text-lg">
-                      {b.leave_types?.name ?? b.leave_type_name ?? "Leave"}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold mb-2">
-                      {(() => {
-                        const alloc =
-                          (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
-                        const used = Number(b.used) || 0;
-                        return Math.max(0, alloc - used);
-                      })()}
-                    </div>
-                    <p className="text-sm text-muted-foreground">days remaining</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {Number(b.used) || 0} used of{" "}
-                      {(Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0)} allocated
-                    </p>
-                  </CardContent>
-                </Card>
-              ))
-            )}
-          </div>
 
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle>Summary</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-                <span className="text-sm font-medium">Total used</span>
-                <span className="text-xl font-bold text-red-600">{leaveBalance.totalUsed}</span>
-              </div>
-              <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
-                <span className="text-sm font-medium">Total remaining</span>
-                <span className="text-xl font-bold text-green-600">{leaveBalance.totalRemaining}</span>
-              </div>
-            </CardContent>
-          </Card>
+              <Card className="frosted-glass">
+                <CardHeader>
+                  <CardTitle>Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <span className="text-sm font-medium">Total used</span>
+                    <span className="text-xl font-bold text-red-600">{leaveBalance.totalUsed}</span>
+                  </div>
+                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <span className="text-sm font-medium">Total remaining</span>
+                    <span className="text-xl font-bold text-green-600">{leaveBalance.totalRemaining}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </TabsContent>
       </Tabs>
 

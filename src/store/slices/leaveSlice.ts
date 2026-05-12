@@ -8,6 +8,7 @@ import {
   CreateLeavePolicyDto,
   UpdateLeavePolicyDto,
 } from '@/types/leave.types';
+import { normalizeLeaveBalancesFromApi } from '@/lib/leaveBalanceApi';
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -190,7 +191,7 @@ export const fetchLeaveBalances = createAsyncThunk(
   ) => {
     try {
       const response = await apiClient.getLeaveBalances(query);
-      return Array.isArray(response?.data) ? response.data : [];
+      return normalizeLeaveBalancesFromApi(response);
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch leave balances');
     }
@@ -307,7 +308,7 @@ export const fetchMyLeaveBalances = createAsyncThunk(
   async (year: number | undefined, { rejectWithValue }) => {
     try {
       const response = await apiClient.getLeaveBalances({ year });
-      return Array.isArray(response?.data) ? response.data : [];
+      return normalizeLeaveBalancesFromApi(response);
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch leave balances');
     }
@@ -519,10 +520,18 @@ const leaveSlice = createSlice({
     // updateLeaveBalance
     builder
       .addCase(updateLeaveBalance.fulfilled, (state, action) => {
-        // Refresh balance in state if present
         if (action.payload) {
+          const p = action.payload as {
+            employee_id?: number;
+            leave_type_id?: number;
+            year?: number;
+          };
+          const y = Number(p.year ?? new Date().getFullYear());
           const idx = state.leaveBalances.findIndex(
-            (b) => b.employee_id === action.payload.employee_id && b.leave_type_id === action.payload.leave_type_id,
+            (b) =>
+              Number(b.employee_id) === Number(p.employee_id) &&
+              Number(b.leave_type_id) === Number(p.leave_type_id) &&
+              Number(b.year ?? 0) === y,
           );
           if (idx !== -1) state.leaveBalances[idx] = action.payload;
           else state.leaveBalances.unshift(action.payload);

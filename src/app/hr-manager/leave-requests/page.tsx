@@ -77,6 +77,7 @@ import { fetchHRManagers } from '@/store/slices/hrManagersSlice';
 import { isEmployeeUserRole } from '@/lib/attendanceScope';
 import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
 import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
+import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 
 function leaveBalanceRemainingDays(bal: {
   total_allocated?: number | null;
@@ -242,6 +243,19 @@ export default function HRManagerLeaveRequests() {
     const found = balanceFilterOptions.find((o) => o.id === id);
     return found?.name ?? "";
   }, [balanceEmployeeId, balanceFilterOptions]);
+
+  const hrBalanceDisplayRows = useMemo(() => {
+    if (!balanceEmployeeId) return [];
+    return mergeLeaveTypesWithBalanceRecords(
+      leaveTypes.map((lt) => ({
+        id: lt.id,
+        name: lt.name,
+        annual_allowance: lt.annual_allowance,
+      })),
+      leaveBalances,
+      balanceYear,
+    );
+  }, [balanceEmployeeId, leaveTypes, leaveBalances, balanceYear]);
 
   const leaveReportRows = useMemo(() => {
     if (!leaveReport || typeof leaveReport !== "object") return [];
@@ -1311,16 +1325,25 @@ export default function HRManagerLeaveRequests() {
                           No employee selected.
                         </TableCell>
                       </TableRow>
-                    ) : leaveBalances.length === 0 ? (
+                    ) : hrBalanceDisplayRows.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                          No leave balance rows for this employee/year.
+                          No leave types configured for this organization, and no balance rows for this year.
                         </TableCell>
                       </TableRow>
                     ) : (
-                      leaveBalances.map((bal: any, idx: number) => (
+                      hrBalanceDisplayRows.map((bal, idx: number) => (
                         <TableRow key={bal.id ?? idx}>
-                          <TableCell>{bal.leave_types?.name ?? bal.leave_type_id ?? '—'}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-col gap-0.5">
+                              <span>{bal.leave_types?.name ?? bal.leave_type_id ?? "—"}</span>
+                              {bal.fromPolicy ? (
+                                <span className="text-xs text-muted-foreground">
+                                  No balance row yet — default from leave type. Use Adjust Balance to record.
+                                </span>
+                              ) : null}
+                            </div>
+                          </TableCell>
                           <TableCell>{bal.year ?? '—'}</TableCell>
                           <TableCell>
                             <Badge variant="outline">{bal.total_allocated ?? 0}</Badge>

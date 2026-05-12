@@ -43,7 +43,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyAttendance, markAttendance } from "@/store/slices/attendanceSlice";
-import { fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
+import { fetchLeaveTypes, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
+import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 import {
   AttendanceViewType,
   AttendanceStatus,
@@ -72,6 +73,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
   const error = useAppSelector((state) => state.attendance.error) ?? null;
   const viewInfo = useAppSelector((state) => state.attendance.myViewInfo) ?? null;
   const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
+  const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
 
   const [viewType, setViewType] = useState<AttendanceViewType>(AttendanceViewType.MONTHLY);
   const [selectedDate, setSelectedDate] = useState<string>(
@@ -96,8 +98,25 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
   }, [dispatch, attendanceQuery]);
 
   useEffect(() => {
-    dispatch(fetchMyLeaveBalances(undefined));
+    const y = new Date().getFullYear();
+    dispatch(fetchLeaveTypes());
+    dispatch(fetchMyLeaveBalances(y));
   }, [dispatch]);
+
+  const balanceYear = new Date().getFullYear();
+  const mergedLeaveBalances = useMemo(
+    () =>
+      mergeLeaveTypesWithBalanceRecords(
+        leaveTypes.map((lt) => ({
+          id: lt.id,
+          name: lt.name,
+          annual_allowance: lt.annual_allowance,
+        })),
+        myLeaveBalances,
+        balanceYear,
+      ),
+    [leaveTypes, myLeaveBalances, balanceYear],
+  );
 
   const today = new Date().toISOString().split("T")[0];
   const dayKey = (d: string) => (d || "").split("T")[0];
@@ -659,15 +678,22 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
                   {/* Leave balance summary */}
                   <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
                     <span className="text-sm font-medium text-foreground/80">Leave Balance</span>
-                    {myLeaveBalances.length === 0 ? (
+                    {mergedLeaveBalances.length === 0 ? (
                       <span className="text-sm text-muted-foreground">—</span>
                     ) : (
                       <div className="text-sm font-medium text-right">
-                        {myLeaveBalances.map((b: any, i: number) => (
-                          <div key={i}>
-                            {b.leave_type_name ?? b.leave_type ?? 'Leave'}: {b.balance ?? '—'} days
-                          </div>
-                        ))}
+                        {mergedLeaveBalances.map((b) => {
+                          const name = b.leave_types?.name ?? "Leave";
+                          const rem = Math.max(
+                            0,
+                            b.total_allocated + b.carried_forward - b.used,
+                          );
+                          return (
+                            <div key={b.id}>
+                              {name}: {rem} days left
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

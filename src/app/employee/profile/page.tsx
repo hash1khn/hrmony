@@ -376,24 +376,37 @@ export default function EmployeeProfilePage() {
 
   useEffect(() => {
     dispatch(fetchMyEmployee());
-    dispatch(fetchMyLeaveBalances(undefined));
+    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
   }, [dispatch]);
 
-  // Map leave balances to the leaves structure used by Leave KPIs
+  // Map leave balances to the leaves structure used by Leave KPIs (Prisma: total_allocated, carried_forward, used)
   const builtLeaves = React.useMemo(() => {
+    const pool = (b: Record<string, unknown>) =>
+      (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
+    const usedDays = (b: Record<string, unknown>) => Number(b.used) || 0;
     const find = (keywords: string[]) => {
-      const b = myLeaveBalances.find((b: any) =>
-        keywords.some(k => (b.leave_types?.name ?? b.leave_type_name ?? '').toLowerCase().includes(k))
+      const b = myLeaveBalances.find((row: Record<string, unknown>) =>
+        keywords.some((k) =>
+          String(row.leave_types && typeof row.leave_types === "object"
+            ? (row.leave_types as { name?: string }).name
+            : row.leave_type_name ?? ""
+          )
+            .toLowerCase()
+            .includes(k),
+        ),
       );
-      return { taken: b?.used_days ?? 0, total: (b?.allowed_days ?? b?.balance ?? 0) + (b?.used_days ?? 0) };
+      return {
+        taken: b ? usedDays(b) : 0,
+        total: b ? pool(b) : 0,
+      };
     };
-    const totalUsed = myLeaveBalances.reduce((s: number, b: any) => s + (b.used_days ?? 0), 0);
-    const totalAllowed = myLeaveBalances.reduce((s: number, b: any) => s + ((b.allowed_days ?? 0) + (b.used_days ?? 0)), 0);
+    const totalUsed = myLeaveBalances.reduce((s: number, b: Record<string, unknown>) => s + usedDays(b), 0);
+    const totalAllowed = myLeaveBalances.reduce((s: number, b: Record<string, unknown>) => s + pool(b), 0);
     return {
       all: { taken: totalUsed, total: totalAllowed },
-      annual: find(['annual']),
-      casual: find(['casual']),
-      sick: find(['sick']),
+      annual: find(["annual"]),
+      casual: find(["casual"]),
+      sick: find(["sick"]),
     };
   }, [myLeaveBalances]);
 
