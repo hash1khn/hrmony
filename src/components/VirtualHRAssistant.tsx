@@ -71,6 +71,16 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
   const assistantName = ROLE_LABEL[role] ?? "Virtual HR Assistant";
   const starters = STARTER_QUESTIONS[role] ?? STARTER_QUESTIONS[UserRole.EMPLOYEE];
 
+  // Clear chat history when the logged-in user changes (logout / switch account)
+  const currentUserId = user?.id ?? null;
+  useEffect(() => {
+    setMessages([]);
+    setInput("");
+    setIsLoading(false);
+    setIsOpen(false);
+    setHasInteracted(false);
+  }, [currentUserId]);
+
   // Auto-scroll to latest message
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

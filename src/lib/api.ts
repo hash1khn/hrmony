@@ -1451,8 +1451,19 @@ class ApiClient {
   // ── Leave Report ────────────────────────────────────────────
   async getLeaveReport(query?: { year?: number; month?: number; department_id?: number }): Promise<ApiResponse<any>> {
     const params = new URLSearchParams();
-    if (query?.year) params.append("year", String(query.year));
-    if (query?.month) params.append("month", String(query.month));
+    // Convert year/month to ISO from/to date strings the backend expects
+    const year = query?.year ?? new Date().getFullYear();
+    const month = query?.month;
+    if (month) {
+      const from = `${year}-${String(month).padStart(2, '0')}-01`;
+      const lastDay = new Date(year, month, 0).getDate();
+      const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+      params.append("from", from);
+      params.append("to", to);
+    } else {
+      params.append("from", `${year}-01-01`);
+      params.append("to", `${year}-12-31`);
+    }
     if (query?.department_id) params.append("department_id", String(query.department_id));
     const qs = params.toString();
     return this.request<any>(`/leaves/report${qs ? `?${qs}` : ""}`, { method: "GET" });
