@@ -31,7 +31,7 @@ const DashboardHeader = () => {
           "Shifts",
           "Approvals",
           "Reports",
-          "Audit Log",
+          // "Audit Log",
         ];
       case 'hr_manager':
         return [
@@ -72,6 +72,7 @@ const DashboardHeader = () => {
       case 'admin':
         return {
           Dashboard: "/admin",
+          "Employee Management": "/admin/hr-management",
           Organization: "/admin/organization",
           "HR Management": "/admin/hr-management",
           Shifts: "/admin/shifts",
@@ -79,7 +80,6 @@ const DashboardHeader = () => {
           Tickets: "/admin/tickets",
           Approvals: "/admin/approvals",
           Reports: "/admin/reports",
-          "Audit Log": "/admin/audit-log",
         };
       case 'hr_manager':
         return {
@@ -108,7 +108,6 @@ const DashboardHeader = () => {
           Dashboard: "/superadmin",
           Organizations: "/superadmin/organizations",
           "System Settings": "/superadmin/settings",
-          "Audit Log": "/superadmin/audit-log",
           Reports: "/superadmin/reports",
         };
       default:
