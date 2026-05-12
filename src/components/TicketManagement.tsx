@@ -1,81 +1,39 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Ticket, Clock, CheckCircle, AlertTriangle, User, BarChart3 } from "lucide-react";
+import { Ticket, Clock, CheckCircle, AlertTriangle, User } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchTickets } from "@/store/slices/ticketsSlice";
+import { TICKET_STATUS, TICKET_PRIORITY, CATEGORY_LABELS } from "@/types/ticket.types";
 
 const TicketManagement = () => {
-  // Sample ticket data
-  const tickets = {
-    open: [
-      {
-        id: 1,
-        title: "Payroll system login issue",
-        category: "Payroll",
-        priority: "High",
-        assignee: "John Smith",
-        created: "2024-01-14",
-        description: "Unable to access payroll system after password reset"
-      },
-      {
-        id: 2,
-        title: "Laptop hardware problem",
-        category: "IT",
-        priority: "Medium",
-        assignee: "Sarah Johnson",
-        created: "2024-01-13",
-        description: "Laptop screen flickering and keyboard not responding"
-      },
-      {
-        id: 3,
-        title: "Leave policy clarification",
-        category: "HR Policy",
-        priority: "Low",
-        assignee: "Mike Wilson",
-        created: "2024-01-12",
-        description: "Need clarification on new leave policy implementation"
-      }
-    ],
-    inProgress: [
-      {
-        id: 4,
-        title: "Email server configuration",
-        category: "IT",
-        priority: "High",
-        assignee: "David Brown",
-        created: "2024-01-11",
-        description: "Setting up new email server for the department"
-      },
-      {
-        id: 5,
-        title: "Benefits enrollment issue",
-        category: "HR Policy",
-        priority: "Medium",
-        assignee: "Emily Davis",
-        created: "2024-01-10",
-        description: "Employee unable to enroll in health benefits"
-      }
-    ]
-  };
+  const dispatch = useAppDispatch();
+  const { tickets, pagination, isLoading } = useAppSelector((s) => s.tickets);
 
-  // Sample stats data
-  const stats = {
-    avgResolutionTime: "2.3 days",
-    totalTickets: 7,
-    openTickets: 3,
-    inProgressTickets: 2,
-    resolvedTickets: 2
-  };
+  useEffect(() => {
+    dispatch(fetchTickets({ limit: 50 }));
+  }, [dispatch]);
 
-  const getPriorityBadge = (priority: string) => {
+  // Derive stats from real data
+  const openTickets = tickets.filter((t) => t.status === TICKET_STATUS.OPEN);
+  const inProgressTickets = tickets.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS);
+  const resolvedTickets = tickets.filter((t) => t.status === TICKET_STATUS.CLOSED);
+  const totalTickets = pagination.total;
+
+  // Active tickets = open + in-progress, show up to 3
+  const activeTickets = [...openTickets, ...inProgressTickets].slice(0, 3);
+
+  const getPriorityBadge = (priority: TICKET_PRIORITY) => {
     switch (priority) {
-      case "High":
+      case TICKET_PRIORITY.HIGH:
+      case TICKET_PRIORITY.URGENT:
         return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><AlertTriangle className="w-3 h-3 mr-1" />High</Badge>;
-      case "Medium":
+      case TICKET_PRIORITY.MEDIUM:
         return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock className="w-3 h-3 mr-1" />Medium</Badge>;
-      case "Low":
+      case TICKET_PRIORITY.LOW:
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle className="w-3 h-3 mr-1" />Low</Badge>;
       default:
         return <Badge variant="secondary">{priority}</Badge>;
@@ -83,12 +41,19 @@ const TicketManagement = () => {
   };
 
   const getCategoryBadge = (category: string) => {
-    const colors = {
-      "IT": "bg-blue-100 text-blue-800",
-      "Payroll": "bg-green-100 text-green-800",
-      "HR Policy": "bg-purple-100 text-purple-800"
+    const label = CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS] ?? category;
+    const colorMap: Record<string, string> = {
+      it_support: "bg-blue-100 text-blue-800",
+      payroll: "bg-green-100 text-green-800",
+      hr_inquiry: "bg-purple-100 text-purple-800",
+      facilities: "bg-orange-100 text-orange-800",
+      leave_request: "bg-teal-100 text-teal-800",
+      attendance: "bg-indigo-100 text-indigo-800",
+      benefits: "bg-pink-100 text-pink-800",
+      other: "bg-gray-100 text-gray-800",
     };
-    return <Badge className={`${colors[category as keyof typeof colors]} hover:${colors[category as keyof typeof colors]}`}>{category}</Badge>;
+    const cls = colorMap[category] ?? "bg-gray-100 text-gray-800";
+    return <Badge className={`${cls} hover:${cls}`}>{label}</Badge>;
   };
 
   return (
@@ -97,23 +62,28 @@ const TicketManagement = () => {
       <div className="grid grid-cols-2 gap-3">
         <Card className="p-3 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-blue-100 rounded-lg">
-              <Ticket className="w-4 h-4 text-blue-600" />
+            <div className="p-1.5 bg-[hsl(var(--theme-primary))]/10 rounded-lg">
+              <Ticket className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
             </div>
             <div>
               <p className="text-xs text-gray-600">Total</p>
-              <p className="text-lg font-bold text-gray-900">{stats.totalTickets}</p>
+              <p className="text-lg font-bold text-gray-900">
+                {isLoading ? "—" : totalTickets}
+              </p>
             </div>
           </div>
         </Card>
         <Card className="p-3 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-green-100 rounded-lg">
-              <CheckCircle className="w-4 h-4 text-green-600" />
+            <div className="p-1.5 bg-[hsl(var(--theme-primary))]/10 rounded-lg">
+              <CheckCircle className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
             </div>
             <div>
-              <p className="text-xs text-gray-600">Resolved</p>
-              <p className="text-lg font-bold text-gray-900">{stats.resolvedTickets}</p>
+              {/* Label qualified because count is derived from the loaded batch (limit: 50), not a server aggregate */}
+              <p className="text-xs text-gray-600">Resolved (shown)</p>
+              <p className="text-lg font-bold text-gray-900">
+                {isLoading ? "—" : resolvedTickets.length}
+              </p>
             </div>
           </div>
         </Card>
@@ -128,45 +98,45 @@ const TicketManagement = () => {
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <div className="space-y-2">
-            {tickets.open.slice(0, 3).map((ticket) => (
-              <div key={ticket.id} className="p-3 bg-red-50/50 border-l-4 border-l-red-500 rounded-lg">
-                <div className="flex justify-between items-start mb-1">
-                  <h4 className="font-medium text-sm text-gray-900">{ticket.title}</h4>
-                  {getPriorityBadge(ticket.priority)}
-                </div>
-                <div className="flex items-center gap-2 mb-1">
-                  {getCategoryBadge(ticket.category)}
-                  <span className="text-xs text-gray-500">#{ticket.id}</span>
-                </div>
-                <p className="text-xs text-gray-600 mb-1 truncate">{ticket.description}</p>
-                <div className="flex justify-between items-center text-xs text-gray-500">
-                  <div className="flex items-center gap-1">
-                    <User className="w-3 h-3" />
-                    {ticket.assignee}
+          {isLoading ? (
+            <div className="py-8 text-center text-gray-400">Loading…</div>
+          ) : activeTickets.length === 0 ? (
+            <div className="py-8 text-center text-gray-400 text-sm">No active tickets</div>
+          ) : (
+            <div className="space-y-2">
+              {activeTickets.map((ticket) => (
+                <div key={ticket.id} className="p-3 bg-[hsl(var(--theme-primary))]/5 border-l-4 border-l-[hsl(var(--theme-primary))] rounded-lg">
+                  <div className="flex justify-between items-start mb-1">
+                    <h4 className="font-medium text-sm text-gray-900">{ticket.title}</h4>
+                    {getPriorityBadge(ticket.priority)}
                   </div>
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {ticket.created}
+                  <div className="flex items-center gap-2 mb-1">
+                    {getCategoryBadge(ticket.category)}
+                    <span className="text-xs text-gray-500">#{ticket.id}</span>
+                  </div>
+                  {ticket.description && (
+                    <p className="text-xs text-gray-600 mb-1 truncate">{ticket.description}</p>
+                  )}
+                  <div className="flex justify-between items-center text-xs text-gray-500">
+                    <div className="flex items-center gap-1">
+                      <User className="w-3 h-3" />
+                      {ticket.assigned_user?.name ?? "Unassigned"}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {ticket.created_at.slice(0, 10)}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-            
-            {/* Resolution Time - Compact */}
-            <div className="p-3 bg-gray-50/50 rounded-lg">
-              <div className="text-center">
-                <div className="text-lg font-bold text-gray-900 mb-1">{stats.avgResolutionTime}</div>
-                <p className="text-xs text-gray-600">Avg Resolution Time</p>
-              </div>
-            </div>
+              ))}
 
-            <div className="text-center pt-2">
-              <Button variant="outline" size="sm" className="text-xs">
-                Manage All Tickets
-              </Button>
+              <div className="text-center pt-2">
+                <Button variant="outline" size="sm" className="text-xs">
+                  Manage All Tickets
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>

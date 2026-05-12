@@ -276,15 +276,12 @@ const ticketsSlice = createSlice({
     // fetchTicketById
     builder
       .addCase(fetchTicketById.pending, (state) => {
-        state.isLoading = true;
         state.error = null;
       })
       .addCase(fetchTicketById.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.selectedTicket = action.payload;
       })
       .addCase(fetchTicketById.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.error.message ?? 'Failed to fetch ticket';
       });
 

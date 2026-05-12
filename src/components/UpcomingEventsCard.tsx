@@ -1,71 +1,70 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import { ArrowRight, CalendarDays } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchHolidays } from "@/store/slices/organizationSlice";
+import type { Holiday } from "@/types/organization.types";
+
+const parseHolidayDate = (holiday: Holiday, year: number): Date => {
+  const [datePart] = holiday.date.split("T");
+  const [sourceYear, month, day] = datePart.split("-").map(Number);
+  return new Date(holiday.is_recurring ? year : sourceYear, month - 1, day);
+};
 
 const UpcomingEventsCard = () => {
-  const upcomingEvents = [
-    {
-      name: "Nada Gama",
-      date: "Sep 10, Mon",
-      bookingStatus: "100%",
-      isBooked: true,
-      color: "theme-primary",
-      iconColor: "text-icon-primary",
-      hoverColor: "hover-theme-primary"
-    },
-    {
-      name: "Secrete Files",
-      date: "Sep 10, Mon", 
-      bookingStatus: "50%",
-      isBooked: true,
-      color: "theme-secondary",
-      iconColor: "text-icon-secondary",
-      hoverColor: "hover-theme-secondary"
-    },
-    {
-      name: "Wayo Live in Concerts",
-      date: "Oct 10, Tue",
-      bookingStatus: "10%",
-      isBooked: true,
-      color: "theme-primary-dark",
-      iconColor: "text-icon-primary",
-      hoverColor: "hover-theme-primary"
-    },
-    {
-      name: "Nada Gama - Nuwara",
-      date: "Nov 21, Fri",
-      bookingStatus: "70%",
-      isBooked: true,
-      color: "theme-primary",
-      iconColor: "text-icon-primary",
-      hoverColor: "hover-theme-primary"
-    },
-    {
-      name: "Nada Gama",
-      date: "Sep 10, Mon",
-      bookingStatus: "100%",
-      isBooked: true,
-      color: "theme-secondary",
-      iconColor: "text-icon-secondary",
-      hoverColor: "hover-theme-secondary"
-    }
-  ];
+  const dispatch = useAppDispatch();
+  const { holidays, holidaysLoading } = useAppSelector((s) => s.organization);
+
+  useEffect(() => {
+    dispatch(fetchHolidays({ year: new Date().getFullYear() }));
+  }, [dispatch]);
+
+  const upcomingEvents = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return holidays
+      .map((holiday) => {
+        const date = parseHolidayDate(holiday, today.getFullYear());
+        if (holiday.is_recurring && date < today) {
+          date.setFullYear(today.getFullYear() + 1);
+        }
+        return { holiday, date };
+      })
+      .filter(({ date }) => date >= today)
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
+      .slice(0, 5);
+  }, [holidays]);
 
   return (
     <div className="frosted-glass rounded-3xl p-4 h-full flex flex-col">
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-foreground tracking-wide mb-2">Upcoming Events</h3>
-        <p className="text-sm text-foreground/70">Scheduled events and bookings</p>
+        <p className="text-sm text-foreground/70">API-backed organization holidays</p>
       </div>
 
       <div className="space-y-3 flex-1">
-        {upcomingEvents.map((event, index) => (
+        {holidaysLoading && (
+          <div className="frosted-glass rounded-xl p-4">
+            <p className="text-sm text-foreground/70">Loading holidays…</p>
+          </div>
+        )}
+
+        {!holidaysLoading && upcomingEvents.length === 0 && (
+          <div className="frosted-glass rounded-xl p-4">
+            <p className="text-base font-semibold text-foreground">No upcoming holidays</p>
+            <p className="text-sm text-foreground/70 mt-1">No holiday records were returned by the API.</p>
+          </div>
+        )}
+
+        {!holidaysLoading && upcomingEvents.map(({ holiday, date }) => (
           <div 
-            key={index}
+            key={holiday.id}
             className="group block flex-1"
           >
             <div 
-              className={`frosted-glass rounded-xl p-4 h-full transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer flex flex-col justify-center group ${event.hoverColor}`}
+              className="frosted-glass rounded-xl p-4 h-full transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer flex flex-col justify-center group hover-theme-primary"
               style={{
                 backgroundColor: `rgba(255, 255, 255, 0.3)`,
                 backdropFilter: 'blur(20px)',
@@ -77,26 +76,33 @@ const UpcomingEventsCard = () => {
               }}
             >
               <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-[hsl(var(--theme-primary))]/10 flex items-center justify-center">
+                  <CalendarDays className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
+                </div>
                 <div className="flex-1">
                   <h4 className="text-base font-semibold text-foreground transition-colors duration-200" style={{ opacity: 0.95 }}>
-                    {event.name}
+                    {holiday.name}
                   </h4>
                   <p className="text-sm text-foreground/70 mt-1" style={{ opacity: 0.9 }}>
-                    {event.date}
+                    {date.toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      weekday: "short",
+                    })}
                   </p>
                 </div>
 
                 <div className="text-right">
                   <div className="text-sm font-semibold text-foreground transition-colors duration-200" style={{ opacity: 0.95 }}>
-                    {event.bookingStatus}
+                    {holiday.is_recurring ? "Recurring" : "Holiday"}
                   </div>
                   <div className="text-xs text-foreground/70" style={{ opacity: 0.9 }}>
-                    Booked
+                    Event
                   </div>
                 </div>
 
                 <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <ArrowRight className={`w-5 h-5 ${event.iconColor} transition-colors duration-200`} />
+                  <ArrowRight className="w-5 h-5 text-[hsl(var(--theme-primary))] transition-colors duration-200" />
                 </div>
               </div>
             </div>

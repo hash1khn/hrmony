@@ -205,8 +205,8 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-              <Clock className="w-4 h-4 text-blue-600" />
+            <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+              <Clock className="w-4 h-4 text-primary" />
             </div>
             Add New Leave Policy
           </DialogTitle>

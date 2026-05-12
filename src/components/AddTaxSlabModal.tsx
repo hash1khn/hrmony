@@ -159,8 +159,8 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-              <Calculator className="w-4 h-4 text-blue-600" />
+            <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+              <Calculator className="w-4 h-4 text-primary" />
             </div>
             Add New Tax Slab
           </DialogTitle>
@@ -228,12 +228,12 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
 
           {/* Tax Calculation Preview */}
           {calculateTaxAmount() && (
-            <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-              <div className="flex items-center gap-2 text-blue-700">
+            <div className="p-3 bg-primary/5 rounded-lg border border-primary/20">
+              <div className="flex items-center gap-2 text-primary">
                 <DollarSign className="w-4 h-4" />
                 <span className="text-sm font-medium">Tax Calculation Preview:</span>
               </div>
-              <p className="text-sm text-blue-600 mt-1">
+              <p className="text-sm text-primary mt-1">
                 For income range ${formData.minAmount} - ${formData.maxAmount}: 
                 <span className="font-semibold"> ${calculateTaxAmount()} tax</span>
               </p>

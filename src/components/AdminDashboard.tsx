@@ -27,13 +27,12 @@ const AdminDashboard = () => {
   ];
 
   const quickActions = [
-    { name: 'Add Employee', icon: UserPlus, color: 'bg-primary/15', href: '/admin/employees' },
+    { name: 'Add Employee', icon: UserPlus, color: 'bg-primary/15', href: '/admin/hr-management' },
     { name: 'Create HR Manager', icon: ShieldPlus, color: 'bg-secondary/15', href: '/admin/hr-management' },
     { name: 'Attendance', icon: Clock, color: 'bg-emerald-500/15', href: '/admin/attendance' },
     { name: 'Approve Payroll', icon: BadgeDollarSign, color: 'bg-chart-1/15', href: '/admin/approvals' },
     { name: 'Org Setup', icon: Settings, color: 'bg-muted/15', href: '/admin/organization' },
-    { name: 'View Reports', icon: LineChart, color: 'bg-chart-3/15', href: '/admin/reports' },
-    { name: 'Audit Log', icon: BarChart3, color: 'bg-chart-2/15', href: '/admin/audit-log' }
+    { name: 'View Reports', icon: LineChart, color: 'bg-chart-3/15', href: '/admin/reports' }
   ];
 
   const announcements = [

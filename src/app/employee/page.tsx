@@ -1,14 +1,27 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Clock, Calendar, FileText, Award, User, CheckCircle } from "lucide-react";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import CalendarCard from "@/components/CalendarCard";
-import UpcomingEventsCard from "@/components/UpcomingEventsCard";
+import AnnouncementsCard from "@/components/AnnouncementsCard";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchMyAttendance } from "@/store/slices/attendanceSlice";
+import { AttendanceViewType } from "@/types/attendance.types";
 
 const EmployeeDashboard = () => {
+  const dispatch = useAppDispatch();
+  const { mySummary, isLoading: attendanceLoading } = useAppSelector((s) => s.attendance);
+
+  useEffect(() => {
+    // Fetch weekly attendance summary to populate the "Days Present" stat
+    dispatch(fetchMyAttendance({ view: AttendanceViewType.WEEKLY }));
+  }, [dispatch]);
+
+  // Days present this week — derived from real attendance data
+  const daysPresent = mySummary?.present ?? null;
+
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
@@ -20,11 +33,13 @@ const EmployeeDashboard = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Card className="frosted-glass">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 px-3 sm:px-6 pt-3 sm:pt-6">
-            <CardTitle className="text-xs sm:text-sm font-medium">Hours Worked</CardTitle>
+            <CardTitle className="text-xs sm:text-sm font-medium">Days Present</CardTitle>
             <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
           <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
-            <div className="text-xl sm:text-2xl font-light">32.5</div>
+            <div className="text-xl sm:text-2xl font-light">
+              {attendanceLoading ? "—" : daysPresent !== null ? daysPresent : "—"}
+            </div>
             <p className="text-xs text-muted-foreground">This week</p>
           </CardContent>
         </Card>
@@ -35,7 +50,8 @@ const EmployeeDashboard = () => {
             <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
           <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
-            <div className="text-xl sm:text-2xl font-light">15</div>
+            {/* No task-tracking backend yet */}
+            <div className="text-xl sm:text-2xl font-light">—</div>
             <p className="text-xs text-muted-foreground">This month</p>
           </CardContent>
         </Card>
@@ -46,7 +62,8 @@ const EmployeeDashboard = () => {
             <Calendar className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
           <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
-            <div className="text-xl sm:text-2xl font-light">4</div>
+            {/* No calendar/events backend yet */}
+            <div className="text-xl sm:text-2xl font-light">—</div>
             <p className="text-xs text-muted-foreground">This week</p>
           </CardContent>
         </Card>
@@ -57,16 +74,17 @@ const EmployeeDashboard = () => {
             <Award className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground flex-shrink-0" />
           </CardHeader>
           <CardContent className="px-3 sm:px-6 pb-3 sm:pb-6">
-            <div className="text-xl sm:text-2xl font-light">3</div>
+            {/* No achievements backend yet */}
+            <div className="text-xl sm:text-2xl font-light">—</div>
             <p className="text-xs text-muted-foreground">This quarter</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Calendar and Upcoming Events Row */}
+      {/* Calendar and Announcements Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <CalendarCard />
-        <UpcomingEventsCard />
+        <AnnouncementsCard />
       </div>
 
       {/* Main Content Area */}

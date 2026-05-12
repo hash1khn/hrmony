@@ -28,7 +28,7 @@ const QuickActionBar: React.FC = () => {
       title: "Add Employee",
       description: "Create new employee profiles",
       icon: Users,
-      href: "/admin/employees",
+      href: "/admin/hr-management",
       color: "theme-secondary",
       iconColor: "text-icon-secondary",
       hoverColor: "hover-theme-secondary"

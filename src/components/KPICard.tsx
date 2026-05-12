@@ -29,6 +29,9 @@ const KPICard: React.FC<KPICardProps> = ({
   animate = true,
   animationDelay = 0,
 }) => {
+  const numericValue = Number(value);
+  const canAnimateNumber =
+    typeof value === "number" || (typeof value === "string" && value.trim() !== "" && !Number.isNaN(numericValue));
 
   const renderInteractiveImage = () => {
     if (customImage) {
@@ -198,7 +201,11 @@ const KPICard: React.FC<KPICardProps> = ({
             
             {/* Value */}
             <div className="text-3xl sm:text-5xl font-bold text-gray-900 mb-1 sm:mb-3">
-              <CountUp end={Number(value)} duration={1.5} separator="," />
+              {canAnimateNumber ? (
+                <CountUp end={numericValue} duration={1.5} separator="," />
+              ) : (
+                value
+              )}
             </div>
             
             {/* Description */}

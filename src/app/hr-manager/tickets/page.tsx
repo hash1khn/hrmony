@@ -71,6 +71,7 @@ import {
   deleteTicket,
   setSelectedTicket,
 } from '@/store/slices/ticketsSlice';
+import { fetchEmployees } from '@/store/slices/employeesSlice';
 import {
   Ticket as TicketType,
   CreateTicketDto,
@@ -97,6 +98,7 @@ export default function HRManagerTickets() {
   const isLoading = useAppSelector(state => state.tickets.isLoading);
   const pagination = useAppSelector(state => state.tickets.pagination);
   const assignedPagination = useAppSelector(state => state.tickets.assignedPagination);
+  const assignableEmployees = useAppSelector(state => state.employees.employees ?? []);
 
   // UI state
   const [activeTab, setActiveTab] = useState<'all' | 'assigned'>('all');
@@ -163,6 +165,11 @@ export default function HRManagerTickets() {
       }));
     }
   };
+
+  // Fetch assignable employees on mount
+  useEffect(() => {
+    dispatch(fetchEmployees({ pageSize: 100 }));
+  }, [dispatch]);
 
   // Handlers
   const handleCreateTicket = async () => {
@@ -729,7 +736,7 @@ export default function HRManagerTickets() {
                   </div>
                 )}
                 {selectedTicket.resolution && (
-                  <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                  <div className="p-4 bg-primary/5 rounded-lg">
                     <Label className="text-sm text-foreground/70">Resolution</Label>
                     <p className="mt-1 whitespace-pre-wrap">{selectedTicket.resolution}</p>
                     {selectedTicket.resolved_at && (
@@ -846,15 +853,27 @@ export default function HRManagerTickets() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="assign-user">Assign To (User ID)</Label>
-              <Input
-                id="assign-user"
-                type="number"
-                placeholder="Enter user ID"
-                value={assignUserId || ''}
-                onChange={(e) => setAssignUserId(e.target.value ? parseInt(e.target.value) : null)}
-              />
-              <p className="text-xs text-foreground/50">Note: Only HR Managers and Admins can be assigned</p>
+              <Label htmlFor="assign-user">Assign To</Label>
+              <Select
+                value={assignUserId ? String(assignUserId) : ''}
+                onValueChange={(value) => setAssignUserId(value ? parseInt(value) : null)}
+              >
+                <SelectTrigger id="assign-user">
+                  <SelectValue placeholder="Select an employee" />
+                </SelectTrigger>
+                <SelectContent>
+                  {assignableEmployees.length === 0 ? (
+                    <SelectItem value="__none" disabled>No employees found</SelectItem>
+                  ) : (
+                    assignableEmployees.map((emp) => (
+                      <SelectItem key={emp.user_id ?? emp.id} value={String(emp.user_id ?? emp.id)}>
+                        {emp.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-foreground/50">Select a staff member to assign this ticket to</p>
             </div>
           </div>
           <DialogFooter>

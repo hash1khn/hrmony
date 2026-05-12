@@ -11,27 +11,22 @@ import {
   Calendar,
   Download,
   Search,
-  Filter,
-  Eye,
   Edit,
   MoreHorizontal,
   TrendingUp,
-  TrendingDown,
   UserCheck,
   UserX,
   Timer,
   MapPin,
   ChevronLeft,
   ChevronRight,
-  FileText,
-  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Table,
   TableBody,
@@ -54,7 +49,7 @@ import {
 } from "@/components/ui/tabs";
 import { useTheme } from '@/hooks/useTheme';
 import { useShifts } from '@/hooks/useShifts';
-import { AttendanceQueryDto, AttendanceStatus } from '@/types/attendance.types';
+import { Attendance, AttendanceQueryDto, AttendanceStatus, UpdateAttendanceDto } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchAttendances, updateAttendance as updateAttendanceThunk } from '@/store/slices/attendanceSlice';
@@ -75,7 +70,7 @@ import { MyAttendanceSelfService } from '@/components/attendance/MyAttendanceSel
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
 
 export default function HRManagerAttendance() {
-  const { theme, themeClasses, cssVariables } = useTheme();
+  const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
 
@@ -99,11 +94,11 @@ export default function HRManagerAttendance() {
   const [dateTo, setDateTo] = useState<string>(
     new Date().toISOString().split('T')[0]
   );
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | undefined>(undefined);
+  const [selectedEmployeeId] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
   const pageLimit = 20;
   const [showUpdateModal, setShowUpdateModal] = useState(false);
-  const [selectedAttendance, setSelectedAttendance] = useState<any>(null);
+  const [selectedAttendance, setSelectedAttendance] = useState<Attendance | null>(null);
   const [updateReason, setUpdateReason] = useState("");
   const [updateCheckIn, setUpdateCheckIn] = useState("");
   const [updateCheckOut, setUpdateCheckOut] = useState("");
@@ -232,7 +227,7 @@ export default function HRManagerAttendance() {
     }
 
     try {
-      const updateData: any = {
+      const updateData: UpdateAttendanceDto = {
         reason: updateReason,
       };
 
@@ -275,17 +270,17 @@ export default function HRManagerAttendance() {
   const getStatusBadge = (status: AttendanceStatus) => {
     switch (status) {
       case AttendanceStatus.PRESENT:
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
+        return <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
       case AttendanceStatus.LATE:
-        return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
+        return <Badge className="bg-[hsl(var(--theme-accent))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-accent))]/10"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
       case AttendanceStatus.ABSENT:
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
+        return <Badge className="bg-[hsl(var(--theme-secondary))]/10 text-[hsl(var(--theme-secondary))] hover:bg-[hsl(var(--theme-secondary))]/10"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
       case AttendanceStatus.HALF_DAY:
-        return <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-100"><Clock className="w-3 h-3 mr-1" />Half Day</Badge>;
+        return <Badge className="bg-[hsl(var(--theme-accent))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-accent))]/10"><Clock className="w-3 h-3 mr-1" />Half Day</Badge>;
       case AttendanceStatus.ON_LEAVE:
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><Calendar className="w-3 h-3 mr-1" />On Leave</Badge>;
+        return <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10"><Calendar className="w-3 h-3 mr-1" />On Leave</Badge>;
       case AttendanceStatus.HOLIDAY:
-        return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100"><Calendar className="w-3 h-3 mr-1" />Holiday</Badge>;
+        return <Badge className="bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-primary))]/10"><Calendar className="w-3 h-3 mr-1" />Holiday</Badge>;
       case AttendanceStatus.WEEKEND:
         return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100"><Calendar className="w-3 h-3 mr-1" />Weekend</Badge>;
       default:
@@ -332,7 +327,7 @@ export default function HRManagerAttendance() {
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primary}/20 rounded-full flex items-center justify-center`}>
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
                   <Users className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
                 </div>
                 <div>
@@ -352,7 +347,7 @@ export default function HRManagerAttendance() {
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.secondaryColor}/20 rounded-full flex items-center justify-center`}>
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
                   <UserCheck className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
                 </div>
                 <div>
@@ -372,7 +367,7 @@ export default function HRManagerAttendance() {
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.accentColor}/20 rounded-full flex items-center justify-center`}>
+                <div className="w-12 h-12 bg-[hsl(var(--theme-accent))]/10 rounded-full flex items-center justify-center">
                   <Clock className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
                 </div>
                 <div>
@@ -392,7 +387,7 @@ export default function HRManagerAttendance() {
           <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
             <CardContent className="p-6">
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primaryColor}/20 rounded-full flex items-center justify-center`}>
+                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
                   <TrendingUp className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
                 </div>
                 <div>
@@ -426,10 +421,10 @@ export default function HRManagerAttendance() {
             <Card className="frosted-glass overflow-hidden">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-2 text-xl">
-                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                  <div className="w-8 h-8 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                     <Calendar className="w-4 h-4 text-white" />
                   </div>
-                  Today's Summary
+                  Today&apos;s Summary
                 </CardTitle>
                 <CardDescription className="text-sm text-foreground/60">
                   Real-time attendance overview for {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
@@ -440,13 +435,13 @@ export default function HRManagerAttendance() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-foreground/80">Overall Attendance Rate</span>
-                    <span className="text-2xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
+                    <span className="text-2xl font-bold bg-gradient-to-r from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] bg-clip-text text-transparent">
                       {attendanceRate}%
                     </span>
                   </div>
                   <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
                     <motion.div 
-                      className="h-full bg-gradient-to-r from-green-500 via-blue-500 to-purple-500 rounded-full"
+                      className="h-full bg-gradient-to-r from-[hsl(var(--theme-primary))] via-[hsl(var(--theme-accent))] to-[hsl(var(--theme-secondary))] rounded-full"
                       initial={{ width: 0 }}
                       animate={{ width: `${attendanceRate}%` }}
                       transition={{ duration: 1, ease: "easeOut" }}
@@ -457,50 +452,50 @@ export default function HRManagerAttendance() {
                 {/* Status Breakdown */}
                 <div className="grid grid-cols-3 gap-4">
                   <motion.div 
-                    className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-200 dark:border-green-800"
+                    className="text-center p-4 bg-[hsl(var(--theme-primary))]/10 rounded-xl border border-[hsl(var(--theme-primary))]/20"
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.2 }}
                   >
-                    <div className="w-12 h-12 bg-green-100 dark:bg-green-800/30 rounded-full flex items-center justify-center mx-auto mb-2">
-                      <UserCheck className="w-6 h-6 text-green-600 dark:text-green-400" />
+                    <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                      <UserCheck className="w-6 h-6 text-[hsl(var(--theme-primary))]" />
                     </div>
-                    <div className="text-2xl font-bold text-green-600 dark:text-green-400">{presentEmployees}</div>
-                    <div className="text-xs text-green-600 dark:text-green-400 font-medium">Present</div>
+                    <div className="text-2xl font-bold text-[hsl(var(--theme-primary))]">{presentEmployees}</div>
+                    <div className="text-xs text-[hsl(var(--theme-primary))] font-medium">Present</div>
                   </motion.div>
 
                   <motion.div 
-                    className="text-center p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-xl border border-yellow-200 dark:border-yellow-800"
+                    className="text-center p-4 bg-[hsl(var(--theme-accent))]/10 rounded-xl border border-[hsl(var(--theme-accent))]/20"
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.3 }}
                   >
-                    <div className="w-12 h-12 bg-yellow-100 dark:bg-yellow-800/30 rounded-full flex items-center justify-center mx-auto mb-2">
-                      <Clock className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
+                    <div className="w-12 h-12 bg-[hsl(var(--theme-accent))]/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                      <Clock className="w-6 h-6 text-[hsl(var(--theme-primary))]" />
                     </div>
-                    <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{lateEmployees}</div>
-                    <div className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">Late</div>
+                    <div className="text-2xl font-bold text-[hsl(var(--theme-primary))]">{lateEmployees}</div>
+                    <div className="text-xs text-[hsl(var(--theme-primary))] font-medium">Late</div>
                   </motion.div>
 
                   <motion.div 
-                    className="text-center p-4 bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-200 dark:border-red-800"
+                    className="text-center p-4 bg-[hsl(var(--theme-secondary))]/10 rounded-xl border border-[hsl(var(--theme-secondary))]/20"
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.4 }}
                   >
-                    <div className="w-12 h-12 bg-red-100 dark:bg-red-800/30 rounded-full flex items-center justify-center mx-auto mb-2">
-                      <UserX className="w-6 h-6 text-red-600 dark:text-red-400" />
+                    <div className="w-12 h-12 bg-[hsl(var(--theme-secondary))]/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                      <UserX className="w-6 h-6 text-[hsl(var(--theme-secondary))]" />
                     </div>
-                    <div className="text-2xl font-bold text-red-600 dark:text-red-400">{absentEmployees}</div>
-                    <div className="text-xs text-red-600 dark:text-red-400 font-medium">Absent</div>
+                    <div className="text-2xl font-bold text-[hsl(var(--theme-secondary))]">{absentEmployees}</div>
+                    <div className="text-xs text-[hsl(var(--theme-secondary))] font-medium">Absent</div>
                   </motion.div>
                 </div>
 
                 {/* Quick Stats */}
-                <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl p-4 border border-blue-200 dark:border-blue-800">
+                <div className="bg-gradient-to-r from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/10 rounded-xl p-4 border border-[hsl(var(--theme-primary))]/20">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
                         <TrendingUp className="w-5 h-5 text-white" />
                       </div>
                       <div>
@@ -533,7 +528,7 @@ export default function HRManagerAttendance() {
                   </Button>
                   <Button variant="outline" className={`w-full ${themeClasses.secondaryButton}`}>
                     <Download className="w-4 h-4 mr-2" />
-                    Export Today's Data
+                    Export Today&apos;s Data
                   </Button>
                   <Button variant="outline" className={`w-full ${themeClasses.secondaryButton}`}>
                     <AlertTriangle className="w-4 h-4 mr-2" />
@@ -651,7 +646,7 @@ export default function HRManagerAttendance() {
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
+                  <TableRow className="bg-[hsl(var(--theme-primary))]/10 hover:bg-[hsl(var(--theme-primary))]/15 rounded-t-lg">
                     <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Employee</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Account role</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>

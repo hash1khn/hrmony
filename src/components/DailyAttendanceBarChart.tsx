@@ -1,5 +1,6 @@
 "use client";
 
+import React, { useEffect, useMemo } from "react";
 import { Info } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,57 +20,74 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-
-interface AttendanceData {
-  department: string;
-  present: number;
-  absent: number;
-  leave: number;
-  total: number;
-}
-
-const attendanceData: AttendanceData[] = [
-  { department: "Icc", present: 95, absent: 8, leave: 7, total: 110 },
-  { department: "Test D...", present: 45, absent: 10, leave: 5, total: 60 },
-  { department: "Websit...", present: 65, absent: 12, leave: 3, total: 80 },
-  { department: "Depart...", present: 15, absent: 2, leave: 1, total: 18 },
-  { department: "Produ...", present: 50, absent: 10, leave: 5, total: 65 },
-  { department: "Softw...", present: 30, absent: 5, leave: 3, total: 38 },
-  { department: "marke...", present: 60, absent: 8, leave: 7, total: 75 },
-  { department: "AI inte...", present: 95, absent: 10, leave: 5, total: 110 },
-  { department: "Appa...", present: 75, absent: 10, leave: 5, total: 90 },
-];
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchAttendances } from "@/store/slices/attendanceSlice";
+import { fetchDepartments } from "@/store/slices/organizationSlice";
+import { AttendanceStatus } from "@/types/attendance.types";
 
 const DailyAttendanceBarChart = () => {
-  // Calculate percentages for legend
-  const totalEmployees = attendanceData.reduce((sum, dept) => sum + dept.total, 0);
-  const totalPresent = attendanceData.reduce((sum, dept) => sum + dept.present, 0);
-  const totalAbsent = attendanceData.reduce((sum, dept) => sum + dept.absent, 0);
-  const totalLeave = attendanceData.reduce((sum, dept) => sum + dept.leave, 0);
+  const dispatch = useAppDispatch();
 
-  const presentPercentage = Math.round((totalPresent / totalEmployees) * 100);
-  const absentPercentage = Math.round((totalAbsent / totalEmployees) * 100);
-  const leavePercentage = Math.round((totalLeave / totalEmployees) * 100);
+  const todayStr = useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }, []);
 
-  // Format data for stacked bar chart showing all statuses per department
-  const chartData = attendanceData.map((dept) => {
-    // Calculate percentages for each status within the department
-    const presentPercentage = dept.total > 0 ? (dept.present / dept.total) * 100 : 0;
-    const absentPercentage = dept.total > 0 ? (dept.absent / dept.total) * 100 : 0;
-    const leavePercentage = dept.total > 0 ? (dept.leave / dept.total) * 100 : 0;
+  const { attendances, isLoading } = useAppSelector((s) => s.attendance);
+  const { departments } = useAppSelector((s) => s.organization);
 
-    return {
-      ...dept,
-      department: dept.department,
-      present: dept.present,
-      absent: dept.absent,
-      leave: dept.leave,
-      total: dept.total,
-      presentPercentage: Math.round(presentPercentage),
-      absentPercentage: Math.round(absentPercentage),
-      leavePercentage: Math.round(leavePercentage),
-    };
-  });
+  useEffect(() => {
+    // Stats derived from fetched records (limit: 100). May be approximate for large organisations.
+    dispatch(fetchAttendances({ from: todayStr, to: todayStr, limit: 100 }));
+    dispatch(fetchDepartments(undefined));
+  }, [dispatch, todayStr]);
+
+  // Build per-department attendance data
+  const attendanceData = useMemo(() => {
+    if (!departments.length) return [];
+    const deptMap: Record<number, { name: string; present: number; absent: number; leave: number; total: number }> = {};
+    departments.forEach((d) => {
+      deptMap[d.id] = { name: d.name, present: 0, absent: 0, leave: 0, total: 0 };
+    });
+    attendances.forEach((a) => {
+      const deptId = a.employees?.department_id;
+      if (deptId == null || !deptMap[deptId]) return;
+      deptMap[deptId].total += 1;
+      if (a.status === AttendanceStatus.PRESENT || a.status === AttendanceStatus.LATE || a.status === AttendanceStatus.HALF_DAY) {
+        deptMap[deptId].present += 1;
+      } else if (a.status === AttendanceStatus.ABSENT) {
+        deptMap[deptId].absent += 1;
+      } else if (a.status === AttendanceStatus.ON_LEAVE) {
+        deptMap[deptId].leave += 1;
+      }
+    });
+    return Object.values(deptMap)
+      .filter((d) => d.total > 0)
+      .map((d) => ({
+        department: d.name.length > 10 ? d.name.slice(0, 8) + "…" : d.name,
+        present: d.present,
+        absent: d.absent,
+        leave: d.leave,
+        total: d.total,
+        presentPercentage: d.total > 0 ? Math.round((d.present / d.total) * 100) : 0,
+        absentPercentage: d.total > 0 ? Math.round((d.absent / d.total) * 100) : 0,
+        leavePercentage: d.total > 0 ? Math.round((d.leave / d.total) * 100) : 0,
+      }));
+  }, [attendances, departments]);
+
+  // Totals for legend
+  const totalEmployees = attendanceData.reduce((s, d) => s + d.total, 0);
+  const totalPresent = attendanceData.reduce((s, d) => s + d.present, 0);
+  const totalAbsent = attendanceData.reduce((s, d) => s + d.absent, 0);
+  const totalLeave = attendanceData.reduce((s, d) => s + d.leave, 0);
+  const presentPercentage = totalEmployees > 0 ? Math.round((totalPresent / totalEmployees) * 100) : 0;
+  const absentPercentage = totalEmployees > 0 ? Math.round((totalAbsent / totalEmployees) * 100) : 0;
+  const leavePercentage = totalEmployees > 0 ? Math.round((totalLeave / totalEmployees) * 100) : 0;
+
+  // Determine Y-axis max
+  const yMax = attendanceData.length > 0
+    ? Math.ceil(Math.max(...attendanceData.map((d) => d.total)) / 20) * 20 + 20
+    : 120;
 
   return (
     <Card className="p-4 sm:p-6 frosted-glass min-w-0">
@@ -88,29 +106,29 @@ const DailyAttendanceBarChart = () => {
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-sm">
             <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: 'hsl(var(--status-leave))' }} />
+              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: "hsl(var(--status-leave))" }} />
               <span className="text-muted-foreground">
                 Present{" "}
                 <span className="text-foreground font-semibold">
-                  {presentPercentage}%
+                  {isLoading ? "—" : `${presentPercentage}%`}
                 </span>
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: 'hsl(var(--status-absent))' }} />
+              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: "hsl(var(--status-absent))" }} />
               <span className="text-muted-foreground">
                 Absent{" "}
                 <span className="text-foreground font-semibold">
-                  {absentPercentage}%
+                  {isLoading ? "—" : `${absentPercentage}%`}
                 </span>
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: 'hsl(var(--status-present))' }} />
+              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: "hsl(var(--status-present))" }} />
               <span className="text-muted-foreground">
                 Leave{" "}
                 <span className="text-foreground font-semibold">
-                  {leavePercentage}%
+                  {isLoading ? "—" : `${leavePercentage}%`}
                 </span>
               </span>
             </div>
@@ -132,98 +150,95 @@ const DailyAttendanceBarChart = () => {
 
       {/* Chart */}
       <div className="w-full h-[320px] sm:h-[350px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={chartData}
-            margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              vertical={false}
-              stroke="hsl(var(--muted-foreground) / 0.3)"
-              strokeWidth={1}
-            />
-            <Tooltip
-              cursor={{ fill: 'transparent' }}
-              content={({ active, payload, label }) => {
-                if (active && payload && payload.length) {
-                  const data = payload[0].payload;
-                  return (
-                    <div className="bg-background/95 backdrop-blur-sm border border-border rounded-lg p-3 shadow-lg">
-                      <p className="font-semibold text-foreground mb-2">{label}</p>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: 'hsl(var(--status-leave))' }} />
-                          <span className="text-sm">Present: {data.present} ({data.presentPercentage}%)</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: 'hsl(var(--status-absent))' }} />
-                          <span className="text-sm">Absent: {data.absent} ({data.absentPercentage}%)</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: 'hsl(var(--status-present))' }} />
-                          <span className="text-sm">Leave: {data.leave} ({data.leavePercentage}%)</span>
-                        </div>
-                        <div className="border-t border-border pt-1 mt-2">
-                          <span className="text-sm font-medium">Total: {data.total}</span>
+        {isLoading ? (
+          <div className="flex items-center justify-center h-full text-gray-400">Loading attendance data…</div>
+        ) : attendanceData.length === 0 ? (
+          <div className="flex items-center justify-center h-full text-gray-400">No attendance data for today</div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={attendanceData}
+              margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke="hsl(var(--muted-foreground) / 0.3)"
+                strokeWidth={1}
+              />
+              <Tooltip
+                cursor={{ fill: "transparent" }}
+                content={({ active, payload, label }) => {
+                  if (active && payload && payload.length) {
+                    const data = payload[0].payload;
+                    return (
+                      <div className="bg-background/95 backdrop-blur-sm border border-border rounded-lg p-3 shadow-lg">
+                        <p className="font-semibold text-foreground mb-2">{label}</p>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: "hsl(var(--status-leave))" }} />
+                            <span className="text-sm">Present: {data.present} ({data.presentPercentage}%)</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: "hsl(var(--status-absent))" }} />
+                            <span className="text-sm">Absent: {data.absent} ({data.absentPercentage}%)</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: "hsl(var(--status-present))" }} />
+                            <span className="text-sm">Leave: {data.leave} ({data.leavePercentage}%)</span>
+                          </div>
+                          <div className="border-t border-border pt-1 mt-2">
+                            <span className="text-sm font-medium">Total: {data.total}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                }
-                return null;
-              }}
-            />
-            <XAxis
-              dataKey="department"
-              axisLine={false}
-              tickLine={false}
-              tick={{ 
-                fill: "hsl(var(--muted-foreground))", 
-                fontSize: 11,
-                fontWeight: 500
-              }}
-              interval={0}
-              height={40}
-            />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ 
-                fill: "hsl(var(--muted-foreground))", 
-                fontSize: 11,
-                fontWeight: 500
-              }}
-              ticks={[0, 20, 40, 60, 80, 100, 120]}
-              tickFormatter={(value) => `${value}`}
-              domain={[0, 120]}
-            />
-            {/* Present Bar */}
-            <Bar
-              dataKey="present"
-              stackId="attendance"
-              fill="hsl(var(--status-leave))"
-              radius={[0, 0, 0, 0]}
-              maxBarSize={50}
-            />
-            {/* Absent Bar */}
-            <Bar
-              dataKey="absent"
-              stackId="attendance"
-              fill="hsl(var(--status-absent))"
-              radius={[0, 0, 0, 0]}
-              maxBarSize={50}
-            />
-            {/* Leave Bar - Top bar with curved top */}
-            <Bar
-              dataKey="leave"
-              stackId="attendance"
-              fill="hsl(var(--status-present))"
-              radius={[8, 8, 0, 0]}
-              maxBarSize={50}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+                    );
+                  }
+                  return null;
+                }}
+              />
+              <XAxis
+                dataKey="department"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11, fontWeight: 500 }}
+                interval={0}
+                height={40}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11, fontWeight: 500 }}
+                domain={[0, yMax]}
+                tickFormatter={(value) => `${value}`}
+              />
+              {/* Present Bar */}
+              <Bar
+                dataKey="present"
+                stackId="attendance"
+                fill="hsl(var(--status-leave))"
+                radius={[0, 0, 0, 0]}
+                maxBarSize={50}
+              />
+              {/* Absent Bar */}
+              <Bar
+                dataKey="absent"
+                stackId="attendance"
+                fill="hsl(var(--status-absent))"
+                radius={[0, 0, 0, 0]}
+                maxBarSize={50}
+              />
+              {/* Leave Bar - Top bar with curved top */}
+              <Bar
+                dataKey="leave"
+                stackId="attendance"
+                fill="hsl(var(--status-present))"
+                radius={[8, 8, 0, 0]}
+                maxBarSize={50}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </Card>
   );

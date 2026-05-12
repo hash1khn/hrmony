@@ -150,8 +150,8 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
-              <Shield className="w-4 h-4 text-red-600" />
+            <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+              <Shield className="w-4 h-4 text-primary" />
             </div>
             Add New Penalty
           </DialogTitle>

@@ -299,10 +299,14 @@ export default function HRManagement() {
           
           {/* Add Employee Button */}
           <Button onClick={() => {
+            // Switch to employees tab first
+            setActiveTab("employees");
             // Trigger the add employee modal in EmployeeManagement component
-            // We'll use a ref or state to communicate with the component
-            const event = new CustomEvent('openAddEmployeeModal');
-            window.dispatchEvent(event);
+            // Tiny delay to ensure Tab content is rendered if it wasn't
+            setTimeout(() => {
+              const event = new CustomEvent('openAddEmployeeModal');
+              window.dispatchEvent(event);
+            }, 50);
           }} className={themeClasses.primaryButton}>
             <UserPlus className="w-4 h-4 mr-2" />
             Add Employee
