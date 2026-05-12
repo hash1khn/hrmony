@@ -20,6 +20,7 @@ import {
   MapPin,
   ChevronLeft,
   ChevronRight,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -94,7 +95,7 @@ export default function HRManagerAttendance() {
   const [dateTo, setDateTo] = useState<string>(
     new Date().toISOString().split('T')[0]
   );
-  const [selectedEmployeeId] = useState<number | undefined>(undefined);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
   const pageLimit = 20;
   const [showUpdateModal, setShowUpdateModal] = useState(false);
