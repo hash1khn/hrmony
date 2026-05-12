@@ -56,7 +56,7 @@ export default function HRManagerReports() {
   const [selectedReportType, setSelectedReportType] = useState("attendance");
 
   useEffect(() => {
-    dispatch(fetchAttendances({ page: 1, limit: 200 }));
+    dispatch(fetchAttendances({ page: 1, limit: 100 }));
     dispatch(fetchLeaveReport());
     dispatch(fetchLeaveBalances());
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
@@ -112,7 +112,7 @@ export default function HRManagerReports() {
   ];
 
   const handleRefresh = () => {
-    dispatch(fetchAttendances({ page: 1, limit: 200 }));
+    dispatch(fetchAttendances({ page: 1, limit: 100 }));
     dispatch(fetchLeaveReport());
     dispatch(fetchLeaveBalances());
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
