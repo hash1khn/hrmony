@@ -72,6 +72,7 @@ const DashboardHeader = () => {
       case 'admin':
         return {
           Dashboard: "/admin",
+          "Employee Management": "/admin/hr-management",
           Organization: "/admin/organization",
           "HR Management": "/admin/hr-management",
           Shifts: "/admin/shifts",

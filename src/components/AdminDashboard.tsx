@@ -27,7 +27,7 @@ const AdminDashboard = () => {
   ];
 
   const quickActions = [
-    { name: 'Add Employee', icon: UserPlus, color: 'bg-primary/15', href: '/admin/employees' },
+    { name: 'Add Employee', icon: UserPlus, color: 'bg-primary/15', href: '/admin/hr-management' },
     { name: 'Create HR Manager', icon: ShieldPlus, color: 'bg-secondary/15', href: '/admin/hr-management' },
     { name: 'Approve Payroll', icon: BadgeDollarSign, color: 'bg-chart-1/15', href: '/admin/approvals' },
     { name: 'Org Setup', icon: Settings, color: 'bg-muted/15', href: '/admin/organization' },
