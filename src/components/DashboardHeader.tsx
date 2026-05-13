@@ -62,6 +62,7 @@ const DashboardHeader = () => {
           "Payroll",
           "Tickets",
           "Recruitment",
+          "Calendar",
           "Reports",
           "Settings",
         ];
@@ -114,6 +115,7 @@ const DashboardHeader = () => {
           Reports: "/hr-manager/reports",
           Tickets: "/hr-manager/tickets",
           Recruitment: "/hr-manager/recruitment",
+          Calendar: "/hr-manager/calendar-events",
           Settings: "/hr-manager/settings",
         };
       case 'employee':
