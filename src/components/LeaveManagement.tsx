@@ -100,18 +100,24 @@ const LeaveManagement = () => {
                 return (
                   <div key={leave.id} className="p-3 border-l-4 border-l-[hsl(var(--theme-primary))] bg-[hsl(var(--theme-primary))]/5 rounded-lg">
                     <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <User className="w-3 h-3 text-gray-600" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
+                          <User className="w-3 h-3 text-gray-600 shrink-0" />
                           <span className="font-medium text-sm text-gray-900">{leave.name}</span>
                           <Badge variant="outline" className="text-xs">{leave.department}</Badge>
+                          {leave.approvedByManager && (
+                            <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-100">
+                              <CheckCircle className="w-2.5 h-2.5 mr-1" />
+                              Mgr ✓
+                            </Badge>
+                          )}
                         </div>
                         <div className="text-xs text-gray-600 mb-1">
                           {leave.leaveType} • {leave.totalDays} day{leave.totalDays !== 1 ? "s" : ""} • {leave.startDate}
                         </div>
                         <p className="text-xs text-gray-500 truncate">{leave.reason}</p>
                       </div>
-                      <div className="flex flex-col gap-1 ml-3">
+                      <div className="flex flex-col gap-1 ml-3 items-end">
                         {getStatusBadge(leave.status)}
                         <div className="flex gap-1">
                           <Button

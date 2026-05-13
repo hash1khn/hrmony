@@ -179,6 +179,8 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
     });
   };
 
+  const [isSubmittingLeave, setIsSubmittingLeave] = React.useState(false);
+
   const handleSubmitNewRequest = async () => {
     if (!newRequest.leaveTypeId || !newRequest.startDate || !newRequest.endDate || !newRequest.reason) {
       toast({
@@ -188,30 +190,36 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       });
       return;
     }
-    const result = await dispatch(
-      submitLeaveRequest({
-        leave_type_id: Number(newRequest.leaveTypeId),
-        start_date: newRequest.startDate,
-        end_date: newRequest.endDate,
-        reason: newRequest.reason,
-      }),
-    );
-    if (submitLeaveRequest.rejected.match(result)) {
+    if (isSubmittingLeave) return; // guard against concurrent clicks
+    setIsSubmittingLeave(true);
+    try {
+      const result = await dispatch(
+        submitLeaveRequest({
+          leave_type_id: Number(newRequest.leaveTypeId),
+          start_date: newRequest.startDate,
+          end_date: newRequest.endDate,
+          reason: newRequest.reason,
+        }),
+      );
+      if (submitLeaveRequest.rejected.match(result)) {
+        toast({
+          title: "Error",
+          description: (result.payload as string) || "Failed to submit request",
+          variant: "destructive",
+        });
+        return;
+      }
       toast({
-        title: "Error",
-        description: (result.payload as string) || "Failed to submit request",
-        variant: "destructive",
+        title: "Leave request submitted",
+        description: "Your leave request has been submitted for approval.",
       });
-      return;
+      setShowNewRequestModal(false);
+      setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "" });
+      dispatch(fetchMyLeaves(undefined));
+      dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
+    } finally {
+      setIsSubmittingLeave(false);
     }
-    toast({
-      title: "Leave request submitted",
-      description: "Your leave request has been submitted for approval.",
-    });
-    setShowNewRequestModal(false);
-    setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "" });
-    dispatch(fetchMyLeaves(undefined));
-    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
   };
 
   const calculateDays = () => {
@@ -514,9 +522,25 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
             <Button variant="outline" onClick={() => setShowNewRequestModal(false)}>
               Cancel
             </Button>
-            <Button className={themeClasses.primaryButton} onClick={() => void handleSubmitNewRequest()}>
-              <Send className="w-4 h-4 mr-2" />
-              Submit
+            <Button
+              className={themeClasses.primaryButton}
+              disabled={isSubmittingLeave}
+              onClick={() => void handleSubmitNewRequest()}
+            >
+              {isSubmittingLeave ? (
+                <span className="flex items-center gap-2">
+                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                  </svg>
+                  Submitting…
+                </span>
+              ) : (
+                <>
+                  <Send className="w-4 h-4 mr-2" />
+                  Submit
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
