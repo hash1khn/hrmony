@@ -9,6 +9,7 @@ This document describes the authentication system implemented in the HRMony fron
 
 ### 1. Authentication Context
 
+
 - **File**: `src/contexts/AuthContext.tsx`
 - Provides global authentication state management
 - Handles login, signup, logout, and user state
