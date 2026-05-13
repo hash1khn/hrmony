@@ -11,6 +11,7 @@ import {
   Plus,
   Pencil,
   Trash2,
+  Send,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
@@ -325,15 +326,20 @@ function AnnouncementModal({ open, onClose, editing }: AnnouncementModalProps) {
 interface AnnouncementCardProps {
   announcement: Announcement;
   showMutateButtons: boolean;
+  /** Employees only see published items — hide the redundant status badge. */
+  showStatusBadge: boolean;
   onEdit: (a: Announcement) => void;
   onDelete: (id: number) => void;
+  onPublish: (id: number) => void;
 }
 
 function AnnouncementCard({
   announcement,
   showMutateButtons,
+  showStatusBadge,
   onEdit,
   onDelete,
+  onPublish,
 }: AnnouncementCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -399,18 +405,29 @@ function AnnouncementCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {/* Status badge */}
-          <div
-            className={`px-2 py-1 rounded-md text-xs font-bold ${config.color}`}
-          >
-            <StatusIcon className="w-3 h-3 inline mr-1" />
-            {config.label}
-          </div>
+        {(showStatusBadge || showMutateButtons) && (
+          <div className="flex items-center gap-2 flex-shrink-0">
+          {showStatusBadge && (
+            <div
+              className={`px-2 py-1 rounded-md text-xs font-bold ${config.color}`}
+            >
+              <StatusIcon className="w-3 h-3 inline mr-1" />
+              {config.label}
+            </div>
+          )}
 
-          {/* Edit / Delete (admin only — HR ownership check not possible in frontend) */}
+          {/* Publish / Edit / Delete (admin only — HR ownership check not possible in frontend) */}
           {showMutateButtons && (
             <>
+              {announcement.status === "draft" && (
+                <button
+                  onClick={() => onPublish(announcement.id)}
+                  className="p-1.5 rounded-md hover:bg-green-50 transition-all duration-200 hover:shadow-md"
+                  title="Publish — make visible to everyone"
+                >
+                  <Send className="w-4 h-4 text-green-600" />
+                </button>
+              )}
               <button
                 onClick={() => onEdit(announcement)}
                 className="p-1.5 rounded-md hover:bg-muted transition-all duration-200 hover:shadow-md"
@@ -427,7 +444,8 @@ function AnnouncementCard({
               </button>
             </>
           )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Content */}
@@ -553,6 +571,19 @@ export default function AnnouncementsSection() {
     }
   };
 
+  const handlePublish = async (id: number) => {
+    const result = await dispatch(updateAnnouncement({ id, data: { status: "published" } }));
+    if (updateAnnouncement.rejected.match(result)) {
+      toast({
+        title: "Error",
+        description: "Failed to publish announcement.",
+        variant: "destructive",
+      });
+    } else {
+      toast({ title: "Published", description: "Announcement is now visible to everyone." });
+    }
+  };
+
   const userCanCreate = canCreate(role);
   // Issue 2: HR ownership check not possible — edit/delete shown only to admins
   const userCanMutate = canMutate(role);
@@ -596,49 +627,53 @@ export default function AnnouncementsSection() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Filter Buttons — hide draft filter for employees since they never see drafts */}
-            {[
-              { key: "all", label: "All", icon: Info },
-              { key: "published", label: "Published", icon: CheckCircle },
-              ...(!isEmployee
-                ? [{ key: "draft", label: "Draft", icon: Clock }]
-                : []),
-            ].map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                onClick={() =>
-                  setFilter(key as "all" | AnnouncementStatus)
-                }
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
-                  filter === key
-                    ? "text-white shadow-lg hover:shadow-xl"
-                    : "bg-muted/50 text-muted-foreground hover:bg-muted hover:shadow-md"
-                }`}
-                style={
-                  filter === key
-                    ? { backgroundColor: "hsl(var(--primary))" }
-                    : {}
-                }
-              >
-                <Icon className="w-3 h-3 mr-1.5 inline" />
-                {label}
-              </button>
-            ))}
+          {(!isEmployee || userCanCreate) && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Filter pills — staff only; employees only ever see published announcements */}
+              {!isEmployee && (
+                <>
+                  {[
+                    { key: "all", label: "All", icon: Info },
+                    { key: "published", label: "Published", icon: CheckCircle },
+                    { key: "draft", label: "Draft", icon: Clock },
+                  ].map(({ key, label, icon: Icon }) => (
+                    <button
+                      key={key}
+                      onClick={() =>
+                        setFilter(key as "all" | AnnouncementStatus)
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+                        filter === key
+                          ? "text-white shadow-lg hover:shadow-xl"
+                          : "bg-muted/50 text-muted-foreground hover:bg-muted hover:shadow-md"
+                      }`}
+                      style={
+                        filter === key
+                          ? { backgroundColor: "hsl(var(--primary))" }
+                          : {}
+                      }
+                    >
+                      <Icon className="w-3 h-3 mr-1.5 inline" />
+                      {label}
+                    </button>
+                  ))}
+                </>
+              )}
 
-            {/* Create button (admin / hr-manager only) */}
-            {userCanCreate && (
-              <Button
-                size="sm"
-                className="text-xs h-7 px-3"
-                onClick={handleOpenCreate}
-                disabled={actionLoading}
-              >
-                <Plus className="w-3 h-3 mr-1" />
-                New
-              </Button>
-            )}
-          </div>
+              {/* Create button (admin / hr-manager only) */}
+              {userCanCreate && (
+                <Button
+                  size="sm"
+                  className="text-xs h-7 px-3"
+                  onClick={handleOpenCreate}
+                  disabled={actionLoading}
+                >
+                  <Plus className="w-3 h-3 mr-1" />
+                  New
+                </Button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Announcements List */}
@@ -674,8 +709,10 @@ export default function AnnouncementsSection() {
                 <AnnouncementCard
                   announcement={announcement}
                   showMutateButtons={userCanMutate}
+                  showStatusBadge={!isEmployee}
                   onEdit={handleOpenEdit}
                   onDelete={handleDelete}
+                  onPublish={handlePublish}
                 />
               </motion.div>
             ))}
