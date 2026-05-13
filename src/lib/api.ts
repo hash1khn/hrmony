@@ -17,6 +17,7 @@ import {
 import {
   Organization,
   UpdateOrganizationDto,
+  CalendarFeedItem,
 } from "@/types/organization.types";
 import {
   LeaveType,
@@ -1742,6 +1743,54 @@ class ApiClient {
 
   async markAllNotificationsRead(): Promise<ApiResponse<object>> {
     return this.request<object>('/notifications/read-all', { method: 'PATCH' });
+  }
+
+  // ── Calendar Feed ────────────────────────────────────────────────────────────
+
+  async getCalendarFeed(params: {
+    from: string;
+    to: string;
+    include?: Array<'holidays' | 'events' | 'birthdays'>;
+  }): Promise<ApiResponse<CalendarFeedItem[]>> {
+    const qs = new URLSearchParams({ from: params.from, to: params.to });
+    if (params.include) params.include.forEach((v) => qs.append('include', v));
+    return this.request<CalendarFeedItem[]>(`/organization/calendar/feed?${qs}`, { method: 'GET' });
+  }
+
+  // ── Org Calendar Events ───────────────────────────────────────────────────────
+
+  async createOrgEvent(data: {
+    title: string;
+    description?: string;
+    start_date: string;
+    end_date?: string;
+    all_day?: boolean;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>('/organization/event/create', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getOrgEvents(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/organization/event/search', { method: 'GET' });
+  }
+
+  async updateOrgEvent(id: number, data: {
+    title?: string;
+    description?: string;
+    start_date?: string;
+    end_date?: string;
+    all_day?: boolean;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>(`/organization/event/update/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteOrgEvent(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/event/delete/${id}`, { method: 'DELETE' });
   }
 }
 

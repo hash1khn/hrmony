@@ -159,11 +159,12 @@
     --hr-manager-accent: 280 30% 55%;
     --hr-manager-accent-foreground: 0 0% 100%;
     
-    --employee-primary: 142 25% 45%;
+    /* Employee: primary blue ~#2F65F1 */
+    --employee-primary: 223 87% 56%;
     --employee-primary-foreground: 0 0% 100%;
-    --employee-secondary: 142 15% 25%;
+    --employee-secondary: 224 45% 22%;
     --employee-secondary-foreground: 0 0% 100%;
-    --employee-accent: 142 30% 55%;
+    --employee-accent: 220 78% 52%;
     --employee-accent-foreground: 0 0% 100%;
   }
 
@@ -377,7 +378,7 @@
     --button-hover-accent: var(--hr-manager-accent);
   }
 
-  /* ── Employee: Green theme ─────────────────────────────────────── */
+  /* ── Employee: blue theme ─────────────────────────────────────── */
   .bg-gradient-employee {
     background: white;
     --primary: var(--employee-primary);

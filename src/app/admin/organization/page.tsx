@@ -37,10 +37,14 @@ import {
   createHoliday as createHolidayThunk,
   updateHoliday as updateHolidayThunk,
   deleteHoliday as deleteHolidayThunk,
+  fetchOrgEvents,
+  createOrgEvent as createOrgEventThunk,
+  updateOrgEvent as updateOrgEventThunk,
+  deleteOrgEvent as deleteOrgEventThunk,
   CreatePenaltyDto,
   UpdatePenaltyDto,
 } from '@/store/slices/organizationSlice';
-import { Holiday, CreateHolidayDto, UpdateHolidayDto } from '@/types/organization.types';
+import { Holiday, CreateHolidayDto, UpdateHolidayDto, OrgCalendarEvent } from '@/types/organization.types';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
@@ -56,6 +60,7 @@ const ORGANIZATION_SETUP_TAB_IDS = [
   'tax-slabs',
   'shifts',
   'holidays',
+  'calendar',
 ] as const;
 
 export default function OrganizationSetup() {
@@ -79,6 +84,8 @@ export default function OrganizationSetup() {
     taxSlabs: apiTaxSlabs,
     holidays: apiHolidays,
     holidaysLoading,
+    orgEvents: apiOrgEvents,
+    orgEventsLoading,
     isLoading: organizationLoading,
     error: organizationError,
   } = useAppSelector((state) => ({
@@ -98,6 +105,7 @@ export default function OrganizationSetup() {
     dispatch(fetchPenalties(false));
     dispatch(fetchTaxSlabs());
     dispatch(fetchHolidays());
+    dispatch(fetchOrgEvents());
   }, [dispatch]);
 
   const [companyProfile, setCompanyProfile] = useState({
@@ -187,6 +195,11 @@ export default function OrganizationSetup() {
     name: '', date: '', description: '', is_recurring: false
   });
 
+  // Org event state
+  const [showOrgEventModal, setShowOrgEventModal] = useState(false);
+  const [editingOrgEvent, setEditingOrgEvent] = useState<OrgCalendarEvent | null>(null);
+  const [orgEventSaving, setOrgEventSaving] = useState(false);
+  const [orgEventForm, setOrgEventForm] = useState({ title: '', description: '', start_date: '', end_date: '', all_day: true });
 
   // Department modal states
   const [showAddDepartment, setShowAddDepartment] = useState(false);
@@ -521,6 +534,57 @@ export default function OrganizationSetup() {
     }
   };
 
+  const handleOpenOrgEventModal = (event?: OrgCalendarEvent) => {
+    if (event) {
+      setEditingOrgEvent(event);
+      setOrgEventForm({
+        title: event.title,
+        description: event.description || '',
+        start_date: event.start_date.split('T')[0],
+        end_date: event.end_date ? event.end_date.split('T')[0] : '',
+        all_day: event.all_day,
+      });
+    } else {
+      setEditingOrgEvent(null);
+      setOrgEventForm({ title: '', description: '', start_date: '', end_date: '', all_day: true });
+    }
+    setShowOrgEventModal(true);
+  };
+
+  const handleSaveOrgEvent = async () => {
+    if (!orgEventForm.title.trim() || !orgEventForm.start_date) {
+      toast({ title: 'Error', description: 'Title and start date are required.', variant: 'destructive' });
+      return;
+    }
+    setOrgEventSaving(true);
+    try {
+      if (editingOrgEvent) {
+        const result = await dispatch(updateOrgEventThunk({ id: editingOrgEvent.id, data: orgEventForm as any }));
+        if (updateOrgEventThunk.rejected.match(result)) throw new Error(result.payload as string);
+        toast({ title: 'Event Updated', description: `${orgEventForm.title} has been updated.` });
+      } else {
+        const result = await dispatch(createOrgEventThunk(orgEventForm));
+        if (createOrgEventThunk.rejected.match(result)) throw new Error(result.payload as string);
+        toast({ title: 'Event Created', description: `${orgEventForm.title} has been created.` });
+      }
+      setShowOrgEventModal(false);
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to save event', variant: 'destructive' });
+    } finally {
+      setOrgEventSaving(false);
+    }
+  };
+
+  const handleDeleteOrgEvent = async (id: number) => {
+    try {
+      const result = await dispatch(deleteOrgEventThunk(id));
+      if (deleteOrgEventThunk.rejected.match(result)) throw new Error(result.payload as string);
+      toast({ title: 'Event Deleted', description: 'Calendar event has been removed.' });
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to delete event', variant: 'destructive' });
+    }
+  };
+
   const handleDeletePenalty = async (penaltyId: number) => {
     try {
       const result = await dispatch(deletePenaltyThunk(penaltyId));
@@ -619,7 +683,8 @@ export default function OrganizationSetup() {
     { id: 'penalties', label: 'Penalties', icon: AlertTriangle },
     { id: 'tax-slabs', label: 'Tax Slabs', icon: Calculator },
     { id: 'shifts', label: 'Shifts', icon: Settings },
-    { id: 'holidays', label: 'Holidays', icon: CalendarDays }
+    { id: 'holidays', label: 'Holidays', icon: CalendarDays },
+    { id: 'calendar', label: 'Calendar Events', icon: Calendar },
   ];
 
   const getStepStatus = (stepId: string, index: number) => {
@@ -1704,6 +1769,111 @@ export default function OrganizationSetup() {
           </Card>
         </TabsContent>
 
+        {/* Calendar Events Tab */}
+        <TabsContent value="calendar" className="space-y-6">
+          <Card className="frosted-glass">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="w-5 h-5" />
+                Calendar Events
+              </CardTitle>
+              <CardDescription>Manage org-wide events that appear on the HR Calendar (company picnics, all-hands meetings, etc.)</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="flex justify-end">
+                  <Button onClick={() => handleOpenOrgEventModal()}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Event
+                  </Button>
+                </div>
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Title</TableHead>
+                        <TableHead>Start Date</TableHead>
+                        <TableHead>End Date</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {orgEventsLoading ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8">
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Loading events...
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : apiOrgEvents.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8">
+                            <div className="flex flex-col items-center gap-2">
+                              <Calendar className="w-8 h-8 text-muted-foreground" />
+                              <p className="text-muted-foreground">No calendar events</p>
+                              <p className="text-sm text-muted-foreground">Add your first organization-wide event</p>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        apiOrgEvents.map((event) => (
+                          <TableRow key={event.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                  <Calendar className="w-4 h-4 text-purple-600" />
+                                </div>
+                                {event.title}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">
+                                {new Date(event.start_date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {event.end_date ? (
+                                <Badge variant="outline">
+                                  {new Date(event.end_date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                                </Badge>
+                              ) : '-'}
+                            </TableCell>
+                            <TableCell className="max-w-xs truncate">{event.description || '-'}</TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => handleOpenOrgEventModal(event)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit Event
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleDeleteOrgEvent(event.id)} className="text-red-600">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete Event
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
           </Tabs>
         </div>
       </div>
@@ -1981,6 +2151,43 @@ export default function OrganizationSetup() {
             <Button onClick={handleSaveHoliday} disabled={holidaySaving}>
               {holidaySaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
               {editingHoliday ? 'Update Holiday' : 'Add Holiday'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add / Edit Org Event Modal */}
+      <Dialog open={showOrgEventModal} onOpenChange={(v) => !v && setShowOrgEventModal(false)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{editingOrgEvent ? 'Edit Calendar Event' : 'Add Calendar Event'}</DialogTitle>
+            <DialogDescription>Org-wide events visible to all employees on the HR Calendar.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Title *</Label>
+              <Input placeholder="e.g. Company Picnic 2025" value={orgEventForm.title} onChange={(e) => setOrgEventForm({ ...orgEventForm, title: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Input placeholder="Optional description" value={orgEventForm.description} onChange={(e) => setOrgEventForm({ ...orgEventForm, description: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Start Date *</Label>
+                <Input type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>End Date</Label>
+                <Input type="date" value={orgEventForm.end_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, end_date: e.target.value })} />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowOrgEventModal(false)}>Cancel</Button>
+            <Button onClick={handleSaveOrgEvent} disabled={orgEventSaving}>
+              {orgEventSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+              {editingOrgEvent ? 'Update Event' : 'Add Event'}
             </Button>
           </DialogFooter>
         </DialogContent>

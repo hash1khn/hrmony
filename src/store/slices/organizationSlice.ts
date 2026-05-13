@@ -6,6 +6,8 @@ import {
   Holiday,
   CreateHolidayDto,
   UpdateHolidayDto,
+  CalendarFeedItem,
+  OrgCalendarEvent,
 } from '@/types/organization.types';
 import {
   Department,
@@ -73,6 +75,10 @@ export interface OrganizationState {
   taxSlabs: TaxSlab[];
   holidays: Holiday[];
   holidaysLoading: boolean;
+  calendarFeed: CalendarFeedItem[];
+  calendarFeedLoading: boolean;
+  orgEvents: OrgCalendarEvent[];
+  orgEventsLoading: boolean;
   isLoading: boolean;
   error: string | null;
 }
@@ -84,6 +90,10 @@ const initialState: OrganizationState = {
   taxSlabs: [],
   holidays: [],
   holidaysLoading: false,
+  calendarFeed: [],
+  calendarFeedLoading: false,
+  orgEvents: [],
+  orgEventsLoading: false,
   isLoading: false,
   error: null,
 };
@@ -362,6 +372,68 @@ export const deleteHoliday = createAsyncThunk(
     }
   },
 );
+// ─── Calendar Feed Thunks ──────────────────────────────────────────────────────
+
+export const fetchCalendarFeed = createAsyncThunk(
+  'organization/fetchCalendarFeed',
+  async (params: { from: string; to: string; include?: Array<'holidays' | 'events' | 'birthdays'> }, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getCalendarFeed(params);
+      return (response?.data as CalendarFeedItem[]) ?? [];
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch calendar feed');
+    }
+  },
+);
+
+export const fetchOrgEvents = createAsyncThunk(
+  'organization/fetchOrgEvents',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.getOrgEvents();
+      return (response?.data as OrgCalendarEvent[]) ?? [];
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch org events');
+    }
+  },
+);
+
+export const createOrgEvent = createAsyncThunk(
+  'organization/createOrgEvent',
+  async (data: { title: string; description?: string; start_date: string; end_date?: string; all_day?: boolean }, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.createOrgEvent(data);
+      return (response?.data as OrgCalendarEvent) ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to create org event');
+    }
+  },
+);
+
+export const updateOrgEvent = createAsyncThunk(
+  'organization/updateOrgEvent',
+  async ({ id, data }: { id: number; data: Partial<OrgCalendarEvent> }, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.updateOrgEvent(id, data as any);
+      return (response?.data as OrgCalendarEvent) ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to update org event');
+    }
+  },
+);
+
+export const deleteOrgEvent = createAsyncThunk(
+  'organization/deleteOrgEvent',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      await apiClient.deleteOrgEvent(id);
+      return id;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to delete org event');
+    }
+  },
+);
+
 // ─── Slice ────────────────────────────────────────────────────────────────────
 
 const organizationSlice = createSlice({
@@ -545,6 +617,39 @@ const organizationSlice = createSlice({
       })
       .addCase(deleteHoliday.rejected, (state, action) => {
         state.error = (action.payload as string) ?? 'Failed to delete holiday';
+      })
+
+      // Calendar Feed
+      .addCase(fetchCalendarFeed.pending, (state) => {
+        state.calendarFeedLoading = true;
+      })
+      .addCase(fetchCalendarFeed.fulfilled, (state, action) => {
+        state.calendarFeedLoading = false;
+        state.calendarFeed = action.payload;
+      })
+      .addCase(fetchCalendarFeed.rejected, (state) => {
+        state.calendarFeedLoading = false;
+      })
+
+      // Org Events
+      .addCase(fetchOrgEvents.pending, (state) => { state.orgEventsLoading = true; })
+      .addCase(fetchOrgEvents.fulfilled, (state, action) => {
+        state.orgEventsLoading = false;
+        state.orgEvents = action.payload;
+      })
+      .addCase(fetchOrgEvents.rejected, (state) => { state.orgEventsLoading = false; })
+
+      .addCase(createOrgEvent.fulfilled, (state, action) => {
+        if (action.payload) state.orgEvents.push(action.payload);
+      })
+      .addCase(updateOrgEvent.fulfilled, (state, action) => {
+        if (action.payload) {
+          const idx = state.orgEvents.findIndex((e) => e.id === action.payload!.id);
+          if (idx !== -1) state.orgEvents[idx] = action.payload;
+        }
+      })
+      .addCase(deleteOrgEvent.fulfilled, (state, action) => {
+        state.orgEvents = state.orgEvents.filter((e) => e.id !== action.payload);
       });
   },
 });

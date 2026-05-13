@@ -1,27 +1,15 @@
 "use client";
 
-import React, { useState } from 'react';
-import { motion } from "framer-motion";
-import { 
-  Calendar, 
-  Clock, 
-  CheckCircle, 
-  XCircle, 
-  AlertTriangle, 
+import React, { useState, useMemo } from 'react';
+import {
   Search,
-  Filter,
   Download,
   Plus,
   CalendarDays,
-  Timer,
-  FileText,
   Send,
   Clock3,
-  AlertCircle,
   CheckCircle2,
   X,
-  Edit,
-  Trash2,
   Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -52,7 +40,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -61,10 +48,10 @@ import { fetchMyLeaves, submitLeaveRequest, cancelMyLeave, fetchMyLeaveBalances 
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { TeamLeaveApprovalsPanel } from '@/components/leave/TeamLeaveApprovalsPanel';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
+import KPICard from '@/components/KPICard';
 
 export default function EmployeeLeaveRequests() {
-  const { user } = useAuth();
-  const { theme, themeClasses, cssVariables } = useTheme();
+  const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
@@ -122,7 +109,7 @@ export default function EmployeeLeaveRequests() {
 
   const balanceYear = new Date().getFullYear();
 
-  const mergedMyLeaveBalances = React.useMemo(
+  const mergedMyLeaveBalances = useMemo(
     () =>
       mergeLeaveTypesWithBalanceRecords(
         leaveTypes.map((lt) => ({
@@ -137,7 +124,7 @@ export default function EmployeeLeaveRequests() {
   );
 
   // Leave balance derived from API + org leave types (policy defaults when no DB row)
-  const leaveBalance = React.useMemo(() => {
+  const leaveBalance = useMemo(() => {
     const totalUsed = mergedMyLeaveBalances.reduce((sum, b) => sum + b.used, 0);
     const totalAllowed = mergedMyLeaveBalances.reduce(
       (sum, b) => sum + b.total_allocated + b.carried_forward,
@@ -175,7 +162,6 @@ export default function EmployeeLeaveRequests() {
   const totalRequests = leaveRequests.length;
   const pendingRequests = leaveRequests.filter((r: any) => r.status === 'pending').length;
   const approvedRequests = leaveRequests.filter((r: any) => r.status === 'approved').length;
-  const rejectedRequests = leaveRequests.filter((r: any) => r.status === 'rejected').length;
 
   const getStatusBadge = (status: string) => {
     const s = status?.toLowerCase();
@@ -234,6 +220,10 @@ export default function EmployeeLeaveRequests() {
     return 0;
   };
 
+  const glassPanel = `frosted-glass ${themeClasses.gradientCard} rounded-2xl border border-white/20 shadow-xl`;
+  const glassInput =
+    'bg-white/50 border-white/40 backdrop-blur-md shadow-sm rounded-xl focus-visible:ring-[hsl(var(--theme-primary))]/30';
+
   return (
     <div className="space-y-6 sm:space-y-8" style={cssVariables}>
       {/* Header */}
@@ -263,117 +253,93 @@ export default function EmployeeLeaveRequests() {
         </div>
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primary}/20 rounded-full flex items-center justify-center`}>
-                  <FileText className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{totalRequests}</p>
-                  <p className="text-sm text-foreground/70">Total Requests</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.secondaryColor}/20 rounded-full flex items-center justify-center`}>
-                  <Clock3 className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{pendingRequests}</p>
-                  <p className="text-sm text-foreground/70">Pending</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.accentColor}/20 rounded-full flex items-center justify-center`}>
-                  <CheckCircle2 className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{approvedRequests}</p>
-                  <p className="text-sm text-foreground/70">Approved</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primaryColor}/20 rounded-full flex items-center justify-center`}>
-                  <CalendarDays className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{leaveBalance.totalRemaining}</p>
-                  <p className="text-sm text-foreground/70">Days Remaining</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+      {/* KPI cards — dashboard style */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
+        <KPICard
+          title="Total Requests"
+          value={myLeavesLoading && leaveRequests.length === 0 ? '—' : totalRequests}
+          description="All submitted requests"
+          trend="Leave history"
+          interactiveImage="requests"
+          animationDelay={0}
+        />
+        <KPICard
+          title="Pending"
+          value={myLeavesLoading && leaveRequests.length === 0 ? '—' : pendingRequests}
+          description="Awaiting approval"
+          trend="In queue"
+          interactiveImage="calendar"
+          animationDelay={200}
+        />
+        <KPICard
+          title="Approved"
+          value={myLeavesLoading && leaveRequests.length === 0 ? '—' : approvedRequests}
+          description="Approved requests"
+          trend="Confirmed"
+          interactiveImage="present"
+          animationDelay={400}
+        />
+        <KPICard
+          title="Days Remaining"
+          value={
+            myLeaveBalancesLoading && mergedMyLeaveBalances.length === 0
+              ? '—'
+              : leaveBalance.totalRemaining
+          }
+          description="Balance this year"
+          trend="Available days"
+          interactiveImage="leave-requests"
+          animationDelay={600}
+        />
       </div>
 
       {/* Main Content Tabs */}
       <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-6">
-        <TabsList className={`grid w-full gap-2 ${isManager ? "grid-cols-3" : "grid-cols-2"}`}>
-          <TabsTrigger value="requests">My Requests</TabsTrigger>
+        <TabsList
+          className={`frosted-glass ${themeClasses.gradientCard} grid h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg ${
+            isManager ? "grid-cols-3" : "grid-cols-2"
+          }`}
+        >
+          <TabsTrigger
+            value="requests"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+          >
+            My Requests
+          </TabsTrigger>
           {isManager ? (
-            <TabsTrigger value="team">Team approvals</TabsTrigger>
+            <TabsTrigger
+              value="team"
+              className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+            >
+              Team approvals
+            </TabsTrigger>
           ) : null}
-          <TabsTrigger value="balance">Leave Balance</TabsTrigger>
+          <TabsTrigger
+            value="balance"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+          >
+            Leave Balance
+          </TabsTrigger>
         </TabsList>
 
         {/* Leave Requests Tab */}
         <TabsContent value="requests" className="space-y-6">
           {/* Filters */}
-          <Card>
-            <CardContent className="p-6">
+          <Card className={glassPanel}>
+            <CardContent className="p-5 sm:p-6">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="relative w-full sm:flex-1">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
                     <Input
                       placeholder="Search leave requests..."
-                      className="pl-10"
+                      className={`pl-10 ${glassInput}`}
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
                   <select
-                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
+                    className={`w-full sm:w-auto min-h-10 px-3 py-2 border text-sm text-foreground ${glassInput}`}
                     value={selectedType}
                     onChange={(e) => setSelectedType(e.target.value)}
                     disabled={leaveTypesLoading}
@@ -383,7 +349,7 @@ export default function EmployeeLeaveRequests() {
                     ))}
                   </select>
                   <select
-                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
+                    className={`w-full sm:w-auto min-h-10 px-3 py-2 border text-sm text-foreground ${glassInput}`}
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
                   >
@@ -400,20 +366,20 @@ export default function EmployeeLeaveRequests() {
           </Card>
 
           {/* Leave Requests Table */}
-          <Card>
+          <Card className={`${glassPanel} overflow-hidden`}>
             <CardContent className="p-0">
               <div className="w-full overflow-x-auto">
                 <Table className="min-w-[980px]">
                   <TableHeader>
-                    <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Leave Type</TableHead>
+                    <TableRow className="border-b border-white/25 bg-white/20 backdrop-blur-md hover:bg-white/25">
+                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Leave Type</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Dates</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Duration</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Reason</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Submitted</TableHead>
                       <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
-                      <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
+                      <TableHead className={`text-right ${themeClasses.primaryText} font-semibold`}>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -422,7 +388,10 @@ export default function EmployeeLeaveRequests() {
                     ) : filteredRequests.length === 0 ? (
                       <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">No leave requests found</TableCell></TableRow>
                     ) : filteredRequests.map((request: any) => (
-                      <TableRow key={request.id}>
+                      <TableRow
+                        key={request.id}
+                        className="border-b border-white/15 bg-white/5 hover:bg-white/25 transition-colors"
+                      >
                         <TableCell>
                           <div className="font-medium">{request.leave_types?.name ?? '-'}</div>
                         </TableCell>
@@ -502,16 +471,16 @@ export default function EmployeeLeaveRequests() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
                 {mergedMyLeaveBalances.length === 0 ? (
                   <div className="sm:col-span-2 xl:col-span-4 text-center py-8 text-foreground/50">
                     No leave balance data available
                   </div>
                 ) : (
                   mergedMyLeaveBalances.map((b) => (
-                    <Card key={b.id} className="frosted-glass">
-                      <CardHeader>
-                        <CardTitle className="text-lg">{b.leave_types?.name ?? "Leave"}</CardTitle>
+                    <Card key={b.id} className={`${glassPanel} hover:shadow-xl transition-shadow`}>
+                      <CardHeader className="pb-2">
+                        <CardTitle className={`text-lg ${themeClasses.primaryText}`}>{b.leave_types?.name ?? "Leave"}</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <div className="text-3xl font-bold text-foreground mb-2">
@@ -534,20 +503,20 @@ export default function EmployeeLeaveRequests() {
                 )}
               </div>
 
-              <Card className="frosted-glass">
+              <Card className={glassPanel}>
                 <CardHeader>
-                  <CardTitle>Leave Summary</CardTitle>
+                  <CardTitle className={themeClasses.primaryText}>Leave Summary</CardTitle>
                   <CardDescription>Overview of your leave balance and usage</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <div className="flex items-center justify-between rounded-xl border border-white/25 bg-white/25 backdrop-blur-sm p-4">
                       <span className="text-sm font-medium text-foreground/80">Total Used</span>
-                      <span className="text-xl font-bold text-red-600">{leaveBalance.totalUsed}</span>
+                      <span className="text-xl font-bold text-destructive">{leaveBalance.totalUsed}</span>
                     </div>
-                    <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <div className="flex items-center justify-between rounded-xl border border-white/25 bg-white/25 backdrop-blur-sm p-4">
                       <span className="text-sm font-medium text-foreground/80">Total Remaining</span>
-                      <span className="text-xl font-bold text-green-600">{leaveBalance.totalRemaining}</span>
+                      <span className={`text-xl font-bold ${themeClasses.primaryText}`}>{leaveBalance.totalRemaining}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -571,7 +540,7 @@ export default function EmployeeLeaveRequests() {
               <Label htmlFor="leaveType">Leave Type *</Label>
               <select
                 id="leaveType"
-                className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                className={`w-full min-h-10 px-3 py-2 border text-sm text-foreground ${glassInput}`}
                 value={newRequest.leaveTypeId}
                 onChange={(e) => setNewRequest({ ...newRequest, leaveTypeId: e.target.value })}
                 disabled={leaveTypesLoading}
@@ -591,6 +560,7 @@ export default function EmployeeLeaveRequests() {
                 <Input
                   id="startDate"
                   type="date"
+                  className={glassInput}
                   value={newRequest.startDate}
                   onChange={(e) => setNewRequest({ ...newRequest, startDate: e.target.value })}
                 />
@@ -600,6 +570,7 @@ export default function EmployeeLeaveRequests() {
                 <Input
                   id="endDate"
                   type="date"
+                  className={glassInput}
                   value={newRequest.endDate}
                   onChange={(e) => setNewRequest({ ...newRequest, endDate: e.target.value })}
                   min={newRequest.startDate}
@@ -608,8 +579,8 @@ export default function EmployeeLeaveRequests() {
             </div>
 
             {newRequest.startDate && newRequest.endDate && (
-              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                <div className="text-sm font-medium text-blue-900 dark:text-blue-100">
+              <div className="rounded-xl border border-[hsl(var(--theme-primary))]/25 bg-[hsl(var(--theme-primary))]/10 p-3 backdrop-blur-sm">
+                <div className={`text-sm font-medium ${themeClasses.primaryText}`}>
                   Total Days: {calculateDays()} day{calculateDays() !== 1 ? 's' : ''}
                 </div>
               </div>
@@ -620,6 +591,7 @@ export default function EmployeeLeaveRequests() {
               <Textarea
                 id="reason"
                 placeholder="Please provide a reason for your leave request..."
+                className={glassInput}
                 value={newRequest.reason}
                 onChange={(e) => setNewRequest({ ...newRequest, reason: e.target.value })}
                 rows={4}
@@ -627,7 +599,7 @@ export default function EmployeeLeaveRequests() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowNewRequestModal(false)}>
+            <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowNewRequestModal(false)}>
               Cancel
             </Button>
             <Button 

@@ -56,3 +56,31 @@ export interface UpdateHolidayDto {
   is_recurring?: boolean;
 }
 
+// ── Calendar Feed ──────────────────────────────────────────────────────────
+
+export type CalendarEventType = 'holiday' | 'org_event' | 'birthday';
+
+export interface CalendarFeedItem {
+  id: string;
+  type: CalendarEventType;
+  title: string;
+  startDate: string;
+  endDate?: string | null;
+  description?: string | null;
+  metadata?: Record<string, any>;
+}
+
+// ── Org Calendar Events ────────────────────────────────────────────────────
+
+export interface OrgCalendarEvent {
+  id: number;
+  organization_id: number;
+  title: string;
+  description?: string;
+  start_date: string;
+  end_date?: string;
+  all_day: boolean;
+  created_by: number;
+  created_at: string;
+}
+
