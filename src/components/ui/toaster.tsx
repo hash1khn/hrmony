@@ -4,13 +4,21 @@ import { useToast, ToasterToast } from "@/components/ui/use-toast";
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
 
 export function Toaster() {
-  const { toasts } = useToast();
+  const { toasts, dismiss } = useToast();
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, variant, ...props }: ToasterToast) {
+      {toasts.map(function ({ id, title, description, action, variant, open, ...props }: ToasterToast) {
         return (
-          <Toast key={id} variant={variant} {...props}>
+          <Toast
+            key={id}
+            variant={variant}
+            open={open}
+            onOpenChange={(isOpen) => {
+              if (!isOpen) dismiss(id);
+            }}
+            {...props}
+          >
             <div className="grid gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && <ToastDescription>{description}</ToastDescription>}

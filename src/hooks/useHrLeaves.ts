@@ -101,6 +101,8 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
       imageUrl ||
       `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`,
     manager: managerName || "—",
+    approvedByManager: Boolean(leave.approved_by_manager),
+    approvedByHr: Boolean(leave.approved_by_hr),
   };
 }
 
@@ -177,9 +179,15 @@ export function useHrLeaves(query: LeaveListQueryParams) {
       setError(null);
       const response = await apiClient.getLeaves(queryRef.current);
       const { items, pagination: meta } = extractPaginatedLeaves(response);
+      const seen = new Set<number>();
       const mapped = items
         .map(mapApiLeaveToRow)
-        .filter((r): r is HrLeaveRequestRow => r !== null);
+        .filter((r): r is HrLeaveRequestRow => {
+          if (r === null) return false;
+          if (seen.has(r.id)) return false;
+          seen.add(r.id);
+          return true;
+        });
       setRows(mapped);
       setPagination(meta);
     } catch (err) {

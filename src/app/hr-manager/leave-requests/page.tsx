@@ -892,7 +892,38 @@ export default function HRManagerLeaveRequests() {
                           <span className="font-medium">{request.totalDays} days</span>
                         </div>
                       </TableCell>
-                      <TableCell>{getStatusBadge(request.status)}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          {getStatusBadge(request.status)}
+                          {/* Show approval chain for pending requests */}
+                          {request.statusRaw === "pending" && (
+                            <div className="flex gap-1 flex-wrap mt-0.5">
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] px-1.5 py-0 ${
+                                  request.approvedByManager
+                                    ? "border-green-300 text-green-700 bg-green-50"
+                                    : "border-gray-300 text-gray-400"
+                                }`}
+                              >
+                                <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
+                                Mgr {request.approvedByManager ? "✓" : "…"}
+                              </Badge>
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] px-1.5 py-0 ${
+                                  request.approvedByHr
+                                    ? "border-green-300 text-green-700 bg-green-50"
+                                    : "border-gray-300 text-gray-400"
+                                }`}
+                              >
+                                <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
+                                HR {request.approvedByHr ? "✓" : "…"}
+                              </Badge>
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell>
                         <div className="text-sm">{request.manager}</div>
                       </TableCell>
@@ -1629,13 +1660,48 @@ export default function HRManagerLeaveRequests() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="p-4 bg-primary/5 rounded-lg">
+              <div className="p-4 bg-primary/5 rounded-lg space-y-1">
                 <div className="font-medium">{selectedRequest.leaveType}</div>
                 <div className="text-sm text-primary">
                   {selectedRequest.startDate} to {selectedRequest.endDate} ({selectedRequest.totalDays} days)
                 </div>
-                <div className="text-sm text-primary/80 mt-1">{selectedRequest.reason}</div>
+                <div className="text-sm text-primary/80">{selectedRequest.reason}</div>
               </div>
+
+              {/* Approval chain status */}
+              <div className="rounded-lg border px-4 py-3 space-y-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Approval chain</p>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Manager ({selectedRequest.manager})</span>
+                  {selectedRequest.approvedByManager ? (
+                    <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
+                      <CheckCircle2 className="w-3 h-3 mr-1" /> Approved
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="text-gray-400 border-gray-300">
+                      <Clock3 className="w-3 h-3 mr-1" /> Pending
+                    </Badge>
+                  )}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">HR / Admin</span>
+                  {selectedRequest.approvedByHr ? (
+                    <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
+                      <CheckCircle2 className="w-3 h-3 mr-1" /> Approved
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="text-yellow-600 border-yellow-400 bg-yellow-50">
+                      <Clock3 className="w-3 h-3 mr-1" /> Awaiting your decision
+                    </Badge>
+                  )}
+                </div>
+                {!selectedRequest.approvedByManager && (
+                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mt-1">
+                    The manager has not yet approved this request. Approving now will record your HR approval — the leave becomes fully approved once both parties approve.
+                  </p>
+                )}
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="approvalComment">Comments (optional)</Label>
                 <Textarea

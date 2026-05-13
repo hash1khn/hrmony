@@ -362,26 +362,68 @@ export function TeamLeaveApprovalsPanel() {
                       <span className="font-medium">{request.totalDays}</span>
                     </div>
                   </TableCell>
-                  <TableCell>{getStatusBadge(request.status)}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                      {getStatusBadge(request.status)}
+                      {request.statusRaw === "pending" && (
+                        <div className="flex gap-1 flex-wrap">
+                          <Badge
+                            variant="outline"
+                            className={`text-[10px] px-1.5 py-0 ${
+                              request.approvedByManager
+                                ? "border-green-500 text-green-700 bg-green-50"
+                                : "border-yellow-400 text-yellow-700 bg-yellow-50"
+                            }`}
+                          >
+                            {request.approvedByManager ? "Mgr ✓ You approved" : "Mgr … Awaiting you"}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className={`text-[10px] px-1.5 py-0 ${
+                              request.approvedByHr
+                                ? "border-green-500 text-green-700 bg-green-50"
+                                : "border-gray-300 text-gray-500 bg-gray-50"
+                            }`}
+                          >
+                            {request.approvedByHr ? "HR ✓" : "HR …"}
+                          </Badge>
+                        </div>
+                      )}
+                    </div>
+                  </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
                       {request.statusRaw === "pending" ? (
                         <>
-                          <Button
-                            size="sm"
-                            className="bg-primary text-primary-foreground"
-                            disabled={actionLoading}
-                            onClick={() => {
-                              setSelectedRequest(request);
-                              setShowApprovalModal(true);
-                            }}
-                          >
-                            <CheckCircle className="h-4 w-4" />
-                          </Button>
+                          {!request.approvedByManager ? (
+                            <Button
+                              size="sm"
+                              className="bg-primary text-primary-foreground"
+                              disabled={actionLoading}
+                              title="Approve this request"
+                              onClick={() => {
+                                setSelectedRequest(request);
+                                setShowApprovalModal(true);
+                              }}
+                            >
+                              <CheckCircle className="h-4 w-4" />
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled
+                              title="You have already approved — waiting for HR final approval"
+                              className="opacity-50 cursor-not-allowed"
+                            >
+                              <CheckCircle className="h-4 w-4 text-green-600" />
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="destructive"
                             disabled={actionLoading}
+                            title="Reject this request"
                             onClick={() => {
                               setSelectedRequest(request);
                               setShowRejectionModal(true);
@@ -504,6 +546,39 @@ export function TeamLeaveApprovalsPanel() {
               <p>
                 <span className="text-muted-foreground">Reason:</span> {detailRequest.reason}
               </p>
+              {detailRequest.statusRaw === "pending" && (
+                <div className="mt-2 rounded-md border p-3 bg-muted/40">
+                  <p className="font-medium mb-2">Approval chain</p>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Manager</span>
+                      <Badge
+                        variant="outline"
+                        className={`text-xs ${
+                          detailRequest.approvedByManager
+                            ? "border-green-500 text-green-700 bg-green-50"
+                            : "border-yellow-400 text-yellow-700 bg-yellow-50"
+                        }`}
+                      >
+                        {detailRequest.approvedByManager ? "✓ Approved (you)" : "… Pending your approval"}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">HR / Admin</span>
+                      <Badge
+                        variant="outline"
+                        className={`text-xs ${
+                          detailRequest.approvedByHr
+                            ? "border-green-500 text-green-700 bg-green-50"
+                            : "border-gray-300 text-gray-500 bg-gray-50"
+                        }`}
+                      >
+                        {detailRequest.approvedByHr ? "✓ Approved" : "… Awaiting"}
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           ) : null}
           <DialogFooter>
@@ -600,6 +675,24 @@ export function TeamLeaveApprovalsPanel() {
               <CardDescription>For {selectedRequest.name}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="rounded-md border p-3 bg-muted/40 text-sm space-y-1.5">
+                <p className="font-medium">Approval chain</p>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Manager (you)</span>
+                  <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-700 bg-yellow-50">
+                    … Pending — approving now
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">HR / Admin</span>
+                  <Badge variant="outline" className="text-xs border-gray-300 text-gray-500 bg-gray-50">
+                    … Awaiting after you
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground pt-1">
+                  After you approve, HR/Admin must give final approval before the leave is confirmed.
+                </p>
+              </div>
               <Textarea
                 placeholder="Optional comment…"
                 value={approvalComment}

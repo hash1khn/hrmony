@@ -1,568 +1,653 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from "framer-motion";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { 
-  Edit, 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Briefcase, 
-  Calendar, 
-  DollarSign, 
-  TrendingUp, 
-  User, 
-  Building2, 
-  Download, 
-  MoreHorizontal, 
-  Linkedin, 
-  Twitter, 
-  Instagram, 
-  FileText, 
-  MessageSquare,
-  ChevronRight,
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Edit,
+  Mail,
+  Phone,
+  Briefcase,
+  Calendar,
+  User,
+  Building2,
+  Download,
+  FileText,
+  CheckCircle2,
+  XCircle,
+  Clock3,
+  Loader2,
+  Save,
+  X,
+  Camera,
+  TrendingUp,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchMyPayrolls } from '@/store/slices/payrollSlice';
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
-import { fetchMyLeaveBalances } from '@/store/slices/leaveSlice';
+import { fetchMyLeaveBalances, fetchMyLeaves } from '@/store/slices/leaveSlice';
+import { apiClient } from '@/lib/api';
+import { useToast } from '@/components/ui/use-toast';
 
-// Type definitions
-interface PayrollItem {
-  item: string;
-  amount?: number;
-  type: 'description' | 'header' | 'item';
-}
-
-interface LeaveData {
-  taken: number;
-  total: number;
-}
-
-interface Leaves {
-  all: LeaveData;
-  annual: LeaveData;
-  casual: LeaveData;
-  sick: LeaveData;
-}
-
-interface Social {
-  linkedin: string;
-  twitter: string;
-  instagram: string;
-}
+// ─── types ───────────────────────────────────────────────────────────────────
 
 interface Employee {
   id: string;
   name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone: string;
   department: string;
-  role: string;
-  manager: string;
-  salary: string;
+  position: string;
   status: string;
   hireDate: string;
   avatar: string;
-  address: string;
-  employmentType: string;
-  workModel: string;
+  employmentStatus: string;
   gender: string;
   dob: string;
   cnic?: string | null;
-  social: Social;
-  leaves: Leaves;
-  payroll: PayrollItem[];
-  payrollTotal?: number;
 }
 
-// Helper to map raw API employee data to the Employee interface
-function mapApiToEmployee(raw: any, overrides: Partial<Employee> = {}): Employee {
-  const userData = raw?.users_employees_user_idTousers ?? {};
+// ─── helpers ─────────────────────────────────────────────────────────────────
+
+function mapApiToEmployee(raw: any, authUser: any): Employee {
+  const u = raw?.users_employees_user_idTousers ?? {};
   const dept = raw?.departments ?? {};
-  const firstName = userData.first_name ?? '';
-  const lastName = userData.last_name ?? '';
+  const firstName = u.first_name ?? authUser?.first_name ?? '';
+  const lastName = u.last_name ?? authUser?.last_name ?? '';
   const statusMap: Record<string, string> = {
-    employed: 'Active', probation: 'Active', on_leave: 'On Leave',
+    employed: 'Active', probation: 'Probation', on_leave: 'On Leave',
     resigned: 'Terminated', terminated: 'Terminated',
   };
   return {
-    id: String(raw?.user_id ?? userData.id ?? ''),
+    id: String(raw?.user_id ?? u.id ?? ''),
     name: `${firstName} ${lastName}`.trim() || 'Unknown',
-    email: userData.email ?? '',
-    phone: userData.phone ?? '',
+    firstName,
+    lastName,
+    email: u.email ?? authUser?.email ?? '',
+    phone: u.phone ?? authUser?.phone ?? '',
     department: dept.name ?? '',
-    role: raw?.position ?? userData.role ?? '',
-    manager: '',
-    salary: raw?.salary != null ? `PKR ${Number(raw.salary).toLocaleString('en-PK')}` : '',
+    position: raw?.position ?? '',
     status: statusMap[raw?.employment_status ?? ''] ?? 'Active',
     hireDate: raw?.hire_date ? new Date(raw.hire_date).toISOString().split('T')[0] : '',
-    avatar: userData.image_url ?? '',
-    address: '',
-    employmentType: raw?.employment_status === 'on_leave' ? 'On Leave' : 'Full-Time',
-    workModel: 'On-site',
-    gender: userData.gender ?? '',
-    dob: userData.date_of_birth ? new Date(userData.date_of_birth).toISOString().split('T')[0] : '',
-    cnic: userData.cnic ?? null,
-    social: { linkedin: '#', twitter: '#', instagram: '#' },
-    leaves: { all: { taken: 0, total: 0 }, annual: { taken: 0, total: 0 }, casual: { taken: 0, total: 0 }, sick: { taken: 0, total: 0 } },
-    payroll: [],
-    payrollTotal: 0,
-    ...overrides,
+    avatar: u.image_url ?? '',
+    employmentStatus: raw?.employment_status ?? '',
+    gender: u.gender ?? '',
+    dob: u.date_of_birth ? new Date(u.date_of_birth).toISOString().split('T')[0] : '',
+    cnic: u.cnic ?? null,
   };
 }
 
-// --- Column 1: Employee Profile Card ---
-const EmployeeProfileCard = ({ employee }: { employee: Employee }) => (
-  <Card className="shadow-lg rounded-2xl overflow-hidden">
-    <CardContent className="p-6 text-center">
-      <Avatar className="w-24 h-24 mb-4 mx-auto rounded-xl">
-        <AvatarImage src={employee.avatar} alt={employee.name} />
-        <AvatarFallback className="text-3xl rounded-xl">
-          {employee.name.split(' ').map((n: string) => n[0]).join('')}
-        </AvatarFallback>
-      </Avatar>
-      <h2 className="text-xl font-bold text-gray-900">{employee.name}</h2>
-      <p className="text-sm text-gray-500 mb-4">
-        {employee.role} • {employee.department}
-      </p>
-      <div className="flex justify-center gap-2 mb-6">
-        <Badge className="bg-gray-100 text-gray-700 font-medium hover:bg-gray-100">
-          EMP-{employee.id}
-        </Badge>
-        <Badge 
-          className={employee.status === 'Active' 
-            ? 'border-transparent bg-transparent text-[hsl(var(--employee-accent))] font-bold shadow-none hover:bg-transparent' 
-            : 'border-transparent bg-transparent text-gray-800 font-bold shadow-none hover:bg-transparent'
-          }
-        >
-          {employee.status}
-        </Badge>
-      </div>
-    </CardContent>
-    <div className="border-t border-gray-100 px-6 py-4 space-y-3">
-      <div className="flex justify-between text-sm">
-        <span className="text-gray-500">Employment Type</span>
-        <span className="font-medium text-gray-800">{employee.employmentType}</span>
-      </div>
-      <div className="flex justify-between text-sm">
-        <span className="text-gray-500">Work Model</span>
-        <span className="font-medium text-gray-800">{employee.workModel}</span>
-      </div>
-      <div className="flex justify-between text-sm">
-        <span className="text-gray-500">Join Date</span>
-        <span className="font-medium text-gray-800">
-          {new Date(employee.hireDate).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
-        </span>
-      </div>
-    </div>
-    <div className="border-t border-gray-100 px-6 py-5">
-      <p className="text-sm text-gray-500 mb-3">Social Media</p>
-      <div className="flex gap-3">
-        <a href={employee.social.linkedin} className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200">
-          <Linkedin className="w-4 h-4" />
-        </a>
-        <a href={employee.social.twitter} className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200">
-          <Twitter className="w-4 h-4" />
-        </a>
-        <a href={employee.social.instagram} className="w-9 h-9 flex items-center justify-center bg-gray-100 rounded-lg text-gray-600 hover:bg-gray-200">
-          <Instagram className="w-4 h-4" />
-        </a>
-      </div>
-    </div>
-  </Card>
-);
+function fmtDate(iso: string) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+}
 
-// --- Column 1: Personal Info Card ---
-const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
-  <Card className="shadow-lg rounded-2xl">
-    <CardHeader className="flex flex-row items-center justify-between">
-      <CardTitle className="text-lg">Personal Info</CardTitle>
-      <Button variant="ghost" size="icon" className="text-gray-500">
-        <MoreHorizontal className="w-5 h-5" />
-      </Button>
-    </CardHeader>
-    <CardContent className="space-y-5">
-      <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--employee-primary))]/10 rounded-lg">
-          <User className="w-5 h-5 text-[hsl(var(--employee-primary))]" />
-        </div>
-        <div>
-          <p className="text-xs text-gray-500">Gender</p>
-          <p className="font-medium text-sm text-gray-800">{employee.gender}</p>
-        </div>
-      </div>
-      <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--employee-primary))]/10 rounded-lg">
-          <Calendar className="w-5 h-5 text-[hsl(var(--employee-primary))]" />
-        </div>
-        <div>
-          <p className="text-xs text-gray-500">Date of Birth</p>
-          <p className="font-medium text-sm text-gray-800">
-            {new Date(employee.dob).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--employee-primary))]/10 rounded-lg">
-          <Mail className="w-5 h-5 text-[hsl(var(--employee-primary))]" />
-        </div>
-        <div>
-          <p className="text-xs text-gray-500">Email Address</p>
-          <p className="font-medium text-sm text-gray-800 break-all">{employee.email}</p>
-        </div>
-      </div>
-      <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--employee-primary))]/10 rounded-lg">
-          <Phone className="w-5 h-5 text-[hsl(var(--employee-primary))]" />
-        </div>
-        <div>
-          <p className="text-xs text-gray-500">Phone</p>
-          <p className="font-medium text-sm text-gray-800">{employee.phone}</p>
-        </div>
-      </div>
-      <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--employee-primary))]/10 rounded-lg">
-          <MapPin className="w-5 h-5 text-[hsl(var(--employee-primary))]" />
-        </div>
-        <div>
-          <p className="text-xs text-gray-500">Address</p>
-          <p className="font-medium text-sm text-gray-800">{employee.address}</p>
-        </div>
-      </div>
-      <div className="flex items-start gap-4">
-        <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-[hsl(var(--employee-primary))]/10 rounded-lg">
-          <FileText className="w-5 h-5 text-[hsl(var(--employee-primary))]" />
-        </div>
-        <div>
-          <p className="text-xs text-gray-500">CNIC</p>
-          <p className="font-medium text-sm text-gray-800">
-            {employee.cnic ?? <span className="text-gray-400 italic">Not provided</span>}
-          </p>
-        </div>
-      </div>
-    </CardContent>
-  </Card>
-);
+function exportProfileText(emp: Employee, balances: any[], latest: any) {
+  const lines = [
+    `HRMony — Employee Profile Export`,
+    `Generated: ${new Date().toLocaleString()}`,
+    ``,
+    `── Personal ──────────────────────────────`,
+    `Name       : ${emp.name}`,
+    `Email      : ${emp.email}`,
+    `Phone      : ${emp.phone || '—'}`,
+    `Date of Birth: ${fmtDate(emp.dob)}`,
+    `Gender     : ${emp.gender || '—'}`,
+    `CNIC       : ${emp.cnic || '—'}`,
+    ``,
+    `── Employment ────────────────────────────`,
+    `Department : ${emp.department || '—'}`,
+    `Position   : ${emp.position || '—'}`,
+    `Status     : ${emp.status}`,
+    `Hire Date  : ${fmtDate(emp.hireDate)}`,
+    ``,
+    `── Leave Balances ────────────────────────`,
+    ...balances.map((b: any) => {
+      const name = b.leave_types?.name ?? 'Leave';
+      const allocated = (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
+      const used = Number(b.used) || 0;
+      return `${name.padEnd(18)}: ${used} used / ${allocated} allocated`;
+    }),
+  ];
+  if (latest) {
+    const period = new Date(latest.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    lines.push(
+      ``,
+      `── Latest Payroll (${period}) ──────────────`,
+      `Gross Salary    : PKR ${Number(latest.gross_salary ?? 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
+      `Total Deductions: PKR ${Number(latest.total_deductions ?? latest.deductions ?? 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
+      `Net Salary      : PKR ${Number(latest.net_salary ?? 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
+    );
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `profile-${emp.name.replace(/\s+/g, '-')}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
-// --- Column 2: Leave KPI Card ---
-const LeaveKPICard = ({ title, taken, total, unit = "Days" }: { title: string; taken: number; total: number; unit?: string }) => (
-  <Card className="shadow-lg rounded-2xl">
-    <CardContent className="p-5">
-      <p className="text-sm text-gray-500 mb-2">{title}</p>
-      <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-bold text-gray-900">{taken}</span>
-        <span className="text-lg text-gray-400">/ {total}</span>
-      </div>
-      <p className="text-xs text-gray-400">{unit}</p>
-    </CardContent>
-  </Card>
-);
+// ─── leave balance bar ────────────────────────────────────────────────────────
 
-// --- Column 2: Chart Placeholders ---
-const ChartPlaceholderCard = ({ title, dropdown = false }: { title: string; dropdown?: boolean }) => (
-  <Card className="shadow-lg rounded-2xl h-80">
-    <CardHeader className="flex flex-row items-center justify-between">
-      <CardTitle className="text-lg">{title}</CardTitle>
-      {dropdown && (
-        <Button variant="outline" size="sm">
-          Last Year <TrendingUp className="w-4 h-4 ml-2" />
-        </Button>
-      )}
-    </CardHeader>
-    <CardContent className="h-full flex items-center justify-center">
-      <p className="text-gray-400">[ Chart Data Would Be Displayed Here ]</p>
-    </CardContent>
-  </Card>
-);
-
-// --- Column 3: Payroll Summary Card (live data) ---
-const PayrollSummaryCard = () => {
-  const dispatch = useAppDispatch();
-  const myPayrolls = useAppSelector((state) => state.payroll.myPayrolls) ?? [];
-  const isLoading = useAppSelector((state) => state.payroll.isLoading);
-
-  useEffect(() => {
-    dispatch(fetchMyPayrolls(undefined));
-  }, [dispatch]);
-
-  const latest = myPayrolls[0] ?? null;
-
-  const fmtPKR = (v: number | null | undefined) =>
-    v == null ? '—' : `PKR ${Number(v).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-  const period = latest
-    ? new Date(latest.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-    : null;
-
+function LeaveBalanceBar({ name, used, allocated }: { name: string; used: number; allocated: number }) {
+  const pct = allocated > 0 ? Math.min(100, Math.round((used / allocated) * 100)) : 0;
+  const remaining = Math.max(0, allocated - used);
+  const color = pct >= 90 ? 'bg-red-500' : pct >= 60 ? 'bg-amber-500' : 'bg-[hsl(var(--employee-primary))]';
   return (
-    <Card className="shadow-lg rounded-2xl">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-lg">Payroll Summary</CardTitle>
-        <Link href="/employee/payroll">
-          <Button variant="ghost" size="sm" className="text-xs gap-1 text-[hsl(var(--employee-primary))]">
-            View All <ChevronRight className="w-3 h-3" />
-          </Button>
-        </Link>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <div className="space-y-3">
-            <div className="h-5 rounded bg-gray-100 animate-pulse" />
-            <div className="h-5 rounded bg-gray-100 animate-pulse w-4/5" />
-            <div className="h-5 rounded bg-gray-100 animate-pulse w-3/5" />
-          </div>
-        ) : !latest ? (
-          <p className="text-gray-400 text-sm py-4 text-center">No payslip available yet</p>
-        ) : (
-          <>
-            <p className="text-xs text-gray-400 mb-4">Latest: {period}</p>
-            <div className="space-y-3">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Gross Salary</span>
-                <span className="font-medium text-gray-800">{fmtPKR(latest.gross_salary)}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Total Deductions</span>
-                <span className="font-medium text-red-600">− {fmtPKR(latest.total_deductions ?? latest.deductions)}</span>
-              </div>
-            </div>
-            <div className="border-t border-gray-200 mt-5 pt-4 flex justify-between">
-              <span className="font-semibold text-gray-800">Net Salary</span>
-              <span className="font-bold text-lg text-[hsl(var(--employee-accent))]">{fmtPKR(latest.net_salary)}</span>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <div className="space-y-1">
+      <div className="flex justify-between text-sm">
+        <span className="font-medium text-foreground">{name}</span>
+        <span className="text-muted-foreground text-xs">{remaining} remaining / {allocated} total</span>
+      </div>
+      <div className="h-2 rounded-full bg-muted overflow-hidden">
+        <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+      </div>
+      <p className="text-xs text-muted-foreground">{used} days used ({pct}%)</p>
+    </div>
   );
-};
+}
 
-// --- Column 3: Other Placeholder Cards ---
-const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.ComponentType<{ className?: string }> }) => (
-    <Card className="shadow-lg rounded-2xl">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Icon className="w-5 h-5 text-[hsl(var(--employee-primary))]" />
-          {title}
-        </CardTitle>
-        <Button variant="ghost" size="icon" className="text-gray-500">
-          <MoreHorizontal className="w-5 h-5" />
-        </Button>
-      </CardHeader>
-      <CardContent>
-        <p className="text-gray-400 text-sm">[ {title} content goes here... ]</p>
-      </CardContent>
-    </Card>
-);
+// ─── mini status badge ────────────────────────────────────────────────────────
 
-// --- MAIN PAGE COMPONENT ---
+function LeaveStatusBadge({ status }: { status: string }) {
+  if (status === 'approved') return <Badge variant="outline" className="text-xs border-green-500 text-green-700 bg-green-50"><CheckCircle2 className="h-3 w-3 mr-1" />Approved</Badge>;
+  if (status === 'rejected') return <Badge variant="outline" className="text-xs border-red-400 text-red-700 bg-red-50"><XCircle className="h-3 w-3 mr-1" />Rejected</Badge>;
+  return <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-700 bg-yellow-50"><Clock3 className="h-3 w-3 mr-1" />Pending</Badge>;
+}
+
+// ─── info row ────────────────────────────────────────────────────────────────
+
+function InfoRow({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg bg-[hsl(var(--employee-primary))]/10">
+        <Icon className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="text-sm font-medium text-foreground break-words">{value || <span className="italic text-muted-foreground">Not provided</span>}</p>
+      </div>
+    </div>
+  );
+}
+
+// ─── main page ────────────────────────────────────────────────────────────────
+
 export default function EmployeeProfilePage() {
   const router = useRouter();
   const { user } = useAuth();
   const dispatch = useAppDispatch();
-  const rawEmployee = useAppSelector((state) => state.employees.myEmployee);
-  const myEmployeeLoading = useAppSelector((state) => state.employees.myEmployeeLoading);
-  const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
+  const { toast } = useToast();
 
-  const [isEditing, setIsEditing] = useState(false);
+  const rawEmployee = useAppSelector((s) => s.employees.myEmployee);
+  const myEmployeeLoading = useAppSelector((s) => s.employees.myEmployeeLoading);
+  const myLeaveBalances = useAppSelector((s) => s.leave.myLeaveBalances) ?? [];
+  const myLeaves = useAppSelector((s) => s.leave.myLeaves) ?? [];
+  const myPayrolls = useAppSelector((s) => s.payroll.myPayrolls) ?? [];
+  const payrollLoading = useAppSelector((s) => s.payroll.isLoading);
+
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editForm, setEditForm] = useState({ first_name: '', last_name: '', phone: '', date_of_birth: '', image_url: '' });
 
   useEffect(() => {
     dispatch(fetchMyEmployee());
     dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
+    dispatch(fetchMyLeaves(undefined));
+    dispatch(fetchMyPayrolls(undefined));
   }, [dispatch]);
 
-  // Map leave balances to the leaves structure used by Leave KPIs (Prisma: total_allocated, carried_forward, used)
-  const builtLeaves = React.useMemo(() => {
-    const pool = (b: Record<string, unknown>) =>
-      (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
-    const usedDays = (b: Record<string, unknown>) => Number(b.used) || 0;
-    const find = (keywords: string[]) => {
-      const b = myLeaveBalances.find((row: Record<string, unknown>) =>
-        keywords.some((k) =>
-          String(row.leave_types && typeof row.leave_types === "object"
-            ? (row.leave_types as { name?: string }).name
-            : row.leave_type_name ?? ""
-          )
-            .toLowerCase()
-            .includes(k),
-        ),
-      );
-      return {
-        taken: b ? usedDays(b) : 0,
-        total: b ? pool(b) : 0,
-      };
-    };
-    const totalUsed = myLeaveBalances.reduce((s: number, b: Record<string, unknown>) => s + usedDays(b), 0);
-    const totalAllowed = myLeaveBalances.reduce((s: number, b: Record<string, unknown>) => s + pool(b), 0);
-    return {
-      all: { taken: totalUsed, total: totalAllowed },
-      annual: find(["annual"]),
-      casual: find(["casual"]),
-      sick: find(["sick"]),
-    };
-  }, [myLeaveBalances]);
+  const employee: Employee | undefined = useMemo(
+    () => rawEmployee ? mapApiToEmployee(rawEmployee, user) : undefined,
+    [rawEmployee, user],
+  );
 
-  // Build the merged employee from API data + auth user
-  const mergedEmployee: Employee | undefined = rawEmployee
-    ? mapApiToEmployee(rawEmployee, {
-        email: user?.email || '',
-        name: user?.first_name && user?.last_name
-          ? `${user.first_name} ${user.last_name}`
-          : `${rawEmployee?.users_employees_user_idTousers?.first_name ?? ''} ${rawEmployee?.users_employees_user_idTousers?.last_name ?? ''}`.trim(),
-        phone: user?.phone || rawEmployee?.users_employees_user_idTousers?.phone || '',
-        leaves: builtLeaves,
-      })
-    : undefined;
+  const latestPayroll = myPayrolls[0] ?? null;
 
-  // Loading / Error state
+  const fmtPKR = (v: number | null | undefined) =>
+    v == null ? '—' : `PKR ${Number(v).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`;
+
+  const recentLeaves = useMemo(() => [...myLeaves].slice(0, 4), [myLeaves]);
+
+  const openEdit = () => {
+    if (!employee) return;
+    setEditForm({
+      first_name: employee.firstName,
+      last_name: employee.lastName,
+      phone: employee.phone,
+      date_of_birth: employee.dob,
+      image_url: employee.avatar,
+    });
+    setShowEditDialog(true);
+  };
+
+  const saveEdit = async () => {
+    setSaving(true);
+    try {
+      const body: Record<string, string> = {};
+      if (editForm.first_name.trim()) body.first_name = editForm.first_name.trim();
+      if (editForm.last_name.trim()) body.last_name = editForm.last_name.trim();
+      if (editForm.phone.trim()) body.phone = editForm.phone.trim();
+      if (editForm.date_of_birth) body.date_of_birth = editForm.date_of_birth;
+      if (editForm.image_url.trim()) body.image_url = editForm.image_url.trim();
+      await apiClient.updateProfile(body);
+      toast({ title: 'Profile updated', description: 'Your changes have been saved.' });
+      setShowEditDialog(false);
+      dispatch(fetchMyEmployee());
+    } catch (e) {
+      toast({ title: 'Update failed', description: e instanceof Error ? e.message : 'Could not save profile.', variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ── guards ────────────────────────────────────────────────────────────────
+
   if (!user) {
     return (
-      <div className="container mx-auto p-4 sm:p-6">
-        <Card className="shadow-lg rounded-2xl">
-          <CardContent className="p-6 text-center">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Please Log In</h2>
-            <p className="text-gray-600 mb-4">You need to be logged in to view your profile.</p>
-            <Button 
-              onClick={() => router.push('/login')}
-              className="bg-[hsl(var(--employee-primary))] hover:bg-[hsl(var(--employee-secondary))] text-white"
-            >
-              Go to Login
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="container mx-auto p-6">
+        <Card><CardContent className="p-8 text-center">
+          <p className="text-muted-foreground mb-4">You need to be logged in to view your profile.</p>
+          <Button onClick={() => router.push('/login')}>Go to Login</Button>
+        </CardContent></Card>
       </div>
     );
   }
 
   if (myEmployeeLoading) {
     return (
-      <div className="container mx-auto p-4 sm:p-6">
-        <div className="space-y-4">
-          {[1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl bg-gray-100 animate-pulse" />)}
-        </div>
+      <div className="container mx-auto p-6 space-y-4">
+        {[1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl bg-muted animate-pulse" />)}
       </div>
     );
   }
 
-  if (!mergedEmployee) {
+  if (!employee) {
     return (
-      <div className="container mx-auto p-4 sm:p-6">
-        <Card className="shadow-lg rounded-2xl">
-          <CardContent className="p-6 text-center">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Profile Not Found</h2>
-            <p className="text-gray-600 mb-4">Your employee profile could not be found.</p>
-            <Button 
-              onClick={() => router.back()}
-              className="bg-[hsl(var(--employee-primary))] hover:bg-[hsl(var(--employee-secondary))] text-white"
-            >
-              Go Back
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="container mx-auto p-6">
+        <Card><CardContent className="p-8 text-center">
+          <p className="text-muted-foreground mb-4">Your employee profile could not be found.</p>
+          <Button onClick={() => router.back()}>Go Back</Button>
+        </CardContent></Card>
       </div>
     );
   }
 
-  // --- Redesigned Page Layout ---
+  const statusColor = employee.status === 'Active'
+    ? 'border-green-400 text-green-700 bg-green-50'
+    : employee.status === 'On Leave'
+    ? 'border-yellow-400 text-yellow-700 bg-yellow-50'
+    : 'border-gray-300 text-muted-foreground';
+
+  // ── render ────────────────────────────────────────────────────────────────
+
   return (
-    <div className="container mx-auto p-4 sm:p-6 space-y-6 bg-gray-50/50">
+    <div className="container mx-auto p-4 sm:p-6 space-y-6">
+
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+      <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold text-gray-900">My Profile</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">My Profile</h1>
+          <p className="text-sm text-muted-foreground">View and manage your personal information</p>
         </div>
-        <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-2">
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={openEdit} className="gap-2">
+            <Edit className="w-4 h-4" /> Edit Profile
+          </Button>
           <Button
             variant="outline"
-            onClick={() => setIsEditing(!isEditing)}
-            className="w-full sm:w-auto hover:bg-[hsl(var(--employee-primary))]/10 text-[hsl(var(--employee-primary))] border-[hsl(var(--employee-primary))]/30"
+            className="gap-2"
+            onClick={() => exportProfileText(employee, myLeaveBalances, latestPayroll)}
           >
-            <Edit className="w-4 h-4 mr-2" />
-            {isEditing ? 'Cancel Edit' : 'Edit Profile'}
-          </Button>
-          <Button className="w-full sm:w-auto bg-[hsl(var(--employee-primary))] text-white hover:bg-[hsl(var(--employee-secondary))]">
-            <Download className="w-4 h-4 mr-2" />
-            Export Profile
+            <Download className="w-4 h-4" /> Export
           </Button>
         </div>
       </motion.div>
 
-      {/* --- Main 3-Column Grid Layout --- */}
+      {/* Body — 3-column grid */}
       <div className="grid grid-cols-1 lg:grid-cols-7 gap-6 items-start">
-        
-        {/* --- Column 1: Sidebar --- */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1, duration: 0.5 }}
-          className="lg:col-span-2 space-y-6"
+
+        {/* ── Column 1: Identity sidebar ── */}
+        <motion.div initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05, duration: 0.4 }}
+          className="lg:col-span-2 space-y-5"
         >
-          <EmployeeProfileCard employee={mergedEmployee} />
-          <PersonalInfoCard employee={mergedEmployee} />
+          {/* Avatar + name card */}
+          <Card className="overflow-hidden">
+            <div className="h-20 bg-gradient-to-br from-[hsl(var(--employee-primary))]/70 to-[hsl(var(--employee-secondary))]/70" />
+            <CardContent className="px-6 pb-6 -mt-10">
+              <div className="relative w-fit mx-auto mb-3">
+                <Avatar className="w-20 h-20 border-4 border-background shadow">
+                  <AvatarImage src={employee.avatar} alt={employee.name} />
+                  <AvatarFallback className="text-2xl bg-[hsl(var(--employee-primary))]/20 text-[hsl(var(--employee-primary))]">
+                    {employee.name.split(' ').map(n => n[0]).join('')}
+                  </AvatarFallback>
+                </Avatar>
+                <button
+                  onClick={openEdit}
+                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[hsl(var(--employee-primary))] text-white flex items-center justify-center shadow hover:opacity-90"
+                  title="Update photo"
+                >
+                  <Camera className="w-3 h-3" />
+                </button>
+              </div>
+              <div className="text-center space-y-1">
+                <h2 className="text-lg font-bold text-foreground">{employee.name}</h2>
+                <p className="text-sm text-muted-foreground">{employee.position || employee.department}</p>
+                <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                  <Badge variant="outline" className="text-xs bg-muted text-muted-foreground border-border">
+                    EMP-{employee.id}
+                  </Badge>
+                  <Badge variant="outline" className={`text-xs ${statusColor}`}>
+                    {employee.status}
+                  </Badge>
+                </div>
+              </div>
+              <div className="mt-5 space-y-2 border-t pt-4 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Department</span>
+                  <span className="font-medium text-foreground">{employee.department || '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Joined</span>
+                  <span className="font-medium text-foreground">{fmtDate(employee.hireDate)}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Personal info card */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <User className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
+                Personal Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <InfoRow icon={Mail} label="Email" value={employee.email} />
+              <InfoRow icon={Phone} label="Phone" value={employee.phone} />
+              <InfoRow icon={Calendar} label="Date of Birth" value={fmtDate(employee.dob)} />
+              <InfoRow icon={User} label="Gender" value={employee.gender} />
+              <InfoRow icon={FileText} label="CNIC" value={employee.cnic} />
+              <InfoRow icon={Briefcase} label="Position" value={employee.position} />
+              <InfoRow icon={Building2} label="Department" value={employee.department} />
+            </CardContent>
+          </Card>
         </motion.div>
 
-        {/* --- Column 2: Main Content (Charts & KPIs) --- */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-          className="lg:col-span-3 space-y-6"
+        {/* ── Column 2: Leave balances + recent requests ── */}
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.4 }}
+          className="lg:col-span-3 space-y-5"
         >
-          {/* Leave KPIs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <LeaveKPICard 
-              title="All Leaves" 
-              taken={mergedEmployee.leaves.all.taken} 
-              total={mergedEmployee.leaves.all.total}
-            />
-            <LeaveKPICard 
-              title="Annual Leaves" 
-              taken={mergedEmployee.leaves.annual.taken} 
-              total={mergedEmployee.leaves.annual.total} 
-            />
-            <LeaveKPICard 
-              title="Casual Leaves" 
-              taken={mergedEmployee.leaves.casual.taken} 
-              total={mergedEmployee.leaves.casual.total} 
-              unit="Hours"
-            />
-            <LeaveKPICard 
-              title="Sick Leaves" 
-              taken={mergedEmployee.leaves.sick.taken} 
-              total={mergedEmployee.leaves.sick.total} 
-            />
-          </div>
-          
-          <ChartPlaceholderCard title="Performance Overview" dropdown={true} />
-          <ChartPlaceholderCard title="Hours Logged" dropdown={true} />
+          {/* Leave balance bars */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
+                  Leave Balances — {new Date().getFullYear()}
+                </CardTitle>
+                <Link href="/employee/leave-requests">
+                  <Button variant="ghost" size="sm" className="text-xs text-[hsl(var(--employee-primary))]">View all</Button>
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {myLeaveBalances.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No leave balance data yet.</p>
+              ) : (
+                myLeaveBalances.map((b: any) => {
+                  const name = (b.leave_types as any)?.name ?? 'Leave';
+                  const allocated = (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
+                  const used = Number(b.used) || 0;
+                  return <LeaveBalanceBar key={b.id} name={name} used={used} allocated={allocated} />;
+                })
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Recent leave requests */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
+                  Recent Leave Requests
+                </CardTitle>
+                <Link href="/employee/leave-requests">
+                  <Button variant="ghost" size="sm" className="text-xs text-[hsl(var(--employee-primary))]">View all</Button>
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {recentLeaves.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No leave requests yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {recentLeaves.map((leave: any) => (
+                    <div key={leave.id} className="flex items-center justify-between gap-2 rounded-lg border p-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {(leave.leave_types as any)?.name ?? leave.leaveType ?? 'Leave'}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {leave.start_date?.slice(0, 10) ?? ''} → {leave.end_date?.slice(0, 10) ?? ''}
+                        </p>
+                      </div>
+                      <LeaveStatusBadge status={leave.status} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </motion.div>
 
-        {/* --- Column 3: Info & Logs --- */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-          className="lg:col-span-2 space-y-6"
+        {/* ── Column 3: Payroll + security ── */}
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.4 }}
+          className="lg:col-span-2 space-y-5"
         >
-          <PayrollSummaryCard />
-          <PlaceholderCard title="Documents" icon={FileText} />
-          <PlaceholderCard title="Internal Notes" icon={MessageSquare} />
-        </motion.div>
+          {/* Payroll summary */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
+                  Payroll Summary
+                </CardTitle>
+                <Link href="/employee/payroll">
+                  <Button variant="ghost" size="sm" className="text-xs text-[hsl(var(--employee-primary))]">View all</Button>
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {payrollLoading ? (
+                <div className="space-y-2">
+                  {[1, 2, 3].map(i => <div key={i} className="h-4 rounded bg-muted animate-pulse" />)}
+                </div>
+              ) : !latestPayroll ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No payslip available yet.</p>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground mb-4">
+                    Latest: {new Date(latestPayroll.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                  </p>
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Gross Salary</span>
+                      <span className="font-medium text-foreground">{fmtPKR(latestPayroll.gross_salary)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Deductions</span>
+                      <span className="font-medium text-red-600">− {fmtPKR(latestPayroll.total_deductions ?? latestPayroll.deductions)}</span>
+                    </div>
+                  </div>
+                  <div className="border-t mt-4 pt-3 flex justify-between items-center">
+                    <span className="font-semibold text-sm text-foreground">Net Salary</span>
+                    <span className="font-bold text-base text-[hsl(var(--employee-accent))]">{fmtPKR(latestPayroll.net_salary)}</span>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
 
+          {/* Account & security */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
+                Account & Security
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Email verified</span>
+                <Badge variant="outline" className="text-xs border-green-500 text-green-700 bg-green-50">
+                  <CheckCircle2 className="w-3 h-3 mr-1" /> Verified
+                </Badge>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Account status</span>
+                <Badge variant="outline" className={`text-xs ${statusColor}`}>{employee.status}</Badge>
+              </div>
+              <div className="flex justify-between items-center text-xs text-muted-foreground">
+                <span>Employee since</span>
+                <span>{fmtDate(employee.hireDate)}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Documents placeholder */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
+                Documents
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground text-center py-4">
+                No documents uploaded yet.
+              </p>
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
+
+      {/* ── Edit Profile Dialog ── */}
+      <Dialog open={showEditDialog} onOpenChange={(o) => { if (!saving) setShowEditDialog(o); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Profile</DialogTitle>
+            <DialogDescription>
+              Update your personal information. Changes are saved immediately.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="ep-fname">First name</Label>
+                <Input
+                  id="ep-fname"
+                  value={editForm.first_name}
+                  onChange={(e) => setEditForm(f => ({ ...f, first_name: e.target.value }))}
+                  disabled={saving}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ep-lname">Last name</Label>
+                <Input
+                  id="ep-lname"
+                  value={editForm.last_name}
+                  onChange={(e) => setEditForm(f => ({ ...f, last_name: e.target.value }))}
+                  disabled={saving}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ep-phone">Phone number</Label>
+              <Input
+                id="ep-phone"
+                type="tel"
+                value={editForm.phone}
+                onChange={(e) => setEditForm(f => ({ ...f, phone: e.target.value }))}
+                disabled={saving}
+                placeholder="+92 300 0000000"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ep-dob">Date of birth</Label>
+              <Input
+                id="ep-dob"
+                type="date"
+                value={editForm.date_of_birth}
+                onChange={(e) => setEditForm(f => ({ ...f, date_of_birth: e.target.value }))}
+                disabled={saving}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ep-avatar">Profile photo URL</Label>
+              <Input
+                id="ep-avatar"
+                type="url"
+                value={editForm.image_url}
+                onChange={(e) => setEditForm(f => ({ ...f, image_url: e.target.value }))}
+                disabled={saving}
+                placeholder="https://…"
+              />
+              {editForm.image_url && (
+                <div className="flex items-center gap-2 mt-1">
+                  <Avatar className="h-10 w-10 border">
+                    <AvatarImage src={editForm.image_url} />
+                    <AvatarFallback className="text-xs">
+                      {editForm.first_name?.[0]}{editForm.last_name?.[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-xs text-muted-foreground">Preview</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" disabled={saving} onClick={() => setShowEditDialog(false)}>
+              <X className="w-4 h-4 mr-1" /> Cancel
+            </Button>
+            <Button disabled={saving} onClick={() => void saveEdit()}>
+              {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+              Save changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

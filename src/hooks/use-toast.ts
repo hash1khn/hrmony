@@ -3,6 +3,11 @@
 import * as React from "react";
 import { nanoid } from "nanoid";
 
+/** How long (ms) the closing animation plays before the toast is removed from state. */
+const TOAST_REMOVE_DELAY = 300;
+/** How long (ms) the toast is visible before auto-dismissing. */
+const TOAST_DURATION = 5000;
+
 export type ToasterToast = {
   id?: string;
   title?: string;
@@ -11,6 +16,7 @@ export type ToasterToast = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   variant?: "default" | "destructive";
+  duration?: number;
 };
 
 type Action =
@@ -21,6 +27,7 @@ type Action =
 
 type State = ToasterToast[];
 
+/** Map of toastId → removal timer handle (for cleanup). */
 export const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
 
 function toastReducer(state: State, action: Action): State {
@@ -31,12 +38,12 @@ function toastReducer(state: State, action: Action): State {
     }
     case "UPDATE_TOAST": {
       return state.map((t) =>
-        t.id === action.toast.id ? { ...t, ...action.toast } : t
+        t.id === action.toast.id ? { ...t, ...action.toast } : t,
       );
     }
     case "DISMISS_TOAST": {
       return state.map((t) =>
-        t.id === action.toastId ? { ...t, open: false } : t
+        !action.toastId || t.id === action.toastId ? { ...t, open: false } : t,
       );
     }
     case "REMOVE_TOAST": {
@@ -57,6 +64,36 @@ function globalDispatch(action: Action) {
   listeners.forEach((listener) => listener(globalState));
 }
 
+function scheduleRemoval(toastId: string) {
+  if (toastTimeouts.has(toastId)) return;
+  const handle = setTimeout(() => {
+    toastTimeouts.delete(toastId);
+    globalDispatch({ type: "REMOVE_TOAST", toastId });
+  }, TOAST_REMOVE_DELAY);
+  toastTimeouts.set(toastId, handle);
+}
+
+function dismissToastGlobal(toastId?: string) {
+  globalDispatch({ type: "DISMISS_TOAST", toastId });
+  if (toastId) {
+    scheduleRemoval(toastId);
+  } else {
+    // dismiss-all: schedule removal for every open toast
+    globalState.forEach((t) => { if (t.id) scheduleRemoval(t.id); });
+  }
+}
+
+function addToastGlobal(toast: ToasterToast) {
+  const id = toast.id ?? nanoid();
+  globalDispatch({ type: "ADD_TOAST", toast: { ...toast, id } });
+
+  // Auto-dismiss after duration
+  const duration = toast.duration ?? TOAST_DURATION;
+  setTimeout(() => {
+    dismissToastGlobal(id);
+  }, duration);
+}
+
 export function useToastReducer() {
   const [toasts, setToasts] = React.useState<State>(globalState);
 
@@ -69,17 +106,25 @@ export function useToastReducer() {
     };
   }, []);
 
-  const addToast = React.useCallback((toast: ToasterToast) =>
-    globalDispatch({ type: "ADD_TOAST", toast }), []);
+  const addToast = React.useCallback(
+    (toast: ToasterToast) => addToastGlobal(toast),
+    [],
+  );
 
-  const updateToast = React.useCallback((toast: Partial<ToasterToast>) =>
-    globalDispatch({ type: "UPDATE_TOAST", toast }), []);
+  const updateToast = React.useCallback(
+    (toast: Partial<ToasterToast>) => globalDispatch({ type: "UPDATE_TOAST", toast }),
+    [],
+  );
 
-  const dismissToast = React.useCallback((toastId?: string) =>
-    globalDispatch({ type: "DISMISS_TOAST", toastId }), []);
+  const dismissToast = React.useCallback(
+    (toastId?: string) => dismissToastGlobal(toastId),
+    [],
+  );
 
-  const removeToast = React.useCallback((toastId?: string) =>
-    globalDispatch({ type: "REMOVE_TOAST", toastId }), []);
+  const removeToast = React.useCallback(
+    (toastId?: string) => globalDispatch({ type: "REMOVE_TOAST", toastId }),
+    [],
+  );
 
   return { toasts, addToast, updateToast, dismissToast, removeToast };
 }

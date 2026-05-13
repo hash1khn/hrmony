@@ -546,6 +546,19 @@ class ApiClient {
     return this.request<null>(`/leaves/${id}`, { method: "DELETE" });
   }
 
+  async updateProfile(data: {
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    date_of_birth?: string;
+    image_url?: string;
+  }): Promise<ApiResponse<any>> {
+    return this.request<any>("/user/update-profile", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
   /** Update pending leave (dates, type, reason). Resets approval workflow on the server. */
   async updatePendingLeave(
     id: number,

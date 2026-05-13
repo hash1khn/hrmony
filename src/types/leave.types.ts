@@ -120,5 +120,9 @@ export interface HrLeaveRequestRow {
   submittedDate: string;
   avatar: string;
   manager: string;
+  /** true when the direct manager has already given their approval */
+  approvedByManager: boolean;
+  /** true when an HR / admin user has already given their approval */
+  approvedByHr: boolean;
 }
 
