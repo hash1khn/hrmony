@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -15,6 +16,8 @@ import {
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchHolidays } from "@/store/slices/organizationSlice";
+import { useAuth } from "@/contexts/AuthContext";
+import { UserRole } from "@/types/auth.types";
 import type { Holiday } from "@/types/organization.types";
 
 type CalendarEvent = {
@@ -35,7 +38,9 @@ const formatMonthDay = (date: Date): string =>
 
 const CalendarCard = () => {
   const dispatch = useAppDispatch();
+  const { user } = useAuth();
   const { holidays, holidaysLoading } = useAppSelector((s) => s.organization);
+  const canManageHolidays = user?.role === UserRole.ADMIN;
   const [visibleDate, setVisibleDate] = useState(() => new Date());
   const visibleYear = visibleDate.getFullYear();
   const visibleMonth = visibleDate.getMonth();
@@ -106,7 +111,7 @@ const CalendarCard = () => {
   };
 
   return (
-    <Card className="p-4 sm:p-6 h-full flex flex-col bg-card shadow-sm w-full max-w-4xl mx-auto min-w-0">
+    <Card className="p-4 sm:p-6 h-full flex flex-col bg-card shadow-sm w-full min-w-0">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-4">
         <div className="flex items-center gap-3 min-w-0">
@@ -258,8 +263,10 @@ const CalendarCard = () => {
                 <Cake className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
               </div>
               <div className="flex-1">
-                <p className="text-sm font-semibold text-[hsl(var(--theme-primary))]">Birthday data unavailable</p>
-                <p className="text-xs text-[hsl(var(--theme-secondary))] font-medium">No birthday API is connected to this widget.</p>
+                <p className="text-sm font-semibold text-[hsl(var(--theme-primary))]">No birthdays to show yet</p>
+                <p className="text-xs text-[hsl(var(--theme-secondary))] font-medium leading-relaxed">
+                  Upcoming colleague birthdays will appear here when that feature is available for your organization.
+                </p>
               </div>
             </div>
           </div>
@@ -274,7 +281,7 @@ const CalendarCard = () => {
               </div>
               <h4 className="text-sm font-semibold text-[hsl(var(--theme-primary))]">Upcoming Events</h4>
             </div>
-            <span className="text-xs text-[hsl(var(--theme-secondary))] font-medium">Holidays</span>
+            <span className="text-xs text-[hsl(var(--theme-secondary))] font-medium">Official holidays</span>
           </div>
 
           <div className="space-y-3 flex-1 overflow-y-auto">
@@ -285,9 +292,27 @@ const CalendarCard = () => {
             )}
 
             {!holidaysLoading && upcomingHolidays.length === 0 && (
-              <Card className="p-4 bg-white/70 border border-[hsl(var(--theme-primary))]/20 rounded-lg">
+              <Card className="p-4 bg-white/70 border border-[hsl(var(--theme-primary))]/20 rounded-lg space-y-2">
                 <p className="text-sm font-semibold text-[hsl(var(--theme-primary))]">No upcoming holidays</p>
-                <p className="text-xs text-[hsl(var(--theme-secondary))] mt-1">No holiday records were returned by the API.</p>
+                <p className="text-xs text-[hsl(var(--theme-secondary))] leading-relaxed">
+                  None are scheduled from today onward. The calendar above still shows holidays for the month you are viewing when they exist.
+                </p>
+                {canManageHolidays ? (
+                  <p className="text-xs text-[hsl(var(--theme-secondary))] leading-relaxed">
+                    To add or edit holidays, go to{" "}
+                    <Link
+                      href="/admin/organization?tab=holidays"
+                      className="font-medium text-[hsl(var(--theme-primary))] underline underline-offset-2 hover:opacity-90"
+                    >
+                      Organization setup → Holidays
+                    </Link>
+                    .
+                  </p>
+                ) : (
+                  <p className="text-xs text-[hsl(var(--theme-secondary))] leading-relaxed">
+                    Your organization administrator can add official holidays in Organization setup (Holidays).
+                  </p>
+                )}
               </Card>
             )}
 

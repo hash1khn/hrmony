@@ -2,12 +2,11 @@
 
 import React, { useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, LineChart, Line,
 } from "recharts";
-import { Users, Clock, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
+import { Users, Clock } from "lucide-react";
 import CalendarCard from "@/components/CalendarCard";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchAttendances } from "@/store/slices/attendanceSlice";
@@ -31,18 +30,7 @@ function hasAttended(a: Attendance): boolean {
   return s === AttendanceStatus.PRESENT || s === AttendanceStatus.LATE || s === AttendanceStatus.HALF_DAY;
 }
 
-function getLabel(a: Attendance): string {
-  const s = normStatus(a.status);
-  if (s === AttendanceStatus.ABSENT) return "Absent";
-  if (s === AttendanceStatus.LATE) return "Late";
-  if (s === AttendanceStatus.ON_LEAVE) return "On Leave";
-  if (s === AttendanceStatus.HALF_DAY) return "Half Day";
-  if (s === AttendanceStatus.HOLIDAY) return "Holiday";
-  if (s === AttendanceStatus.WEEKEND) return "Weekend";
-  return "Present";
-}
-
-const AttendanceOverview = () => {
+const AttendanceOverview = ({ bottomLeftSlot }: { bottomLeftSlot?: React.ReactNode }) => {
   const dispatch = useAppDispatch();
 
   // Stable date strings — memoized so useEffect deps don't flicker between renders
@@ -119,37 +107,6 @@ const AttendanceOverview = () => {
   }, [attendances]);
 
   const trendHasData = trendData.some((d) => d.total > 0);
-
-  // Today's employee list (up to 8 entries)
-  const employeeList = useMemo(() => {
-    return todayAttendances.slice(0, 8).map((a) => {
-      const userInfo = a.employees?.users_employees_user_idTousers;
-      const firstName = userInfo?.first_name ?? "";
-      const lastName = userInfo?.last_name ?? "";
-      const name = `${firstName} ${lastName}`.trim() || `Employee #${a.employee_id}`;
-      const checkIn = a.check_in_time
-        ? new Date(a.check_in_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-        : "\u2014";
-      const deptId = a.employees?.department_id;
-      const dept = deptId != null ? (departments.find((d) => d.id === deptId)?.name ?? "") : "";
-      return { name, checkIn, status: getLabel(a), department: dept };
-    });
-  }, [todayAttendances, departments]);
-
-  const getStatusBadge = (s: string) => {
-    switch (s) {
-      case "Present":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
-      case "Late":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
-      case "Absent":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
-      case "On Leave":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent"><AlertTriangle className="w-3 h-3 mr-1" />On Leave</Badge>;
-      default:
-        return <Badge variant="secondary">{s}</Badge>;
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -233,47 +190,12 @@ const AttendanceOverview = () => {
         </Card>
       </div>
 
-      {/* Today's Employee List and Calendar */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <CheckCircle className="w-4 h-4" />
-              Today&apos;s Attendance
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {isLoading ? (
-              <div className="py-8 text-center text-gray-400">Loading&hellip;</div>
-            ) : employeeList.length === 0 ? (
-              <div className="py-8 text-center text-gray-400">No attendance records for today</div>
-            ) : (
-              <div className="space-y-2">
-                {employeeList.map((employee, index) => (
-                  <div key={index} className="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-gray-50 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-                        <span className="text-xs font-semibold text-gray-600">
-                          {employee.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2)}
-                        </span>
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">{employee.name}</p>
-                        <p className="text-xs text-gray-500">{employee.department}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-500">{employee.checkIn}</span>
-                      {getStatusBadge(employee.status)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <CalendarCard />
+      {/* Today’s Attendance card removed here — HR dashboard passes Leave + Ticket via bottomLeftSlot. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <div className="min-w-0">{bottomLeftSlot}</div>
+        <div className="min-w-0 w-full">
+          <CalendarCard />
+        </div>
       </div>
     </div>
   );

@@ -47,10 +47,29 @@ import AddPenaltyModal from '@/components/AddPenaltyModal';
 import AddTaxSlabModal from '@/components/AddTaxSlabModal';
 import AddShiftModal from '@/components/AddShiftModal';
 
+const ORGANIZATION_SETUP_TAB_IDS = [
+  'profile',
+  'departments',
+  'leave-types',
+  'leave-policies',
+  'penalties',
+  'tax-slabs',
+  'shifts',
+  'holidays',
+] as const;
+
 export default function OrganizationSetup() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const [currentStep, setCurrentStep] = useState('profile');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab && (ORGANIZATION_SETUP_TAB_IDS as readonly string[]).includes(tab)) {
+      setCurrentStep(tab);
+    }
+  }, []);
   
   // Organization from Redux store
   const {

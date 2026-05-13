@@ -88,40 +88,38 @@ const HRManagerDashboard = () => {
           />
         </div>
 
-        {/* Attendance Overview - Full Width */}
-        <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
-          <div className="flex items-center gap-3 mb-6">
+        {/* Attendance Overview - inner cards only (no outer wrapper) */}
+        <div className="space-y-6">
+          <div className="flex items-center gap-3">
             <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
               <Users className="w-5 h-5 text-white" />
             </div>
             <h2 className="text-2xl font-bold text-gray-900">Attendance Overview</h2>
           </div>
-          <AttendanceOverview />
-        </div>
-
-        {/* Leave Management and Ticket Management - Side by Side */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-          {/* Leave Management - Left Side */}
-          <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
-                <CalendarDays className="w-5 h-5 text-white" />
+          <AttendanceOverview
+            bottomLeftSlot={
+              <div className="flex flex-col gap-6 min-w-0">
+                <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
+                      <CalendarDays className="w-5 h-5 text-white" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-gray-900">Leave Management</h2>
+                  </div>
+                  <LeaveManagement />
+                </div>
+                <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))] rounded-xl">
+                      <Ticket className="w-5 h-5 text-white" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-gray-900">Ticket Management</h2>
+                  </div>
+                  <TicketManagement />
+                </div>
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">Leave Management</h2>
-            </div>
-            <LeaveManagement />
-          </div>
-
-          {/* Ticket Management - Right Side */}
-          <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))] rounded-xl">
-                <Ticket className="w-5 h-5 text-white" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900">Ticket Management</h2>
-            </div>
-            <TicketManagement />
-          </div>
+            }
+          />
         </div>
 
         {/* Recruitment Overview and Announcements - Side by Side */}

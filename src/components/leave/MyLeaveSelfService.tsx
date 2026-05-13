@@ -234,7 +234,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
 
   return (
     <div className="space-y-6" style={cssVariables}>
-      <Card className="frosted-glass">
+      <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <CardTitle>{compact ? "My leave (self-service)" : "My leave"}</CardTitle>
@@ -253,7 +253,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
           </Button>
         </CardHeader>
         {compact ? (
-          <CardContent className="flex flex-wrap gap-4 text-sm text-muted-foreground border-t pt-4">
+          <CardContent className="flex flex-wrap gap-4 border-t border-white/20 bg-white/25 pt-4 text-sm text-muted-foreground backdrop-blur-sm">
             <span>
               <strong className="text-foreground">{totalRequests}</strong> total
             </span>
@@ -268,13 +268,23 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       </Card>
 
       <Tabs defaultValue="requests" className="space-y-6">
-        <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="requests">My requests</TabsTrigger>
-          <TabsTrigger value="balance">My balance</TabsTrigger>
+        <TabsList className="frosted-glass grid h-auto w-full max-w-md grid-cols-2 gap-1 rounded-2xl border border-white/20 p-1 shadow-lg">
+          <TabsTrigger
+            value="requests"
+            className="rounded-xl px-3 py-2 text-sm data-[state=active]:bg-white/90 data-[state=active]:shadow-md"
+          >
+            My requests
+          </TabsTrigger>
+          <TabsTrigger
+            value="balance"
+            className="rounded-xl px-3 py-2 text-sm data-[state=active]:bg-white/90 data-[state=active]:shadow-md"
+          >
+            My balance
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="requests" className="space-y-6">
-          <Card>
+          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col sm:flex-row gap-3">
@@ -282,13 +292,13 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
                     <Input
                       placeholder="Search…"
-                      className="pl-10"
+                      className="border-white/30 bg-white/60 pl-10 shadow-inner backdrop-blur-sm placeholder:text-foreground/50 focus-visible:ring-[hsl(var(--primary))]/25"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
                   <select
-                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
+                    className="w-full rounded-xl border border-white/30 bg-white/50 px-3 py-2 text-sm shadow-sm backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]/25 sm:w-auto"
                     value={selectedType}
                     onChange={(e) => setSelectedType(e.target.value)}
                     disabled={leaveTypesLoading}
@@ -300,7 +310,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                     ))}
                   </select>
                   <select
-                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
+                    className="w-full rounded-xl border border-white/30 bg-white/50 px-3 py-2 text-sm shadow-sm backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]/25 sm:w-auto"
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
                   >
@@ -318,12 +328,12 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardContent className="p-0">
               <div className="w-full overflow-x-auto">
                 <Table className="min-w-[720px]">
                   <TableHeader>
-                    <TableRow>
+                    <TableRow className="border-b border-border/60 bg-[hsl(var(--primary))]/5 hover:bg-muted/40">
                       <TableHead className={themeClasses.primaryText}>Leave type</TableHead>
                       <TableHead className={themeClasses.primaryText}>Dates</TableHead>
                       <TableHead className={themeClasses.primaryText}>Duration</TableHead>
@@ -347,7 +357,10 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                       </TableRow>
                     ) : (
                       filteredRequests.map((request: any) => (
-                        <TableRow key={request.id}>
+                        <TableRow
+                          key={request.id}
+                          className="border-b border-border/40 transition-colors hover:bg-white/40"
+                        >
                           <TableCell className="font-medium">
                             {request.leave_types?.name ?? "—"}
                           </TableCell>
@@ -415,7 +428,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                   </div>
                 ) : (
                   mergedMyLeaveBalances.map((b) => (
-                    <Card key={b.id} className="frosted-glass">
+                    <Card key={b.id} className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-lg transition-shadow hover:shadow-xl">
                       <CardHeader>
                         <CardTitle className="text-lg">
                           {b.leave_types?.name ?? "Leave"}
@@ -440,16 +453,16 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                 )}
               </div>
 
-              <Card className="frosted-glass">
+              <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
                 <CardHeader>
                   <CardTitle>Summary</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                  <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
                     <span className="text-sm font-medium">Total used</span>
                     <span className="text-xl font-bold text-red-600">{leaveBalance.totalUsed}</span>
                   </div>
-                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                  <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
                     <span className="text-sm font-medium">Total remaining</span>
                     <span className="text-xl font-bold text-green-600">{leaveBalance.totalRemaining}</span>
                   </div>

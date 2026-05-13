@@ -11,12 +11,11 @@ import {
   LogIn,
   LogOut,
   MapPin,
-  TrendingUp,
   UserCheck,
-  Timer,
   CalendarDays,
   Info,
 } from "lucide-react";
+import KPICard from "@/components/KPICard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -444,95 +443,42 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div
-                  className={`w-12 h-12 ${theme.primary}/20 rounded-full flex items-center justify-center`}
-                >
-                  <CalendarDays className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{presentDays}</p>
-                  <p className="text-sm text-foreground/70">Days Present</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div
-                  className={`w-12 h-12 ${theme.secondaryColor}/20 rounded-full flex items-center justify-center`}
-                >
-                  <Clock className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{lateDays}</p>
-                  <p className="text-sm text-foreground/70">Late Arrivals</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div
-                  className={`w-12 h-12 ${theme.accentColor}/20 rounded-full flex items-center justify-center`}
-                >
-                  <Timer className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{totalHoursWorked.toFixed(1)}h</p>
-                  <p className="text-sm text-foreground/70">Total Hours</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div
-                  className={`w-12 h-12 ${theme.primaryColor}/20 rounded-full flex items-center justify-center`}
-                >
-                  <TrendingUp className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{attendanceRate}%</p>
-                  <p className="text-sm text-foreground/70">Attendance Rate</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
+      {!embedded && (
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
+          <KPICard
+            title="Days Present"
+            value={presentDays}
+            description="This period"
+            trend="Attendance"
+            interactiveImage="present"
+            animationDelay={0}
+          />
+          <KPICard
+            title="Late Arrivals"
+            value={lateDays}
+            description="This period"
+            trend="Punctuality"
+            interactiveImage="late"
+            animationDelay={200}
+          />
+          <KPICard
+            title="Total Hours"
+            value={totalHoursWorked}
+            description="Hours worked this period"
+            trend="Work hours"
+            interactiveImage="calendar"
+            animationDelay={400}
+          />
+          <KPICard
+            title="Attendance Rate"
+            value={Number(attendanceRate)}
+            description="Presence percentage"
+            trend="Rate %"
+            interactiveImage="managers"
+            animationDelay={600}
+          />
+        </div>
+      )}
 
       <Tabs defaultValue="mark" className="space-y-6">
         <TabsList className="grid w-full grid-cols-2 bg-[hsl(var(--primary))]/10">

@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import Link from "next/link";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchHolidays } from "@/store/slices/organizationSlice";
+import { useAuth } from "@/contexts/AuthContext";
+import { UserRole } from "@/types/auth.types";
 import type { Holiday } from "@/types/organization.types";
 
 const parseHolidayDate = (holiday: Holiday, year: number): Date => {
@@ -14,7 +17,9 @@ const parseHolidayDate = (holiday: Holiday, year: number): Date => {
 
 const UpcomingEventsCard = () => {
   const dispatch = useAppDispatch();
+  const { user } = useAuth();
   const { holidays, holidaysLoading } = useAppSelector((s) => s.organization);
+  const canManageHolidays = user?.role === UserRole.ADMIN;
 
   useEffect(() => {
     dispatch(fetchHolidays({ year: new Date().getFullYear() }));
@@ -41,7 +46,7 @@ const UpcomingEventsCard = () => {
     <div className="frosted-glass rounded-3xl p-4 h-full flex flex-col">
       <div className="mb-6">
         <h3 className="text-lg font-semibold text-foreground tracking-wide mb-2">Upcoming Events</h3>
-        <p className="text-sm text-foreground/70">API-backed organization holidays</p>
+        <p className="text-sm text-foreground/70">Official organization holidays</p>
       </div>
 
       <div className="space-y-3 flex-1">
@@ -52,9 +57,27 @@ const UpcomingEventsCard = () => {
         )}
 
         {!holidaysLoading && upcomingEvents.length === 0 && (
-          <div className="frosted-glass rounded-xl p-4">
+          <div className="frosted-glass rounded-xl p-4 space-y-2">
             <p className="text-base font-semibold text-foreground">No upcoming holidays</p>
-            <p className="text-sm text-foreground/70 mt-1">No holiday records were returned by the API.</p>
+            <p className="text-sm text-foreground/70 leading-relaxed">
+              None are scheduled from today onward for your organization.
+            </p>
+            {canManageHolidays ? (
+              <p className="text-sm text-foreground/70 leading-relaxed">
+                Add or edit them in{" "}
+                <Link
+                  href="/admin/organization?tab=holidays"
+                  className="font-medium text-foreground underline underline-offset-2 hover:text-[hsl(var(--theme-primary))]"
+                >
+                  Organization setup → Holidays
+                </Link>
+                .
+              </p>
+            ) : (
+              <p className="text-sm text-foreground/70 leading-relaxed">
+                Your organization administrator can add official holidays in Organization setup (Holidays).
+              </p>
+            )}
           </div>
         )}
 
