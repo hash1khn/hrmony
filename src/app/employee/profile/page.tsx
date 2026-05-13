@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from "framer-motion";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -37,6 +36,9 @@ import {
   Camera,
   TrendingUp,
   ShieldCheck,
+  CreditCard,
+  ChevronRight,
+  CalendarDays,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -154,22 +156,27 @@ function exportProfileText(emp: Employee, balances: any[], latest: any) {
 function LeaveBalanceBar({ name, used, allocated }: { name: string; used: number; allocated: number }) {
   const pct = allocated > 0 ? Math.min(100, Math.round((used / allocated) * 100)) : 0;
   const remaining = Math.max(0, allocated - used);
-  const color = pct >= 90 ? 'bg-red-500' : pct >= 60 ? 'bg-amber-500' : 'bg-[hsl(var(--employee-primary))]';
+  const color = pct >= 90 ? 'bg-red-500' : pct >= 60 ? 'bg-amber-500' : 'bg-[hsl(var(--theme-primary))]';
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <div className="flex justify-between text-sm">
-        <span className="font-medium text-foreground">{name}</span>
-        <span className="text-muted-foreground text-xs">{remaining} remaining / {allocated} total</span>
+        <span className="font-semibold text-foreground">{name}</span>
+        <span className="text-muted-foreground text-xs font-medium">{remaining} remaining / {allocated} total</span>
       </div>
-      <div className="h-2 rounded-full bg-muted overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+      <div className="h-2.5 rounded-full bg-white/40 border border-white/20 overflow-hidden">
+        <motion.div
+          className={`h-full rounded-full ${color}`}
+          initial={{ width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
+        />
       </div>
       <p className="text-xs text-muted-foreground">{used} days used ({pct}%)</p>
     </div>
   );
 }
 
-// ─── mini status badge ────────────────────────────────────────────────────────
+// ─── leave status badge ───────────────────────────────────────────────────────
 
 function LeaveStatusBadge({ status }: { status: string }) {
   if (status === 'approved') return <Badge variant="outline" className="text-xs border-green-500 text-green-700 bg-green-50"><CheckCircle2 className="h-3 w-3 mr-1" />Approved</Badge>;
@@ -181,14 +188,58 @@ function LeaveStatusBadge({ status }: { status: string }) {
 
 function InfoRow({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3">
-      <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg bg-[hsl(var(--employee-primary))]/10">
-        <Icon className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
+    <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/30 border border-white/20 hover:bg-white/50 transition-colors">
+      <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-[hsl(var(--theme-primary))]/20 to-[hsl(var(--theme-accent))]/10">
+        <Icon className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
       </div>
-      <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm font-medium text-foreground break-words">{value || <span className="italic text-muted-foreground">Not provided</span>}</p>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted-foreground font-medium">{label}</p>
+        <p className="text-sm font-semibold text-foreground break-words">
+          {value || <span className="italic text-muted-foreground font-normal">Not provided</span>}
+        </p>
       </div>
+    </div>
+  );
+}
+
+// ─── section header ───────────────────────────────────────────────────────────
+
+function SectionHeader({
+  icon: Icon,
+  title,
+  href,
+  gradient = "from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))]",
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  href?: string;
+  gradient?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center gap-3">
+        <div className={`p-2 bg-gradient-to-br ${gradient} rounded-xl`}>
+          <Icon className="w-5 h-5 text-white" />
+        </div>
+        <h2 className="text-lg font-bold text-gray-900">{title}</h2>
+      </div>
+      {href && (
+        <Link href={href}>
+          <Button variant="ghost" size="sm" className="gap-1 text-xs text-[hsl(var(--theme-primary))] hover:text-[hsl(var(--theme-primary))]">
+            View all <ChevronRight className="h-3 w-3" />
+          </Button>
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// ─── glass panel ─────────────────────────────────────────────────────────────
+
+function GlassPanel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`bg-white/60 backdrop-blur-sm rounded-3xl p-6 shadow-xl border border-white/20 ${className}`}>
+      {children}
     </div>
   );
 }
@@ -267,127 +318,139 @@ export default function EmployeeProfilePage() {
 
   if (!user) {
     return (
-      <div className="container mx-auto p-6">
-        <Card><CardContent className="p-8 text-center">
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <GlassPanel className="text-center max-w-sm">
           <p className="text-muted-foreground mb-4">You need to be logged in to view your profile.</p>
           <Button onClick={() => router.push('/login')}>Go to Login</Button>
-        </CardContent></Card>
+        </GlassPanel>
       </div>
     );
   }
 
   if (myEmployeeLoading) {
     return (
-      <div className="container mx-auto p-6 space-y-4">
-        {[1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl bg-muted animate-pulse" />)}
+      <div className="space-y-6">
+        <div className="h-48 rounded-3xl bg-white/40 animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+          {[1, 2, 3].map(i => <div key={i} className="h-64 rounded-3xl bg-white/40 animate-pulse lg:col-span-2" />)}
+        </div>
       </div>
     );
   }
 
   if (!employee) {
     return (
-      <div className="container mx-auto p-6">
-        <Card><CardContent className="p-8 text-center">
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <GlassPanel className="text-center max-w-sm">
           <p className="text-muted-foreground mb-4">Your employee profile could not be found.</p>
           <Button onClick={() => router.back()}>Go Back</Button>
-        </CardContent></Card>
+        </GlassPanel>
       </div>
     );
   }
 
-  const statusColor = employee.status === 'Active'
+  const isActive = employee.status === 'Active';
+  const statusBadgeClass = isActive
     ? 'border-green-400 text-green-700 bg-green-50'
     : employee.status === 'On Leave'
     ? 'border-yellow-400 text-yellow-700 bg-yellow-50'
-    : 'border-gray-300 text-muted-foreground';
+    : 'border-gray-300 text-muted-foreground bg-muted';
 
   // ── render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 space-y-6">
+    <div className="space-y-6">
 
-      {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">My Profile</h1>
-          <p className="text-sm text-muted-foreground">View and manage your personal information</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={openEdit} className="gap-2">
-            <Edit className="w-4 h-4" /> Edit Profile
-          </Button>
-          <Button
-            variant="outline"
-            className="gap-2"
-            onClick={() => exportProfileText(employee, myLeaveBalances, latestPayroll)}
-          >
-            <Download className="w-4 h-4" /> Export
-          </Button>
-        </div>
-      </motion.div>
+      {/* ── Hero card ─────────────────────────────────────────────────────── */}
+      <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+        <div className="relative bg-white/60 backdrop-blur-sm rounded-3xl shadow-xl border border-white/20 overflow-hidden">
+          {/* Gradient banner */}
+          <div className="h-36 bg-gradient-to-br from-[hsl(var(--theme-primary))] via-[hsl(var(--theme-accent))]/80 to-[hsl(var(--theme-secondary))]/60 relative">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.15),transparent_60%)]" />
+            {/* action buttons top-right */}
+            <div className="absolute top-4 right-4 flex gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                className="bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 gap-1.5"
+                onClick={openEdit}
+              >
+                <Edit className="w-3.5 h-3.5" /> Edit Profile
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 gap-1.5"
+                onClick={() => exportProfileText(employee, myLeaveBalances, latestPayroll)}
+              >
+                <Download className="w-3.5 h-3.5" /> Export
+              </Button>
+            </div>
+          </div>
 
-      {/* Body — 3-column grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-7 gap-6 items-start">
-
-        {/* ── Column 1: Identity sidebar ── */}
-        <motion.div initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05, duration: 0.4 }}
-          className="lg:col-span-2 space-y-5"
-        >
-          {/* Avatar + name card */}
-          <Card className="overflow-hidden">
-            <div className="h-20 bg-gradient-to-br from-[hsl(var(--employee-primary))]/70 to-[hsl(var(--employee-secondary))]/70" />
-            <CardContent className="px-6 pb-6 -mt-10">
-              <div className="relative w-fit mx-auto mb-3">
-                <Avatar className="w-20 h-20 border-4 border-background shadow">
+          {/* Avatar + identity row */}
+          <div className="px-6 pb-6">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12">
+              {/* Avatar */}
+              <div className="relative flex-shrink-0">
+                <Avatar className="w-24 h-24 border-4 border-white shadow-xl">
                   <AvatarImage src={employee.avatar} alt={employee.name} />
-                  <AvatarFallback className="text-2xl bg-[hsl(var(--employee-primary))]/20 text-[hsl(var(--employee-primary))]">
+                  <AvatarFallback className="text-3xl font-bold bg-gradient-to-br from-[hsl(var(--theme-primary))]/30 to-[hsl(var(--theme-accent))]/20 text-[hsl(var(--theme-primary))]">
                     {employee.name.split(' ').map(n => n[0]).join('')}
                   </AvatarFallback>
                 </Avatar>
                 <button
                   onClick={openEdit}
-                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[hsl(var(--employee-primary))] text-white flex items-center justify-center shadow hover:opacity-90"
+                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] text-white flex items-center justify-center shadow-lg hover:opacity-90 border-2 border-white"
                   title="Update photo"
                 >
-                  <Camera className="w-3 h-3" />
+                  <Camera className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <div className="text-center space-y-1">
-                <h2 className="text-lg font-bold text-foreground">{employee.name}</h2>
-                <p className="text-sm text-muted-foreground">{employee.position || employee.department}</p>
-                <div className="flex flex-wrap justify-center gap-1.5 pt-1">
-                  <Badge variant="outline" className="text-xs bg-muted text-muted-foreground border-border">
-                    EMP-{employee.id}
-                  </Badge>
-                  <Badge variant="outline" className={`text-xs ${statusColor}`}>
+
+              {/* Name + meta */}
+              <div className="flex-1 sm:pb-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-bold text-gray-900">{employee.name}</h1>
+                  <Badge variant="outline" className={`text-xs font-semibold ${statusBadgeClass}`}>
                     {employee.status}
                   </Badge>
                 </div>
-              </div>
-              <div className="mt-5 space-y-2 border-t pt-4 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Department</span>
-                  <span className="font-medium text-foreground">{employee.department || '—'}</span>
+                <p className="text-muted-foreground text-sm mt-0.5">{employee.position || '—'}</p>
+                <div className="flex flex-wrap gap-3 mt-2 text-xs text-muted-foreground">
+                  {employee.department && (
+                    <span className="flex items-center gap-1">
+                      <Building2 className="w-3.5 h-3.5" /> {employee.department}
+                    </span>
+                  )}
+                  {employee.hireDate && (
+                    <span className="flex items-center gap-1">
+                      <CalendarDays className="w-3.5 h-3.5" /> Joined {fmtDate(employee.hireDate)}
+                    </span>
+                  )}
+                  <span className="flex items-center gap-1">
+                    <User className="w-3.5 h-3.5" /> EMP-{employee.id}
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Joined</span>
-                  <span className="font-medium text-foreground">{fmtDate(employee.hireDate)}</span>
-                </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
+        </div>
+      </motion.div>
 
-          {/* Personal info card */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <User className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
-                Personal Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+      {/* ── 3-column body ─────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-7 gap-6 items-start">
+
+        {/* ── Column 1: Personal Information ──────────────────────────────── */}
+        <motion.div
+          initial={{ opacity: 0, x: -16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.1, duration: 0.4 }}
+          className="lg:col-span-2"
+        >
+          <GlassPanel>
+            <SectionHeader icon={User} title="Personal Information" />
+            <div className="space-y-2">
               <InfoRow icon={Mail} label="Email" value={employee.email} />
               <InfoRow icon={Phone} label="Phone" value={employee.phone} />
               <InfoRow icon={Calendar} label="Date of Birth" value={fmtDate(employee.dob)} />
@@ -395,170 +458,160 @@ export default function EmployeeProfilePage() {
               <InfoRow icon={FileText} label="CNIC" value={employee.cnic} />
               <InfoRow icon={Briefcase} label="Position" value={employee.position} />
               <InfoRow icon={Building2} label="Department" value={employee.department} />
-            </CardContent>
-          </Card>
+            </div>
+          </GlassPanel>
         </motion.div>
 
-        {/* ── Column 2: Leave balances + recent requests ── */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.4 }}
-          className="lg:col-span-3 space-y-5"
+        {/* ── Column 2: Leave Balances + Recent Requests ───────────────────── */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15, duration: 0.4 }}
+          className="lg:col-span-3 space-y-6"
         >
           {/* Leave balance bars */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
-                  Leave Balances — {new Date().getFullYear()}
-                </CardTitle>
-                <Link href="/employee/leave-requests">
-                  <Button variant="ghost" size="sm" className="text-xs text-[hsl(var(--employee-primary))]">View all</Button>
-                </Link>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              {myLeaveBalances.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No leave balance data yet.</p>
-              ) : (
-                myLeaveBalances.map((b: any) => {
+          <GlassPanel>
+            <SectionHeader
+              icon={CalendarDays}
+              title={`Leave Balances — ${new Date().getFullYear()}`}
+              href="/employee/leave-requests"
+            />
+            {myLeaveBalances.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-6">No leave balance data yet.</p>
+            ) : (
+              <div className="space-y-5">
+                {myLeaveBalances.map((b: any) => {
                   const name = (b.leave_types as any)?.name ?? 'Leave';
                   const allocated = (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
                   const used = Number(b.used) || 0;
                   return <LeaveBalanceBar key={b.id} name={name} used={used} allocated={allocated} />;
-                })
-              )}
-            </CardContent>
-          </Card>
+                })}
+              </div>
+            )}
+          </GlassPanel>
 
           {/* Recent leave requests */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
-                  Recent Leave Requests
-                </CardTitle>
-                <Link href="/employee/leave-requests">
-                  <Button variant="ghost" size="sm" className="text-xs text-[hsl(var(--employee-primary))]">View all</Button>
-                </Link>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {recentLeaves.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No leave requests yet.</p>
-              ) : (
-                <div className="space-y-3">
-                  {recentLeaves.map((leave: any) => (
-                    <div key={leave.id} className="flex items-center justify-between gap-2 rounded-lg border p-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">
-                          {(leave.leave_types as any)?.name ?? leave.leaveType ?? 'Leave'}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {leave.start_date?.slice(0, 10) ?? ''} → {leave.end_date?.slice(0, 10) ?? ''}
-                        </p>
-                      </div>
-                      <LeaveStatusBadge status={leave.status} />
+          <GlassPanel>
+            <SectionHeader
+              icon={Calendar}
+              title="Recent Leave Requests"
+              href="/employee/leave-requests"
+              gradient="from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))]"
+            />
+            {recentLeaves.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-6">No leave requests yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {recentLeaves.map((leave: any) => (
+                  <div
+                    key={leave.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-white/40 bg-white/40 p-3.5 hover:bg-white/60 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {(leave.leave_types as any)?.name ?? leave.leaveType ?? 'Leave'}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {leave.start_date?.slice(0, 10) ?? ''} → {leave.end_date?.slice(0, 10) ?? ''}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    <LeaveStatusBadge status={leave.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </GlassPanel>
         </motion.div>
 
-        {/* ── Column 3: Payroll + security ── */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.4 }}
-          className="lg:col-span-2 space-y-5"
+        {/* ── Column 3: Payroll + Security + Documents ─────────────────────── */}
+        <motion.div
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.2, duration: 0.4 }}
+          className="lg:col-span-2 space-y-6"
         >
           {/* Payroll summary */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
-                  Payroll Summary
-                </CardTitle>
-                <Link href="/employee/payroll">
-                  <Button variant="ghost" size="sm" className="text-xs text-[hsl(var(--employee-primary))]">View all</Button>
-                </Link>
+          <GlassPanel>
+            <SectionHeader
+              icon={CreditCard}
+              title="Payroll Summary"
+              href="/employee/payroll"
+              gradient="from-[hsl(var(--theme-accent))] to-[hsl(var(--theme-primary))]"
+            />
+            {payrollLoading ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map(i => <div key={i} className="h-5 rounded-xl bg-white/40 animate-pulse" />)}
               </div>
-            </CardHeader>
-            <CardContent>
-              {payrollLoading ? (
-                <div className="space-y-2">
-                  {[1, 2, 3].map(i => <div key={i} className="h-4 rounded bg-muted animate-pulse" />)}
+            ) : !latestPayroll ? (
+              <p className="text-sm text-muted-foreground text-center py-6">No payslip available yet.</p>
+            ) : (
+              <>
+                <p className="text-xs text-muted-foreground mb-4 font-medium">
+                  Latest: {new Date(latestPayroll.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                </p>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
+                    <span className="text-sm text-muted-foreground">Gross Salary</span>
+                    <span className="text-sm font-semibold text-foreground">{fmtPKR(latestPayroll.gross_salary)}</span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 rounded-2xl bg-red-50/60 border border-red-100">
+                    <span className="text-sm text-muted-foreground">Deductions</span>
+                    <span className="text-sm font-semibold text-red-600">− {fmtPKR(latestPayroll.total_deductions ?? latestPayroll.deductions)}</span>
+                  </div>
                 </div>
-              ) : !latestPayroll ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No payslip available yet.</p>
-              ) : (
-                <>
-                  <p className="text-xs text-muted-foreground mb-4">
-                    Latest: {new Date(latestPayroll.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                  </p>
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Gross Salary</span>
-                      <span className="font-medium text-foreground">{fmtPKR(latestPayroll.gross_salary)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Deductions</span>
-                      <span className="font-medium text-red-600">− {fmtPKR(latestPayroll.total_deductions ?? latestPayroll.deductions)}</span>
-                    </div>
-                  </div>
-                  <div className="border-t mt-4 pt-3 flex justify-between items-center">
+                <div className="mt-4 p-4 rounded-2xl bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/10 border border-[hsl(var(--theme-primary))]/20">
+                  <div className="flex justify-between items-center">
                     <span className="font-semibold text-sm text-foreground">Net Salary</span>
-                    <span className="font-bold text-base text-[hsl(var(--employee-accent))]">{fmtPKR(latestPayroll.net_salary)}</span>
+                    <span className="font-bold text-lg text-[hsl(var(--theme-primary))]">{fmtPKR(latestPayroll.net_salary)}</span>
                   </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+                </div>
+              </>
+            )}
+          </GlassPanel>
 
-          {/* Account & security */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
-                Account & Security
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Email verified</span>
+          {/* Account & Security */}
+          <GlassPanel>
+            <SectionHeader
+              icon={ShieldCheck}
+              title="Account & Security"
+              gradient="from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))]"
+            />
+            <div className="space-y-3">
+              <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
+                <span className="text-sm text-muted-foreground">Email verified</span>
                 <Badge variant="outline" className="text-xs border-green-500 text-green-700 bg-green-50">
                   <CheckCircle2 className="w-3 h-3 mr-1" /> Verified
                 </Badge>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Account status</span>
-                <Badge variant="outline" className={`text-xs ${statusColor}`}>{employee.status}</Badge>
+              <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
+                <span className="text-sm text-muted-foreground">Account status</span>
+                <Badge variant="outline" className={`text-xs ${statusBadgeClass}`}>{employee.status}</Badge>
               </div>
-              <div className="flex justify-between items-center text-xs text-muted-foreground">
-                <span>Employee since</span>
-                <span>{fmtDate(employee.hireDate)}</span>
+              <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
+                <span className="text-sm text-muted-foreground">Employee since</span>
+                <span className="text-xs font-medium text-foreground">{fmtDate(employee.hireDate)}</span>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </GlassPanel>
 
-          {/* Documents placeholder */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[hsl(var(--employee-primary))]" />
-                Documents
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground text-center py-4">
-                No documents uploaded yet.
-              </p>
-            </CardContent>
-          </Card>
+          {/* Documents */}
+          <GlassPanel>
+            <SectionHeader
+              icon={FileText}
+              title="Documents"
+              gradient="from-[hsl(var(--theme-secondary))] to-[hsl(var(--theme-primary))]"
+            />
+            <div className="flex flex-col items-center justify-center py-8 gap-3 text-muted-foreground">
+              <div className="w-12 h-12 rounded-2xl bg-white/40 border border-white/20 flex items-center justify-center">
+                <FileText className="w-6 h-6 opacity-30" />
+              </div>
+              <p className="text-sm">No documents uploaded yet.</p>
+            </div>
+          </GlassPanel>
         </motion.div>
       </div>
 
-      {/* ── Edit Profile Dialog ── */}
+      {/* ── Edit Profile Dialog ────────────────────────────────────────────── */}
       <Dialog open={showEditDialog} onOpenChange={(o) => { if (!saving) setShowEditDialog(o); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>

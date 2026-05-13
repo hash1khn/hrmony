@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
-import { Bell, Settings, Menu, X } from "lucide-react";
+import { Settings, Menu, X } from "lucide-react";
+import NotificationBell from "@/components/NotificationBell";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -304,19 +305,7 @@ const DashboardHeader = () => {
               </Button>
             </Link>
 
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-12 lg:h-12 transition-all duration-300 hover:scale-110"
-                style={{
-                  boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
-                }}
-              >
-                <Bell className="h-5 w-5 lg:h-6 lg:w-6 font-bold stroke-[2.5]" />
-              </Button>
-              <div className={`absolute -top-1 -right-1 w-3 h-3 ${theme.primary} rounded-full border-2 border-white`}></div>
-            </div>
+            <NotificationBell />
 
             <UserDropdown
               style={{
@@ -338,16 +327,9 @@ const DashboardHeader = () => {
               </Button>
             </Link>
 
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
-              >
-                <Bell className="h-4 w-4" />
-              </Button>
-              <div className={`absolute -top-1 -right-1 w-2 h-2 ${theme.primary} rounded-full border-2 border-background`}></div>
-            </div>
+            <NotificationBell
+              buttonClassName="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
+            />
 
             <Button
               variant="ghost"

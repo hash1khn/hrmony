@@ -57,10 +57,18 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 export type MyAttendanceSelfServiceProps = {
   /** When true, omit the top page title row (for HR embedded tab). */
   embedded?: boolean;
+  /**
+   * When set (e.g. on HR Attendance), replaces the "Today's Attendance" card in the Mark tab.
+   * The "Today's Summary" card stays in the right column on large screens.
+   */
+  markTabLeftSlot?: React.ReactNode;
 };
 
-export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfServiceProps) {
-  const { theme, themeClasses, cssVariables } = useTheme();
+export function MyAttendanceSelfService({
+  embedded = false,
+  markTabLeftSlot,
+}: MyAttendanceSelfServiceProps) {
+  const { themeClasses, cssVariables } = useTheme();
   const { shifts } = useShifts();
   const { toast } = useToast();
   const { user } = useAuth();
@@ -179,17 +187,20 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
         ).toFixed(1)
       : "0";
 
-  const totalHoursWorked = attendances
-    .filter((a) => a.check_in_time && a.check_out_time)
-    .reduce((total, record) => {
-      if (record.check_in_time && record.check_out_time) {
-        const checkIn = new Date(record.check_in_time);
-        const checkOut = new Date(record.check_out_time);
-        const hours = (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60);
-        return total + hours;
-      }
-      return total;
-    }, 0);
+  const totalHoursWorked = Number(
+    attendances
+      .filter((a) => a.check_in_time && a.check_out_time)
+      .reduce((total, record) => {
+        if (record.check_in_time && record.check_out_time) {
+          const checkIn = new Date(record.check_in_time);
+          const checkOut = new Date(record.check_out_time);
+          const hours = (checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60);
+          return total + hours;
+        }
+        return total;
+      }, 0)
+      .toFixed(2),
+  );
 
   const getCurrentTime = () =>
     new Date().toLocaleTimeString("en-US", {
@@ -434,7 +445,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
           <Button
             variant="outline"
             size="sm"
-            className={themeClasses.secondaryButton}
+            className={`rounded-xl border-white/40 bg-white/50 shadow-sm backdrop-blur-sm ${themeClasses.secondaryButton}`}
             onClick={exportToCSV}
           >
             <Download className="w-4 h-4 mr-2" />
@@ -481,24 +492,26 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
       )}
 
       <Tabs defaultValue="mark" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 bg-[hsl(var(--primary))]/10">
+        <TabsList className="frosted-glass grid h-auto w-full grid-cols-2 gap-1 rounded-2xl border border-white/20 p-1.5 shadow-lg">
           <TabsTrigger
             value="mark"
-            className="data-[state=active]:bg-[hsl(var(--primary))] data-[state=active]:text-[hsl(var(--primary-foreground))]"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
           >
             Mark Attendance
           </TabsTrigger>
           <TabsTrigger
             value="history"
-            className="data-[state=active]:bg-[hsl(var(--primary))] data-[state=active]:text-[hsl(var(--primary-foreground))]"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
           >
             Attendance History
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="mark" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className={`frosted-glass ${themeClasses.gradientCard} overflow-hidden`}>
+          <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+            <div className="min-w-0">
+              {markTabLeftSlot ?? (
+            <Card className={`frosted-glass ${themeClasses.gradientCard} overflow-hidden rounded-2xl border border-white/20 shadow-xl`}>
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-2 text-xl">
                   <div className="w-8 h-8 bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] rounded-lg flex items-center justify-center">
@@ -609,8 +622,11 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
                 </div>
               </CardContent>
             </Card>
+              )}
+            </div>
 
-            <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
+            <div className="min-w-0">
+            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <UserCheck className={`w-5 h-5 ${themeClasses.primaryIcon}`} />
@@ -619,7 +635,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                  <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
                     <span className="text-sm font-medium text-foreground/80">Status</span>
                     {isCheckedIn ? (
                       <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
@@ -637,7 +653,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
                   </div>
 
                   {/* Role */}
-                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                  <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
                     <span className="text-sm font-medium text-foreground/80">Role</span>
                     <span className="text-sm font-medium capitalize">
                       {user?.role?.replace('_', ' ') ?? '—'}
@@ -645,7 +661,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
                   </div>
 
                   {/* Leave balance summary */}
-                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                  <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
                     <span className="text-sm font-medium text-foreground/80">Leave Balance</span>
                     {mergedLeaveBalances.length === 0 ? (
                       <span className="text-sm text-muted-foreground">—</span>
@@ -669,17 +685,17 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
 
                   {checkInTime && (
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                      <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
                         <span className="text-sm font-medium text-foreground/80">Check In Time</span>
                         <span className="font-mono text-sm font-bold">{checkInTime}</span>
                       </div>
                       {checkOutTime && (
-                        <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                        <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
                           <span className="text-sm font-medium text-foreground/80">Check Out Time</span>
                           <span className="font-mono text-sm font-bold">{checkOutTime}</span>
                         </div>
                       )}
-                      <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                      <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
                         <span className="text-sm font-medium text-foreground/80">Location</span>
                         <div className="flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-foreground/50" />
@@ -691,16 +707,17 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
                 </div>
               </CardContent>
             </Card>
+            </div>
           </div>
         </TabsContent>
 
         <TabsContent value="history" className="space-y-6">
-          <Card>
+          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
-                <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row">
                   <select
-                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md bg-background"
+                    className="w-full rounded-xl border border-white/30 bg-white/50 px-3 py-2 text-sm shadow-sm backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]/25 sm:w-auto"
                     value={viewType}
                     onChange={(e) => setViewType(e.target.value as AttendanceViewType)}
                   >
@@ -710,7 +727,7 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
                   </select>
                   <Input
                     type="date"
-                    className="w-full sm:w-auto px-3 py-2 border border-input rounded-md"
+                    className="w-full rounded-xl border border-white/30 bg-white/60 shadow-inner backdrop-blur-sm focus-visible:ring-[hsl(var(--primary))]/25 sm:w-auto"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
                   />
@@ -727,12 +744,12 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardContent className="p-0">
               <div className="w-full overflow-x-auto">
                 <Table className="min-w-[760px]">
                   <TableHeader>
-                    <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
+                    <TableRow className="border-b border-border/60 bg-[hsl(var(--primary))]/5 hover:bg-muted/40">
                       <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>
                         Date
                       </TableHead>
@@ -762,7 +779,10 @@ export function MyAttendanceSelfService({ embedded = false }: MyAttendanceSelfSe
                       attendances.map((record) => {
                         const hours = calculateHours(record.check_in_time, record.check_out_time);
                         return (
-                          <TableRow key={record.id}>
+                          <TableRow
+                            key={record.id}
+                            className="border-b border-border/40 transition-colors hover:bg-white/40"
+                          >
                             <TableCell>
                               <div className="font-medium">{formatDate(record.date)}</div>
                             </TableCell>

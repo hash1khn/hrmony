@@ -1,14 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { motion } from "framer-motion";
-import { 
+import React, { useState, useEffect, useMemo } from 'react';
+import {
   Ticket,
   Search,
   Plus,
-  Clock,
-  AlertTriangle,
-  CheckCircle,
   Edit,
   Eye,
   RefreshCw,
@@ -46,7 +42,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -69,11 +64,11 @@ import {
   PRIORITY_LABELS,
   STATUS_LABELS,
 } from '@/types/ticket.types';
+import KPICard from '@/components/KPICard';
 
 export default function EmployeeTickets() {
   const dispatch = useAppDispatch();
-  const { user } = useAuth();
-  const { theme, themeClasses, cssVariables } = useTheme();
+  const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
 
   // Redux state
@@ -213,6 +208,23 @@ export default function EmployeeTickets() {
     setSearchTerm('');
   };
 
+  const openCount = useMemo(
+    () => tickets.filter((t) => t.status === TICKET_STATUS.OPEN).length,
+    [tickets],
+  );
+  const inProgressCount = useMemo(
+    () => tickets.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS).length,
+    [tickets],
+  );
+  const closedCount = useMemo(
+    () => tickets.filter((t) => t.status === TICKET_STATUS.CLOSED).length,
+    [tickets],
+  );
+
+  const glassPanel = `frosted-glass ${themeClasses.gradientCard} rounded-2xl border border-white/20 shadow-xl`;
+  const glassInput =
+    'bg-white/50 border-white/40 backdrop-blur-md shadow-sm focus-visible:ring-[hsl(var(--theme-primary))]/30';
+
   return (
     <div className="space-y-6 sm:space-y-8" style={cssVariables}>
       {/* Header */}
@@ -227,89 +239,52 @@ export default function EmployeeTickets() {
         </Button>
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primary}/20 rounded-full flex items-center justify-center`}>
-                  <Ticket className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{pagination.total}</p>
-                  <p className="text-sm text-foreground/70">Total Tickets</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.secondaryColor}/20 rounded-full flex items-center justify-center`}>
-                  <Clock className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">
-                    {tickets.filter(t => t.status === TICKET_STATUS.OPEN).length}
-                  </p>
-                  <p className="text-sm text-foreground/70">Open</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.accentColor}/20 rounded-full flex items-center justify-center`}>
-                  <AlertTriangle className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">
-                    {tickets.filter(t => t.status === TICKET_STATUS.IN_PROGRESS).length}
-                  </p>
-                  <p className="text-sm text-foreground/70">In Progress</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primaryColor}/20 rounded-full flex items-center justify-center`}>
-                  <CheckCircle className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">
-                    {tickets.filter(t => t.status === TICKET_STATUS.CLOSED).length}
-                  </p>
-                  <p className="text-sm text-foreground/70">Closed</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+      {/* KPI cards — same style as employee dashboard */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
+        <KPICard
+          title="Total Tickets"
+          value={isLoading && pagination.total === 0 ? '—' : pagination.total}
+          description="Matching your filters"
+          trend="All results"
+          interactiveImage="tickets"
+          animationDelay={0}
+        />
+        <KPICard
+          title="Open"
+          value={isLoading && tickets.length === 0 ? '—' : openCount}
+          description="On this page"
+          trend="Awaiting pickup"
+          interactiveImage="calendar"
+          animationDelay={200}
+        />
+        <KPICard
+          title="In Progress"
+          value={isLoading && tickets.length === 0 ? '—' : inProgressCount}
+          description="On this page"
+          trend="Being handled"
+          interactiveImage="escalations"
+          animationDelay={400}
+        />
+        <KPICard
+          title="Closed"
+          value={isLoading && tickets.length === 0 ? '—' : closedCount}
+          description="On this page"
+          trend="Resolved"
+          interactiveImage="present"
+          animationDelay={600}
+        />
       </div>
 
       {/* Filters */}
-      <Card>
-        <CardContent className="p-6">
+      <Card className={glassPanel}>
+        <CardContent className="p-5 sm:p-6">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
               <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
                 <Input
                   placeholder="Search tickets..."
-                  className="pl-10"
+                  className={`pl-10 ${glassInput}`}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -318,7 +293,7 @@ export default function EmployeeTickets() {
                 value={filters.status || 'all'}
                 onValueChange={(v) => setFilters(prev => ({ ...prev, status: v === 'all' ? undefined : v as TICKET_STATUS, page: 1 }))}
               >
-                <SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                <SelectTrigger className={`w-full sm:w-[150px] ${glassInput}`}><SelectValue placeholder="Status" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Status</SelectItem>
                   <SelectItem value={TICKET_STATUS.OPEN}>Open</SelectItem>
@@ -330,7 +305,7 @@ export default function EmployeeTickets() {
                 value={filters.priority || 'all'}
                 onValueChange={(v) => setFilters(prev => ({ ...prev, priority: v === 'all' ? undefined : v as TICKET_PRIORITY, page: 1 }))}
               >
-                <SelectTrigger className="w-full sm:w-[150px]"><SelectValue placeholder="Priority" /></SelectTrigger>
+                <SelectTrigger className={`w-full sm:w-[150px] ${glassInput}`}><SelectValue placeholder="Priority" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Priority</SelectItem>
                   <SelectItem value={TICKET_PRIORITY.LOW}>Low</SelectItem>
@@ -343,7 +318,7 @@ export default function EmployeeTickets() {
                 value={filters.category || 'all'}
                 onValueChange={(v) => setFilters(prev => ({ ...prev, category: v === 'all' ? undefined : v as TICKET_CATEGORY, page: 1 }))}
               >
-                <SelectTrigger className="w-full sm:w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
+                <SelectTrigger className={`w-full sm:w-[180px] ${glassInput}`}><SelectValue placeholder="Category" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Categories</SelectItem>
                   {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -351,7 +326,7 @@ export default function EmployeeTickets() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" className="w-full sm:w-auto" onClick={handleClearFilters}>
+              <Button variant="outline" className={`w-full sm:w-auto ${themeClasses.secondaryButton}`} onClick={handleClearFilters}>
                 <X className="w-4 h-4 mr-2" />Clear
               </Button>
             </div>
@@ -363,7 +338,7 @@ export default function EmployeeTickets() {
       </Card>
 
       {/* Tickets Table */}
-      <Card>
+      <Card className={`${glassPanel} overflow-hidden`}>
         <CardContent className="p-0">
           {isLoading ? (
             <div className="p-8 text-center">
@@ -374,7 +349,7 @@ export default function EmployeeTickets() {
             <div className="p-8 text-center">
               <Ticket className="w-12 h-12 mx-auto mb-4 text-foreground/30" />
               <p className="text-foreground/70 mb-4">No tickets found</p>
-              <Button onClick={() => setShowCreateModal(true)}>
+              <Button className={themeClasses.primaryButton} onClick={() => setShowCreateModal(true)}>
                 <Plus className="w-4 h-4 mr-2" />Create Your First Ticket
               </Button>
             </div>
@@ -382,19 +357,23 @@ export default function EmployeeTickets() {
             <div className="w-full overflow-x-auto">
               <Table className="min-w-[900px]">
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Priority</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead>Last Updated</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                  <TableRow className="border-b border-white/25 bg-white/20 backdrop-blur-md hover:bg-white/25">
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Title</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Category</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Priority</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Created</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Last Updated</TableHead>
+                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold`}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {tickets.map((ticket) => (
-                    <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
+                    <TableRow
+                      key={ticket.id}
+                      className="cursor-pointer border-b border-white/15 bg-white/5 hover:bg-white/25 data-[state=selected]:bg-white/30 transition-colors"
+                      onClick={() => handleViewTicket(ticket.id)}
+                    >
                       <TableCell className="font-medium">{ticket.title}</TableCell>
                       <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                       <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
@@ -431,7 +410,7 @@ export default function EmployeeTickets() {
           <div className="flex gap-2 w-full sm:w-auto">
             <Button
               variant="outline"
-              className="flex-1 sm:flex-none"
+              className={`flex-1 sm:flex-none ${themeClasses.secondaryButton}`}
               disabled={pagination.page === 1}
               onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) - 1 }))}
             >
@@ -439,7 +418,7 @@ export default function EmployeeTickets() {
             </Button>
             <Button
               variant="outline"
-              className="flex-1 sm:flex-none"
+              className={`flex-1 sm:flex-none ${themeClasses.secondaryButton}`}
               disabled={pagination.page === pagination.totalPages}
               onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
             >
@@ -504,8 +483,8 @@ export default function EmployeeTickets() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button onClick={handleCreateTicket}>
+            <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowCreateModal(false)}>Cancel</Button>
+            <Button className={themeClasses.primaryButton} onClick={handleCreateTicket}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>
@@ -578,11 +557,11 @@ export default function EmployeeTickets() {
                 </div>
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setShowDetailModal(false)}>
+                <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowDetailModal(false)}>
                   <ArrowLeft className="w-4 h-4 mr-2" />Back to List
                 </Button>
                 {selectedTicket.status !== TICKET_STATUS.CLOSED && (
-                  <Button onClick={() => { setShowDetailModal(false); handleOpenEdit(selectedTicket); }}>
+                  <Button className={themeClasses.primaryButton} onClick={() => { setShowDetailModal(false); handleOpenEdit(selectedTicket); }}>
                     <Edit className="w-4 h-4 mr-2" />Edit Ticket
                   </Button>
                 )}
@@ -647,8 +626,8 @@ export default function EmployeeTickets() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditModal(false)}>Cancel</Button>
-            <Button onClick={handleUpdateTicket}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
+            <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowEditModal(false)}>Cancel</Button>
+            <Button className={themeClasses.primaryButton} onClick={handleUpdateTicket}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

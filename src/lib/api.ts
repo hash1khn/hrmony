@@ -82,6 +82,11 @@ import {
   AnnouncementQuery,
   AnnouncementPaginatedResponse,
 } from "@/types/announcement";
+import {
+  Notification,
+  NotificationListResponse,
+  UnreadCountResponse,
+} from "@/types/notification.types";
 
 /**
  * Resolves the API origin for `fetch`.
@@ -1716,6 +1721,27 @@ class ApiClient {
     return this.request<null>(`/announcement/delete/${id}`, {
       method: 'DELETE',
     });
+  }
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+
+  async getNotifications(params?: { page?: number; limit?: number }): Promise<ApiResponse<NotificationListResponse>> {
+    const qs = params
+      ? `?${new URLSearchParams(Object.entries(params).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])).toString()}`
+      : '';
+    return this.request<NotificationListResponse>(`/notifications${qs}`, { method: 'GET' });
+  }
+
+  async getUnreadCount(): Promise<ApiResponse<UnreadCountResponse>> {
+    return this.request<UnreadCountResponse>('/notifications/unread-count', { method: 'GET' });
+  }
+
+  async markNotificationRead(id: number): Promise<ApiResponse<{ id: number }>> {
+    return this.request<{ id: number }>(`/notifications/${id}/read`, { method: 'PATCH' });
+  }
+
+  async markAllNotificationsRead(): Promise<ApiResponse<object>> {
+    return this.request<object>('/notifications/read-all', { method: 'PATCH' });
   }
 }
 

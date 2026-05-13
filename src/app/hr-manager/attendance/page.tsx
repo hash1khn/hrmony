@@ -4,11 +4,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from "framer-motion";
 import { 
   Clock, 
-  Users, 
   CheckCircle, 
   XCircle, 
   AlertTriangle, 
   Calendar,
+  CalendarDays,
   Download,
   Search,
   Edit,
@@ -21,6 +21,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Info,
+  Ticket,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,6 +70,10 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { MyAttendanceSelfService } from '@/components/attendance/MyAttendanceSelfService';
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
+import KPICard from '@/components/KPICard';
+import LeaveManagement from '@/components/LeaveManagement';
+import TicketManagement from '@/components/TicketManagement';
+import { cn } from '@/lib/utils';
 
 export default function HRManagerAttendance() {
   const { themeClasses, cssVariables } = useTheme();
@@ -292,123 +297,117 @@ export default function HRManagerAttendance() {
   return (
     <div className="space-y-8" style={cssVariables}>
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>Attendance Management</h1>
-          <p className="text-foreground/70 mt-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-white/20 bg-white/60 p-6 shadow-xl backdrop-blur-sm sm:p-8">
+        <div className="min-w-0">
+          <h1 className={cn('text-2xl font-bold sm:text-3xl', themeClasses.primaryText)}>Attendance Management</h1>
+          <p className="mt-2 max-w-2xl text-sm text-foreground/70 sm:text-base">
             Monitor and manage employee attendance, track hours, and identify patterns
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="outline" className={themeClasses.secondaryButton} onClick={exportToCSV}>
-            <Download className="w-4 h-4 mr-2" />
+        <div className="flex shrink-0 gap-3">
+          <Button
+            variant="outline"
+            className={cn(themeClasses.secondaryButton, 'rounded-xl border-white/40 bg-white/50 shadow-sm backdrop-blur-sm')}
+            onClick={exportToCSV}
+          >
+            <Download className="mr-2 h-4 w-4" />
             Export CSV
           </Button>
         </div>
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
-                  <Users className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{totalEmployees}</p>
-                  <p className="text-sm text-foreground/70">Rows on this page</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
-                  <UserCheck className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{presentEmployees}</p>
-                  <p className="text-sm text-foreground/70">Present Today</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-[hsl(var(--theme-accent))]/10 rounded-full flex items-center justify-center">
-                  <Clock className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{lateEmployees}</p>
-                  <p className="text-sm text-foreground/70">Late Arrivals</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.5 }}
-        >
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center">
-                  <TrendingUp className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{attendanceRate}%</p>
-                  <p className="text-sm text-foreground/70">Attendance Rate</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+      {/* Statistics — dashboard-style KPIs */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
+        <KPICard
+          title="Rows on this page"
+          value={totalEmployees}
+          description="Loaded attendance rows"
+          trend="Current filter"
+          interactiveImage="users"
+          animationDelay={0}
+        />
+        <KPICard
+          title="Present"
+          value={presentEmployees}
+          description="Present in this view"
+          trend="Status count"
+          interactiveImage="present"
+          animationDelay={200}
+        />
+        <KPICard
+          title="Late arrivals"
+          value={lateEmployees}
+          description="Late in this view"
+          trend="Punctuality"
+          interactiveImage="late"
+          animationDelay={400}
+        />
+        <KPICard
+          title="Attendance rate"
+          value={Number(attendanceRate)}
+          description="Present + late vs rows"
+          trend="Percentage"
+          interactiveImage="managers"
+          animationDelay={600}
+        />
       </div>
 
       {/* Main Content Tabs */}
       <Tabs defaultValue="self" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 h-auto min-h-10">
-          <TabsTrigger value="self">My attendance</TabsTrigger>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="records">Team records</TabsTrigger>
-          <TabsTrigger value="reports">Reports</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+        <TabsList className={cn(
+          "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
+          "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 min-h-10",
+        )}>
+          <TabsTrigger value="self" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
+            My attendance
+          </TabsTrigger>
+          <TabsTrigger value="overview" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="records" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
+            Team records
+          </TabsTrigger>
+          <TabsTrigger value="reports" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
+            Reports
+          </TabsTrigger>
+          <TabsTrigger value="settings" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
+            Settings
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="self" className="space-y-6">
-          <MyAttendanceSelfService embedded />
+          <MyAttendanceSelfService
+            embedded
+            markTabLeftSlot={
+              <div className="flex min-w-0 flex-col gap-6">
+                <div className="rounded-3xl border border-white/20 bg-white/60 p-6 shadow-xl backdrop-blur-sm sm:p-8">
+                  <div className="mb-6 flex items-center gap-3">
+                    <div className="rounded-xl bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] p-2">
+                      <CalendarDays className="h-5 w-5 text-white" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-gray-900">Leave Management</h2>
+                  </div>
+                  <LeaveManagement />
+                </div>
+                <div className="rounded-3xl border border-white/20 bg-white/60 p-6 shadow-xl backdrop-blur-sm sm:p-8">
+                  <div className="mb-6 flex items-center gap-3">
+                    <div className="rounded-xl bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))] p-2">
+                      <Ticket className="h-5 w-5 text-white" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-gray-900">Ticket Management</h2>
+                  </div>
+                  <TicketManagement />
+                </div>
+              </div>
+            }
+          />
         </TabsContent>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Today's Summary */}
-            <Card className="frosted-glass overflow-hidden">
+            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-2 text-xl">
                   <div className="w-8 h-8 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
@@ -503,7 +502,7 @@ export default function HRManagerAttendance() {
             </Card>
 
             {/* Quick Actions */}
-            <Card className="frosted-glass">
+            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Timer className="w-5 h-5" />
@@ -555,7 +554,7 @@ export default function HRManagerAttendance() {
         {/* Attendance Records Tab */}
         <TabsContent value="records" className="space-y-6">
           {/* Filters */}
-          <Card className="frosted-glass border-none shadow-md">
+          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardContent className="p-6">
               <div className="flex flex-col gap-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
@@ -689,11 +688,11 @@ export default function HRManagerAttendance() {
           </Card>
 
           {/* Attendance Table */}
-          <Card>
+          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-[hsl(var(--theme-primary))]/10 hover:bg-[hsl(var(--theme-primary))]/15 rounded-t-lg">
+                  <TableRow className="border-b border-border/60 bg-[hsl(var(--theme-primary))]/5 hover:bg-muted/40">
                     <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Employee</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Account role</TableHead>
                     <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
@@ -732,7 +731,10 @@ export default function HRManagerAttendance() {
                       const canHrEdit = isEmployeeUserRole(accountRole);
                       
                       return (
-                        <TableRow key={record.id}>
+                        <TableRow
+                          key={record.id}
+                          className="border-b border-border/40 transition-colors hover:bg-white/40"
+                        >
                           <TableCell>
                             <div className="flex items-center gap-3">
                               <Avatar className="w-8 h-8">
@@ -863,7 +865,7 @@ export default function HRManagerAttendance() {
         {/* Reports Tab */}
         <TabsContent value="reports" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="frosted-glass">
+            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
               <CardHeader>
                 <CardTitle>Export Filtered Data</CardTitle>
                 <CardDescription>Download currently loaded attendance records as CSV</CardDescription>
@@ -880,7 +882,7 @@ export default function HRManagerAttendance() {
               </CardContent>
             </Card>
 
-            <Card className="frosted-glass">
+            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
               <CardHeader>
                 <CardTitle>Monthly Summary</CardTitle>
                 <CardDescription>Use the History tab with the Monthly view filter</CardDescription>
@@ -893,7 +895,7 @@ export default function HRManagerAttendance() {
               </CardContent>
             </Card>
 
-            <Card className="frosted-glass">
+            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
               <CardHeader>
                 <CardTitle>Department Analysis</CardTitle>
                 <CardDescription>Department-wise attendance analysis</CardDescription>
@@ -910,7 +912,7 @@ export default function HRManagerAttendance() {
 
         {/* Settings Tab */}
         <TabsContent value="settings" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardHeader>
               <CardTitle>Attendance Settings</CardTitle>
               <CardDescription>Configure attendance policies and rules</CardDescription>
