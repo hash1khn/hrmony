@@ -124,7 +124,7 @@ export default function HRManagerTickets() {
     try {
       const aggregated: TicketType[] = [];
       let serverTotal = 0;
-      const pageSize = 300;
+      const pageSize = 100;
       const maxPages = 40;
       for (let page = 1; page <= maxPages; page += 1) {
         const response = await apiClient.searchTickets({ page, limit: pageSize });

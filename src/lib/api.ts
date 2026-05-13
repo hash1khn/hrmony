@@ -1029,7 +1029,7 @@ class ApiClient {
   ): Promise<ApiResponse<PaginatedTicketResponse>> {
     const params = new URLSearchParams();
     if (query?.page) params.append("page", query.page.toString());
-    if (query?.limit) params.append("limit", query.limit.toString());
+    if (query?.limit) params.append("limit", Math.min(query.limit, 100).toString());
     if (query?.status) params.append("status", query.status);
     if (query?.priority) params.append("priority", query.priority);
     if (query?.category) params.append("category", query.category);
