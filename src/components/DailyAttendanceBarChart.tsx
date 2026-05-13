@@ -23,24 +23,58 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchAttendances } from "@/store/slices/attendanceSlice";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
-import { AttendanceStatus } from "@/types/attendance.types";
+import { AttendanceStatus, type Attendance } from "@/types/attendance.types";
+import { localDateString, toLocalDateKey } from "@/lib/dateUtils";
+
+/** Normalize API / Prisma enum quirks (spacing, casing). */
+function normStatus(status: unknown): string {
+  return String(status ?? "").trim().toLowerCase().replace(/\s+/g, "_");
+}
+
+function hasAttended(a: Attendance): boolean {
+  if (a.check_in_time) return true;
+  const s = normStatus(a.status);
+  return (
+    s === AttendanceStatus.PRESENT ||
+    s === AttendanceStatus.LATE ||
+    s === AttendanceStatus.HALF_DAY
+  );
+}
+
+/** Classify each row into one stacked segment (present + absent + leave === total). */
+function segmentForRow(a: Attendance): "present" | "absent" | "leave" {
+  const s = normStatus(a.status);
+  if (s === AttendanceStatus.ON_LEAVE) return "leave";
+  if (s === AttendanceStatus.ABSENT) return "absent";
+  if (
+    hasAttended(a) ||
+    s === AttendanceStatus.HOLIDAY ||
+    s === AttendanceStatus.WEEKEND
+  ) {
+    return "present";
+  }
+  return "absent";
+}
 
 const DailyAttendanceBarChart = () => {
   const dispatch = useAppDispatch();
 
-  const todayStr = useMemo(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  }, []);
+  const todayStr = useMemo(() => localDateString(), []);
 
   const { attendances, listLoading: isLoading } = useAppSelector((s) => s.attendance);
   const { departments } = useAppSelector((s) => s.organization);
 
   useEffect(() => {
-    // Stats derived from fetched records (limit: 100). May be approximate for large organisations.
-    dispatch(fetchAttendances({ from: todayStr, to: todayStr, limit: 100 }));
-    dispatch(fetchDepartments(undefined));
+    dispatch(
+      fetchAttendances({ from: todayStr, to: todayStr, limit: 500, page: 1 })
+    );
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch, todayStr]);
+
+  const todayAttendances = useMemo(
+    () => attendances.filter((a) => toLocalDateKey(a.date) === todayStr),
+    [attendances, todayStr]
+  );
 
   // Build per-department attendance data
   const attendanceData = useMemo(() => {
@@ -49,17 +83,23 @@ const DailyAttendanceBarChart = () => {
     departments.forEach((d) => {
       deptMap[d.id] = { name: d.name, present: 0, absent: 0, leave: 0, total: 0 };
     });
-    attendances.forEach((a) => {
+    todayAttendances.forEach((a) => {
       const deptId = a.employees?.department_id;
-      if (deptId == null || !deptMap[deptId]) return;
-      deptMap[deptId].total += 1;
-      if (a.status === AttendanceStatus.PRESENT || a.status === AttendanceStatus.LATE || a.status === AttendanceStatus.HALF_DAY) {
-        deptMap[deptId].present += 1;
-      } else if (a.status === AttendanceStatus.ABSENT) {
-        deptMap[deptId].absent += 1;
-      } else if (a.status === AttendanceStatus.ON_LEAVE) {
-        deptMap[deptId].leave += 1;
+      if (deptId == null) return;
+      if (!deptMap[deptId]) {
+        deptMap[deptId] = {
+          name: departments.find((d) => d.id === deptId)?.name ?? `Dept #${deptId}`,
+          present: 0,
+          absent: 0,
+          leave: 0,
+          total: 0,
+        };
       }
+      deptMap[deptId].total += 1;
+      const seg = segmentForRow(a);
+      if (seg === "present") deptMap[deptId].present += 1;
+      else if (seg === "absent") deptMap[deptId].absent += 1;
+      else deptMap[deptId].leave += 1;
     });
     return Object.values(deptMap)
       .filter((d) => d.total > 0)
@@ -73,7 +113,7 @@ const DailyAttendanceBarChart = () => {
         absentPercentage: d.total > 0 ? Math.round((d.absent / d.total) * 100) : 0,
         leavePercentage: d.total > 0 ? Math.round((d.leave / d.total) * 100) : 0,
       }));
-  }, [attendances, departments]);
+  }, [todayAttendances, departments]);
 
   // Totals for legend
   const totalEmployees = attendanceData.reduce((s, d) => s + d.total, 0);
@@ -106,7 +146,7 @@ const DailyAttendanceBarChart = () => {
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-sm">
             <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: "hsl(var(--status-leave))" }} />
+              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: "hsl(var(--status-present))" }} />
               <span className="text-muted-foreground">
                 Present{" "}
                 <span className="text-foreground font-semibold">
@@ -124,7 +164,7 @@ const DailyAttendanceBarChart = () => {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: "hsl(var(--status-present))" }} />
+              <div className="h-3 w-3 rounded-full shadow-sm" style={{ backgroundColor: "hsl(var(--status-leave))" }} />
               <span className="text-muted-foreground">
                 Leave{" "}
                 <span className="text-foreground font-semibold">
@@ -176,7 +216,7 @@ const DailyAttendanceBarChart = () => {
                         <p className="font-semibold text-foreground mb-2">{label}</p>
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: "hsl(var(--status-leave))" }} />
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: "hsl(var(--status-present))" }} />
                             <span className="text-sm">Present: {data.present} ({data.presentPercentage}%)</span>
                           </div>
                           <div className="flex items-center gap-2">
@@ -184,7 +224,7 @@ const DailyAttendanceBarChart = () => {
                             <span className="text-sm">Absent: {data.absent} ({data.absentPercentage}%)</span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: "hsl(var(--status-present))" }} />
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: "hsl(var(--status-leave))" }} />
                             <span className="text-sm">Leave: {data.leave} ({data.leavePercentage}%)</span>
                           </div>
                           <div className="border-t border-border pt-1 mt-2">
@@ -212,15 +252,15 @@ const DailyAttendanceBarChart = () => {
                 domain={[0, yMax]}
                 tickFormatter={(value) => `${value}`}
               />
-              {/* Present Bar */}
+              {/* Present */}
               <Bar
                 dataKey="present"
                 stackId="attendance"
-                fill="hsl(var(--status-leave))"
+                fill="hsl(var(--status-present))"
                 radius={[0, 0, 0, 0]}
                 maxBarSize={50}
               />
-              {/* Absent Bar */}
+              {/* Absent */}
               <Bar
                 dataKey="absent"
                 stackId="attendance"
@@ -228,11 +268,11 @@ const DailyAttendanceBarChart = () => {
                 radius={[0, 0, 0, 0]}
                 maxBarSize={50}
               />
-              {/* Leave Bar - Top bar with curved top */}
+              {/* Leave (top segment — rounded when visible) */}
               <Bar
                 dataKey="leave"
                 stackId="attendance"
-                fill="hsl(var(--status-present))"
+                fill="hsl(var(--status-leave))"
                 radius={[8, 8, 0, 0]}
                 maxBarSize={50}
               />
