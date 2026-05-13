@@ -8,7 +8,6 @@ import {
   XCircle, 
   AlertTriangle, 
   Calendar,
-  CalendarDays,
   Download,
   Search,
   Edit,
@@ -21,7 +20,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Info,
-  Ticket,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,8 +69,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { MyAttendanceSelfService } from '@/components/attendance/MyAttendanceSelfService';
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
 import KPICard from '@/components/KPICard';
-import LeaveManagement from '@/components/LeaveManagement';
-import TicketManagement from '@/components/TicketManagement';
 import { cn } from '@/lib/utils';
 
 export default function HRManagerAttendance() {
@@ -376,31 +372,7 @@ export default function HRManagerAttendance() {
         </TabsList>
 
         <TabsContent value="self" className="space-y-6">
-          <MyAttendanceSelfService
-            embedded
-            markTabLeftSlot={
-              <div className="flex min-w-0 flex-col gap-6">
-                <div className="rounded-3xl border border-white/20 bg-white/60 p-6 shadow-xl backdrop-blur-sm sm:p-8">
-                  <div className="mb-6 flex items-center gap-3">
-                    <div className="rounded-xl bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] p-2">
-                      <CalendarDays className="h-5 w-5 text-white" />
-                    </div>
-                    <h2 className="text-2xl font-bold text-gray-900">Leave Management</h2>
-                  </div>
-                  <LeaveManagement />
-                </div>
-                <div className="rounded-3xl border border-white/20 bg-white/60 p-6 shadow-xl backdrop-blur-sm sm:p-8">
-                  <div className="mb-6 flex items-center gap-3">
-                    <div className="rounded-xl bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))] p-2">
-                      <Ticket className="h-5 w-5 text-white" />
-                    </div>
-                    <h2 className="text-2xl font-bold text-gray-900">Ticket Management</h2>
-                  </div>
-                  <TicketManagement />
-                </div>
-              </div>
-            }
-          />
+          <MyAttendanceSelfService embedded />
         </TabsContent>
 
         {/* Overview Tab */}
