@@ -9,6 +9,8 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import UserDropdown from "@/components/UserDropdown";
 import { useTheme } from "@/hooks/useTheme";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchMyEmployee } from "@/store/slices/employeesSlice";
 
 const DashboardHeader = () => {
   const pathname = usePathname();
@@ -17,6 +19,21 @@ const DashboardHeader = () => {
   const [lastScrollY, setLastScrollY] = useState(0);
   const [showNav, setShowNav] = useState(true);
   const { theme, cssVariables, role } = useTheme();
+  const dispatch = useAppDispatch();
+  const rawEmployee = useAppSelector((s) => s.employees.myEmployee);
+
+  // Fetch employee record so we can check ismanager for the employee nav
+  useEffect(() => {
+    if (role === "employee") {
+      dispatch(fetchMyEmployee());
+    }
+  }, [dispatch, role]);
+
+  const isManager = role === "employee" && Boolean(
+    rawEmployee &&
+      ((rawEmployee as Record<string, unknown>).ismanager === true ||
+        (rawEmployee as Record<string, unknown>).is_manager === true),
+  );
 
   // Role-based navigation items
   const getNavItems = () => {
@@ -54,7 +71,7 @@ const DashboardHeader = () => {
           "Leave Requests",
           "Tickets",
           "Payroll",
-          "Profile",
+          ...(isManager ? ["My Team"] : []),
         ];
       case 'super_admin':
         return [
@@ -105,7 +122,7 @@ const DashboardHeader = () => {
           "Leave Requests": "/employee/leave-requests",
           Tickets: "/employee/tickets",
           Payroll: "/employee/payroll",
-          Profile: "/employee/profile",
+          "My Team": "/employee/my-team",
         };
       case 'super_admin':
         return {

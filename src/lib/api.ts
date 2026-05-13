@@ -710,6 +710,10 @@ class ApiClient {
     return this.request<{ items: any[]; pagination: any }>(endpoint, { method: "GET" });
   }
 
+  async getMyTeamAttendance(): Promise<ApiResponse<{ members: any[] }>> {
+    return this.request<{ members: any[] }>("/attendance/my-team", { method: "GET" });
+  }
+
   async deletePenalty(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/organization/penalty/delete/${id}`, {
       method: "DELETE",
