@@ -1,14 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { motion } from "framer-motion";
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Ticket,
   Search,
   Plus,
   Clock,
-  AlertTriangle,
-  CheckCircle,
   Edit,
   Eye,
   RefreshCw,
@@ -20,6 +17,7 @@ import {
   Trash2,
   CheckCircle2,
 } from 'lucide-react';
+import KPICard from '@/components/KPICard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,9 +53,9 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
+import { apiClient } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchTickets,
@@ -83,12 +81,12 @@ import {
   CATEGORY_LABELS,
   PRIORITY_LABELS,
   STATUS_LABELS,
+  PaginatedTicketResponse,
 } from '@/types/ticket.types';
 
 export default function HRManagerTickets() {
   const dispatch = useAppDispatch();
-  const { user } = useAuth();
-  const { theme, themeClasses, cssVariables } = useTheme();
+  const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
 
   // Redux state
@@ -111,6 +109,53 @@ export default function HRManagerTickets() {
 
   const [filters, setFilters] = useState<TicketQueryDto>({ page: 1, limit: 10 });
   const [searchTerm, setSearchTerm] = useState('');
+
+  /** Org-wide ticket KPIs (not limited to the current table page). */
+  const [orgKpi, setOrgKpi] = useState<{
+    total: number;
+    open: number;
+    inProgress: number;
+    closed: number;
+  } | null>(null);
+  const [orgKpiLoading, setOrgKpiLoading] = useState(true);
+
+  const refreshOrgTicketKpis = useCallback(async () => {
+    setOrgKpiLoading(true);
+    try {
+      const aggregated: TicketType[] = [];
+      let serverTotal = 0;
+      const pageSize = 300;
+      const maxPages = 40;
+      for (let page = 1; page <= maxPages; page += 1) {
+        const response = await apiClient.searchTickets({ page, limit: pageSize });
+        const payload = response.data as PaginatedTicketResponse | undefined;
+        const items = payload?.items ?? [];
+        const meta = payload?.meta;
+        if (page === 1) {
+          serverTotal = Number(meta?.total ?? items.length);
+        }
+        aggregated.push(...items);
+        if (items.length < pageSize || aggregated.length >= serverTotal) break;
+      }
+      const open = aggregated.filter((t) => t.status === TICKET_STATUS.OPEN).length;
+      const inProgress = aggregated.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS).length;
+      const closed = aggregated.filter((t) => t.status === TICKET_STATUS.CLOSED).length;
+      setOrgKpi({
+        total: serverTotal,
+        open,
+        inProgress,
+        closed,
+      });
+    } catch {
+      setOrgKpi((prev) => prev ?? { total: 0, open: 0, inProgress: 0, closed: 0 });
+    } finally {
+      setOrgKpiLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshOrgTicketKpis();
+  }, [refreshOrgTicketKpis]);
 
   const [createForm, setCreateForm] = useState<CreateTicketDto>({
     title: '',
@@ -164,6 +209,7 @@ export default function HRManagerTickets() {
         category: filters.category, search: filters.search,
       }));
     }
+    void refreshOrgTicketKpis();
   };
 
   // Fetch assignable employees on mount
@@ -186,6 +232,7 @@ export default function HRManagerTickets() {
     setShowCreateModal(false);
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
     dispatch(fetchTickets(filters));
+    void refreshOrgTicketKpis();
   };
 
   const handleViewTicket = async (id: number) => {
@@ -236,6 +283,7 @@ export default function HRManagerTickets() {
     setAssignUserId(null);
     dispatch(setSelectedTicket(null));
     dispatch(fetchTickets(filters));
+    void refreshOrgTicketKpis();
   };
 
   const handleUpdateStatus = async (ticketId: number, status: TICKET_STATUS) => {
@@ -276,6 +324,7 @@ export default function HRManagerTickets() {
     setShowDeleteModal(false);
     dispatch(setSelectedTicket(null));
     dispatch(fetchTickets(filters));
+    void refreshOrgTicketKpis();
   };
 
   // Display helpers
@@ -320,10 +369,6 @@ export default function HRManagerTickets() {
     setSearchTerm('');
   };
 
-  const openCount = tickets.filter(t => t.status === TICKET_STATUS.OPEN).length;
-  const inProgressCount = tickets.filter(t => t.status === TICKET_STATUS.IN_PROGRESS).length;
-  const closedCount = tickets.filter(t => t.status === TICKET_STATUS.CLOSED).length;
-
   return (
     <div className="space-y-8" style={cssVariables}>
       {/* Header */}
@@ -338,83 +383,62 @@ export default function HRManagerTickets() {
         </Button>
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primary}/20 rounded-full flex items-center justify-center`}>
-                  <Ticket className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{pagination.total}</p>
-                  <p className="text-sm text-foreground/70">Total Tickets</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.secondaryColor}/20 rounded-full flex items-center justify-center`}>
-                  <Clock className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{openCount}</p>
-                  <p className="text-sm text-foreground/70">Open</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.accentColor}/20 rounded-full flex items-center justify-center`}>
-                  <AlertTriangle className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{inProgressCount}</p>
-                  <p className="text-sm text-foreground/70">In Progress</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 ${theme.primaryColor}/20 rounded-full flex items-center justify-center`}>
-                  <CheckCircle className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{closedCount}</p>
-                  <p className="text-sm text-foreground/70">Closed</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+      {/* KPI Cards — same pattern as HR Manager dashboard */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
+        <KPICard
+          title="Total Tickets"
+          value={orgKpiLoading ? "—" : (orgKpi?.total ?? 0)}
+          description="All tickets in your organization"
+          trend="Pipeline volume"
+          interactiveImage="tickets"
+          animationDelay={0}
+        />
+        <KPICard
+          title="Open"
+          value={orgKpiLoading ? "—" : (orgKpi?.open ?? 0)}
+          description="Awaiting triage or assignment"
+          trend="Needs attention"
+          interactiveImage="late"
+          animationDelay={200}
+        />
+        <KPICard
+          title="In Progress"
+          value={orgKpiLoading ? "—" : (orgKpi?.inProgress ?? 0)}
+          description="Actively being worked"
+          trend="In flight"
+          interactiveImage="escalations"
+          animationDelay={400}
+        />
+        <KPICard
+          title="Closed"
+          value={orgKpiLoading ? "—" : (orgKpi?.closed ?? 0)}
+          description="Resolved tickets"
+          trend="Completed"
+          interactiveImage="present"
+          animationDelay={600}
+        />
       </div>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'all' | 'assigned')}>
-        <TabsList>
-          <TabsTrigger value="all">All Tickets</TabsTrigger>
-          <TabsTrigger value="assigned">My Assigned</TabsTrigger>
+        <TabsList className="glass-soft inline-flex h-11 items-center gap-1 rounded-full border border-white/40 p-1 shadow-lg">
+          <TabsTrigger
+            value="all"
+            className="rounded-full px-5 py-2 text-sm data-[state=active]:bg-[hsl(var(--theme-primary))] data-[state=active]:text-white data-[state=active]:shadow-md"
+          >
+            All Tickets
+          </TabsTrigger>
+          <TabsTrigger
+            value="assigned"
+            className="rounded-full px-5 py-2 text-sm data-[state=active]:bg-[hsl(var(--theme-primary))] data-[state=active]:text-white data-[state=active]:shadow-md"
+          >
+            My Assigned
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="all" className="space-y-6">
           {/* Filters */}
-          <Card>
+          <Card className="frosted-glass overflow-hidden rounded-3xl border border-white/25 shadow-xl">
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap gap-4">
@@ -476,7 +500,7 @@ export default function HRManagerTickets() {
           </Card>
 
           {/* Tickets Table */}
-          <Card>
+          <Card className="frosted-glass overflow-hidden rounded-3xl border border-white/25 shadow-xl">
             <CardContent className="p-0">
               {isLoading ? (
                 <div className="p-8 text-center">
@@ -543,7 +567,7 @@ export default function HRManagerTickets() {
         </TabsContent>
 
         <TabsContent value="assigned" className="space-y-6">
-          <Card>
+          <Card className="frosted-glass overflow-hidden rounded-3xl border border-white/25 shadow-xl">
             <CardContent className="p-0">
               {isLoading ? (
                 <div className="p-8 text-center">

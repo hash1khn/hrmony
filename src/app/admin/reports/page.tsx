@@ -210,34 +210,34 @@ export default function Reports() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.5 }}
         >
-          <TabsList className="grid w-full grid-cols-4 p-2 bg-muted/50 backdrop-blur-sm rounded-2xl border border-border/50 shadow-lg">
+          <TabsList className="grid h-auto min-h-11 w-full grid-cols-4 items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg backdrop-blur-sm sm:p-2">
             <TabsTrigger
               value="workforce"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
+              className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300"
             >
-              <Users className="w-4 h-4 mr-2" />
-              Workforce
+              <Users className="h-4 w-4 shrink-0" />
+              <span className="truncate">Workforce</span>
             </TabsTrigger>
             <TabsTrigger
               value="departments"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
+              className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300"
             >
-              <Building2 className="w-4 h-4 mr-2" />
-              Departments
+              <Building2 className="h-4 w-4 shrink-0" />
+              <span className="truncate">Departments</span>
             </TabsTrigger>
             <TabsTrigger
               value="attendance"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
+              className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300"
             >
-              <Calendar className="w-4 h-4 mr-2" />
-              Attendance
+              <Calendar className="h-4 w-4 shrink-0" />
+              <span className="truncate">Attendance</span>
             </TabsTrigger>
             <TabsTrigger
               value="tickets"
-              className="rounded-xl data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all duration-300"
+              className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300"
             >
-              <AlertCircle className="w-4 h-4 mr-2" />
-              Tickets
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span className="truncate">Tickets</span>
             </TabsTrigger>
           </TabsList>
         </motion.div>
