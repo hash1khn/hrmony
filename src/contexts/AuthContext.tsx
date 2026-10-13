@@ -2,8 +2,9 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { AuthContextType, User, LoginCredentials, SignupCredentials, UserRole } from '@/types/auth.types';
+import { AuthContextType, User, LoginCredentials, SignupCredentials } from '@/types/auth.types';
 import { apiClient } from '@/lib/api';
+import { getDashboardRoute } from '@/lib/dashboard-route';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -17,22 +18,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
 
   const isAuthenticated = !!user;
-
-  // Get dashboard route based on user role
-  const getDashboardRoute = (role: UserRole): string => {
-    switch (role) {
-      case UserRole.SUPER_ADMIN:
-        return '/superadmin';
-      case UserRole.ADMIN:
-        return '/admin';
-      case UserRole.HR_MANAGER:
-        return '/hr-manager';
-      case UserRole.EMPLOYEE:
-        return '/employee';
-      default:
-        return '/admin';
-    }
-  };
 
   // Check for existing token on mount and validate it
   useEffect(() => {
