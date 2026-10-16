@@ -1,4 +1,6 @@
 import { AuthRedirect } from "./AuthRedirect";
+import { MotionProvider } from "./MotionProvider";
+import { ScrollProgress } from "./ScrollProgress";
 import { LandingNav } from "./LandingNav";
 import { Hero } from "./Hero";
 import { Features } from "./Features";
@@ -11,6 +13,7 @@ import { LandingFooter } from "./LandingFooter";
 
 export function LandingPage() {
   return (
+    <MotionProvider>
     <div className="min-h-screen overflow-x-hidden bg-[#f5f6f2] text-[#0e1a20]">
       <a
         href="#main"
@@ -18,6 +21,7 @@ export function LandingPage() {
       >
         Skip to content
       </a>
+      <ScrollProgress />
       <AuthRedirect />
       <LandingNav />
       <main id="main">
@@ -31,5 +35,6 @@ export function LandingPage() {
       </main>
       <LandingFooter />
     </div>
+    </MotionProvider>
   );
 }

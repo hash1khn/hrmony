@@ -8,7 +8,12 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, User, Building, Phone } from "lucide-react";
 import { useSignup } from "@/hooks/useAuth";
-import { UserRole } from "@/types/auth.types";
+import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
+
+const iconClass = "absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5f7079]";
+const eyeButtonClass =
+  "absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-[#5f7079] hover:text-[#0e1a20] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5f7a]";
+const linkClass = "rounded-sm font-bold text-[#1f5f7a] underline underline-offset-4 hover:text-[#0e1a20]";
 
 export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -58,267 +63,206 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-white">
-      <div className="min-h-screen flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-2xl">
-          {/* Sign Up Form */}
-          <div className="frosted-glass rounded-3xl p-10 shadow-2xl">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-bold text-gray-800">Create Account</h2>
-              <p className="text-gray-600 mt-2">Start managing your workforce today</p>
+    <AuthShell
+      image="/images/landing/auth-signup.jpg"
+      imageAlt="A smiling employee working at a laptop in a colorful office"
+      tagline="Set up HR for your whole team in one afternoon."
+      title="Create your account"
+      subtitle="Start managing attendance, leave and hiring in one place."
+    >
+      {error && (
+        <div role="alert" className="mb-5 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800">
+          {error}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="firstName" className={authLabelClass}>
+              First name
+            </Label>
+            <div className="relative">
+              <User className={iconClass} aria-hidden="true" />
+              <Input
+                id="firstName"
+                type="text"
+                autoComplete="given-name"
+                placeholder="John"
+                value={formData.firstName}
+                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                className={authInputClass}
+                required
+              />
             </div>
-            {error && (
-              <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg">
-                {error}
-              </div>
-            )}
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {/* First Name Field */}
-              <div className="space-y-2">
-                <Label htmlFor="firstName" className="text-gray-700 font-medium">
-                  First Name
-                </Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    id="firstName"
-                    type="text"
-                    placeholder="John"
-                    value={formData.firstName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, firstName: e.target.value })
-                    }
-                    className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Last Name Field */}
-              <div className="space-y-2">
-                <Label htmlFor="lastName" className="text-gray-700 font-medium">
-                  Last Name
-                </Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    id="lastName"
-                    type="text"
-                    placeholder="Doe"
-                    value={formData.lastName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, lastName: e.target.value })
-                    }
-                    className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Email Field */}
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-gray-700 font-medium">
-                  Email Address
-                </Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
-                    className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Phone Field */}
-              <div className="space-y-2">
-                <Label htmlFor="phone" className="text-gray-700 font-medium">
-                  Phone Number (Optional)
-                </Label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    id="phone"
-                    type="tel"
-                    placeholder="+1 (555) 123-4567"
-                    value={formData.phone}
-                    onChange={(e) =>
-                      setFormData({ ...formData, phone: e.target.value })
-                    }
-                    className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                  />
-                </div>
-              </div>
-
-              {/* Organization Field */}
-              <div className="space-y-2">
-                <Label htmlFor="organization" className="text-gray-700 font-medium">
-                  Organization Name
-                </Label>
-                <div className="relative">
-                  <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    id="organization"
-                    type="text"
-                    placeholder="Your Company Ltd."
-                    value={formData.organization}
-                    onChange={(e) =>
-                      setFormData({ ...formData, organization: e.target.value })
-                    }
-                    className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                    // required
-                  />
-                </div>
-              </div>
-
-              {/* Password Field */}
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-gray-700 font-medium">
-                  Password
-                </Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={formData.password}
-                    onChange={(e) =>
-                      setFormData({ ...formData, password: e.target.value })
-                    }
-                    className="pl-10 pr-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Confirm Password Field */}
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-gray-700 font-medium">
-                  Confirm Password
-                </Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    id="confirmPassword"
-                    type={showConfirmPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={formData.confirmPassword}
-                    onChange={(e) =>
-                      setFormData({ ...formData, confirmPassword: e.target.value })
-                    }
-                    className="pl-10 pr-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                  >
-                    {showConfirmPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Terms Agreement */}
-              <div className="flex items-start space-x-2">
-                <Checkbox
-                  id="terms"
-                  checked={formData.agreeToTerms}
-                  onCheckedChange={(checked) =>
-                    setFormData({ ...formData, agreeToTerms: checked as boolean })
-                  }
-                  required
-                />
-                <label
-                  htmlFor="terms"
-                  className="text-sm text-gray-600 cursor-pointer leading-tight"
-                >
-                  I agree to the{" "}
-                  <Link href="/terms" className="text-primary hover:text-primary/80">
-                    Terms of Service
-                  </Link>{" "}
-                  and{" "}
-                  <Link href="/privacy" className="text-primary hover:text-primary/80">
-                    Privacy Policy
-                  </Link>
-                </label>
-              </div>
-
-              {/* Submit Button */}
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-medium transition-all duration-300 hover:scale-[1.02] shadow-lg hover:shadow-xl group disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? (
-                  <span>Creating Account...</span>
-                ) : (
-                  <>
-                    <span>Create Account</span>
-                    <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                  </>
-                )}
-              </Button>
-            </form>
-
-            {/* Divider */}
-            <div className="my-6 flex items-center gap-4">
-              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent"></div>
-              <span className="text-sm text-gray-500">or</span>
-              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent"></div>
-            </div>
-
-            {/* Sign In Link */}
-            <div className="text-center">
-              <p className="text-gray-600">
-                Already have an account?{" "}
-                <Link
-                  href="/login"
-                  className="text-primary hover:text-primary/80 font-medium transition-colors"
-                >
-                  Sign in
-                </Link>
-              </p>
-            </div>
-
-            {/* Footer Links */}
-            <div className="mt-8 text-center space-y-2">
-              <div className="flex items-center justify-center gap-4 text-sm text-gray-600">
-                <Link href="/privacy" className="hover:text-gray-800 transition-colors">
-                  Privacy Policy
-                </Link>
-                <span>•</span>
-                <Link href="/terms" className="hover:text-gray-800 transition-colors">
-                  Terms of Service
-                </Link>
-              </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="lastName" className={authLabelClass}>
+              Last name
+            </Label>
+            <div className="relative">
+              <User className={iconClass} aria-hidden="true" />
+              <Input
+                id="lastName"
+                type="text"
+                autoComplete="family-name"
+                placeholder="Doe"
+                value={formData.lastName}
+                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                className={authInputClass}
+                required
+              />
             </div>
           </div>
         </div>
-      </div>
-    </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="email" className={authLabelClass}>
+            Email address
+          </Label>
+          <div className="relative">
+            <Mail className={iconClass} aria-hidden="true" />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              className={authInputClass}
+              required
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="phone" className={authLabelClass}>
+            Phone number <span className="font-normal text-[#4a5b64]">(optional)</span>
+          </Label>
+          <div className="relative">
+            <Phone className={iconClass} aria-hidden="true" />
+            <Input
+              id="phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="+1 (555) 123-4567"
+              value={formData.phone}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              className={authInputClass}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="organization" className={authLabelClass}>
+            Organization name
+          </Label>
+          <div className="relative">
+            <Building className={iconClass} aria-hidden="true" />
+            <Input
+              id="organization"
+              type="text"
+              autoComplete="organization"
+              placeholder="Your Company Ltd."
+              value={formData.organization}
+              onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
+              className={authInputClass}
+              // required
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="password" className={authLabelClass}>
+            Password
+          </Label>
+          <div className="relative">
+            <Lock className={iconClass} aria-hidden="true" />
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Create a password"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              className={`${authInputClass} pr-12`}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className={eyeButtonClass}
+            >
+              {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="confirmPassword" className={authLabelClass}>
+            Confirm password
+          </Label>
+          <div className="relative">
+            <Lock className={iconClass} aria-hidden="true" />
+            <Input
+              id="confirmPassword"
+              type={showConfirmPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Repeat your password"
+              value={formData.confirmPassword}
+              onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+              className={`${authInputClass} pr-12`}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              aria-label={showConfirmPassword ? "Hide confirmed password" : "Show confirmed password"}
+              className={eyeButtonClass}
+            >
+              {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="terms"
+            className="mt-0.5"
+            checked={formData.agreeToTerms}
+            onCheckedChange={(checked) => setFormData({ ...formData, agreeToTerms: checked as boolean })}
+            required
+          />
+          <label htmlFor="terms" className="cursor-pointer text-sm leading-snug text-[#2c3d46]">
+            I agree to the{" "}
+            <Link href="/terms" className={linkClass}>
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className={linkClass}>
+              Privacy Policy
+            </Link>
+          </label>
+        </div>
+
+        <Button type="submit" disabled={isLoading} className={authButtonClass}>
+          {isLoading ? (
+            <span>Creating account...</span>
+          ) : (
+            <>
+              <span>Create account</span>
+              <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+            </>
+          )}
+        </Button>
+      </form>
+
+      <p className="mt-8 text-[15px] text-[#2c3d46]">
+        Already have an account?{" "}
+        <Link href="/login" className={linkClass}>
+          Sign in
+        </Link>
+      </p>
+    </AuthShell>
   );
 }
-

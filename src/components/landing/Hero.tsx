@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Reveal } from "./Reveal";
-import { ProductMock } from "./ProductMock";
+import { HeroMedia } from "./HeroMedia";
 
 export function Hero() {
   return (
@@ -38,8 +38,8 @@ export function Hero() {
           </p>
         </Reveal>
 
-        <Reveal delay={0.1} className="min-w-0 lg:-mr-28">
-          <ProductMock />
+        <Reveal delay={0.1} className="min-w-0">
+          <HeroMedia />
         </Reveal>
       </div>
     </section>

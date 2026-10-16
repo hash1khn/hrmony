@@ -1,3 +1,5 @@
+import { CandidateList } from "./CandidateList";
+import { DrawLine } from "./DrawLine";
 import { Reveal } from "./Reveal";
 
 const steps = [
@@ -5,12 +7,6 @@ const steps = [
   { title: "Parse", body: "Skills and experience are pulled out of each file." },
   { title: "Score", body: "Candidates are ranked, with the reasons next to each score." },
   { title: "Schedule", body: "Pick who to meet. The calendar event and email go out for you." },
-];
-
-const candidates = [
-  { name: "Candidate A", note: "Strong match on skills and experience", score: 92 },
-  { name: "Candidate B", note: "Good match, missing one required skill", score: 78 },
-  { name: "Candidate C", note: "Partial match", score: 54 },
 ];
 
 export function AiHiring() {
@@ -37,28 +33,20 @@ export function AiHiring() {
                 </div>
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5f7079]">Ranked by match</span>
               </div>
-              {candidates.map((c) => (
-                <div key={c.name} className="flex items-center gap-4 border-b border-[#eef0ea] px-5 py-4 last:border-b-0">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold">{c.name}</div>
-                    <div className="text-[13px] text-[#4a5b64]">{c.note}</div>
-                    <div className="mt-2.5 h-1.5 rounded-full bg-[#e4e7df]" aria-hidden="true">
-                      <div className="h-1.5 rounded-full bg-[#1f5f7a]" style={{ width: `${c.score}%` }} />
-                    </div>
-                  </div>
-                  <span className="w-12 text-right text-3xl font-extrabold tracking-tight">{c.score}</span>
-                </div>
-              ))}
+              <CandidateList />
             </div>
           </Reveal>
         </div>
 
         <ol className="mt-20 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
-            <li key={s.title} className="border-t border-white/30 pt-5">
-              <div className="font-mono text-sm font-semibold text-[#bfe3f0]">0{i + 1}</div>
-              <h3 className="mt-3 text-xl font-extrabold">{s.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-white/85">{s.body}</p>
+            <li key={s.title}>
+              <DrawLine className="bg-white/30" delay={i * 0.12} />
+              <div className="pt-5">
+                <div className="font-mono text-sm font-semibold text-[#bfe3f0]">0{i + 1}</div>
+                <h3 className="mt-3 text-xl font-extrabold">{s.title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-white/85">{s.body}</p>
+              </div>
             </li>
           ))}
         </ol>

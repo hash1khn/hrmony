@@ -1,3 +1,4 @@
+import { DrawLine } from "./DrawLine";
 import { Reveal } from "./Reveal";
 
 const features = [
@@ -26,8 +27,9 @@ export function Features() {
         <ol className="border-b border-[#d9dcd4]">
           {features.map((f, i) => (
             <li key={f.title}>
+              <DrawLine />
               <Reveal>
-                <div className="grid gap-x-8 gap-y-3 border-t border-[#d9dcd4] py-9 sm:grid-cols-[56px_1fr]">
+                <div className="grid gap-x-8 gap-y-3 py-9 sm:grid-cols-[56px_1fr]">
                   <span className="font-mono text-sm font-semibold text-[#5f7079]">0{i + 1}</span>
                   <div className="flex flex-col gap-3">
                     <h3 className="text-[28px] font-extrabold tracking-[-0.025em] text-[#0e1a20]">{f.title}</h3>

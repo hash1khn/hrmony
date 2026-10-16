@@ -2,13 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useLogin } from "@/hooks/useAuth";
+import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -36,124 +36,99 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="fixed inset-0 w-full bg-white">
-      <div className="h-full flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-2xl">
-          <div className="mb-6 flex justify-center">
-            <Image src="/logo.svg" alt="HRMony" width={275} height={145} className="h-20 w-auto" />
-          </div>
-
-          {/* Login Form */}
-          <div className="frosted-glass rounded-3xl p-10 shadow-2xl">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-bold text-gray-800">Welcome Back</h2>
-              <p className="text-gray-600 mt-2">Sign in to your account to continue</p>
-            </div>
-            {error && (
-              <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg">
-                {error}
-              </div>
-            )}
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Email Field */}
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-gray-700 font-medium">
-                  Email Address
-                </Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
-                    className="pl-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Password Field */}
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-gray-700 font-medium">
-                  Password
-                </Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={formData.password}
-                    onChange={(e) =>
-                      setFormData({ ...formData, password: e.target.value })
-                    }
-                    className="pl-10 pr-10 bg-white/50 border-white/20 focus:border-primary/50 rounded-xl h-12"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Remember Me & Forgot Password */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="remember"
-                    checked={formData.rememberMe}
-                    onCheckedChange={(checked) =>
-                      setFormData({ ...formData, rememberMe: checked as boolean })
-                    }
-                  />
-                  <label
-                    htmlFor="remember"
-                    className="text-sm text-gray-600 cursor-pointer"
-                  >
-                    Remember me
-                  </label>
-                </div>
-                <Link
-                  href="/forgot-password"
-                  className="text-sm text-primary hover:text-primary/80 transition-colors"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-
-              {/* Submit Button */}
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-medium transition-all duration-300 hover:scale-[1.02] shadow-lg hover:shadow-xl group disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoading ? (
-                  <span>Signing In...</span>
-                ) : (
-                  <>
-                    <span>Sign In</span>
-                    <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                  </>
-                )}
-              </Button>
-            </form>
-
+    <AuthShell
+      image="/images/landing/auth-login.jpg"
+      imageAlt="A smiling employee at his desk in a bright office"
+      tagline="Welcome back. Your team is waiting."
+      title="Sign in"
+      subtitle="Use your work email to get back to your dashboard."
+    >
+      {error && (
+        <div role="alert" className="mb-5 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800">
+          {error}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="space-y-2">
+          <Label htmlFor="email" className={authLabelClass}>
+            Email address
+          </Label>
+          <div className="relative">
+            <Mail className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5f7079]" aria-hidden="true" />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              className={authInputClass}
+              required
+            />
           </div>
         </div>
-      </div>
-    </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="password" className={authLabelClass}>
+            Password
+          </Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5f7079]" aria-hidden="true" />
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Your password"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              className={`${authInputClass} pr-12`}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-[#5f7079] hover:text-[#0e1a20] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5f7a]"
+            >
+              {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="remember"
+              checked={formData.rememberMe}
+              onCheckedChange={(checked) => setFormData({ ...formData, rememberMe: checked as boolean })}
+            />
+            <label htmlFor="remember" className="cursor-pointer text-sm text-[#2c3d46]">
+              Remember me
+            </label>
+          </div>
+          <Link href="/forgot-password" className="rounded-sm text-sm font-bold text-[#1f5f7a] underline underline-offset-4 hover:text-[#0e1a20]">
+            Forgot password?
+          </Link>
+        </div>
+
+        <Button type="submit" disabled={isLoading} className={authButtonClass}>
+          {isLoading ? (
+            <span>Signing in...</span>
+          ) : (
+            <>
+              <span>Sign in</span>
+              <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+            </>
+          )}
+        </Button>
+      </form>
+
+      <p className="mt-8 text-[15px] text-[#2c3d46]">
+        New to HRMony?{" "}
+        <Link href="/signup" className="rounded-sm font-bold text-[#1f5f7a] underline underline-offset-4 hover:text-[#0e1a20]">
+          Create an account
+        </Link>
+      </p>
+    </AuthShell>
   );
 }
-
