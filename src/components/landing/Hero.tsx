@@ -12,11 +12,11 @@ export function Hero() {
             HR management system, with AI hiring
           </p>
           <h1 className="text-[46px] font-extrabold leading-[0.98] tracking-[-0.045em] text-[#0e1a20] sm:text-[78px]">
-            One system for attendance, leave and{" "}
-            <span className="underline decoration-[#e2552d] decoration-[6px] underline-offset-[10px]">hiring</span>.
+            Everything HR, in one{" "}
+            <span className="underline decoration-[#e2552d] decoration-[6px] underline-offset-[10px]">system</span>.
           </h1>
           <p className="max-w-[540px] text-lg leading-relaxed text-[#2c3d46]">
-            HRMony replaces the spreadsheets and chat threads most HR teams run on. Employees check in, request leave and raise tickets. HR approves, hires and reports, all in the same place.
+            Attendance, leave, shifts, payroll, tickets, hiring and reports, with an AI assistant on top. Employees handle their own part, and HR and admins run the rest, all in the same place.
           </p>
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <Link

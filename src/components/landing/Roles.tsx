@@ -11,7 +11,7 @@ const roles = [
     alt: "A smiling employee working at a laptop at her desk",
     label: "Employees",
     headline: "Do it yourself, without emailing HR.",
-    points: ["Check in and out, and see your own attendance", "Apply for leave and follow the request", "Ask a teammate to swap a shift", "Raise a ticket or ask the HR assistant"],
+    points: ["Check in and out, and see your own attendance", "Apply for leave and follow the request", "View and print your payslips", "Raise a ticket or ask the HR assistant"],
   },
   {
     id: "hr",
@@ -19,7 +19,7 @@ const roles = [
     alt: "HR team members talking through a decision around a table",
     label: "HR managers",
     headline: "Decisions in one place, not twenty threads.",
-    points: ["Approve leave and shift swaps", "Post jobs and review ranked applicants", "Schedule interviews from the app", "Resolve employee tickets with the full context"],
+    points: ["Approve leave and review attendance", "Post jobs, screen resumes and shortlist candidates", "Assign and close employee tickets", "Import staff and manage the directory"],
   },
   {
     id: "admin",
@@ -27,15 +27,7 @@ const roles = [
     alt: "A manager presenting a plan on a whiteboard to the team",
     label: "Admins",
     headline: "Set the rules once. They apply everywhere.",
-    points: ["Configure leave policies and shifts", "Organize departments and teams", "Review attendance, leave and ticket reports", "Decide who can see and change what"],
-  },
-  {
-    id: "super",
-    image: "/images/landing/role-super.jpg",
-    alt: "Leaders discussing company matters in a meeting room",
-    label: "Super admins",
-    headline: "Oversight across the whole organization.",
-    points: ["Manage accounts and access levels", "See activity across every department", "Control roles and account status", "Keep the workspace secure"],
+    points: ["Configure leave types, policies, shifts and holidays", "Set up departments, tax slabs and penalties", "Run payroll from calculation to payment", "Review workforce, attendance and ticket reports"],
   },
 ];
 

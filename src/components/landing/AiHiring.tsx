@@ -6,7 +6,7 @@ const steps = [
   { title: "Upload", body: "Add resumes in bulk against a job description." },
   { title: "Parse", body: "Skills and experience are pulled out of each file." },
   { title: "Score", body: "Candidates are ranked, with the reasons next to each score." },
-  { title: "Schedule", body: "Pick who to meet. The calendar event and email go out for you." },
+  { title: "Shortlist", body: "Pick who to meet. The interview invite goes out by email and Google Calendar." },
 ];
 
 export function AiHiring() {

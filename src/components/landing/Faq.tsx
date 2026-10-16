@@ -3,8 +3,8 @@ import { Reveal } from "./Reveal";
 
 const faqs = [
   { q: "Can employees use it on their phones?", a: "Yes. HRMony installs as a mobile app and shows a basic offline screen when there is no connection." },
-  { q: "How does the resume screening work?", a: "Resumes are parsed and compared with the job description by an AI model, which returns a score and the reasons for it. You make the final call." },
-  { q: "How are interviews scheduled?", a: "Once you pick a candidate, HRMony creates the Google Calendar event and emails the invite." },
+  { q: "How does the resume screening work?", a: "Upload up to 20 resumes at a time. An AI model compares each one with the job description and returns a score with the matched and missing skills. You make the final call." },
+  { q: "How are interviews scheduled?", a: "When you shortlist a candidate, an interview invite goes out by email with a Google Calendar event. HR connects their Google Calendar once in settings." },
   { q: "Who can see my data?", a: "Access is role based. Employees see their own records. HR and admins see what their role allows." },
 ];
 

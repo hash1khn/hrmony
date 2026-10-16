@@ -2,12 +2,16 @@ import { DrawLine } from "./DrawLine";
 import { Reveal } from "./Reveal";
 
 const features = [
-  { title: "Attendance", body: "Employees check in and out. HR sees who is late, absent or on leave today, and can pull daily or monthly records without asking anyone.", note: "Daily and monthly records, late tracking" },
-  { title: "Leave", body: "Requests go to the right approver, balances follow your leave policy, and every request keeps a clear history.", note: "Policies, balances, approvals" },
-  { title: "Shifts", body: "Build rosters, let employees ask to swap with a teammate, and approve the swap in one click.", note: "Rosters and swap requests" },
-  { title: "Tickets", body: "Payroll questions, equipment, access. Employees raise it once, HR replies and resolves in the same thread.", note: "Open, in progress, resolved" },
-  { title: "Reports", body: "Attendance, leave and ticket trends side by side, ready for your monthly review.", note: "Charts and exportable summaries" },
-  { title: "HR assistant", body: "A built-in chatbot answers policy questions and looks up an employee's own records, so HR gets fewer repeat questions.", note: "Available to every employee" },
+  { title: "Attendance", body: "Employees check in and out against their shift. HR sees today's present, late and absent counts, filters the records and exports them to CSV.", note: "Daily, weekly and monthly views" },
+  { title: "Leave", body: "Employees apply for leave, line managers and HR approve it, and balances follow your leave types and policies, including carry-forward.", note: "Types, policies, balances, approvals" },
+  { title: "Shifts", body: "Create shifts with start, end, break and grace time. Assign them to employees one by one or in bulk, with date-specific schedules.", note: "Shifts, bulk assignment, schedules" },
+  { title: "Payroll", body: "Run payroll from calculation to review, release and paid. It covers absence and late deductions, penalties, allowances, loans, bonuses and tax slabs.", note: "Printable payslips in PKR" },
+  { title: "Hiring", body: "Post jobs, upload up to 20 resumes at once, and get every candidate scored and ranked by an AI model, with the reasons shown.", note: "AI resume screening" },
+  { title: "Tickets", body: "Employees raise a ticket with a category and priority. HR assigns it, moves it along and closes it with a resolution note.", note: "Open, in progress, closed" },
+  { title: "Employees and organization", body: "Keep the employee directory, import staff from a CSV file, and set up departments, holidays and company calendar events.", note: "Directory, bulk CSV import, departments" },
+  { title: "Announcements", body: "Publish company announcements with an expiry date and notify employees in the app, with a shared calendar for holidays and events.", note: "In-app notifications" },
+  { title: "Reports", body: "Admins get workforce, department, attendance and ticket summaries. HR managers get attendance and leave reports.", note: "Built on live data" },
+  { title: "HR assistant", body: "A built-in chatbot answers questions about your own leave balance, attendance, shift and tickets, so HR gets fewer repeat questions.", note: "Available to every employee" },
 ];
 
 export function Features() {
@@ -20,7 +24,7 @@ export function Features() {
             The day-to-day work of HR.
           </h2>
           <p className="mt-5 max-w-[360px] text-[17px] leading-relaxed text-[#2c3d46]">
-            Six modules that share one employee record, so nothing has to be typed twice.
+            Ten modules that share one employee record, so nothing has to be typed twice.
           </p>
         </Reveal>
 
@@ -30,7 +34,7 @@ export function Features() {
               <DrawLine />
               <Reveal>
                 <div className="grid gap-x-8 gap-y-3 py-9 sm:grid-cols-[56px_1fr]">
-                  <span className="font-mono text-sm font-semibold text-[#5f7079]">0{i + 1}</span>
+                  <span className="font-mono text-sm font-semibold text-[#5f7079]">{String(i + 1).padStart(2, "0")}</span>
                   <div className="flex flex-col gap-3">
                     <h3 className="text-[28px] font-extrabold tracking-[-0.025em] text-[#0e1a20]">{f.title}</h3>
                     <p className="max-w-[560px] text-[17px] leading-relaxed text-[#2c3d46]">{f.body}</p>
