@@ -2,22 +2,26 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Reveal } from "./Reveal";
 
 const faqs = [
-  { q: "Can employees use it on their phones?", a: "Yes. HRMony installs as a mobile app and keeps working with a basic offline screen." },
-  { q: "How does the resume screening work?", a: "Resumes are parsed and compared with the job description by an AI model, which returns a score and the reasons for it." },
-  { q: "Who can see my data?", a: "Access is role based. Employees see their own records, and HR and admins see what their role allows." },
+  { q: "Can employees use it on their phones?", a: "Yes. HRMony installs as a mobile app and shows a basic offline screen when there is no connection." },
+  { q: "How does the resume screening work?", a: "Resumes are parsed and compared with the job description by an AI model, which returns a score and the reasons for it. You make the final call." },
+  { q: "How are interviews scheduled?", a: "Once you pick a candidate, HRMony creates the Google Calendar event and emails the invite." },
+  { q: "Who can see my data?", a: "Access is role based. Employees see their own records. HR and admins see what their role allows." },
 ];
 
 export function Faq() {
   return (
-    <section id="faq" className="mx-auto flex max-w-[860px] scroll-mt-16 flex-col gap-8 px-6 pb-16 pt-24">
+    <section id="faq" className="mx-auto grid max-w-[1240px] scroll-mt-24 gap-10 px-6 py-24 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
       <Reveal>
-        <h2 className="text-[32px] font-extrabold tracking-[-0.03em] sm:text-[38px]">Questions, answered</h2>
+        <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1f5f7a]">05 / FAQ</p>
+        <h2 className="mt-5 text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] text-[#0e1a20] sm:text-[52px]">
+          Common questions.
+        </h2>
       </Reveal>
-      <Accordion type="single" collapsible className="border-t border-slate-300">
+      <Accordion type="single" collapsible className="border-t border-[#0e1a20]">
         {faqs.map((f, i) => (
-          <AccordionItem key={f.q} value={`item-${i}`} className="border-slate-300">
-            <AccordionTrigger className="py-5 text-left text-[18px] font-extrabold hover:no-underline">{f.q}</AccordionTrigger>
-            <AccordionContent className="text-[15px] leading-relaxed text-slate-600">{f.a}</AccordionContent>
+          <AccordionItem key={f.q} value={`item-${i}`} className="border-b border-[#d9dcd4]">
+            <AccordionTrigger className="py-6 text-left text-[19px] font-extrabold text-[#0e1a20] hover:text-[#1f5f7a] hover:no-underline">{f.q}</AccordionTrigger>
+            <AccordionContent className="max-w-[560px] text-[16px] leading-relaxed text-[#2c3d46]">{f.a}</AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>

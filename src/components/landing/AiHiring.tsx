@@ -1,61 +1,68 @@
-import { CalendarDays, Check } from "lucide-react";
 import { Reveal } from "./Reveal";
 
-const candidates = [
-  { score: 92, name: "Candidate A", note: "Strong match on skills and experience", chip: "bg-amber-400 text-slate-900" },
-  { score: 78, name: "Candidate B", note: "Good match, missing one required skill", chip: "bg-[#7fa7b9] text-slate-900" },
-  { score: 54, name: "Candidate C", note: "Partial match", chip: "bg-[#4f6d7b] text-white" },
+const steps = [
+  { title: "Upload", body: "Add resumes in bulk against a job description." },
+  { title: "Parse", body: "Skills and experience are pulled out of each file." },
+  { title: "Score", body: "Candidates are ranked, with the reasons next to each score." },
+  { title: "Schedule", body: "Pick who to meet. The calendar event and email go out for you." },
 ];
 
-const points = [
-  "Parse resumes in bulk and rank candidates per role",
-  "Clear reasons behind every score, not a black box",
-  "Automated interview scheduling with Google Calendar and email",
+const candidates = [
+  { name: "Candidate A", note: "Strong match on skills and experience", score: 92 },
+  { name: "Candidate B", note: "Good match, missing one required skill", score: 78 },
+  { name: "Candidate C", note: "Partial match", score: 54 },
 ];
 
 export function AiHiring() {
   return (
-    <section id="ai" className="mx-auto flex max-w-[1200px] scroll-mt-16 flex-wrap items-center gap-16 px-6 py-24">
-      <Reveal className="min-w-0 flex-[1_1_420px]">
-        <div className="flex flex-col gap-[18px] rounded-[28px] bg-[#10222b] p-8 text-white">
-          <div className="flex items-center justify-between gap-3">
-            <div className="text-lg font-extrabold">Senior Frontend Engineer</div>
-            <span className="rounded-full bg-[#1f3a47] px-3 py-1 text-xs font-bold text-slate-300">[00] applicants</span>
-          </div>
-          <div className="flex flex-col gap-3">
-            {candidates.map((c) => (
-              <div key={c.name} className="flex items-center gap-3.5 rounded-2xl bg-[#183240] p-4">
-                <span className={`flex h-11 w-11 items-center justify-center rounded-full font-extrabold ${c.chip}`}>{c.score}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="font-bold">{c.name}</div>
-                  <div className="text-[13px] text-slate-400">{c.note}</div>
+    <section id="ai" className="scroll-mt-24 bg-[#1f5f7a] text-white">
+      <div className="mx-auto max-w-[1240px] px-6 py-24">
+        <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+          <Reveal className="flex flex-col gap-6">
+            <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#bfe3f0]">02 / Hiring</p>
+            <h2 className="text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[56px]">
+              Shortlist in minutes, not days.
+            </h2>
+            <p className="max-w-[500px] text-[17px] leading-relaxed text-white/90">
+              Screening resumes by hand is slow and inconsistent. HRMony reads each one against the job description and shows you how well it fits and why, so you decide who to interview with the evidence in front of you.
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.1}>
+            <div className="overflow-hidden rounded-xl bg-white text-[#0e1a20] shadow-[0_28px_60px_-30px_rgba(0,0,0,0.5)]">
+              <div className="flex items-center justify-between border-b border-[#e4e7df] px-5 py-4">
+                <div>
+                  <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5f7079]">Job opening</div>
+                  <div className="text-lg font-extrabold">Senior Frontend Engineer</div>
                 </div>
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5f7079]">Ranked by match</span>
               </div>
-            ))}
-          </div>
-          <div className="flex items-center gap-2.5 rounded-2xl border border-dashed border-[#4f6d7b] px-4 py-3.5 text-sm text-slate-300">
-            <CalendarDays className="h-5 w-5 shrink-0" aria-hidden="true" />
-            Interview invites go out automatically with calendar events
-          </div>
+              {candidates.map((c) => (
+                <div key={c.name} className="flex items-center gap-4 border-b border-[#eef0ea] px-5 py-4 last:border-b-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold">{c.name}</div>
+                    <div className="text-[13px] text-[#4a5b64]">{c.note}</div>
+                    <div className="mt-2.5 h-1.5 rounded-full bg-[#e4e7df]" aria-hidden="true">
+                      <div className="h-1.5 rounded-full bg-[#1f5f7a]" style={{ width: `${c.score}%` }} />
+                    </div>
+                  </div>
+                  <span className="w-12 text-right text-3xl font-extrabold tracking-tight">{c.score}</span>
+                </div>
+              ))}
+            </div>
+          </Reveal>
         </div>
-      </Reveal>
-      <Reveal delay={0.1} className="flex min-w-0 flex-[1_1_420px] flex-col gap-5">
-        <span className="text-[13px] font-extrabold tracking-[0.08em] text-[#3f6a7e]">AI HIRING</span>
-        <h2 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[42px]">
-          Spend your time on people, not piles of resumes.
-        </h2>
-        <p className="text-[17px] leading-relaxed text-slate-600">
-          Upload resumes and HRMony reads them against the job description, scores each candidate and explains the match, so shortlisting takes minutes.
-        </p>
-        <ul className="flex flex-col gap-3.5">
-          {points.map((p) => (
-            <li key={p} className="flex items-start gap-3 text-base font-semibold">
-              <Check className="mt-0.5 h-[22px] w-[22px] shrink-0 text-[#3f6a7e]" strokeWidth={2.6} aria-hidden="true" />
-              {p}
+
+        <ol className="mt-20 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((s, i) => (
+            <li key={s.title} className="border-t border-white/30 pt-5">
+              <div className="font-mono text-sm font-semibold text-[#bfe3f0]">0{i + 1}</div>
+              <h3 className="mt-3 text-xl font-extrabold">{s.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-white/85">{s.body}</p>
             </li>
           ))}
-        </ul>
-      </Reveal>
+        </ol>
+      </div>
     </section>
   );
 }

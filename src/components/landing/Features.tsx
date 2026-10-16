@@ -1,41 +1,44 @@
-import { BarChart3, CalendarDays, Clock, MessageCircle, Repeat, Ticket, type LucideIcon } from "lucide-react";
 import { Reveal } from "./Reveal";
 
-const features: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: Clock, title: "Attendance", body: "Check in and out, track late arrivals and review daily or monthly records without chasing anyone." },
-  { icon: CalendarDays, title: "Leave management", body: "Apply, approve and track balances against your leave policy, with a clear history for every request." },
-  { icon: Repeat, title: "Shifts and swaps", body: "Plan rosters, let employees request swaps and keep every shift covered." },
-  { icon: Ticket, title: "Support tickets", body: "Employees raise issues, HR responds and resolves, and nothing gets lost in a chat thread." },
-  { icon: BarChart3, title: "Reports and insight", body: "Attendance, leave and ticket trends in one view, ready for your next review meeting." },
-  { icon: MessageCircle, title: "Virtual HR assistant", body: "Employees get instant answers about policies and their own records, any time of day." },
+const features = [
+  { title: "Attendance", body: "Employees check in and out. HR sees who is late, absent or on leave today, and can pull daily or monthly records without asking anyone.", note: "Daily and monthly records, late tracking" },
+  { title: "Leave", body: "Requests go to the right approver, balances follow your leave policy, and every request keeps a clear history.", note: "Policies, balances, approvals" },
+  { title: "Shifts", body: "Build rosters, let employees ask to swap with a teammate, and approve the swap in one click.", note: "Rosters and swap requests" },
+  { title: "Tickets", body: "Payroll questions, equipment, access. Employees raise it once, HR replies and resolves in the same thread.", note: "Open, in progress, resolved" },
+  { title: "Reports", body: "Attendance, leave and ticket trends side by side, ready for your monthly review.", note: "Charts and exportable summaries" },
+  { title: "HR assistant", body: "A built-in chatbot answers policy questions and looks up an employee's own records, so HR gets fewer repeat questions.", note: "Available to every employee" },
 ];
 
 export function Features() {
   return (
-    <section id="features" className="scroll-mt-16 border-y border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-6 py-24">
-        <Reveal className="flex max-w-[640px] flex-col gap-3.5">
-          <span className="text-[13px] font-extrabold tracking-[0.08em] text-[#3f6a7e]">EVERYDAY HR</span>
-          <h2 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[42px]">
-            Everything your team asks HR for, handled.
+    <section id="features" className="scroll-mt-24 border-t border-[#d9dcd4]">
+      <div className="mx-auto grid max-w-[1240px] gap-12 px-6 py-24 lg:grid-cols-[1fr_2fr] lg:gap-20">
+        <Reveal className="lg:sticky lg:top-32 lg:self-start">
+          <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1f5f7a]">01 / What it covers</p>
+          <h2 className="mt-5 text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] text-[#0e1a20] sm:text-[52px]">
+            The day-to-day work of HR.
           </h2>
-          <p className="text-[17px] leading-relaxed text-slate-600">
-            One system replaces the spreadsheets, chat threads and email chains.
+          <p className="mt-5 max-w-[360px] text-[17px] leading-relaxed text-[#2c3d46]">
+            Six modules that share one employee record, so nothing has to be typed twice.
           </p>
         </Reveal>
-        <div className="flex flex-wrap gap-5">
-          {features.map(({ icon: Icon, title, body }, i) => (
-            <Reveal key={title} delay={(i % 3) * 0.06} className="min-w-0 flex-[1_1_320px]">
-              <div className="flex h-full flex-col gap-3.5 rounded-[20px] border border-slate-200 bg-white p-7 transition-colors hover:border-[#9fbac6]">
-                <span className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#e1ecf0] text-[#2f5568]">
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <h3 className="text-xl font-extrabold">{title}</h3>
-                <p className="text-[15px] leading-relaxed text-slate-600">{body}</p>
-              </div>
-            </Reveal>
+
+        <ol className="border-b border-[#d9dcd4]">
+          {features.map((f, i) => (
+            <li key={f.title}>
+              <Reveal>
+                <div className="grid gap-x-8 gap-y-3 border-t border-[#d9dcd4] py-9 sm:grid-cols-[56px_1fr]">
+                  <span className="font-mono text-sm font-semibold text-[#5f7079]">0{i + 1}</span>
+                  <div className="flex flex-col gap-3">
+                    <h3 className="text-[28px] font-extrabold tracking-[-0.025em] text-[#0e1a20]">{f.title}</h3>
+                    <p className="max-w-[560px] text-[17px] leading-relaxed text-[#2c3d46]">{f.body}</p>
+                    <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[#4a5b64]">{f.note}</p>
+                  </div>
+                </div>
+              </Reveal>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );

@@ -1,32 +1,75 @@
+"use client";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Reveal } from "./Reveal";
 
 const roles = [
-  { title: "Employees", body: "Check in, apply for leave, swap shifts, raise tickets and ask the assistant." },
-  { title: "HR managers", body: "Approve requests, manage hiring and keep the whole team on track." },
-  { title: "Admins", body: "Configure policies, shifts and departments, and review reports." },
-  { title: "Super admins", body: "Oversee accounts, access and the whole organization." },
+  {
+    id: "employee",
+    label: "Employees",
+    headline: "Do it yourself, without emailing HR.",
+    points: ["Check in and out, and see your own attendance", "Apply for leave and follow the request", "Ask a teammate to swap a shift", "Raise a ticket or ask the HR assistant"],
+  },
+  {
+    id: "hr",
+    label: "HR managers",
+    headline: "Decisions in one place, not twenty threads.",
+    points: ["Approve leave and shift swaps", "Post jobs and review ranked applicants", "Schedule interviews from the app", "Resolve employee tickets with the full context"],
+  },
+  {
+    id: "admin",
+    label: "Admins",
+    headline: "Set the rules once. They apply everywhere.",
+    points: ["Configure leave policies and shifts", "Organize departments and teams", "Review attendance, leave and ticket reports", "Decide who can see and change what"],
+  },
+  {
+    id: "super",
+    label: "Super admins",
+    headline: "Oversight across the whole organization.",
+    points: ["Manage accounts and access levels", "See activity across every department", "Control roles and account status", "Keep the workspace secure"],
+  },
 ];
 
 export function Roles() {
   return (
-    <section id="roles" className="scroll-mt-16 bg-[#e9f0f3]">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-11 px-6 py-24">
-        <Reveal className="flex max-w-[640px] flex-col gap-3.5">
-          <span className="text-[13px] font-extrabold tracking-[0.08em] text-[#3f6a7e]">BUILT FOR EVERY ROLE</span>
-          <h2 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[42px]">
-            The right tools for the right people.
+    <section id="roles" className="scroll-mt-24 border-t border-[#d9dcd4]">
+      <div className="mx-auto max-w-[1240px] px-6 py-24">
+        <Reveal className="max-w-[720px]">
+          <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1f5f7a]">03 / Roles</p>
+          <h2 className="mt-5 text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] text-[#0e1a20] sm:text-[52px]">
+            Everyone sees their own side of HR.
           </h2>
         </Reveal>
-        <div className="flex flex-wrap gap-5">
-          {roles.map((r, i) => (
-            <Reveal key={r.title} delay={i * 0.05} className="min-w-0 flex-[1_1_240px]">
-              <div className="flex h-full flex-col gap-2.5 rounded-[20px] bg-white p-6">
-                <h3 className="text-[19px] font-extrabold">{r.title}</h3>
-                <p className="text-[15px] leading-relaxed text-slate-600">{r.body}</p>
+
+        <Tabs defaultValue="employee" orientation="vertical" className="mt-14 grid gap-10 lg:grid-cols-[1fr_1.5fr] lg:gap-20">
+          <TabsList className="h-auto flex-col items-stretch justify-start gap-0 rounded-none bg-transparent p-0">
+            {roles.map((r) => (
+              <TabsTrigger
+                key={r.id}
+                value={r.id}
+                className="justify-start rounded-none border-t border-[#d9dcd4] bg-transparent px-0 py-5 text-left text-[26px] font-extrabold tracking-[-0.02em] text-[#5f7079] shadow-none transition-colors last:border-b hover:text-[#0e1a20] data-[state=active]:bg-transparent data-[state=active]:text-[#0e1a20] data-[state=active]:shadow-none data-[state=active]:border-l-4 data-[state=active]:border-l-[#e2552d] data-[state=active]:pl-5 sm:text-[32px]"
+              >
+                {r.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          {roles.map((r) => (
+            <TabsContent key={r.id} value={r.id} className="mt-0">
+              <div className="rounded-xl border border-[#d9dcd4] bg-white p-8 sm:p-10">
+                <h3 className="text-[26px] font-extrabold leading-tight tracking-[-0.025em] text-[#0e1a20] sm:text-[32px]">{r.headline}</h3>
+                <ul className="mt-8 divide-y divide-[#eef0ea]">
+                  {r.points.map((p, i) => (
+                    <li key={p} className="flex gap-5 py-4 text-[17px] text-[#2c3d46]">
+                      <span className="font-mono text-sm font-semibold text-[#5f7079]">0{i + 1}</span>
+                      {p}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </Reveal>
+            </TabsContent>
           ))}
-        </div>
+        </Tabs>
       </div>
     </section>
   );

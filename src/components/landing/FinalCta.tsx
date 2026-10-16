@@ -1,28 +1,35 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 import { Reveal } from "./Reveal";
 
 export function FinalCta() {
   return (
-    <section className="mx-auto max-w-[1200px] px-6 pb-24">
-      <Reveal>
-        <div className="flex flex-col items-center gap-5 rounded-[32px] bg-[#3f6a7e] px-6 py-16 text-center text-white sm:px-10">
-          <h2 className="max-w-[720px] text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[44px]">
-            Give your HR team its time back.
+    <section className="bg-[#0e1a20] text-white">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-10 px-6 py-24">
+        <Reveal className="max-w-[760px]">
+          <h2 className="text-[40px] font-extrabold leading-[1] tracking-[-0.045em] sm:text-[68px]">
+            Stop running HR out of spreadsheets.
           </h2>
-          <p className="max-w-[560px] text-lg leading-relaxed text-slate-200">
-            Create your workspace and bring attendance, leave and hiring together today.
+          <p className="mt-6 max-w-[520px] text-lg leading-relaxed text-slate-300">
+            Create your workspace and bring attendance, leave and hiring into one system.
           </p>
-          <div className="mt-2 flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg" className="h-[52px] rounded-2xl bg-white px-8 text-base font-extrabold text-slate-900 hover:bg-slate-100">
-              <Link href="/signup">Create an account</Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-[52px] rounded-2xl border-2 border-[#a9c4d0] bg-transparent px-8 text-base font-bold text-white hover:bg-white/10 hover:text-white">
-              <Link href="/login">Log in</Link>
-            </Button>
-          </div>
+        </Reveal>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+          <Link
+            href="/signup"
+            className="inline-flex h-14 items-center gap-2 rounded-lg bg-white px-8 text-base font-bold text-[#0e1a20] transition-colors hover:bg-[#bfe3f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e1a20]"
+          >
+            Create an account
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/login"
+            className="rounded-sm text-base font-bold text-white underline decoration-white/40 underline-offset-8 hover:decoration-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            Log in
+          </Link>
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }
