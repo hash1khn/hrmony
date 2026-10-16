@@ -5,7 +5,7 @@ import { ProductMock } from "./ProductMock";
 export function HeroMedia() {
   return (
     <div className="relative pb-24 sm:pb-28 lg:pb-32">
-      <Parallax className="aspect-[4/3] rounded-xl sm:aspect-[5/4] lg:aspect-[4/5]">
+      <Parallax className="aspect-[4/3] rounded-xl sm:aspect-[5/4] lg:aspect-[6/5]">
         <Image
           src="/images/landing/team-review.jpg"
           alt="Three colleagues reviewing something together on a desktop computer"

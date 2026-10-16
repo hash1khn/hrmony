@@ -6,7 +6,7 @@ import { HeroMedia } from "./HeroMedia";
 export function Hero() {
   return (
     <section id="top" className="overflow-hidden">
-      <div className="mx-auto grid max-w-[1240px] items-center gap-14 px-6 pb-24 pt-16 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
+      <div className="mx-auto grid max-w-[1240px] items-center gap-14 px-6 pb-20 pt-28 lg:grid-cols-[1.05fr_1fr] lg:pt-32">
         <Reveal className="flex flex-col gap-8">
           <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1f5f7a]">
             HR management system, with AI hiring
