@@ -7,6 +7,7 @@ import { Features } from "./Features";
 import { AiHiring } from "./AiHiring";
 import { Roles } from "./Roles";
 import { Security } from "./Security";
+import { Pricing } from "./Pricing";
 import { Faq } from "./Faq";
 import { FinalCta } from "./FinalCta";
 import { LandingFooter } from "./LandingFooter";
@@ -30,6 +31,7 @@ export function LandingPage() {
         <AiHiring />
         <Roles />
         <Security />
+        <Pricing />
         <Faq />
         <FinalCta />
       </main>

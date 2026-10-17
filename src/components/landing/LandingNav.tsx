@@ -9,11 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const links = [
-  { label: "Features", href: "#features", id: "features" },
-  { label: "Hiring", href: "#ai", id: "ai" },
-  { label: "Roles", href: "#roles", id: "roles" },
-  { label: "Security", href: "#security", id: "security" },
-  { label: "FAQ", href: "#faq", id: "faq" },
+  { label: "Features", href: "/#features", id: "features" },
+  { label: "Hiring", href: "/#ai", id: "ai" },
+  { label: "Roles", href: "/#roles", id: "roles" },
+  { label: "Security", href: "/#security", id: "security" },
+  { label: "Pricing", href: "/#pricing", id: "pricing" },
+  { label: "FAQ", href: "/#faq", id: "faq" },
 ];
 
 const focusRing =
@@ -56,7 +57,7 @@ export function LandingNav() {
       }`}
     >
       <div className="mx-auto flex h-20 max-w-[1240px] items-center justify-between gap-4 px-4 lg:px-6">
-        <Link href="#top" aria-label="HRMony home" className={`flex shrink-0 items-center rounded-md ${focusRing}`}>
+        <Link href="/" aria-label="HRMony home" className={`flex shrink-0 items-center rounded-md ${focusRing}`}>
           <Image src="/logo.svg" alt="HRMony" width={160} height={87} priority className="h-14 w-auto sm:h-16" />
         </Link>
 

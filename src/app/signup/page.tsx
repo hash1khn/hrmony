@@ -47,6 +47,11 @@ export default function SignUpPage() {
       return;
     }
 
+    // Plan chosen on the pricing page (?plan=<slug>); the backend ignores unknown slugs.
+    const planParam = new URLSearchParams(window.location.search).get("plan");
+    const planSlug =
+      planParam && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(planParam) ? planParam : undefined;
+
     const result = await signup({
       email: formData.email,
       password: formData.password,
@@ -54,6 +59,7 @@ export default function SignUpPage() {
       last_name: formData.lastName,
       phone: formData.phone,
       organization_name: formData.organization,
+      plan_slug: planSlug,
       // Role will be assigned by backend - not sent from frontend for security
     });
 

@@ -43,6 +43,8 @@ export interface SignupCredentials {
   last_name: string;
   phone?: string;
   organization_name?: string;
+  /** Slug of a public plan chosen on the pricing page */
+  plan_slug?: string;
   role?: UserRole;
 }
 

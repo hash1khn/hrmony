@@ -79,6 +79,7 @@ const DashboardHeader = () => {
         return [
           "Dashboard",
           "Organizations",
+          "Plans",
           "System Settings",
           "Audit Log",
           "Reports",
@@ -131,6 +132,7 @@ const DashboardHeader = () => {
         return {
           Dashboard: "/superadmin",
           Organizations: "/superadmin/organizations",
+          Plans: "/superadmin/plans",
           "System Settings": "/superadmin/settings",
           Reports: "/superadmin/reports",
         };
@@ -307,7 +309,8 @@ const DashboardHeader = () => {
               </Button>
             </Link>
 
-            <NotificationBell />
+            {/* Notifications are organization-scoped; the API excludes super admins */}
+            {role !== "super_admin" && <NotificationBell />}
 
             <UserDropdown
               style={{
@@ -329,9 +332,11 @@ const DashboardHeader = () => {
               </Button>
             </Link>
 
-            <NotificationBell
-              buttonClassName="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
-            />
+            {role !== "super_admin" && (
+              <NotificationBell
+                buttonClassName="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
+              />
+            )}
 
             <Button
               variant="ghost"

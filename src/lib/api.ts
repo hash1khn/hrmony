@@ -20,6 +20,12 @@ import {
   CalendarFeedItem,
 } from "@/types/organization.types";
 import {
+  Plan,
+  CreatePlanDto,
+  UpdatePlanDto,
+  PlanPaginatedResponse,
+} from "@/types/plan.types";
+import {
   LeaveType,
   CreateLeaveTypeDto,
   UpdateLeaveTypeDto,
@@ -422,6 +428,69 @@ class ApiClient {
     return this.request<Organization>(`/organization/update/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
+    });
+  }
+
+  // Plans API methods (super admin)
+  async getPlans(query?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    is_active?: boolean;
+  }): Promise<ApiResponse<PlanPaginatedResponse>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", String(query.page));
+    if (query?.limit) params.append("limit", String(query.limit));
+    if (query?.search) params.append("search", query.search);
+    if (query?.is_active !== undefined)
+      params.append("is_active", String(query.is_active));
+    const qs = params.toString();
+    return this.request<PlanPaginatedResponse>(
+      `/plans/search${qs ? `?${qs}` : ""}`,
+      { method: "GET" }
+    );
+  }
+
+  async createPlan(data: CreatePlanDto): Promise<ApiResponse<Plan>> {
+    return this.request<Plan>("/plans/create", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updatePlan(id: number, data: UpdatePlanDto): Promise<ApiResponse<Plan>> {
+    return this.request<Plan>(`/plans/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deletePlan(id: number): Promise<ApiResponse<{ id: number }>> {
+    return this.request<{ id: number }>(`/plans/delete/${id}`, {
+      method: "DELETE",
+    });
+  }
+
+  async reorderPlans(ids: number[]): Promise<ApiResponse<{ ids: number[] }>> {
+    return this.request<{ ids: number[] }>("/plans/reorder", {
+      method: "PUT",
+      body: JSON.stringify({ ids }),
+    });
+  }
+
+  // Super admin: all organizations
+  async searchOrganizations(query?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+  }): Promise<ApiResponse<{ items: Organization[]; pagination: PlanPaginatedResponse["pagination"] }>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", String(query.page));
+    if (query?.limit) params.append("limit", String(query.limit));
+    if (query?.search) params.append("search", query.search);
+    const qs = params.toString();
+    return this.request(`/organization/search${qs ? `?${qs}` : ""}`, {
+      method: "GET",
     });
   }
 

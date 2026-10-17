@@ -12,7 +12,7 @@ export function Faq() {
   return (
     <section id="faq" className="mx-auto grid max-w-[1240px] scroll-mt-24 gap-10 px-6 py-24 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
       <Reveal>
-        <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1f5f7a]">05 / FAQ</p>
+        <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1f5f7a]">06 / FAQ</p>
         <h2 className="mt-5 text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] text-[#0e1a20] sm:text-[52px]">
           Common questions.
         </h2>

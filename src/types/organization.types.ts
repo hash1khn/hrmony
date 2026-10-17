@@ -6,7 +6,8 @@ export interface Organization {
   phone?: string;
   email?: string;
   website?: string;
-  plan_id?: number;
+  plan_id?: number | null;
+  status?: 'active' | 'inactive' | 'pending';
   created_at: string;
   updated_at?: string;
   _count?: {
@@ -22,7 +23,7 @@ export interface UpdateOrganizationDto {
   phone?: string;
   email?: string;
   website?: string;
-  plan_id?: number;
+  plan_id?: number | null;
 }
 
 export interface OrganizationResponse {

@@ -5,8 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Shield, Users, Settings, Database, BarChart3, AlertTriangle } from "lucide-react";
 import WelcomeBanner from "@/components/WelcomeBanner";
-import CalendarCard from "@/components/CalendarCard";
-import UpcomingEventsCard from "@/components/UpcomingEventsCard";
 
 const SuperAdminDashboard = () => {
   return (
@@ -75,12 +73,6 @@ const SuperAdminDashboard = () => {
             <p className="text-xs text-muted-foreground">Total storage used</p>
           </CardContent>
         </Card>
-      </div>
-
-      {/* Calendar and Upcoming Events Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <CalendarCard />
-        <UpcomingEventsCard />
       </div>
 
       {/* Main Content Area */}

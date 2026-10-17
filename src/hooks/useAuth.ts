@@ -36,6 +36,7 @@ export function useSignup() {
     last_name: string;
     phone?: string;
     organization_name?: string;
+    plan_slug?: string;
     role?: UserRole;
   }) => {
     try {
