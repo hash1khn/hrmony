@@ -282,6 +282,15 @@ class ApiClient {
   async logout(): Promise<void> {
     console.log("Logging out...");
 
+    // Revoke the token server-side (best effort)
+    if (this.getToken()) {
+      try {
+        await this.request<null>("/auth/logout", { method: "POST" });
+      } catch {
+        // Token may already be invalid; local sign-out still proceeds
+      }
+    }
+
     // Remove token after the request (whether successful or not)
     this.removeToken();
   }
@@ -291,6 +300,33 @@ class ApiClient {
       method: "POST",
       body: JSON.stringify({ email }),
     });
+  }
+
+  async resetPassword(token: string, password: string): Promise<ApiResponse<null>> {
+    return this.request<null>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    });
+  }
+
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<ApiResponse<{ access_token: string }>> {
+    const response = await this.request<{ access_token: string }>("/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
+    });
+
+    // All previous tokens are revoked; keep the session alive with the new one
+    if (response.data?.access_token) {
+      this.setToken(response.data.access_token);
+    }
+
+    return response;
   }
 
   // Generic methods for other API calls
