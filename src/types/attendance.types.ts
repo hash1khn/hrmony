@@ -98,6 +98,11 @@ export interface AttendanceQueryDto {
   to?: string; // YYYY-MM-DD
   page?: number;
   limit?: number; // server max 500 (org-wide list)
+  /**
+   * When true, merge this page into existing `attendances` by row `id` instead of replacing.
+   * Used to supplement a capped multi-day fetch with a full today-only page so HR/admin match.
+   */
+  mergeIntoState?: boolean;
 }
 
 // Attendance Summary

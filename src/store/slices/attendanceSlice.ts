@@ -60,7 +60,14 @@ export const fetchAttendances = createAsyncThunk(
   'attendance/fetchAttendances',
   async (query?: AttendanceQueryDto) => {
     try {
-      const response = await apiClient.getAttendances(query);
+      let mergeIntoState = false;
+      let apiQuery: AttendanceQueryDto | undefined;
+      if (query) {
+        const { mergeIntoState: mergeFlag, ...rest } = query;
+        mergeIntoState = mergeFlag === true;
+        apiQuery = rest;
+      }
+      const response = await apiClient.getAttendances(apiQuery);
       const payload = response?.data as
         | { items?: Attendance[]; data?: Attendance[]; pagination?: AttendanceState['pagination'] }
         | undefined;
@@ -79,9 +86,10 @@ export const fetchAttendances = createAsyncThunk(
             hasNext: false,
             hasPrev: false,
           },
+          mergeIntoState,
         };
       }
-      return { attendances: [], pagination: initialState.pagination };
+      return { attendances: [], pagination: initialState.pagination, mergeIntoState };
     } catch (err: unknown) {
       throw new Error(err instanceof Error ? err.message : 'Failed to fetch attendances');
     }
@@ -163,8 +171,16 @@ const attendanceSlice = createSlice({
       })
       .addCase(fetchAttendances.fulfilled, (state, action) => {
         state.listLoading = false;
-        state.attendances = action.payload.attendances;
-        state.pagination = action.payload.pagination;
+        if (action.payload.mergeIntoState) {
+          const byId = new Map(state.attendances.map((a) => [a.id, a]));
+          for (const row of action.payload.attendances) {
+            byId.set(row.id, row);
+          }
+          state.attendances = Array.from(byId.values());
+        } else {
+          state.attendances = action.payload.attendances;
+          state.pagination = action.payload.pagination;
+        }
       })
       .addCase(fetchAttendances.rejected, (state, action) => {
         state.listLoading = false;
