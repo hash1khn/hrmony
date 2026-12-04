@@ -64,7 +64,6 @@ function canCreate(role?: UserRole): boolean {
  * Admin: always allowed (backend enforces org scope, not ownership).
  * Employee: never allowed.
  */
-// HR ownership check: backend numeric user ID not available in auth state — edit/delete hidden for HR managers; backend still enforces 403
 function canMutate(role?: UserRole): boolean {
   if (role === UserRole.ADMIN) return true;
   // HR_MANAGER ownership cannot be determined reliably in the frontend
