@@ -419,11 +419,12 @@ export default function EmployeeDetailPage() {
       if (editForm.status) {
         updateData.status = editForm.status;
       }
-      if (editForm.gender) updateData.gender = editForm.gender;
-      if (editForm.address) updateData.address = editForm.address;
-      if (editForm.linkedin_url) updateData.linkedin_url = editForm.linkedin_url;
-      if (editForm.twitter_url) updateData.twitter_url = editForm.twitter_url;
-      if (editForm.instagram_url) updateData.instagram_url = editForm.instagram_url;
+      // Always send these so a cleared field is saved as empty (EMP-09)
+      updateData.gender = editForm.gender;
+      updateData.address = editForm.address;
+      updateData.linkedin_url = editForm.linkedin_url;
+      updateData.twitter_url = editForm.twitter_url;
+      updateData.instagram_url = editForm.instagram_url;
       if (editForm.employment_type) updateData.employment_type = editForm.employment_type;
       if (editForm.work_model) updateData.work_model = editForm.work_model;
       

@@ -310,11 +310,12 @@ export const updateEmployee = createAsyncThunk(
       }
       
       // Add new fields
-      if (data.gender) apiData.gender = data.gender;
-      if (data.address) apiData.address = data.address;
-      if (data.linkedin_url) apiData.linkedin_url = data.linkedin_url;
-      if (data.twitter_url) apiData.twitter_url = data.twitter_url;
-      if (data.instagram_url) apiData.instagram_url = data.instagram_url;
+      // Pass blanks through: the API clears these fields on an empty string
+      if (data.gender !== undefined) apiData.gender = data.gender;
+      if (data.address !== undefined) apiData.address = data.address;
+      if (data.linkedin_url !== undefined) apiData.linkedin_url = data.linkedin_url;
+      if (data.twitter_url !== undefined) apiData.twitter_url = data.twitter_url;
+      if (data.instagram_url !== undefined) apiData.instagram_url = data.instagram_url;
       if (data.employment_type) apiData.employment_type = data.employment_type;
       if (data.work_model) apiData.work_model = data.work_model;
       if (data.cnic) apiData.cnic = data.cnic;
