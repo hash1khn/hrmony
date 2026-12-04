@@ -19,6 +19,9 @@ import {
   Organization,
   UpdateOrganizationDto,
   CalendarFeedItem,
+  Holiday,
+  CreateHolidayDto,
+  UpdateHolidayDto,
 } from "@/types/organization.types";
 import {
   Plan,
@@ -1608,8 +1611,8 @@ class ApiClient {
   }
 
   // ── Holidays ──────────────────────────────────────────────────────────────
-  async createHoliday(data: { name: string; date: string; description?: string; is_recurring?: boolean }): Promise<ApiResponse<any>> {
-    return this.request<any>(`/organization/holiday/create`, {
+  async createHoliday(data: CreateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/holiday/create`, {
       method: "POST",
       body: JSON.stringify(data),
     });
@@ -1626,8 +1629,8 @@ class ApiClient {
     return this.request<any>(`/organization/holiday/search${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
 
-  async updateHoliday(id: number, data: { name?: string; date?: string; description?: string; is_recurring?: boolean }): Promise<ApiResponse<any>> {
-    return this.request<any>(`/organization/holiday/update/${id}`, {
+  async updateHoliday(id: number, data: UpdateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/holiday/update/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });

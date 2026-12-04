@@ -326,7 +326,7 @@ export const deleteTaxSlab = createAsyncThunk(
 // ─── Holiday Thunks ──────────────────────────────────────────────────────────────────────
 export const fetchHolidays = createAsyncThunk(
   'organization/fetchHolidays',
-  async (query: { year?: number } | undefined, { rejectWithValue }) => {
+  async (query: { year?: number; limit?: number } | undefined, { rejectWithValue }) => {
     try {
       const response = await apiClient.getHolidays(query);
       const items = response?.data?.items ?? response?.data ?? [];

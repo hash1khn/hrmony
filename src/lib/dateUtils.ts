@@ -35,3 +35,8 @@ export function toLocalDateKey(iso: string | undefined | null): string {
   }
   return localDateString(d);
 }
+
+export function formatDateOnly(value: string): string {
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}

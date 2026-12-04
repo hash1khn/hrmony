@@ -46,6 +46,7 @@ export interface Holiday {
 export interface CreateHolidayDto {
   name: string;
   date: string;
+  end_date?: string;
   description?: string;
   is_recurring?: boolean;
 }
@@ -53,6 +54,7 @@ export interface CreateHolidayDto {
 export interface UpdateHolidayDto {
   name?: string;
   date?: string;
+  end_date?: string;
   description?: string;
   is_recurring?: boolean;
 }
