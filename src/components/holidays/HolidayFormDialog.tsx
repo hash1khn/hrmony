@@ -36,8 +36,8 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
     setForm(
       holiday
         ? {
-            name: holiday.name,
-            date: holiday.date.split('T')[0],
+            name: holiday.name ?? '',
+            date: (holiday.date ?? '').slice(0, 10),
             end_date: '',
             description: holiday.description || '',
             is_recurring: !!holiday.is_recurring,
