@@ -40,7 +40,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
             date: holiday.date.split('T')[0],
             end_date: '',
             description: holiday.description || '',
-            is_recurring: holiday.is_recurring,
+            is_recurring: !!holiday.is_recurring,
           }
         : EMPTY_FORM,
     );
@@ -65,7 +65,10 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
         if (createHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
         toast({ title: 'Holiday Added', description: `${form.name} has been added.` });
       }
-      dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
+      const refreshed = await dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
+      if (fetchHolidays.rejected.match(refreshed)) {
+        toast({ title: 'Holiday list not refreshed', description: 'The holiday was saved. Reload the page to see every day.', variant: 'destructive' });
+      }
       onOpenChange(false);
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to save holiday', variant: 'destructive' });
@@ -75,7 +78,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -114,13 +117,15 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
                 min={form.date}
                 value={form.end_date}
                 onChange={(e) => setForm({ ...form, end_date: e.target.value })}
+                aria-invalid={rangeError}
+                aria-describedby={rangeError ? 'holiday-end-date-error holiday-end-date-hint' : 'holiday-end-date-hint'}
               />
             </div>
           </div>
           {rangeError && (
-            <p className="text-sm text-red-500">End date must be on or after the start date</p>
+            <p id="holiday-end-date-error" role="alert" className="text-sm text-red-500">End date must be on or after the start date</p>
           )}
-          <p className="text-sm text-muted-foreground">
+          <p id="holiday-end-date-hint" className="text-sm text-muted-foreground">
             {holiday
               ? 'Set an end date to add the following days as copies of this holiday.'
               : 'Leave empty for a one-day holiday.'}
@@ -145,7 +150,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
           <Button onClick={handleSave} disabled={saving || rangeError}>
             {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
             {holiday ? 'Update Holiday' : 'Add Holiday'}
