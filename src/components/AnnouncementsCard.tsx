@@ -53,9 +53,9 @@ function canCreate(role?: UserRole): boolean {
 
 /**
  * HR ownership check:
- * The frontend auth state only exposes user.id as an auth account UUID (string).
- * The backend's posted_by is a numeric public_users.id — a different ID space.
- * These cannot be compared in the frontend.
+ * After login the frontend auth state holds the numeric public_users.id as user.id,
+ * but after a page reload (verify-token) user.id is absent.
+ * So user.id cannot be reliably compared with posted_by in the frontend.
  *
  * For HR managers, edit/delete are therefore hidden in the UI.
  * The backend still enforces ownership via a 403 on any unauthorised attempt,
@@ -68,7 +68,7 @@ function canCreate(role?: UserRole): boolean {
 function canMutate(role?: UserRole): boolean {
   if (role === UserRole.ADMIN) return true;
   // HR_MANAGER ownership cannot be determined reliably in the frontend
-  // because user.id is an auth account UUID while posted_by is a numeric DB id.
+  // because user.id is absent after a page reload while posted_by is a numeric DB id.
   // Hide edit/delete for HR managers; backend 403 guards actual mutations.
   return false;
 }

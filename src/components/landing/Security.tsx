@@ -2,7 +2,7 @@ import { Reveal } from "./Reveal";
 
 const items = [
   { title: "Role-based access", body: "Roles decide who sees what. Employees see their own records. HR and admins see what their role allows." },
-  { title: "Secure sign-in", body: "Token-based authentication with signed JWTs, with protected routes on every dashboard." },
+  { title: "Secure sign-in", body: "Token-based authentication with signed JWTs and protected routes on every dashboard." },
   { title: "Works on any device", body: "Installable as a mobile app, with an offline screen when the connection drops." },
 ];
 
