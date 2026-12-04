@@ -35,6 +35,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, deleteEmployee, setSelectedEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
@@ -77,6 +78,7 @@ export default function EmployeeManagement({
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
+  const [selectedWorkModel, setSelectedWorkModel] = useState("");
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
@@ -97,6 +99,7 @@ export default function EmployeeManagement({
     salary: '',
     hire_date: new Date().toISOString().split('T')[0],
     role: 'employee' as 'employee' | 'hr_manager',
+    work_model: '',
   });
 
   const statuses = ["All", "Active", "Inactive", "On Leave"];
@@ -113,13 +116,14 @@ export default function EmployeeManagement({
       // Pass status as-is (thunk will map to employment_status)
       filtersToApply.status = selectedStatus;
     }
+    if (selectedWorkModel) filtersToApply.workModel = selectedWorkModel;
 
     dispatch(fetchEmployees({
       page: currentPage,
       pageSize: pageSize,
       filters: filtersToApply,
     }));
-  }, [dispatch, currentPage, pageSize, searchTerm, selectedDepartment, selectedStatus]);
+  }, [dispatch, currentPage, pageSize, searchTerm, selectedDepartment, selectedStatus, selectedWorkModel]);
 
   // Update Redux filters when local filter state changes
   useEffect(() => {
@@ -127,13 +131,14 @@ export default function EmployeeManagement({
     if (searchTerm) filtersToApply.searchTerm = searchTerm;
     if (selectedDepartment && selectedDepartment !== "") filtersToApply.department = selectedDepartment;
     if (selectedStatus && selectedStatus !== "All") filtersToApply.status = selectedStatus;
+    if (selectedWorkModel) filtersToApply.workModel = selectedWorkModel;
     
     dispatch(setFilters(filtersToApply));
     // Reset to first page when filters change
     if (currentPage !== 1) {
       dispatch(setCurrentPage(1));
     }
-  }, [searchTerm, selectedDepartment, selectedStatus, dispatch, currentPage]);
+  }, [searchTerm, selectedDepartment, selectedStatus, selectedWorkModel, dispatch, currentPage]);
 
   // Listen for custom event to open add employee modal (from HR management page)
   useEffect(() => {
@@ -211,6 +216,9 @@ export default function EmployeeManagement({
       if (newEmployee.salary && newEmployee.salary.trim() !== '') {
         employeeData.salary = parseFloat(newEmployee.salary);
       }
+      if (newEmployee.work_model) {
+        employeeData.work_model = newEmployee.work_model;
+      }
 
       console.log('Dispatching createEmployee with:', employeeData);
       const result: any = await dispatch(createEmployee(employeeData)).unwrap();
@@ -241,6 +249,7 @@ export default function EmployeeManagement({
         salary: '',
         hire_date: new Date().toISOString().split('T')[0],
         role: 'employee',
+        work_model: '',
       });
       setShowAddEmployee(false);
       
@@ -569,6 +578,19 @@ export default function EmployeeManagement({
                     </option>
                   ))}
                 </select>
+                <select
+                  aria-label="Filter by work model"
+                  className="px-3 py-2 border border-input rounded-md min-w-[150px]"
+                  value={selectedWorkModel}
+                  onChange={(e) => setSelectedWorkModel(e.target.value)}
+                >
+                  <option value="">All Work Models</option>
+                  {WORK_MODEL_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
                 <Button variant="outline" onClick={() => {
                   toast({
                     title: "Export Started",
@@ -612,6 +634,7 @@ export default function EmployeeManagement({
                 {selectedStatus && selectedStatus !== "All"
                   ? `(${selectedStatus})`
                   : ""}
+                {selectedWorkModel ? ` · ${workModelLabel(selectedWorkModel)}` : ""}
               </p>
             </div>
           </CardContent>
@@ -850,6 +873,22 @@ export default function EmployeeManagement({
                   onChange={(e) => setNewEmployee({...newEmployee, hire_date: e.target.value})}
                 />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="work_model">Work Model</Label>
+              <select
+                id="work_model"
+                className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                value={newEmployee.work_model}
+                onChange={(e) => setNewEmployee({...newEmployee, work_model: e.target.value})}
+              >
+                <option value="">Not set</option>
+                {WORK_MODEL_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
           <DialogFooter>
