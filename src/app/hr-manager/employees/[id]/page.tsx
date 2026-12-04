@@ -16,6 +16,7 @@ import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   ArrowLeft, 
@@ -542,7 +543,7 @@ export default function EmployeeDetailPage() {
     avatar: selectedEmployee.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${selectedEmployee.name}`,
     address: selectedEmployee.address || "—",
     employmentType: selectedEmployee.employment_type || "—",
-    workModel: selectedEmployee.work_model || "—",
+    workModel: workModelLabel(selectedEmployee.work_model),
     gender: selectedEmployee.gender || "—",
     dob: selectedEmployee.dob || "—",
     social: {
@@ -727,9 +728,10 @@ export default function EmployeeDetailPage() {
                     value={editForm.work_model}
                     onChange={(e) => setEditForm({...editForm, work_model: e.target.value})}
                   >
-                    <option value="On-site">On-site</option>
-                    <option value="Hybrid">Hybrid</option>
-                    <option value="Remote">Remote</option>
+                    <option value="" disabled>Select work model</option>
+                    {WORK_MODEL_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
                   </select>
                 </div>
               </div>

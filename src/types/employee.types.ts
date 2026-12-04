@@ -1,3 +1,5 @@
+import type { WorkModel } from "@/constants/employee.constant";
+
 // Employee Types for Redux Store
 
 export interface Employee {
@@ -25,7 +27,7 @@ export interface Employee {
   twitter_url?: string;
   instagram_url?: string;
   employment_type?: string;
-  work_model?: string;
+  work_model?: WorkModel | null;
   dob?: string;
   leave_balances?: any[];
   employee_allowances?: any[];
@@ -45,7 +47,7 @@ export interface CreateEmployeeDto {
   gender?: string;
   address?: string;
   employment_type?: string;
-  work_model?: string;
+  work_model?: WorkModel | null;
 }
 
 export interface UpdateEmployeeDto {
@@ -60,7 +62,7 @@ export interface UpdateEmployeeDto {
   twitter_url?: string;
   instagram_url?: string;
   employment_type?: string;
-  work_model?: string;
+  work_model?: WorkModel | null;
   cnic?: string;
 }
 
@@ -69,6 +71,7 @@ export interface EmployeeFilters {
   department?: string;
   status?: string;
   manager?: string;
+  workModel?: string;
 }
 
 export interface EmployeeState {

@@ -36,6 +36,7 @@ export default function AddLeaveTypeModal({
     annual_allowance: '',
     requires_approval: true,
     carry_forward: false,
+    is_paid: true,
     max_consecutive_days: '',
   });
   
@@ -81,6 +82,7 @@ export default function AddLeaveTypeModal({
           : undefined,
         requires_approval: formData.requires_approval,
         carry_forward: formData.carry_forward,
+        is_paid: formData.is_paid,
         max_consecutive_days: formData.max_consecutive_days.trim()
           ? parseInt(formData.max_consecutive_days)
           : undefined,
@@ -117,6 +119,7 @@ export default function AddLeaveTypeModal({
       annual_allowance: '',
       requires_approval: true,
       carry_forward: false,
+      is_paid: true,
       max_consecutive_days: '',
     });
     setErrors({});
@@ -196,6 +199,25 @@ export default function AddLeaveTypeModal({
             <p className="text-xs text-muted-foreground">
               Maximum number of consecutive days that can be taken for this leave type
             </p>
+          </div>
+
+          {/* Paid Leave */}
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="is-paid" className="text-base cursor-pointer">
+                Paid Leave
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                {formData.is_paid
+                  ? 'Employees keep full pay for days taken on this leave'
+                  : 'Days taken on this leave are deducted from salary in payroll'}
+              </p>
+            </div>
+            <Switch
+              id="is-paid"
+              checked={formData.is_paid}
+              onCheckedChange={(checked) => handleInputChange('is_paid', checked)}
+            />
           </div>
 
           {/* Requires Approval */}

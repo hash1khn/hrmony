@@ -720,6 +720,7 @@ class ApiClient {
       search?: string;
       department_id?: number;
       employment_status?: string;
+      work_model?: string;
       manager_id?: number;
       position?: string;
       hire_date_from?: string;
@@ -736,6 +737,7 @@ class ApiClient {
     if (params?.search) queryParams.append("search", params.search);
     if (params?.department_id) queryParams.append("department_id", params.department_id.toString());
     if (params?.employment_status) queryParams.append("employment_status", params.employment_status);
+    if (params?.work_model) queryParams.append("work_model", params.work_model);
     if (params?.manager_id) queryParams.append("manager_id", params.manager_id.toString());
     if (params?.position) queryParams.append("position", params.position);
     if (params?.hire_date_from) queryParams.append("hire_date_from", params.hire_date_from);

@@ -43,6 +43,9 @@ export function buildCreateEmployeeApiPayload(employeeData: any): any {
   if (employeeData.role !== undefined && employeeData.role !== '') {
     apiData.role = employeeData.role;
   }
+  if (employeeData.work_model) {
+    apiData.work_model = employeeData.work_model;
+  }
 
   Object.keys(apiData).forEach((key) => {
     if (
@@ -165,6 +168,9 @@ export const fetchEmployees = createAsyncThunk(
           'Terminated': 'terminated',
         };
         apiParams.employment_status = statusMap[filters.status] || filters.status;
+      }
+      if (filters.workModel) {
+        apiParams.work_model = filters.workModel;
       }
       if (filters.manager) {
         const managerId = parseInt(filters.manager);

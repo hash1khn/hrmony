@@ -5,6 +5,7 @@ export interface LeaveType {
   annual_allowance?: number;
   requires_approval?: boolean;
   carry_forward?: boolean;
+  is_paid?: boolean;
   max_consecutive_days?: number;
   organization_id: number;
   created_at: string;
@@ -20,6 +21,7 @@ export interface CreateLeaveTypeDto {
   annual_allowance?: number;
   requires_approval?: boolean;
   carry_forward?: boolean;
+  is_paid?: boolean;
   max_consecutive_days?: number;
 }
 
@@ -28,6 +30,7 @@ export interface UpdateLeaveTypeDto {
   annual_allowance?: number;
   requires_approval?: boolean;
   carry_forward?: boolean;
+  is_paid?: boolean;
   max_consecutive_days?: number;
 }
 
