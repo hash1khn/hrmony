@@ -49,6 +49,18 @@ export interface Ticket {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  /** Oldest first. Present on detail and status-change responses (TICKET-03). */
+  status_history?: TicketStatusHistoryEntry[];
+}
+
+// One status change on a ticket (TICKET-03)
+export interface TicketStatusHistoryEntry {
+  id: number;
+  from_status: TICKET_STATUS | null;
+  to_status: TICKET_STATUS;
+  note: string | null;
+  changed_by_name: string | null;
+  created_at: string;
 }
 
 // Create Ticket DTO
@@ -129,6 +141,13 @@ export const PRIORITY_LABELS: Record<TICKET_PRIORITY, string> = {
 };
 
 // Status Display Labels
+// Status changes HR/Admin may make; mirrors TICKET_STATUS_TRANSITIONS on the backend
+export const STATUS_TRANSITIONS: Record<TICKET_STATUS, TICKET_STATUS[]> = {
+  [TICKET_STATUS.OPEN]: [TICKET_STATUS.IN_PROGRESS, TICKET_STATUS.CLOSED],
+  [TICKET_STATUS.IN_PROGRESS]: [TICKET_STATUS.OPEN, TICKET_STATUS.CLOSED],
+  [TICKET_STATUS.CLOSED]: [TICKET_STATUS.OPEN],
+};
+
 export const STATUS_LABELS: Record<TICKET_STATUS, string> = {
   [TICKET_STATUS.OPEN]: 'Open',
   [TICKET_STATUS.IN_PROGRESS]: 'In Progress',

@@ -83,6 +83,7 @@ import {
   STATUS_LABELS,
   PaginatedTicketResponse,
 } from '@/types/ticket.types';
+import TicketStatusPanel from '@/components/tickets/TicketStatusPanel';
 
 export default function HRManagerTickets() {
   const dispatch = useAppDispatch();
@@ -286,14 +287,15 @@ export default function HRManagerTickets() {
     void refreshOrgTicketKpis();
   };
 
-  const handleUpdateStatus = async (ticketId: number, status: TICKET_STATUS) => {
-    const result = await dispatch(updateTicketStatus({ id: ticketId, status }));
+  const handleUpdateStatus = async (ticketId: number, status: TICKET_STATUS, note?: string) => {
+    const result = await dispatch(updateTicketStatus({ id: ticketId, status, note }));
     if (updateTicketStatus.rejected.match(result)) {
       toast({ title: "Error", description: result.error.message || "Failed to update ticket status.", variant: "destructive" });
-      return;
+      return false;
     }
-    toast({ title: "Success", description: "Ticket status updated successfully!" });
+    toast({ title: "Success", description: `Ticket moved to ${STATUS_LABELS[status]}.` });
     refetchBoth();
+    return true;
   };
 
   const handleResolveTicket = async () => {
@@ -768,6 +770,12 @@ export default function HRManagerTickets() {
                     )}
                   </div>
                 )}
+                <TicketStatusPanel
+                  ticket={selectedTicket}
+                  canChange
+                  onChangeStatus={(status, note) => handleUpdateStatus(selectedTicket.id, status, note)}
+                  onRequestClose={() => { setShowDetailModal(false); setShowResolveModal(true); }}
+                />
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                   <div>
                     <Label className="text-sm text-foreground/70">Created</Label>
@@ -786,16 +794,6 @@ export default function HRManagerTickets() {
                 {!selectedTicket.assigned_user && (
                   <Button onClick={() => { setShowDetailModal(false); setShowAssignModal(true); }}>
                     <UserPlus className="w-4 h-4 mr-2" />Assign Ticket
-                  </Button>
-                )}
-                {selectedTicket.status === TICKET_STATUS.OPEN && (
-                  <Button onClick={() => handleUpdateStatus(selectedTicket.id, TICKET_STATUS.IN_PROGRESS)}>
-                    <Clock className="w-4 h-4 mr-2" />Mark In Progress
-                  </Button>
-                )}
-                {selectedTicket.status !== TICKET_STATUS.CLOSED && (
-                  <Button onClick={() => { setShowDetailModal(false); setShowResolveModal(true); }}>
-                    <CheckCircle2 className="w-4 h-4 mr-2" />Resolve
                   </Button>
                 )}
                 <Button variant="destructive" onClick={() => { setShowDetailModal(false); setShowDeleteModal(true); }}>
