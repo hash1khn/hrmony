@@ -54,7 +54,7 @@ function canCreate(role?: UserRole): boolean {
 /**
  * HR ownership check:
  * After login the frontend auth state holds the numeric public_users.id as user.id,
- * but after a page reload (verify-token) user.id is absent.
+ * but after a page reload (/auth/me) user.id is absent.
  * So user.id cannot be reliably compared with posted_by in the frontend.
  *
  * For HR managers, edit/delete are therefore hidden in the UI.
