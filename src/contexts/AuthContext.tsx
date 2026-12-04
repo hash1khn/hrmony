@@ -19,30 +19,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const isAuthenticated = !!user;
 
-  // Check for existing token on mount and validate it
+  // Restore the session from the HttpOnly cookies. /auth/me renews an
+  // expired access token on its own (see apiClient.request).
   useEffect(() => {
+    let cancelled = false;
+
     const initializeAuth = async () => {
-      const token = localStorage.getItem('auth_token');
-      if (token) {
-        try {
-          // Validate token with backend
-          const response = await apiClient.post('/auth/verify-token', { token });
-          if (response.data) {
-            setUser(response.data as User);
-          } else {
-            // Token is invalid, remove it
-            localStorage.removeItem('auth_token');
-          }
-        } catch (error) {
-          console.error('Token validation failed:', error);
-          // Token is invalid or expired, remove it
-          localStorage.removeItem('auth_token');
+      try {
+        const response = await apiClient.getCurrentUser();
+        if (!cancelled && response.data) {
+          setUser(response.data);
         }
+      } catch {
+        // No session (or it could not be renewed): stay signed out
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
-      setIsLoading(false);
     };
 
     initializeAuth();
+
+    // Session could not be renewed mid-use: sign out locally. AuthGuard then
+    // sends protected pages to /login.
+    const unsubscribe = apiClient.onSessionExpired(() => setUser(null));
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   const login = async (credentials: LoginCredentials): Promise<void> => {
@@ -105,15 +109,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const logout = async (): Promise<void> => {
     try {
-      // Call backend logout endpoint if user is authenticated
-      if (user) {
-        await apiClient.logout();
-      }
+      // Revokes the session and clears the cookies server-side
+      await apiClient.logout();
     } catch (error) {
       console.error('Logout error:', error);
       // Continue with logout even if backend call fails
     } finally {
-      // Clear local state (token is removed by apiClient.logout())
+      // Clear local state
       setUser(null);
       router.push('/login');
     }

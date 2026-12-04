@@ -7,13 +7,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { CheckCircle, Link as LinkIcon, Unlink } from "lucide-react";
 
-import { getApiBaseUrl } from "@/lib/api";
+import { apiClient } from "@/lib/api";
 
-const getAuthHeaders = (): Record<string, string> => {
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
+type CalendarStatus = { connected?: boolean; provider?: string | null };
+
+// The calendar endpoints return plain objects; tolerate a { data } wrapper too
+function unwrap<T>(body: unknown): T {
+  const b = body as { data?: T } & T;
+  return (b?.data ?? b) as T;
+}
 
 export default function HRManagerSettings() {
   const { toast } = useToast();
@@ -40,14 +42,11 @@ export default function HRManagerSettings() {
   const fetchStatus = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${getApiBaseUrl()}/calendar/status`, {
-        headers: getAuthHeaders(),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setConnected(data.data?.connected ?? data.connected ?? false);
-        setProvider(data.data?.provider ?? data.provider ?? null);
-      }
+      const status = unwrap<CalendarStatus>(
+        await apiClient.get<CalendarStatus>("/calendar/status")
+      );
+      setConnected(status?.connected ?? false);
+      setProvider(status?.provider ?? null);
     } catch {
       // silently fail
     } finally {
@@ -62,13 +61,11 @@ export default function HRManagerSettings() {
   const handleConnectGoogle = async () => {
     setConnecting(true);
     try {
-      const res = await fetch(`${getApiBaseUrl()}/calendar/connect/google`, {
-        headers: getAuthHeaders(),
-      });
-      const data = await res.json();
-      const url = data.data?.url ?? data.url;
+      const { url } = unwrap<{ url?: string }>(
+        await apiClient.get<{ url?: string }>("/calendar/connect/google")
+      );
 
-      if (!res.ok || !url) {
+      if (!url) {
         toast({
           title: "Failed to start Google Calendar connection",
           variant: "destructive",
@@ -90,17 +87,10 @@ export default function HRManagerSettings() {
   const handleDisconnect = async () => {
     setDisconnecting(true);
     try {
-      const res = await fetch(`${getApiBaseUrl()}/calendar/disconnect`, {
-        method: "DELETE",
-        headers: getAuthHeaders(),
-      });
-      if (res.ok) {
-        toast({ title: "Calendar disconnected" });
-        setConnected(false);
-        setProvider(null);
-      } else {
-        toast({ title: "Failed to disconnect", variant: "destructive" });
-      }
+      await apiClient.delete<{ success: boolean }>("/calendar/disconnect");
+      toast({ title: "Calendar disconnected" });
+      setConnected(false);
+      setProvider(null);
     } catch {
       toast({ title: "Error disconnecting calendar", variant: "destructive" });
     } finally {
