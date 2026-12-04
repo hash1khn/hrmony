@@ -80,9 +80,7 @@ const DashboardHeader = () => {
           "Dashboard",
           "Organizations",
           "Plans",
-          "System Settings",
-          "Audit Log",
-          "Reports",
+          // System Settings, Audit Log and Reports have no super-admin pages yet (UI-10)
         ];
       default:
         return ["Dashboard"];
@@ -133,16 +131,15 @@ const DashboardHeader = () => {
           Dashboard: "/superadmin",
           Organizations: "/superadmin/organizations",
           Plans: "/superadmin/plans",
-          "System Settings": "/superadmin/settings",
-          Reports: "/superadmin/reports",
         };
       default:
         return { Dashboard: "/" };
     }
   };
 
-  const navItems = getNavItems();
   const routeMap = getRouteMap();
+  // Only show items that have a route, so no link can fall back to the wrong page (UI-10)
+  const navItems = getNavItems().filter((item) => routeMap[item]);
   const settingsRoute = (() => {
     switch (role) {
       case "admin":
@@ -152,9 +149,9 @@ const DashboardHeader = () => {
       case "employee":
         return "/employee/profile";
       case "super_admin":
-        return "/superadmin/settings";
+        return null; // no super-admin settings page yet (UI-10)
       default:
-        return "/settings";
+        return null;
     }
   })();
 
@@ -244,7 +241,7 @@ const DashboardHeader = () => {
                     return (
                       <Link
                         key={item}
-                        href={routeMap[item] || "/admin"}
+                        href={routeMap[item]}
                         className="relative px-4 py-4 text-sm font-normal rounded-full transition-all duration-300 ease-in-out group whitespace-nowrap"
                         style={{
                           filter: isActive ? 'drop-shadow(0 4px 8px rgba(59, 130, 246, 0.2))' : 'none'
@@ -296,18 +293,20 @@ const DashboardHeader = () => {
                   }}
                   className="hidden sm:flex items-center gap-2 lg:gap-3"
                 >
-            <Link href={settingsRoute}>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-12 lg:h-12 transition-all duration-300 hover:scale-110"
-                style={{
-                  boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
-                }}
-              >
-                <Settings className="h-5 w-5 lg:h-6 lg:w-6 font-bold stroke-[2.5]" />
-              </Button>
-            </Link>
+            {settingsRoute && (
+              <Link href={settingsRoute}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-12 lg:h-12 transition-all duration-300 hover:scale-110"
+                  style={{
+                    boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
+                  }}
+                >
+                  <Settings className="h-5 w-5 lg:h-6 lg:w-6 font-bold stroke-[2.5]" />
+                </Button>
+              </Link>
+            )}
 
             {/* Notifications are organization-scoped; the API excludes super admins */}
             {role !== "super_admin" && <NotificationBell />}
@@ -322,15 +321,17 @@ const DashboardHeader = () => {
           </AnimatePresence>
 
           <div className="flex sm:hidden items-center gap-2">
-            <Link href={settingsRoute}>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
-              >
-                <Settings className="h-4 w-4" />
-              </Button>
-            </Link>
+            {settingsRoute && (
+              <Link href={settingsRoute}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
+                >
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </Link>
+            )}
 
             {role !== "super_admin" && (
               <NotificationBell
@@ -366,7 +367,7 @@ const DashboardHeader = () => {
               return (
                 <Link
                   key={item}
-                  href={routeMap[item] || "/admin/dashboard"}
+                  href={routeMap[item]}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={`block px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 whitespace-nowrap ${
                     isActive

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
@@ -610,9 +611,7 @@ export default function HRManagerLeaveRequests() {
         <TabsList
           className={cn(
             "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
-            isAdminConsole
-              ? "grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4"
-              : "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5",
+            isAdminConsole ? "grid grid-cols-3" : "grid grid-cols-2 sm:grid-cols-4",
           )}
         >
           {!isAdminConsole ? (
@@ -641,13 +640,19 @@ export default function HRManagerLeaveRequests() {
           >
             Reports
           </TabsTrigger>
-          <TabsTrigger
-            value="settings"
-            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
-          >
-            Settings
-          </TabsTrigger>
         </TabsList>
+        {isAdminConsole ? (
+          <p className="text-sm text-muted-foreground">
+            Leave types and policies are managed in{" "}
+            <Link
+              href="/admin/organization?tab=leave-policies"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Organization → Leave Policies
+            </Link>
+            .
+          </p>
+        ) : null}
 
         {!isAdminConsole ? (
           <TabsContent value="my-leave" className="space-y-6">
@@ -1381,39 +1386,6 @@ export default function HRManagerLeaveRequests() {
           </Card>
         </TabsContent>
 
-        {/* Settings Tab */}
-        <TabsContent value="settings" className="space-y-6">
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
-            <CardHeader>
-              <CardTitle>Leave Policy Settings</CardTitle>
-              <CardDescription>Configure leave policies and approval workflows</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="annualLeave">Annual Leave Days</Label>
-                  <Input id="annualLeave" placeholder="21 days" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="sickLeave">Sick Leave Days</Label>
-                  <Input id="sickLeave" placeholder="10 days" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="noticePeriod">Minimum Notice Period (days)</Label>
-                  <Input id="noticePeriod" placeholder="7 days" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="maxConsecutive">Max Consecutive Days</Label>
-                  <Input id="maxConsecutive" placeholder="14 days" />
-                </div>
-              </div>
-              <div className="flex justify-end gap-3">
-                <Button variant="outline">Cancel</Button>
-                <Button className={themeClasses.primaryButton}>Save Settings</Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
 
       {/* Adjust Balance Modal */}

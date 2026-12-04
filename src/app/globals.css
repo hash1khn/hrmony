@@ -82,7 +82,8 @@
     --foreground: 200 15% 20%;
     --card: 0 0% 100% / 0.08;
     --card-foreground: 200 15% 20%;
-    --popover: 0 0% 100% / 0.08;
+    /* Opaque: menus, selects and popovers float over content and must stay readable (UI-01) */
+    --popover: 0 0% 100%;
     --popover-foreground: 200 15% 20%;
     --primary: 200 25% 45%;
     --primary-foreground: 0 0% 100%;
