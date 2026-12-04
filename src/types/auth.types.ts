@@ -23,8 +23,8 @@ export interface User {
 }
 
 export interface AuthResponse {
+  // The session itself is set as HttpOnly cookies, never returned in the body
   data: {
-    access_token: string;
     user: User;
   };
   status: number;

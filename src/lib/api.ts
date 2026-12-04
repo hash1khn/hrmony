@@ -3,6 +3,7 @@ import {
   AuthResponse,
   LoginCredentials,
   SignupCredentials,
+  User,
 } from "@/types/auth.types";
 import {
   Department,
@@ -119,6 +120,17 @@ export function getApiBaseUrl(): string {
   return resolveApiBaseUrl(process.env.NEXT_PUBLIC_API_URL?.trim() || undefined);
 }
 
+/** Auth calls whose 401 means "wrong credentials", not "access token expired" */
+const NO_REFRESH_PATHS = new Set([
+  "/auth/login",
+  "/auth/signup",
+  "/auth/refresh",
+  "/auth/logout",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/verify-token",
+]);
+
 class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
 
@@ -126,26 +138,65 @@ class ApiClient {
     return resolveApiBaseUrl(this.fixedBase ?? null);
   }
 
+  /** One refresh at a time; concurrent 401s wait on the same promise */
+  private refreshInFlight: Promise<boolean> | null = null;
+  private sessionExpiredListeners = new Set<() => void>();
+
+  /**
+   * Called when the session can no longer be renewed (refresh failed after a
+   * 401). Returns an unsubscribe function.
+   */
+  onSessionExpired(listener: () => void): () => void {
+    this.sessionExpiredListeners.add(listener);
+    return () => {
+      this.sessionExpiredListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Renew the access cookie using the HttpOnly refresh cookie. Concurrent
+   * callers share one request. Resolves to false when the session is gone.
+   */
+  refreshSession(): Promise<boolean> {
+    if (!this.refreshInFlight) {
+      this.refreshInFlight = (async () => {
+        try {
+          const base = this.getBaseUrl().replace(/\/$/, "");
+          const res = await fetch(`${base}/auth/refresh`, {
+            method: "POST",
+            credentials: "include",
+          });
+          return res.ok;
+        } catch {
+          return false;
+        }
+      })().finally(() => {
+        this.refreshInFlight = null;
+      });
+    }
+    return this.refreshInFlight;
+  }
+
   private async request<T>(
     endpoint: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    isRetry = false
   ): Promise<ApiResponse<T>> {
     const base = this.getBaseUrl().replace(/\/$/, "");
     const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
     const url = `${base}${path}`;
 
-    const defaultHeaders: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-
-    // Add authorization header if token exists
-    const token = this.getToken();
-    if (token) {
-      defaultHeaders["Authorization"] = `Bearer ${token}`;
-    }
+    // Let the browser set the multipart boundary for FormData bodies
+    const isFormData =
+      typeof FormData !== "undefined" && options.body instanceof FormData;
+    const defaultHeaders: Record<string, string> = isFormData
+      ? {}
+      : { "Content-Type": "application/json" };
 
     const config: RequestInit = {
       ...options,
+      // Session lives in HttpOnly cookies; never in JS-readable storage
+      credentials: "include",
       headers: {
         ...defaultHeaders,
         ...options.headers,
@@ -153,46 +204,37 @@ class ApiClient {
     };
 
     try {
-      console.log('API Request:', { 
-        url, 
-        method: config.method, 
-        headers: config.headers,
-        body: config.body 
-      });
-      
       const response = await fetch(url, config);
-      
+
+      // Access token expired: renew it once, then replay the request
+      if (
+        response.status === 401 &&
+        !isRetry &&
+        !NO_REFRESH_PATHS.has(path.split("?")[0])
+      ) {
+        if (await this.refreshSession()) {
+          return this.request<T>(endpoint, options, true);
+        }
+        this.sessionExpiredListeners.forEach((listener) => listener());
+      }
+
       // Check if response has content before trying to parse JSON
       const contentType = response.headers.get('content-type');
       let data;
-      
+
       if (contentType && contentType.includes('application/json')) {
         const text = await response.text();
         try {
           data = text ? JSON.parse(text) : {};
-        } catch (parseError) {
-          console.error('Failed to parse JSON response:', text);
-          throw new Error(`Invalid JSON response: ${text.substring(0, 100)}`);
+        } catch {
+          throw new Error(`Invalid JSON response (status ${response.status})`);
         }
       } else {
         const text = await response.text();
         data = text ? { message: text } : {};
       }
 
-      console.log('API Response:', { 
-        status: response.status, 
-        statusText: response.statusText,
-        headers: Object.fromEntries(response.headers.entries()),
-        data 
-      });
-
       if (!response.ok) {
-        // Handle 401 Unauthorized - token is invalid or expired
-        if (response.status === 401) {
-          this.removeToken();
-          // You might want to redirect to login here, but we'll let the AuthContext handle it
-        }
-
         // Handle validation errors (array of messages)
         if (Array.isArray(data.message)) {
           throw new Error(data.message.join(', '));
@@ -210,18 +252,11 @@ class ApiClient {
 
       return data;
     } catch (error) {
-      console.error("API request failed:", error);
-      console.error("Request URL:", url);
-      const headers = config.headers;
-      const headerLog =
-        headers instanceof Headers
-          ? Object.fromEntries(headers.entries())
-          : { ...(headers as Record<string, string>) };
-      console.error("Request config:", {
-        method: config.method ?? "GET",
-        headers: headerLog,
-        body: config.body,
-      });
+      // Never log headers or bodies: they can carry passwords and personal data
+      console.error(
+        `API request failed: ${config.method ?? "GET"} ${path}`,
+        error instanceof Error ? error.message : error
+      );
 
       // Provide more specific error messages
       if (error instanceof TypeError && error.message === "Failed to fetch") {
@@ -239,66 +274,33 @@ class ApiClient {
     }
   }
 
-  private getToken(): string | null {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("auth_token");
-    }
-    return null;
-  }
-
-  private setToken(token: string): void {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("auth_token", token);
-    }
-  }
-
-  private removeToken(): void {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("auth_token");
-    }
-  }
-
-  // Auth endpoints
+  // Auth endpoints. The backend sets and clears the session cookies.
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
-    const response = await this.request<AuthResponse["data"]>("/auth/login", {
+    return (await this.request<AuthResponse["data"]>("/auth/login", {
       method: "POST",
       body: JSON.stringify(credentials),
-    });
-
-    if (response.data?.access_token) {
-      this.setToken(response.data.access_token);
-    }
-
-    return response as AuthResponse;
+    })) as AuthResponse;
   }
 
   async signup(credentials: SignupCredentials): Promise<AuthResponse> {
-    const response = await this.request<AuthResponse["data"]>("/auth/signup", {
+    return (await this.request<AuthResponse["data"]>("/auth/signup", {
       method: "POST",
       body: JSON.stringify(credentials),
-    });
+    })) as AuthResponse;
+  }
 
-    if (response.data?.access_token) {
-      this.setToken(response.data.access_token);
-    }
-
-    return response as AuthResponse;
+  /** The signed-in user, or an error when there is no valid session */
+  async getCurrentUser(): Promise<ApiResponse<User>> {
+    return this.request<User>("/auth/me", { method: "GET" });
   }
 
   async logout(): Promise<void> {
-    console.log("Logging out...");
-
-    // Revoke the token server-side (best effort)
-    if (this.getToken()) {
-      try {
-        await this.request<null>("/auth/logout", { method: "POST" });
-      } catch {
-        // Token may already be invalid; local sign-out still proceeds
-      }
+    // Revokes this session's refresh token and clears the cookies (best effort)
+    try {
+      await this.request<null>("/auth/logout", { method: "POST" });
+    } catch {
+      // Already signed out or offline; local sign-out still proceeds
     }
-
-    // Remove token after the request (whether successful or not)
-    this.removeToken();
   }
 
   async forgotPassword(email: string): Promise<ApiResponse<null>> {
@@ -315,24 +317,18 @@ class ApiClient {
     });
   }
 
+  /** Signs out every other session; the backend issues new cookies for this one */
   async changePassword(
     currentPassword: string,
     newPassword: string,
-  ): Promise<ApiResponse<{ access_token: string }>> {
-    const response = await this.request<{ access_token: string }>("/auth/change-password", {
+  ): Promise<ApiResponse<null>> {
+    return this.request<null>("/auth/change-password", {
       method: "POST",
       body: JSON.stringify({
         current_password: currentPassword,
         new_password: newPassword,
       }),
     });
-
-    // All previous tokens are revoked; keep the session alive with the new one
-    if (response.data?.access_token) {
-      this.setToken(response.data.access_token);
-    }
-
-    return response;
   }
 
   // Generic methods for other API calls
@@ -1731,19 +1727,12 @@ class ApiClient {
 
   // ── Resume Screening ──────────────────────────────────────────────────
   async uploadResumes(jobId: number, files: File[]): Promise<ApiResponse<any>> {
-    const token = this.getToken();
     const formData = new FormData();
     files.forEach((f) => formData.append("resume_files", f));
-    const response = await fetch(`${this.getBaseUrl()}/jobs/${jobId}/resumes/upload`, {
+    return this.request<any>(`/jobs/${jobId}/resumes/upload`, {
       method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
     });
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.message || `HTTP error! status: ${response.status}`);
-    }
-    return data;
   }
 
   async getCandidates(jobId: number, query?: CandidateQueryDto): Promise<ApiResponse<Candidate[]>> {

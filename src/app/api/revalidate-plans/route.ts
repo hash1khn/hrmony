@@ -12,21 +12,28 @@ function backendUrl(): string {
 
 /**
  * Called by the superadmin Plans page after a save so the cached landing and
- * pricing pages refresh immediately. The caller's bearer token is verified
+ * pricing pages refresh immediately. The caller's session cookies are checked
  * against the backend and must belong to a super admin.
  */
 export async function POST(request: Request) {
-  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
-  if (!token) {
+  // CSRF: only our own pages may trigger this
+  // (host comparison: behind a proxy request.url may carry an internal scheme)
+  const origin = request.headers.get('origin');
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  if (origin && new URL(origin).host !== host) {
+    return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+  }
+
+  const cookie = request.headers.get('cookie');
+  if (!cookie) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 
   let role: string | undefined;
   try {
-    const res = await fetch(`${backendUrl()}/auth/verify-token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
+    const res = await fetch(`${backendUrl()}/auth/me`, {
+      method: 'GET',
+      headers: { cookie },
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     });
@@ -35,7 +42,7 @@ export async function POST(request: Request) {
     }
     role = ((await res.json()) as { data?: { role?: string } }).data?.role;
   } catch {
-    return NextResponse.json({ message: 'Could not verify token' }, { status: 502 });
+    return NextResponse.json({ message: 'Could not verify session' }, { status: 502 });
   }
 
   if (role !== 'super_admin') {
