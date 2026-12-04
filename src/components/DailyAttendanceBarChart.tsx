@@ -179,7 +179,7 @@ const DailyAttendanceBarChart = () => {
             <SelectTrigger className="w-[120px] bg-background border border-theme-primary rounded-lg shadow-sm hover:shadow-md hover:border-theme-secondary transition-all duration-200 text-foreground">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="rounded-lg border border-border bg-background shadow-lg">
+            <SelectContent className="rounded-lg border border-border shadow-lg">
               <SelectItem value="daily" className="hover-theme-primary text-foreground">Daily</SelectItem>
               <SelectItem value="weekly" className="hover-theme-primary text-foreground">Weekly</SelectItem>
               <SelectItem value="monthly" className="hover-theme-primary text-foreground">Monthly</SelectItem>
