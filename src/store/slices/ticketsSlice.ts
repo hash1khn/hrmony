@@ -163,9 +163,9 @@ export const assignTicket = createAsyncThunk(
 
 export const updateTicketStatus = createAsyncThunk(
   'tickets/updateTicketStatus',
-  async ({ id, status }: { id: number; status: TICKET_STATUS }) => {
+  async ({ id, status, note }: { id: number; status: TICKET_STATUS; note?: string }) => {
     try {
-      const response = await apiClient.updateTicketStatus(id, status);
+      const response = await apiClient.updateTicketStatus(id, status, note);
       return response?.data ?? null;
     } catch (err: unknown) {
       throw new Error(err instanceof Error ? err.message : 'Failed to update ticket status');

@@ -1008,7 +1008,22 @@ class ApiClient {
       };
     }
 
+    // Status history (TICKET-03): flatten who made each change
+    if (Array.isArray(ticket.ticket_status_history)) {
+      transformed.status_history = ticket.ticket_status_history.map((h: any) => ({
+        id: h.id,
+        from_status: h.from_status ?? null,
+        to_status: h.to_status,
+        note: h.note ?? null,
+        created_at: h.created_at,
+        changed_by_name: h.changed_by_user
+          ? `${h.changed_by_user.first_name || ''} ${h.changed_by_user.last_name || ''}`.trim() || null
+          : null,
+      }));
+    }
+
     // Remove backend-specific fields
+    delete transformed.ticket_status_history;
     delete transformed.users_tickets_assigned_toTousers;
     delete transformed.users_tickets_resolved_byTousers;
     delete transformed.employees;
@@ -1261,11 +1276,12 @@ class ApiClient {
   // Update ticket status (HR Manager and Admin only)
   async updateTicketStatus(
     id: number,
-    status: string
+    status: string,
+    note?: string
   ): Promise<ApiResponse<Ticket>> {
     const response = await this.request<any>(`/ticket/status/${id}`, {
       method: "PUT",
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(note?.trim() ? { status, note: note.trim() } : { status }),
     });
     
     if (response.data) {
