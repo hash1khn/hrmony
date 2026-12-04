@@ -1058,6 +1058,7 @@ export default function OrganizationSetup() {
                       <TableRow>
                         <TableHead>Leave Type Name</TableHead>
                         <TableHead>Annual Allowance</TableHead>
+                        <TableHead>Pay</TableHead>
                         <TableHead>Requires Approval</TableHead>
                         <TableHead>Carry Forward</TableHead>
                         <TableHead>Max Consecutive Days</TableHead>
@@ -1067,7 +1068,7 @@ export default function OrganizationSetup() {
                     <TableBody>
                       {leaveTypesLoading ? (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center py-8">
+                          <TableCell colSpan={7} className="text-center py-8">
                             <div className="flex items-center justify-center gap-2">
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading leave types...
@@ -1076,7 +1077,7 @@ export default function OrganizationSetup() {
                         </TableRow>
                       ) : leaveTypes.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center py-8">
+                          <TableCell colSpan={7} className="text-center py-8">
                             <div className="flex flex-col items-center gap-2">
                               <Clock className="w-8 h-8 text-muted-foreground" />
                               <p className="text-muted-foreground">No leave types found</p>
@@ -1101,6 +1102,11 @@ export default function OrganizationSetup() {
                               ) : (
                                 <span className="text-muted-foreground text-sm">-</span>
                               )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={leaveType.is_paid === false ? 'destructive' : 'outline'}>
+                                {leaveType.is_paid === false ? 'Unpaid' : 'Paid'}
+                              </Badge>
                             </TableCell>
                             <TableCell>
                               <Badge variant={leaveType.requires_approval ? 'default' : 'secondary'}>
