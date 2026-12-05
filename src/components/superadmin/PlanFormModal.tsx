@@ -37,6 +37,7 @@ interface FormState {
   max_users: string;
   max_jobs: string;
   max_resumes_per_month: string;
+  max_chatbot_messages_per_month: string;
   highlights: string;
   is_featured: boolean;
   is_active: boolean;
@@ -57,6 +58,7 @@ const EMPTY: FormState = {
   max_users: "",
   max_jobs: "",
   max_resumes_per_month: "",
+  max_chatbot_messages_per_month: "",
   highlights: "",
   is_featured: false,
   is_active: true,
@@ -84,6 +86,7 @@ const fromPlan = (plan: Plan): FormState => ({
   max_users: plan.max_users?.toString() ?? "",
   max_jobs: plan.max_jobs?.toString() ?? "",
   max_resumes_per_month: plan.max_resumes_per_month?.toString() ?? "",
+  max_chatbot_messages_per_month: plan.max_chatbot_messages_per_month?.toString() ?? "",
   highlights: plan.highlights.join("\n"),
   is_featured: plan.is_featured,
   is_active: plan.is_active,
@@ -122,7 +125,8 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
     const maxUsers = parseLimit(form.max_users);
     const maxJobs = parseLimit(form.max_jobs);
     const maxResumes = parseLimit(form.max_resumes_per_month);
-    if (maxUsers === "invalid" || maxJobs === "invalid" || maxResumes === "invalid") {
+    const maxChatbot = parseLimit(form.max_chatbot_messages_per_month);
+    if (maxUsers === "invalid" || maxJobs === "invalid" || maxResumes === "invalid" || maxChatbot === "invalid") {
       setError("Limits must be whole numbers of 1 or more, or left blank for unlimited.");
       return;
     }
@@ -156,6 +160,7 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
       max_users: maxUsers,
       max_jobs: maxJobs,
       max_resumes_per_month: maxResumes,
+      max_chatbot_messages_per_month: maxChatbot,
       highlights: form.highlights
         .split("\n")
         .map((l) => l.trim())
@@ -286,6 +291,10 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
               <div className="space-y-2">
                 <Label htmlFor="plan-max-resumes">Resumes / month</Label>
                 <Input id="plan-max-resumes" inputMode="numeric" placeholder="Unlimited" value={form.max_resumes_per_month} onChange={(e) => set("max_resumes_per_month", e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="plan-max-chatbot">AI assistant messages / month</Label>
+                <Input id="plan-max-chatbot" inputMode="numeric" placeholder="Unlimited" value={form.max_chatbot_messages_per_month} onChange={(e) => set("max_chatbot_messages_per_month", e.target.value)} />
               </div>
             </div>
           </div>
