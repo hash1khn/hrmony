@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { Landmark } from 'lucide-react';
-import { apiClient, EmployeeBankDetails } from '@/lib/api';
+import { apiClient } from '@/lib/api';
+import { EmployeeBankDetails } from '@/types/employee.types';
 import { useToast } from '@/components/ui/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
 
@@ -47,6 +49,7 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
       account_title: details?.account_title ?? '',
       account_number: '',
     });
+    setEditing(details !== null);
     setOpen(true);
   };
 
@@ -55,7 +58,7 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
     setOpen(false);
   };
 
-  const canSave =!saving && Object.values(form).every((v) => v.trim() !== '');
+  const canSave = !saving&& Object.values(form).every((v) => v.trim() !== '');
 
   const save = async () => {
     setSaving(true);
@@ -119,20 +122,20 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
         )}
       </CardContent>
 
-      <Dialog open={open} onOpenChange={(o) => !saving && (o ? setOpen(true) : closeDialog())}>
+      <Dialog open={open} onOpenChange={(o) => !o && !saving && closeDialog()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{details ? 'Edit bank details' : 'Add bank details'}</DialogTitle>
+            <DialogTitle>{editing ? 'Edit bank details' : 'Add bank details'}</DialogTitle>
             <DialogDescription>The account number is stored encrypted and shown masked.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="bank_name">Bank name</Label>
-              <Input id="bank_name" value={form.bank_name} onChange={setField('bank_name')} />
+              <Input id="bank_name" maxLength={100} value={form.bank_name} onChange={setField('bank_name')} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="account_title">Account title</Label>
-              <Input id="account_title" value={form.account_title} onChange={setField('account_title')} />
+              <Input id="account_title" maxLength={100} value={form.account_title} onChange={setField('account_title')} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="account_number">Account number or IBAN</Label>
@@ -143,6 +146,7 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
                 value={form.account_number}
                 onChange={setField('account_number')}
               />
+              <p className="text-xs text-gray-500">8 to 34 letters or digits. Spaces and hyphens are ignored.</p>
             </div>
           </div>
           <DialogFooter>

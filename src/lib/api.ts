@@ -45,6 +45,7 @@ import {
   CreateEmployeeDto,
   UpdateEmployeeDto,
   EmployeeFilters,
+  EmployeeBankDetails,
 } from "@/types/employee.types";
 import {
   Ticket,
@@ -133,14 +134,6 @@ const NO_REFRESH_PATHS = new Set([
   "/auth/reset-password",
   "/auth/verify-token",
 ]);
-
-export type EmployeeBankDetails = {
-  employee_id: number;
-  bank_name: string;
-  account_title: string;
-  account_number_masked: string;
-  updated_at: string;
-};
 
 class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
