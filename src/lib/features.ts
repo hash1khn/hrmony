@@ -38,3 +38,8 @@ export function featureForPath(pathname: string | null): FeatureKey | undefined 
   const segment = pathname?.split("/")[2];
   return segment ? PATH_FEATURES[segment] : undefined;
 }
+
+export function isPathEnabled(user: User | null | undefined, path: string | null): boolean {
+  const feature = featureForPath(path);
+  return !feature || isFeatureEnabled(user, feature);
+}

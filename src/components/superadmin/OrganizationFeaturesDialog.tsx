@@ -40,6 +40,7 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
     if (orgId === undefined) return;
     let cancelled = false;
     setLoaded(null);
+    setBusy(false);
     setLoading(true);
     apiClient
       .getOrganizationFeatures(orgId)
@@ -67,9 +68,9 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
       const res = await request();
       if (openOrgId.current === requestOrgId) setLoaded({ orgId: requestOrgId, list: res.data ?? [] });
     } catch (err) {
-      showError(errorTitle, err);
+      if (openOrgId.current === requestOrgId) showError(errorTitle, err);
     } finally {
-      setBusy(false);
+      if (openOrgId.current === requestOrgId) setBusy(false);
     }
   };
 

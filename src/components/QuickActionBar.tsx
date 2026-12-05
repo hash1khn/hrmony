@@ -4,7 +4,7 @@ import React from "react";
 import { UserPlus, Users, Settings, BarChart3, ArrowRight, Clock } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
-import { featureForPath, isFeatureEnabled } from "@/lib/features";
+import { isPathEnabled } from "@/lib/features";
 
 const QuickActionBar: React.FC = () => {
   const { user } = useAuth();
@@ -54,10 +54,7 @@ const QuickActionBar: React.FC = () => {
       iconColor: "text-icon-primary",
       hoverColor: "hover-theme-primary"
     }
-  ].filter((action) => {
-    const feature = featureForPath(action.href);
-    return !feature || isFeatureEnabled(user, feature);
-  });
+  ].filter((action) => isPathEnabled(user, action.href));
 
   return (
     <div className="frosted-glass rounded-3xl p-4 h-full flex flex-col">

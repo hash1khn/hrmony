@@ -13,7 +13,6 @@ import WelcomeBanner from "@/components/WelcomeBanner";
 import KPICard from "@/components/KPICard";
 import CalendarCard from "@/components/CalendarCard";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
-import FeatureGate from "@/components/FeatureGate";
 import { useFeature } from "@/lib/features";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyAttendance } from "@/store/slices/attendanceSlice";
@@ -144,9 +143,7 @@ const EmployeeDashboard = () => {
       {/* Calendar and Announcements */}
       <div className={`grid grid-cols-1 ${announcementsOn ? "xl:grid-cols-2 " : ""}gap-8 items-stretch`}>
         <CalendarCard />
-        <FeatureGate feature="announcements">
-          <AnnouncementsCard />
-        </FeatureGate>
+        {announcementsOn && <AnnouncementsCard />}
       </div>
 
       {/* Attendance check-in / Today's Summary live on /employee/attendance — was duplicated here */}

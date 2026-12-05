@@ -9,7 +9,7 @@ import LeaveManagement from "@/components/LeaveManagement";
 import TicketManagement from "@/components/TicketManagement";
 import RecruitmentOverview from "@/components/RecruitmentOverview";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
-import FeatureGate from "@/components/FeatureGate";
+import CalendarCard from "@/components/CalendarCard";
 import { useFeature } from "@/lib/features";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchTickets } from "@/store/slices/ticketsSlice";
@@ -145,12 +145,17 @@ const HRManagerDashboard = () => {
             <AttendanceOverview bottomLeftSlot={leaveAndTicketsSlot} />
           </div>
         ) : (
-          leaveAndTicketsSlot
+          <div className={`grid grid-cols-1 ${leaveAndTicketsSlot ? "lg:grid-cols-2 " : ""}gap-6 items-stretch`}>
+            {leaveAndTicketsSlot && <div className="min-w-0">{leaveAndTicketsSlot}</div>}
+            <div className="min-w-0 w-full">
+              <CalendarCard />
+            </div>
+          </div>
         )}
 
         {/* Recruitment Overview and Announcements - Side by Side */}
         <div className={`grid grid-cols-1 ${recruitmentOn && announcementsOn ? "xl:grid-cols-2 " : ""}gap-8 items-stretch`}>
-          <FeatureGate feature="recruitment">
+          {recruitmentOn && (
             <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20 h-full">
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
@@ -160,11 +165,9 @@ const HRManagerDashboard = () => {
               </div>
               <RecruitmentOverview />
             </div>
-          </FeatureGate>
+          )}
 
-          <FeatureGate feature="announcements">
-            <AnnouncementsCard />
-          </FeatureGate>
+          {announcementsOn && <AnnouncementsCard />}
         </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { UserRole } from '@/types/auth.types';
-import { featureForPath, isFeatureEnabled } from '@/lib/features';
+import { isPathEnabled } from '@/lib/features';
 import { getDashboardRoute as dashboardFor } from '@/lib/dashboard-route';
 
 interface AuthGuardProps {
@@ -21,8 +21,7 @@ export default function AuthGuard({
   const { isAuthenticated, user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const feature = featureForPath(pathname);
-  const blocked = !!user && !!feature && !isFeatureEnabled(user, feature);
+  const blocked = !!user && !isPathEnabled(user, pathname);
 
   useEffect(() => {
     if (!isLoading) {

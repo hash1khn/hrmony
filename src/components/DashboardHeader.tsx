@@ -13,7 +13,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyEmployee } from "@/store/slices/employeesSlice";
 import { useAuth } from "@/hooks/useAuth";
-import { featureForPath, isFeatureEnabled } from "@/lib/features";
+import { isPathEnabled } from "@/lib/features";
 
 const DashboardHeader = () => {
   const pathname = usePathname();
@@ -144,8 +144,7 @@ const DashboardHeader = () => {
   // Only show items that have a route, so no link can fall back to the wrong page (UI-10)
   const navItems = getNavItems().filter((item) => {
     if (!routeMap[item]) return false;
-    const feature = featureForPath(routeMap[item]);
-    return !feature || isFeatureEnabled(user, feature);
+    return isPathEnabled(user, routeMap[item]);
   });
   const settingsRoute = (() => {
     switch (role) {
