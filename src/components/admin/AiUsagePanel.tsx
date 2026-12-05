@@ -6,20 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiClient } from "@/lib/api";
+import { formatDateOnly } from "@/lib/dateUtils";
 import type { AiFeature, AiUsage } from "@/types/ai-usage.types";
 
 const FEATURE_LABELS: Record<AiFeature, string> = {
   resume_screening: "AI resume screening",
   chatbot: "AI assistant messages",
-};
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-const formatDate = (value: string) => {
-  const [year, month, day] = value.split("-");
-  const name = MONTHS[Number(month) - 1];
-  if (!year || !name || !day) return value;
-  return `${Number(day)} ${name} ${year}`;
 };
 
 export default function AiUsagePanel() {
@@ -55,7 +47,9 @@ export default function AiUsagePanel() {
         </div>
       ) : failed || !usage ? (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">Could not load AI usage.</p>
+          <p role="alert" className="text-sm text-muted-foreground">
+            Could not load AI usage.
+          </p>
           <Button className="rounded-full" onClick={load}>
             Try again
           </Button>
@@ -80,7 +74,7 @@ export default function AiUsagePanel() {
               </div>
             );
           })}
-          <p className="text-sm text-muted-foreground">Resets on {formatDate(usage.resets_at)}</p>
+          <p className="text-sm text-muted-foreground">Resets on {formatDateOnly(usage.resets_at)}</p>
         </div>
       )}
     </Card>

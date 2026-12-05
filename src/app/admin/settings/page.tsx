@@ -11,10 +11,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/use-toast";
 import AiUsagePanel from "@/components/admin/AiUsagePanel";
+import { UserRole } from "@/types/auth.types";
 
 export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const showAiUsage = user?.role !== UserRole.SUPER_ADMIN;
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -64,10 +66,12 @@ export default function Settings() {
               <Palette className="mr-2 h-4 w-4" />
               Appearance
             </TabsTrigger>
-            <TabsTrigger value="ai-usage" className="rounded-full">
-              <Sparkles className="mr-2 h-4 w-4" />
-              AI usage
-            </TabsTrigger>
+            {showAiUsage && (
+              <TabsTrigger value="ai-usage" className="rounded-full">
+                <Sparkles className="mr-2 h-4 w-4" />
+                AI usage
+              </TabsTrigger>
+            )}
           </TabsList>
 
           {/* Account Settings */}
@@ -263,9 +267,11 @@ export default function Settings() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="ai-usage">
-            <AiUsagePanel />
-          </TabsContent>
+          {showAiUsage && (
+            <TabsContent value="ai-usage">
+              <AiUsagePanel />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </div>
