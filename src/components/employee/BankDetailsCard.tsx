@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const EMPTY_FORM = { bank_name: '', account_title: '', account_number: '' };
 
@@ -50,15 +50,19 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
     setOpen(true);
   };
 
-  const canSave = !saving && Object.values(form).every((v) => v.trim() !== '');
+  const closeDialog = () => {
+    setForm(EMPTY_FORM);
+    setOpen(false);
+  };
+
+  const canSave =!saving && Object.values(form).every((v) => v.trim() !== '');
 
   const save = async () => {
     setSaving(true);
     try {
       const res = await apiClient.saveEmployeeBankDetails(employeeId, form);
       setDetails(res.data ?? null);
-      setForm(EMPTY_FORM);
-      setOpen(false);
+      closeDialog();
       toast({ title: 'Bank details saved' });
     } catch (err) {
       toast({
@@ -115,10 +119,11 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
         )}
       </CardContent>
 
-      <Dialog open={open} onOpenChange={(o) => !saving && setOpen(o)}>
+      <Dialog open={open} onOpenChange={(o) => !saving && (o ? setOpen(true) : closeDialog())}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{details ? 'Edit bank details' : 'Add bank details'}</DialogTitle>
+            <DialogDescription>The account number is stored encrypted and shown masked.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -138,7 +143,6 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
                 value={form.account_number}
                 onChange={setField('account_number')}
               />
-              <p className="text-xs text-gray-500">The number is stored encrypted and shown masked.</p>
             </div>
           </div>
           <DialogFooter>
