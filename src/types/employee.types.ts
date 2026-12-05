@@ -74,6 +74,12 @@ export interface EmployeeBankDetails {
   updated_at: string;
 }
 
+export interface SaveBankDetailsDto {
+  bank_name: string;
+  account_title: string;
+  account_number: string;
+}
+
 export interface EmployeeFilters {
   searchTerm?: string;
   department?: string;

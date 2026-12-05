@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Landmark } from 'lucide-react';
 import { apiClient } from '@/lib/api';
-import { EmployeeBankDetails } from '@/types/employee.types';
+import { EmployeeBankDetails, SaveBankDetailsDto } from '@/types/employee.types';
 import { useToast } from '@/components/ui/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-const EMPTY_FORM = { bank_name: '', account_title: '', account_number: '' };
+const EMPTY_FORM: SaveBankDetailsDto = { bank_name: '', account_title: '', account_number: '' };
 
 export default function BankDetailsCard({ employeeId }: { employeeId: number }) {
   const { toast } = useToast();
@@ -58,7 +58,7 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
     setOpen(false);
   };
 
-  const canSave = !saving&& Object.values(form).every((v) => v.trim() !== '');
+  const canSave = !saving && Object.values(form).every((v) => v.trim() !== '');
 
   const save = async () => {
     setSaving(true);

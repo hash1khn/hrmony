@@ -46,6 +46,7 @@ import {
   UpdateEmployeeDto,
   EmployeeFilters,
   EmployeeBankDetails,
+  SaveBankDetailsDto,
 } from "@/types/employee.types";
 import {
   Ticket,
@@ -772,7 +773,7 @@ class ApiClient {
 
   async saveEmployeeBankDetails(
     id: number,
-    data: { bank_name: string; account_title: string; account_number: string }
+    data: SaveBankDetailsDto
   ): Promise<ApiResponse<EmployeeBankDetails>> {
     return this.request<EmployeeBankDetails>(`/employee/bank-details/${id}`, {
       method: "PUT",
