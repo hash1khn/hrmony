@@ -74,6 +74,7 @@ import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { fetchHRManagers } from '@/store/slices/hrManagersSlice';
 import { isEmployeeUserRole } from '@/lib/attendanceScope';
 import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
+import { EmployeeLeaveOverridesCard } from '@/components/leave/EmployeeLeaveOverridesCard';
 import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
@@ -1358,7 +1359,7 @@ export default function HRManagerLeaveRequests() {
                               <span>{bal.leave_types?.name ?? bal.leave_type_id ?? "—"}</span>
                               {bal.fromPolicy ? (
                                 <span className="text-xs text-muted-foreground">
-                                  No balance row yet — default from leave type. Use Adjust Balance to record.
+                                  No balance record yet: entitlement from this employee's override or the leave type default.
                                 </span>
                               ) : null}
                             </div>
@@ -1384,6 +1385,19 @@ export default function HRManagerLeaveRequests() {
               </div>
             </CardContent>
           </Card>
+
+          <EmployeeLeaveOverridesCard
+            employeeId={balanceEmployeeId ? Number(balanceEmployeeId) : null}
+            leaveTypes={leaveTypes}
+            onChanged={() => {
+              void dispatch(
+                fetchLeaveBalances({
+                  employee_id: Number(balanceEmployeeId),
+                  year: balanceYear,
+                }),
+              );
+            }}
+          />
         </TabsContent>
 
       </Tabs>

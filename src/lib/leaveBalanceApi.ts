@@ -44,10 +44,6 @@ function coerceYear(b: Record<string, unknown>, fallback: number): number {
   return Number.isFinite(y) ? y : fallback;
 }
 
-/**
- * Ensures every org leave type appears once for the balances list, using
- * `annual_allowance` when there is no `leave_balances` row yet.
- */
 export function mergeLeaveTypesWithBalanceRecords(
   leaveTypes: LeaveTypeLite[],
   balances: unknown[],
@@ -79,26 +75,14 @@ export function mergeLeaveTypesWithBalanceRecords(
       const ltName =
         (b.leave_types as { name?: string } | undefined)?.name ?? lt.name;
       out.push({
-        id: (b.id as number | string | undefined) ?? `b-${lt.id}-${year}`,
+        id: (b.id as number | string | null | undefined) ?? `policy-${lt.id}-${year}`,
         leave_type_id: lt.id,
         year,
         total_allocated: Number(b.total_allocated) || 0,
         carried_forward: Number(b.carried_forward) || 0,
         used: Number(b.used) || 0,
         leave_types: { name: ltName },
-        fromPolicy: false,
-      });
-    } else {
-      const pool = Number(lt.annual_allowance) || 0;
-      out.push({
-        id: `policy-${lt.id}-${year}`,
-        leave_type_id: lt.id,
-        year,
-        total_allocated: pool,
-        carried_forward: 0,
-        used: 0,
-        leave_types: { name: lt.name },
-        fromPolicy: true,
+        fromPolicy: b.is_projected === true,
       });
     }
   }
@@ -107,14 +91,14 @@ export function mergeLeaveTypesWithBalanceRecords(
     if (leaveTypeIds.has(ltid)) continue;
     const ltName = (b.leave_types as { name?: string } | undefined)?.name ?? "Leave";
     out.push({
-      id: (b.id as number | string | undefined) ?? `b-${ltid}-${year}`,
+      id: (b.id as number | string | null | undefined) ?? `policy-${ltid}-${year}`,
       leave_type_id: ltid,
       year: coerceYear(b, yearFallback),
       total_allocated: Number(b.total_allocated) || 0,
       carried_forward: Number(b.carried_forward) || 0,
       used: Number(b.used) || 0,
       leave_types: { name: ltName },
-      fromPolicy: false,
+      fromPolicy: b.is_projected === true,
     });
   }
 

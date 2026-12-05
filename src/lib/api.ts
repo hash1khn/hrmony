@@ -134,6 +134,15 @@ const NO_REFRESH_PATHS = new Set([
   "/auth/verify-token",
 ]);
 
+export type LeaveOverride = {
+  id: number;
+  employee_id: number;
+  leave_type_id: number;
+  annual_allowance: number | null;
+  is_eligible: boolean;
+  updated_at: string;
+};
+
 class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
 
@@ -1666,6 +1675,28 @@ class ApiClient {
       method: "PATCH",
       body: JSON.stringify(data),
     });
+  }
+
+  async getLeaveOverrides(employeeId: number): Promise<ApiResponse<LeaveOverride[]>> {
+    return this.request<LeaveOverride[]>(`/leaves/overrides?employee_id=${employeeId}`, {
+      method: "GET",
+    });
+  }
+
+  async upsertLeaveOverride(data: {
+    employee_id: number;
+    leave_type_id: number;
+    annual_allowance: number | null;
+    is_eligible: boolean;
+  }): Promise<ApiResponse<LeaveOverride>> {
+    return this.request<LeaveOverride>(`/leaves/overrides`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteLeaveOverride(id: number): Promise<ApiResponse<{ id: number }>> {
+    return this.request<{ id: number }>(`/leaves/overrides/${id}`, { method: "DELETE" });
   }
 
   // ── Leave Report ────────────────────────────────────────────
