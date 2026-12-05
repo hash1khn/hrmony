@@ -91,7 +91,7 @@ function hasOverlap(slabs: TaxSlab[]): boolean {
   for (let i = 0; i < sorted.length - 1; i++) {
     const cur = sorted[i];
     const next = sorted[i + 1];
-    if (cur.max_income != null && Number(cur.max_income) >= Number(next.min_income)) return true;
+    if (cur.max_income != null && Number(cur.max_income) > Number(next.min_income)) return true;
   }
   return false;
 }
@@ -111,11 +111,13 @@ function TaxSlabModal({ open, editing, onSave, onClose, isSaving }: TaxSlabModal
   const [minIncome, setMinIncome] = useState(editing ? String(editing.min_income) : "");
   const [maxIncome, setMaxIncome] = useState(editing?.max_income != null ? String(editing.max_income) : "");
   const [taxRate, setTaxRate] = useState(editing ? String(editing.tax_rate) : "");
+  const [fixedAmount, setFixedAmount] = useState(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
 
   React.useEffect(() => {
     setMinIncome(editing ? String(editing.min_income) : "");
     setMaxIncome(editing?.max_income != null ? String(editing.max_income) : "");
     setTaxRate(editing ? String(editing.tax_rate) : "");
+    setFixedAmount(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
   }, [editing, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -123,6 +125,7 @@ function TaxSlabModal({ open, editing, onSave, onClose, isSaving }: TaxSlabModal
     await onSave({
       min_income: Number(minIncome),
       tax_rate: Number(taxRate),
+      ...(fixedAmount.trim() !== "" ? { fixed_amount: Number(fixedAmount) } : {}),
       ...(maxIncome.trim() !== "" ? { max_income: Number(maxIncome) } : {}),
     });
   };
@@ -144,12 +147,17 @@ function TaxSlabModal({ open, editing, onSave, onClose, isSaving }: TaxSlabModal
             <Input id="max-income" type="number" min={0} step="1" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={(e) => setMaxIncome(e.target.value)} />
           </div>
           <div className="space-y-2">
+            <Label htmlFor="fixed-amount">Fixed Amount (PKR)</Label>
+            <Input id="fixed-amount" type="number" min={0} step="0.01" placeholder="Blank = carry on from the slab below" value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="tax-rate">Tax Rate (%) *</Label>
             <div className="relative">
               <Input id="tax-rate" type="number" min={0} max={100} step="0.01" placeholder="e.g. 5" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="pr-8" required />
               <Percent className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             </div>
           </div>
+          <p className="text-xs text-muted-foreground">Annual tax = fixed amount + tax rate on income above Min Income. Start each slab at the previous slab&apos;s Max Income. When adding a slab, leave Fixed Amount blank to carry on from the slab below.</p>
           <DialogFooter className="pt-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>Cancel</Button>
             <Button type="submit" disabled={isSaving}>
@@ -913,6 +921,7 @@ export default function PayrollSettingsPage() {
                   <TableRow>
                     <TableHead>Min Income (PKR)</TableHead>
                     <TableHead>Max Income (PKR)</TableHead>
+                    <TableHead>Fixed Amount (PKR)</TableHead>
                     <TableHead>Tax Rate (%)</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -930,6 +939,7 @@ export default function PayrollSettingsPage() {
                             ? Number(slab.max_income).toLocaleString()
                             : <span className="text-muted-foreground italic">No limit</span>}
                         </TableCell>
+                        <TableCell>{Number(slab.fixed_amount ?? 0).toLocaleString()}</TableCell>
                         <TableCell>{Number(slab.tax_rate)}%</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
