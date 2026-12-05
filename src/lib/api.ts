@@ -134,6 +134,14 @@ const NO_REFRESH_PATHS = new Set([
   "/auth/verify-token",
 ]);
 
+export type EmployeeBankDetails = {
+  employee_id: number;
+  bank_name: string;
+  account_title: string;
+  account_number_masked: string;
+  updated_at: string;
+};
+
 class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
 
@@ -760,6 +768,20 @@ class ApiClient {
     data: UpdateEmployeeDto
   ): Promise<ApiResponse<any>> {
     return this.request<any>(`/employee/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getEmployeeBankDetails(id: number): Promise<ApiResponse<EmployeeBankDetails | null>> {
+    return this.request<EmployeeBankDetails | null>(`/employee/bank-details/${id}`, { method: "GET" });
+  }
+
+  async saveEmployeeBankDetails(
+    id: number,
+    data: { bank_name: string; account_title: string; account_number: string }
+  ): Promise<ApiResponse<EmployeeBankDetails>> {
+    return this.request<EmployeeBankDetails>(`/employee/bank-details/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
