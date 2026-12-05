@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { User, Bell, Lock, Palette } from "lucide-react";
+import { User, Bell, Lock, Palette, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/use-toast";
+import AiUsagePanel from "@/components/admin/AiUsagePanel";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -62,6 +63,10 @@ export default function Settings() {
             <TabsTrigger value="appearance" className="rounded-full">
               <Palette className="mr-2 h-4 w-4" />
               Appearance
+            </TabsTrigger>
+            <TabsTrigger value="ai-usage" className="rounded-full">
+              <Sparkles className="mr-2 h-4 w-4" />
+              AI usage
             </TabsTrigger>
           </TabsList>
 
@@ -256,6 +261,10 @@ export default function Settings() {
                 <Button className="rounded-full">Save Preferences</Button>
               </div>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="ai-usage">
+            <AiUsagePanel />
           </TabsContent>
         </Tabs>
       </div>
