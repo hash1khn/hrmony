@@ -191,8 +191,8 @@ const AttendanceOverview = ({ bottomLeftSlot }: { bottomLeftSlot?: React.ReactNo
       </div>
 
       {/* Today’s Attendance card removed here — HR dashboard passes Leave + Ticket via bottomLeftSlot. */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-        <div className="min-w-0">{bottomLeftSlot}</div>
+      <div className={`grid grid-cols-1 ${bottomLeftSlot ? "lg:grid-cols-2 " : ""}gap-6 items-stretch`}>
+        {bottomLeftSlot && <div className="min-w-0">{bottomLeftSlot}</div>}
         <div className="min-w-0 w-full">
           <CalendarCard />
         </div>

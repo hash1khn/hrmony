@@ -47,6 +47,7 @@ const EmployeeDashboard = () => {
   const attendanceOn = useFeature("attendance");
   const leaveOn = useFeature("leave");
   const ticketsOn = useFeature("tickets");
+  const announcementsOn = useFeature("announcements");
 
   useEffect(() => {
     if (attendanceOn) dispatch(fetchMyAttendance({ view: AttendanceViewType.WEEKLY }));
@@ -141,7 +142,7 @@ const EmployeeDashboard = () => {
       </div>
 
       {/* Calendar and Announcements */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-stretch">
+      <div className={`grid grid-cols-1 ${announcementsOn ? "xl:grid-cols-2 " : ""}gap-8 items-stretch`}>
         <CalendarCard />
         <FeatureGate feature="announcements">
           <AnnouncementsCard />

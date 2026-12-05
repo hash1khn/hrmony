@@ -16,15 +16,6 @@ export const FEATURE_NOTES: Partial<Record<FeatureKey, string>> = {
   leave: "Payroll still reads leave records when this is off.",
 };
 
-export const NAV_LABEL_FEATURES: Record<string, FeatureKey> = {
-  Attendance: "attendance",
-  "Leave Requests": "leave",
-  Payroll: "payroll",
-  Shifts: "shifts",
-  Tickets: "tickets",
-  Recruitment: "recruitment",
-};
-
 const PATH_FEATURES: Record<string, FeatureKey> = {
   attendance: "attendance",
   "leave-requests": "leave",

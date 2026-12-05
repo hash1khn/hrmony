@@ -78,6 +78,10 @@ const HRManagerDashboard = () => {
     </div>
   );
 
+  const leaveAndTicketsSlot = leaveOn || ticketsOn ? leaveAndTickets : undefined;
+  const recruitmentOn = useFeature("recruitment");
+  const announcementsOn = useFeature("announcements");
+
   return (
     <div className="space-y-8">
         {/* Welcome Banner */}
@@ -138,14 +142,14 @@ const HRManagerDashboard = () => {
               </div>
               <h2 className="text-2xl font-bold text-gray-900">Attendance Overview</h2>
             </div>
-            <AttendanceOverview bottomLeftSlot={leaveAndTickets} />
+            <AttendanceOverview bottomLeftSlot={leaveAndTicketsSlot} />
           </div>
         ) : (
-          leaveAndTickets
+          leaveAndTicketsSlot
         )}
 
         {/* Recruitment Overview and Announcements - Side by Side */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-stretch">
+        <div className={`grid grid-cols-1 ${recruitmentOn && announcementsOn ? "xl:grid-cols-2 " : ""}gap-8 items-stretch`}>
           <FeatureGate feature="recruitment">
             <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20 h-full">
               <div className="flex items-center gap-3 mb-6">

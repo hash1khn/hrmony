@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "@/lib/api";
 import { AttendanceStatus, AttendanceViewType } from "@/types/attendance.types";
-import { FeatureKey, UserRole } from "@/types/auth.types";
+import { UserRole } from "@/types/auth.types";
 import { JOB_STATUS } from "@/types/job.types";
 import { localDateString } from "@/lib/dateUtils";
 
@@ -85,15 +85,12 @@ const skipUnless = <T>(on: boolean, call: () => Promise<T>) => (on ? call() : Pr
 
 export const fetchWelcomeBannerData = createAsyncThunk<
   WelcomeBannerPayload,
-  { role: UserRole | undefined; features?: FeatureKey[] },
+  { role: UserRole | undefined; jobsOn: boolean; attendanceOn: boolean },
   { rejectValue: string }
 >(
   "dashboard/fetchWelcomeBannerData",
-  async ({ role, features }, { rejectWithValue }) => {
+  async ({ role, jobsOn, attendanceOn }, { rejectWithValue }) => {
     try {
-      const has = (key: FeatureKey) => !features || features.includes(key);
-      const jobsOn = has("recruitment");
-      const attendanceOn = has("attendance");
       const today = localDateString();
       const currentMonth = monthRange();
 

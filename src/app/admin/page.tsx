@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import KPIGrid from "@/components/KPIGrid";
@@ -5,9 +7,12 @@ import QuickActionBar from "@/components/QuickActionBar";
 import DailyAttendanceBarChart from "@/components/DailyAttendanceBarChart";
 import CalendarCard from "@/components/CalendarCard";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
-import FeatureGate from "@/components/FeatureGate";
+import { useFeature } from "@/lib/features";
 
 export default function AdminDashboard() {
+  const attendanceOn = useFeature("attendance");
+  const announcementsOn = useFeature("announcements");
+
   return (
     <div className="space-y-6 sm:space-y-8 min-h-screen min-w-0">
       {/* Welcome Banner */}
@@ -23,14 +28,14 @@ export default function AdminDashboard() {
       {/* Chart and Quick Action Row */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-start">
         {/* Daily Attendance Chart */}
-        <div className="lg:col-span-3 w-full">
-          <FeatureGate feature="attendance">
+        {attendanceOn && (
+          <div className="lg:col-span-3 w-full">
             <DailyAttendanceBarChart />
-          </FeatureGate>
-        </div>
+          </div>
+        )}
 
         {/* Quick Action Bar - Desktop Layout */}
-        <div className="hidden lg:block w-full h-full lg:sticky lg:top-24">
+        <div className={`hidden lg:block w-full h-full lg:sticky lg:top-24${attendanceOn ? "" : " lg:col-span-4"}`}>
           <QuickActionBar />
         </div>
       </div>
@@ -41,13 +46,13 @@ export default function AdminDashboard() {
       </div>
 
       {/* Calendar + Announcements Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+      <div className={`grid grid-cols-1 ${announcementsOn ? "lg:grid-cols-2 " : ""}gap-6 sm:gap-8 items-stretch`}>
         {/* Announcements */}
-        <div className="w-full h-full">
-          <FeatureGate feature="announcements">
+        {announcementsOn && (
+          <div className="w-full h-full">
             <AnnouncementsCard />
-          </FeatureGate>
-        </div>
+          </div>
+        )}
 
         {/* Calendar */}
         <div className="w-full h-full">

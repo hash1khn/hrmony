@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,10 +18,13 @@ interface OrganizationFeaturesDialogProps {
 
 export default function OrganizationFeaturesDialog({ organization, onClose }: OrganizationFeaturesDialogProps) {
   const { toast } = useToast();
-  const [features, setFeatures] = useState<OrganizationFeatureState[]>([]);
+  const [loaded, setLoaded] = useState<{ orgId: number; list: OrganizationFeatureState[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const orgId = organization?.id;
+  const openOrgId = useRef(orgId);
+  openOrgId.current = orgId;
+  const features = loaded && loaded.orgId === orgId ? loaded.list : [];
 
   const showError = useCallback(
     (title: string, err: unknown) =>
@@ -36,12 +39,12 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
   useEffect(() => {
     if (orgId === undefined) return;
     let cancelled = false;
-    setFeatures([]);
+    setLoaded(null);
     setLoading(true);
     apiClient
       .getOrganizationFeatures(orgId)
       .then((res) => {
-        if (!cancelled) setFeatures(res.data ?? []);
+        if (!cancelled) setLoaded({ orgId, list: res.data ?? [] });
       })
       .catch((err) => {
         if (!cancelled) showError("Could not load features", err);
@@ -58,10 +61,11 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
     request: () => Promise<ApiResponse<OrganizationFeatureState[]>>,
     errorTitle: string,
   ) => {
+    const requestOrgId = orgId as number;
     setBusy(true);
     try {
       const res = await request();
-      setFeatures(res.data ?? []);
+      if (openOrgId.current === requestOrgId) setLoaded({ orgId: requestOrgId, list: res.data ?? [] });
     } catch (err) {
       showError(errorTitle, err);
     } finally {
@@ -93,7 +97,11 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
                 <li key={f.key} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
                     <div className="font-medium">{label}</div>
-                    {note && <div className="text-xs text-muted-foreground">{note}</div>}
+                    {note && (
+                      <div id={`feature-note-${f.key}`} className="text-xs text-muted-foreground">
+                        {note}
+                      </div>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge variant={f.override === null ? "secondary" : "default"}>
@@ -114,6 +122,7 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
                       checked={f.enabled}
                       disabled={busy}
                       aria-label={`${label} enabled`}
+                      aria-describedby={note ? `feature-note-${f.key}` : undefined}
                       onCheckedChange={(checked) => toggle(f.key, checked)}
                     />
                   </div>
