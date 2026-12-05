@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "@/lib/api";
 import { AttendanceStatus, AttendanceViewType } from "@/types/attendance.types";
-import { UserRole } from "@/types/auth.types";
+import { FeatureKey, UserRole } from "@/types/auth.types";
 import { JOB_STATUS } from "@/types/job.types";
 import { localDateString } from "@/lib/dateUtils";
 
@@ -54,8 +54,8 @@ const getTotal = (response: any): number => {
 const asText = (value: number | null | undefined): string =>
   typeof value === "number" && Number.isFinite(value) ? String(value) : unavailable;
 
-const percent = (part: number, total: number): string =>
-  total > 0 ? `${Math.round((part / total) * 100)}%` : unavailable;
+const percent = (part: number | undefined, total: number): string =>
+  part !== undefined && total > 0 ? `${Math.round((part / total) * 100)}%` : unavailable;
 
 const monthRange = (date = new Date()) => {
   const start = new Date(date.getFullYear(), date.getMonth(), 1);
@@ -81,45 +81,51 @@ const latestCheckIn = (attendances: any[]): string => {
   });
 };
 
+const skipUnless = <T>(on: boolean, call: () => Promise<T>) => (on ? call() : Promise.resolve(null));
+
 export const fetchWelcomeBannerData = createAsyncThunk<
   WelcomeBannerPayload,
-  UserRole | undefined,
+  { role: UserRole | undefined; features?: FeatureKey[] },
   { rejectValue: string }
 >(
   "dashboard/fetchWelcomeBannerData",
-  async (role, { rejectWithValue }) => {
+  async ({ role, features }, { rejectWithValue }) => {
     try {
+      const has = (key: FeatureKey) => !features || features.includes(key);
+      const jobsOn = has("recruitment");
+      const attendanceOn = has("attendance");
       const today = localDateString();
       const currentMonth = monthRange();
 
       if (role === UserRole.ADMIN) {
         const [openJobsRes, filledJobsRes, jobsRes, newHiresRes, onLeaveRes] = await Promise.all([
-          apiClient.getJobs({ page: 1, limit: 1, status: JOB_STATUS.OPEN }),
-          apiClient.getJobs({ page: 1, limit: 1, status: JOB_STATUS.FILLED }),
-          apiClient.getJobs({ page: 1, limit: 100 }),
+          skipUnless(jobsOn, () => apiClient.getJobs({ page: 1, limit: 1, status: JOB_STATUS.OPEN })),
+          skipUnless(jobsOn, () => apiClient.getJobs({ page: 1, limit: 1, status: JOB_STATUS.FILLED })),
+          skipUnless(jobsOn, () => apiClient.getJobs({ page: 1, limit: 100 })),
           apiClient.searchEmployees({
             page: 1,
             limit: 1,
             hire_date_from: currentMonth.from,
             hire_date_to: currentMonth.to,
           }),
-          apiClient.getAttendances({
-            from: today,
-            to: today,
-            status: AttendanceStatus.ON_LEAVE,
-            limit: 1,
-          }),
+          skipUnless(attendanceOn, () =>
+            apiClient.getAttendances({
+              from: today,
+              to: today,
+              status: AttendanceStatus.ON_LEAVE,
+              limit: 1,
+            }),
+          ),
         ]);
 
         const jobs = getItems(jobsRes);
-        const applications = jobs.reduce(
-          (total, job) => total + (Number(job?._count?.job_applications) || 0),
-          0,
-        );
-        const openJobs = getTotal(openJobsRes);
-        const filledJobs = getTotal(filledJobsRes);
+        const applications = jobsOn
+          ? jobs.reduce((total, job) => total + (Number(job?._count?.job_applications) || 0), 0)
+          : undefined;
+        const openJobs = jobsOn ? getTotal(openJobsRes) : undefined;
+        const filledJobs = jobsOn ? getTotal(filledJobsRes) : undefined;
         const newHires = getTotal(newHiresRes);
-        const onLeave = getTotal(onLeaveRes);
+        const onLeave = attendanceOn ? getTotal(onLeaveRes) : undefined;
 
         return {
           metrics: [
@@ -139,30 +145,36 @@ export const fetchWelcomeBannerData = createAsyncThunk<
       if (role === UserRole.HR_MANAGER) {
         const [employeesRes, presentRes, onLeaveRes, absentRes] = await Promise.all([
           apiClient.searchEmployees({ page: 1, limit: 1 }),
-          apiClient.getAttendances({
-            from: today,
-            to: today,
-            status: AttendanceStatus.PRESENT,
-            limit: 1,
-          }),
-          apiClient.getAttendances({
-            from: today,
-            to: today,
-            status: AttendanceStatus.ON_LEAVE,
-            limit: 1,
-          }),
-          apiClient.getAttendances({
-            from: today,
-            to: today,
-            status: AttendanceStatus.ABSENT,
-            limit: 1,
-          }),
+          skipUnless(attendanceOn, () =>
+            apiClient.getAttendances({
+              from: today,
+              to: today,
+              status: AttendanceStatus.PRESENT,
+              limit: 1,
+            }),
+          ),
+          skipUnless(attendanceOn, () =>
+            apiClient.getAttendances({
+              from: today,
+              to: today,
+              status: AttendanceStatus.ON_LEAVE,
+              limit: 1,
+            }),
+          ),
+          skipUnless(attendanceOn, () =>
+            apiClient.getAttendances({
+              from: today,
+              to: today,
+              status: AttendanceStatus.ABSENT,
+              limit: 1,
+            }),
+          ),
         ]);
 
         const totalEmployees = getTotal(employeesRes);
-        const presentToday = getTotal(presentRes);
-        const onLeave = getTotal(onLeaveRes);
-        const absent = getTotal(absentRes);
+        const presentToday = attendanceOn ? getTotal(presentRes) : undefined;
+        const onLeave = attendanceOn ? getTotal(onLeaveRes) : undefined;
+        const absent = attendanceOn ? getTotal(absentRes) : undefined;
 
         return {
           metrics: [
@@ -175,6 +187,22 @@ export const fetchWelcomeBannerData = createAsyncThunk<
             { icon: "Users", value: asText(totalEmployees), label: "Total Employees" },
             { icon: "CheckCircle", value: asText(presentToday), label: "Present Today" },
             { icon: "Calendar", value: asText(onLeave), label: "On Leave" },
+          ],
+        };
+      }
+
+      if (role === UserRole.EMPLOYEE && !attendanceOn) {
+        return {
+          metrics: [
+            { value: unavailable, label: "Attendance", active: true },
+            { value: unavailable, label: "Leave Days", active: true },
+            { value: unavailable, label: "Late Arrivals", active: false },
+            { value: unavailable, label: "Tasks Done", active: false },
+          ],
+          stats: [
+            { icon: "Clock", value: unavailable, label: "Check-in Time" },
+            { icon: "CheckCircle", value: unavailable, label: "Tasks Today" },
+            { icon: "Calendar", value: unavailable, label: "Leave Days" },
           ],
         };
       }

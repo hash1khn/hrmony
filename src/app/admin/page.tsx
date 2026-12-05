@@ -5,6 +5,7 @@ import QuickActionBar from "@/components/QuickActionBar";
 import DailyAttendanceBarChart from "@/components/DailyAttendanceBarChart";
 import CalendarCard from "@/components/CalendarCard";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
+import FeatureGate from "@/components/FeatureGate";
 
 export default function AdminDashboard() {
   return (
@@ -23,7 +24,9 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-start">
         {/* Daily Attendance Chart */}
         <div className="lg:col-span-3 w-full">
-          <DailyAttendanceBarChart />
+          <FeatureGate feature="attendance">
+            <DailyAttendanceBarChart />
+          </FeatureGate>
         </div>
 
         {/* Quick Action Bar - Desktop Layout */}
@@ -41,7 +44,9 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch">
         {/* Announcements */}
         <div className="w-full h-full">
-          <AnnouncementsCard />
+          <FeatureGate feature="announcements">
+            <AnnouncementsCard />
+          </FeatureGate>
         </div>
 
         {/* Calendar */}

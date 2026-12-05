@@ -13,6 +13,8 @@ import WelcomeBanner from "@/components/WelcomeBanner";
 import KPICard from "@/components/KPICard";
 import CalendarCard from "@/components/CalendarCard";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
+import FeatureGate from "@/components/FeatureGate";
+import { useFeature } from "@/lib/features";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyAttendance } from "@/store/slices/attendanceSlice";
 import { fetchMyLeaves, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
@@ -42,12 +44,23 @@ const EmployeeDashboard = () => {
   const myTickets = useAppSelector((s) => s.tickets.myTickets) ?? [];
   const ticketsLoading = useAppSelector((s) => s.tickets.isLoading);
 
+  const attendanceOn = useFeature("attendance");
+  const leaveOn = useFeature("leave");
+  const ticketsOn = useFeature("tickets");
+
   useEffect(() => {
-    dispatch(fetchMyAttendance({ view: AttendanceViewType.WEEKLY }));
+    if (attendanceOn) dispatch(fetchMyAttendance({ view: AttendanceViewType.WEEKLY }));
+  }, [dispatch, attendanceOn]);
+
+  useEffect(() => {
+    if (!leaveOn) return;
     dispatch(fetchMyLeaves(undefined));
     dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
-    dispatch(fetchMyTickets({ page: 1, limit: 20 }));
-  }, [dispatch]);
+  }, [dispatch, leaveOn]);
+
+  useEffect(() => {
+    if (ticketsOn) dispatch(fetchMyTickets({ page: 1, limit: 20 }));
+  }, [dispatch, ticketsOn]);
 
   const daysPresent = mySummary?.present ?? null;
 
@@ -85,44 +98,54 @@ const EmployeeDashboard = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
-        <KPICard
-          title="Days Present"
-          value={myAttendanceLoading ? "—" : (daysPresent !== null ? daysPresent : 0)}
-          description="This week"
-          trend="Weekly attendance"
-          interactiveImage="present"
-          animationDelay={0}
-        />
-        <KPICard
-          title="Leave Remaining"
-          value={myLeaveBalances.length === 0 && myAttendanceLoading ? "—" : totalLeaveRemaining}
-          description="Days available this year"
-          trend="Balance"
-          interactiveImage="leave-requests"
-          animationDelay={200}
-        />
-        <KPICard
-          title="Pending Leaves"
-          value={myLeavesLoading && myLeaves.length === 0 ? "—" : pendingLeavesCount}
-          description="Awaiting approval"
-          trend="Approval queue"
-          interactiveImage="calendar"
-          animationDelay={400}
-        />
-        <KPICard
-          title="Open Tickets"
-          value={ticketsLoading && myTickets.length === 0 ? "—" : openTicketsCount}
-          description="Active support requests"
-          trend="Support queue"
-          interactiveImage="tickets"
-          animationDelay={600}
-        />
+        {attendanceOn && (
+          <KPICard
+            title="Days Present"
+            value={myAttendanceLoading ? "—" : (daysPresent !== null ? daysPresent : 0)}
+            description="This week"
+            trend="Weekly attendance"
+            interactiveImage="present"
+            animationDelay={0}
+          />
+        )}
+        {leaveOn && (
+          <>
+            <KPICard
+              title="Leave Remaining"
+              value={myLeaveBalances.length === 0 && myAttendanceLoading ? "—" : totalLeaveRemaining}
+              description="Days available this year"
+              trend="Balance"
+              interactiveImage="leave-requests"
+              animationDelay={200}
+            />
+            <KPICard
+              title="Pending Leaves"
+              value={myLeavesLoading && myLeaves.length === 0 ? "—" : pendingLeavesCount}
+              description="Awaiting approval"
+              trend="Approval queue"
+              interactiveImage="calendar"
+              animationDelay={400}
+            />
+          </>
+        )}
+        {ticketsOn && (
+          <KPICard
+            title="Open Tickets"
+            value={ticketsLoading && myTickets.length === 0 ? "—" : openTicketsCount}
+            description="Active support requests"
+            trend="Support queue"
+            interactiveImage="tickets"
+            animationDelay={600}
+          />
+        )}
       </div>
 
       {/* Calendar and Announcements */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-stretch">
         <CalendarCard />
-        <AnnouncementsCard />
+        <FeatureGate feature="announcements">
+          <AnnouncementsCard />
+        </FeatureGate>
       </div>
 
       {/* Attendance check-in / Today's Summary live on /employee/attendance — was duplicated here */}
@@ -134,6 +157,7 @@ const EmployeeDashboard = () => {
         */}
 
         {/* My Active Tickets */}
+        {ticketsOn && (
         <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
@@ -194,6 +218,7 @@ const EmployeeDashboard = () => {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

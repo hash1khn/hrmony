@@ -3,8 +3,10 @@
 import React from "react";
 import { UserPlus, Users, Settings, BarChart3, ArrowRight, Clock } from "lucide-react";
 import Link from "next/link";
+import { useFeature } from "@/lib/features";
 
 const QuickActionBar: React.FC = () => {
+  const attendanceOn = useFeature("attendance");
   const quickActions = [
     {
       title: "Create HR Manager",
@@ -51,7 +53,7 @@ const QuickActionBar: React.FC = () => {
       iconColor: "text-icon-primary",
       hoverColor: "hover-theme-primary"
     }
-  ];
+  ].filter((action) => attendanceOn || action.href !== "/admin/attendance");
 
   return (
     <div className="frosted-glass rounded-3xl p-4 h-full flex flex-col">

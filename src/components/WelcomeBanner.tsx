@@ -15,8 +15,8 @@ const WelcomeBanner = () => {
   const { bannerMetrics, bannerStats, bannerLoading } = useAppSelector((s) => s.dashboard);
 
   useEffect(() => {
-    dispatch(fetchWelcomeBannerData(user?.role));
-  }, [dispatch, user?.role]);
+    dispatch(fetchWelcomeBannerData({ role: user?.role, features: user?.features }));
+  }, [dispatch, user?.role, user?.features]);
 
   const metrics = bannerMetrics.length > 0
     ? bannerMetrics

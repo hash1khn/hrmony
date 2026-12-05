@@ -7,9 +7,12 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { fetchPayrollRuns } from "@/store/slices/payrollSlice";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
+import { useFeature } from "@/lib/features";
 
 const KPIGrid: React.FC = () => {
   const dispatch = useAppDispatch();
+  const payrollOn = useFeature("payroll");
+  const leaveOn = useFeature("leave");
 
   // Real departments data
   const { departments, isLoading: deptsLoading } = useAppSelector((s) => s.organization);
@@ -19,13 +22,13 @@ const KPIGrid: React.FC = () => {
 
   const { runs, runsLoading } = useAppSelector((s) => s.payroll);
   useEffect(() => {
-    dispatch(fetchPayrollRuns({ page: 1, limit: 20 }));
-  }, [dispatch]);
+    if (payrollOn) dispatch(fetchPayrollRuns({ page: 1, limit: 20 }));
+  }, [dispatch, payrollOn]);
 
   // Real pending leave requests count.
   // pagination.total is the authoritative server-side count for all pending leaves.
   // Fall back to rows.length only if pagination is not yet populated.
-  const { rows: pendingLeaves, pagination: leavesPagination, isLoading: leavesLoading } = useHrLeaves({ status: "pending", limit: 100 });
+  const { rows: pendingLeaves, pagination: leavesPagination, isLoading: leavesLoading } = useHrLeaves({ status: "pending", limit: 100 }, leaveOn);
 
   const leaveCount = leavesLoading
     ? "—"
@@ -70,22 +73,26 @@ const KPIGrid: React.FC = () => {
         />
 
         {/* Current Payroll Cycle */}
-        <KPICard
-          title="Current Payroll Cycle"
-          value={runsLoading ? "—" : payrollCycleLabel}
-          description={payrollCycleDescription}
-          interactiveImage="payroll"
-          animationDelay={400}
-        />
+        {payrollOn && (
+          <KPICard
+            title="Current Payroll Cycle"
+            value={runsLoading ? "—" : payrollCycleLabel}
+            description={payrollCycleDescription}
+            interactiveImage="payroll"
+            animationDelay={400}
+          />
+        )}
 
         {/* Leave Requests */}
-        <KPICard
-          title="Leave Requests"
-          value={leavesLoading ? 0 : leaveCount}
-          description={leavesLoading ? "Loading…" : "Pending approval"}
-          interactiveImage="leave-requests"
-          animationDelay={600}
-        />
+        {leaveOn && (
+          <KPICard
+            title="Leave Requests"
+            value={leavesLoading ? 0 : leaveCount}
+            description={leavesLoading ? "Loading…" : "Pending approval"}
+            interactiveImage="leave-requests"
+            animationDelay={600}
+          />
+        )}
       </div>
     </div>
   );
