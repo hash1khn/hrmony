@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { UserRole } from '@/types/auth.types';
+import { featureForPath, isFeatureEnabled } from '@/lib/features';
+import { getDashboardRoute as dashboardFor } from '@/lib/dashboard-route';
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -18,12 +20,20 @@ export default function AuthGuard({
 }: AuthGuardProps) {
   const { isAuthenticated, user, isLoading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const feature = featureForPath(pathname);
+  const blocked = !!user && !!feature && !isFeatureEnabled(user, feature);
 
   useEffect(() => {
     if (!isLoading) {
       // Redirect to login if not authenticated
       if (!isAuthenticated) {
         router.push(redirectTo);
+        return;
+      }
+
+      if (user && blocked) {
+        router.replace(dashboardFor(user.role));
         return;
       }
 
@@ -60,10 +70,10 @@ export default function AuthGuard({
         }
       }
     }
-  }, [isAuthenticated, user, isLoading, requiredRole, redirectTo, router]);
+  }, [isAuthenticated, user, isLoading, blocked, requiredRole, redirectTo, router]);
 
   // Show loading state while checking authentication
-  if (isLoading) {
+  if (isLoading || blocked) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>

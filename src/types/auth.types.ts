@@ -11,6 +11,22 @@ export enum AccountStatus {
   SUSPENDED = "suspended",
 }
 
+export type FeatureKey =
+  | "attendance"
+  | "leave"
+  | "payroll"
+  | "shifts"
+  | "tickets"
+  | "announcements"
+  | "recruitment";
+
+export interface OrganizationFeatureState {
+  key: FeatureKey;
+  enabled: boolean;
+  plan_default: boolean;
+  override: boolean | null;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -20,6 +36,7 @@ export interface User {
   account_status: AccountStatus;
   first_name?: string;
   last_name?: string;
+  features?: FeatureKey[];
 }
 
 export interface AuthResponse {
