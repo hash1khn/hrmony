@@ -22,6 +22,7 @@ export enum APPLICATION_STATUS {
   FAILED = 'failed',
   DUPLICATE_REJECTED = 'duplicate_rejected',
   CONFIRMED_INTERVIEW = 'confirmed_interview',
+  OFFERED = 'offered',
 }
 
 export const APPLICATION_STATUS_LABELS: Record<APPLICATION_STATUS, string> = {
@@ -35,6 +36,14 @@ export const APPLICATION_STATUS_LABELS: Record<APPLICATION_STATUS, string> = {
   [APPLICATION_STATUS.FAILED]: 'Failed',
   [APPLICATION_STATUS.DUPLICATE_REJECTED]: 'Duplicate',
   [APPLICATION_STATUS.CONFIRMED_INTERVIEW]: 'Interview Confirmed',
+  [APPLICATION_STATUS.OFFERED]: 'Offered',
+};
+
+export const APPLICATION_STATUS_ACTION_LABELS: Partial<Record<APPLICATION_STATUS, string>> = {
+  [APPLICATION_STATUS.SHORTLISTED]: 'Shortlist',
+  [APPLICATION_STATUS.REJECTED]: 'Reject',
+  [APPLICATION_STATUS.OFFERED]: 'Make offer',
+  [APPLICATION_STATUS.HIRED]: 'Mark hired',
 };
 
 export interface Job {
@@ -122,6 +131,15 @@ export interface Candidate {
   deleted_at?: string | null;
   application_screenings?: ApplicationScreening | null;
   users?: { id: number; first_name: string; last_name: string } | null;
+  next_statuses?: APPLICATION_STATUS[];
+}
+
+export interface ApplicationStatusHistoryEntry {
+  id: number;
+  from_status: APPLICATION_STATUS;
+  to_status: APPLICATION_STATUS;
+  created_at: string;
+  changed_by_user: { id: number; first_name: string; last_name: string } | null;
 }
 
 export interface CandidateQueryDto {
