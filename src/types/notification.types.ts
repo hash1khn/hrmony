@@ -27,6 +27,17 @@ export interface UnreadCountResponse {
   count: number;
 }
 
+export type NotificationCategory = 'tickets' | 'announcements';
+
+export interface NotificationPreference {
+  category: NotificationCategory;
+  enabled: boolean;
+}
+
+export interface NotificationPreferencesResponse {
+  preferences: NotificationPreference[];
+}
+
 export const NOTIFICATION_TYPE = {
   TICKET_CREATED: 'TICKET_CREATED',
   TICKET_ASSIGNED: 'TICKET_ASSIGNED',

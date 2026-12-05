@@ -10,6 +10,16 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/use-toast";
+import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
+import { apiClient } from "@/lib/api";
+import type { NotificationPreference } from "@/types/notification.types";
+
+const loadOrganizationDefaults = () => apiClient.getOrganizationNotificationDefaults();
+const saveOrganizationDefaults = (preferences: NotificationPreference[]) =>
+  apiClient.updateOrganizationNotificationDefaults(preferences);
+const loadMyPreferences = () => apiClient.getMyNotificationPreferences();
+const saveMyPreferences = (preferences: NotificationPreference[]) =>
+  apiClient.updateMyNotificationPreferences(preferences);
 
 export default function Settings() {
   const { user } = useAuth();
@@ -136,48 +146,24 @@ export default function Settings() {
 
           {/* Notification Settings */}
           <TabsContent value="notifications">
-            <Card className="glass rounded-3xl p-8 border-0">
-              <h3 className="text-xl font-semibold mb-6">Notification Preferences</h3>
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Email Notifications</p>
-                    <p className="text-sm text-muted-foreground">Receive email updates about important activities</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Leave Requests</p>
-                    <p className="text-sm text-muted-foreground">Get notified when employees submit leave requests</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Payroll Updates</p>
-                    <p className="text-sm text-muted-foreground">Notifications about payroll processing</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">System Alerts</p>
-                    <p className="text-sm text-muted-foreground">Important system messages and updates</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <p className="text-sm text-muted-foreground">
-                  Notification settings are local preferences only.
-                </p>
-
-                <Button className="rounded-full">Save Preferences</Button>
-              </div>
-            </Card>
+            <div className="space-y-6">
+              <NotificationPreferencesCard
+                title="Organization defaults"
+                description="Applies to everyone in the organization unless they choose otherwise."
+                idPrefix="org-notifications"
+                categories={["tickets", "announcements"]}
+                load={loadOrganizationDefaults}
+                save={saveOrganizationDefaults}
+              />
+              <NotificationPreferencesCard
+                title="My notifications"
+                description="Choose which notifications you receive."
+                idPrefix="my-notifications"
+                categories={["tickets"]}
+                load={loadMyPreferences}
+                save={saveMyPreferences}
+              />
+            </div>
           </TabsContent>
 
           {/* Security Settings */}
