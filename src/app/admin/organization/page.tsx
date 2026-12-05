@@ -34,8 +34,6 @@ import {
   createTaxSlab as createTaxSlabThunk,
   deleteTaxSlab as deleteTaxSlabThunk,
   fetchHolidays,
-  createHoliday as createHolidayThunk,
-  updateHoliday as updateHolidayThunk,
   deleteHoliday as deleteHolidayThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
@@ -44,7 +42,9 @@ import {
   CreatePenaltyDto,
   UpdatePenaltyDto,
 } from '@/store/slices/organizationSlice';
-import { Holiday, CreateHolidayDto, UpdateHolidayDto, OrgCalendarEvent } from '@/types/organization.types';
+import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
+import { formatDateOnly } from '@/lib/dateUtils';
+import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
@@ -104,7 +104,7 @@ export default function OrganizationSetup() {
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
     dispatch(fetchPenalties(false));
     dispatch(fetchTaxSlabs());
-    dispatch(fetchHolidays());
+    dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
@@ -190,10 +190,6 @@ export default function OrganizationSetup() {
   // Holiday state
   const [showHolidayModal, setShowHolidayModal] = useState(false);
   const [editingHoliday, setEditingHoliday] = useState<Holiday | null>(null);
-  const [holidaySaving, setHolidaySaving] = useState(false);
-  const [holidayForm, setHolidayForm] = useState<CreateHolidayDto>({
-    name: '', date: '', description: '', is_recurring: false
-  });
 
   // Org event state
   const [showOrgEventModal, setShowOrgEventModal] = useState(false);
@@ -485,43 +481,8 @@ export default function OrganizationSetup() {
   };
 
   const handleOpenHolidayModal = (holiday?: Holiday) => {
-    if (holiday) {
-      setEditingHoliday(holiday);
-      setHolidayForm({
-        name: holiday.name,
-        date: holiday.date.split('T')[0],
-        description: holiday.description || '',
-        is_recurring: holiday.is_recurring,
-      });
-    } else {
-      setEditingHoliday(null);
-      setHolidayForm({ name: '', date: '', description: '', is_recurring: false });
-    }
+    setEditingHoliday(holiday ?? null);
     setShowHolidayModal(true);
-  };
-
-  const handleSaveHoliday = async () => {
-    if (!holidayForm.name.trim() || !holidayForm.date) {
-      toast({ title: 'Error', description: 'Name and date are required.', variant: 'destructive' });
-      return;
-    }
-    setHolidaySaving(true);
-    try {
-      if (editingHoliday) {
-        const result = await dispatch(updateHolidayThunk({ id: editingHoliday.id, data: holidayForm as UpdateHolidayDto }));
-        if (updateHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: 'Holiday Updated', description: `${holidayForm.name} has been updated.` });
-      } else {
-        const result = await dispatch(createHolidayThunk(holidayForm));
-        if (createHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: 'Holiday Added', description: `${holidayForm.name} has been added.` });
-      }
-      setShowHolidayModal(false);
-    } catch (error) {
-      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to save holiday', variant: 'destructive' });
-    } finally {
-      setHolidaySaving(false);
-    }
   };
 
   const handleDeleteHoliday = async (holidayId: number) => {
@@ -1731,7 +1692,7 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {new Date(holiday.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                                {formatDateOnly(holiday.date)}
                               </Badge>
                             </TableCell>
                             <TableCell className="max-w-xs truncate">{holiday.description || '-'}</TableCell>
@@ -2105,62 +2066,7 @@ export default function OrganizationSetup() {
         </DialogContent>
       </Dialog>
 
-      {/* Add / Edit Holiday Modal */}
-      <Dialog open={showHolidayModal} onOpenChange={(v) => !v && setShowHolidayModal(false)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CalendarDays className="w-5 h-5 text-primary" />
-              {editingHoliday ? 'Edit Holiday' : 'Add Holiday'}
-            </DialogTitle>
-            <DialogDescription>
-              {editingHoliday ? 'Update holiday details' : 'Add a new public holiday'}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Holiday Name <span className="text-red-500">*</span></Label>
-              <Input
-                value={holidayForm.name}
-                onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })}
-                placeholder="e.g. Eid ul Fitr"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Date <span className="text-red-500">*</span></Label>
-              <Input
-                type="date"
-                value={holidayForm.date}
-                onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Description</Label>
-              <Input
-                value={holidayForm.description || ''}
-                onChange={(e) => setHolidayForm({ ...holidayForm, description: e.target.value })}
-                placeholder="Optional description"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="holiday-recurring"
-                checked={!!holidayForm.is_recurring}
-                onChange={(e) => setHolidayForm({ ...holidayForm, is_recurring: e.target.checked })}
-              />
-              <Label htmlFor="holiday-recurring">Recurring annually</Label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowHolidayModal(false)}>Cancel</Button>
-            <Button onClick={handleSaveHoliday} disabled={holidaySaving}>
-              {holidaySaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-              {editingHoliday ? 'Update Holiday' : 'Add Holiday'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} />
 
       {/* Add / Edit Org Event Modal */}
       <Dialog open={showOrgEventModal} onOpenChange={(v) => !v && setShowOrgEventModal(false)}>

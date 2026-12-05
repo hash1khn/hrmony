@@ -15,15 +15,15 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   fetchHolidays,
-  createHoliday as createHolidayThunk,
-  updateHoliday as updateHolidayThunk,
   deleteHoliday as deleteHolidayThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
   deleteOrgEvent as deleteOrgEventThunk,
 } from "@/store/slices/organizationSlice";
-import type { Holiday, CreateHolidayDto, UpdateHolidayDto, OrgCalendarEvent } from "@/types/organization.types";
+import type { Holiday, OrgCalendarEvent } from "@/types/organization.types";
+import { formatDateOnly } from "@/lib/dateUtils";
+import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from "@/components/holidays/HolidayFormDialog";
 
 export default function HRManagerCalendarEventsPage() {
   const { toast } = useToast();
@@ -31,15 +31,13 @@ export default function HRManagerCalendarEventsPage() {
   const { holidays: apiHolidays, holidaysLoading, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
 
   useEffect(() => {
-    dispatch(fetchHolidays());
+    dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
   // Holiday state
   const [showHolidayModal, setShowHolidayModal] = useState(false);
   const [editingHoliday, setEditingHoliday] = useState<Holiday | null>(null);
-  const [holidaySaving, setHolidaySaving] = useState(false);
-  const [holidayForm, setHolidayForm] = useState<CreateHolidayDto>({ name: "", date: "", description: "", is_recurring: false });
 
   // Org event state
   const [showOrgEventModal, setShowOrgEventModal] = useState(false);
@@ -48,36 +46,8 @@ export default function HRManagerCalendarEventsPage() {
   const [orgEventForm, setOrgEventForm] = useState({ title: "", description: "", start_date: "", end_date: "", all_day: true });
 
   const openHolidayModal = (h?: Holiday) => {
-    if (h) {
-      setEditingHoliday(h);
-      setHolidayForm({ name: h.name, date: h.date.split("T")[0], description: h.description || "", is_recurring: h.is_recurring });
-    } else {
-      setEditingHoliday(null);
-      setHolidayForm({ name: "", date: "", description: "", is_recurring: false });
-    }
+    setEditingHoliday(h ?? null);
     setShowHolidayModal(true);
-  };
-
-  const saveHoliday = async () => {
-    if (!holidayForm.name.trim() || !holidayForm.date) {
-      toast({ title: "Error", description: "Name and date are required.", variant: "destructive" });
-      return;
-    }
-    setHolidaySaving(true);
-    try {
-      if (editingHoliday) {
-        await dispatch(updateHolidayThunk({ id: editingHoliday.id, data: holidayForm as UpdateHolidayDto })).unwrap();
-        toast({ title: "Holiday Updated" });
-      } else {
-        await dispatch(createHolidayThunk(holidayForm)).unwrap();
-        toast({ title: "Holiday Added" });
-      }
-      setShowHolidayModal(false);
-    } catch (error) {
-      toast({ title: "Error", description: error instanceof Error ? error.message : "Failed", variant: "destructive" });
-    } finally {
-      setHolidaySaving(false);
-    }
   };
 
   const deleteHoliday = async (id: number) => {
@@ -175,7 +145,7 @@ export default function HRManagerCalendarEventsPage() {
                     ) : apiHolidays.map((h) => (
                       <TableRow key={h.id}>
                         <TableCell className="font-medium">{h.name}</TableCell>
-                        <TableCell><Badge variant="outline">{new Date(h.date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</Badge></TableCell>
+                        <TableCell><Badge variant="outline">{formatDateOnly(h.date)}</Badge></TableCell>
                         <TableCell className="max-w-xs truncate">{h.description || "-"}</TableCell>
                         <TableCell><Badge variant={h.is_recurring ? "default" : "secondary"}>{h.is_recurring ? "Yes" : "No"}</Badge></TableCell>
                         <TableCell className="text-right">
@@ -253,36 +223,7 @@ export default function HRManagerCalendarEventsPage() {
         </TabsContent>
       </Tabs>
 
-      {/* Holiday Modal */}
-      <Dialog open={showHolidayModal} onOpenChange={(v) => !v && setShowHolidayModal(false)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{editingHoliday ? "Edit Holiday" : "Add Holiday"}</DialogTitle>
-            <DialogDescription>Add a public holiday for all employees.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Name *</Label>
-              <Input placeholder="e.g. Independence Day" value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} />
-            </div>
-            <div className="space-y-2">
-              <Label>Date *</Label>
-              <Input type="date" value={holidayForm.date} onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })} />
-            </div>
-            <div className="space-y-2">
-              <Label>Description</Label>
-              <Input placeholder="Optional" value={holidayForm.description} onChange={(e) => setHolidayForm({ ...holidayForm, description: e.target.value })} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowHolidayModal(false)}>Cancel</Button>
-            <Button onClick={saveHoliday} disabled={holidaySaving}>
-              {holidaySaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {editingHoliday ? "Update" : "Add"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} />
 
       {/* Org Event Modal */}
       <Dialog open={showOrgEventModal} onOpenChange={(v) => !v && setShowOrgEventModal(false)}>
