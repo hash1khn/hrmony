@@ -765,6 +765,32 @@ class ApiClient {
     });
   }
 
+  async startProbation(
+    id: number,
+    data: { start_date: string; duration_months: number }
+  ): Promise<ApiResponse<any>> {
+    return this.request<any>(`/employee/probation/start/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async extendProbation(
+    id: number,
+    data: { extension_months: number; current_duration_months: number }
+  ): Promise<ApiResponse<any>> {
+    return this.request<any>(`/employee/probation/extend/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async confirmProbation(id: number): Promise<ApiResponse<any>> {
+    return this.request<any>(`/employee/probation/confirm/${id}`, {
+      method: "PUT",
+    });
+  }
+
   async getPenalties(includeInactive: boolean = false): Promise<ApiResponse<any[]>> {
     const endpoint = `/organization/penalty/all${includeInactive ? '?includeInactive=true' : ''}`;
     return this.request<any[]>(endpoint, { method: "GET" });

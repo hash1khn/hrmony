@@ -9,3 +9,14 @@ export const WORK_MODEL_OPTIONS: { value: WorkModel; label: string }[] = [
 
 export const workModelLabel = (value?: string | null): string =>
   WORK_MODEL_OPTIONS.find((o) => o.value === value)?.label ?? "—";
+
+export type ProbationStatus = "in_progress" | "extended" | "confirmed";
+
+export const probationStatusLabel = (s?: ProbationStatus | null): string =>
+  s === "in_progress"
+    ? "In progress"
+    : s === "extended"
+      ? "Extended"
+      : s === "confirmed"
+        ? "Confirmed"
+        : "Not recorded";
