@@ -1,0 +1,128 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/components/ui/use-toast";
+import { apiClient } from "@/lib/api";
+import { FEATURE_LABELS, FEATURE_NOTES } from "@/lib/features";
+import type { ApiResponse, FeatureKey, OrganizationFeatureState } from "@/types/auth.types";
+import type { Organization } from "@/types/organization.types";
+
+interface OrganizationFeaturesDialogProps {
+  organization: Organization | null;
+  onClose: () => void;
+}
+
+export default function OrganizationFeaturesDialog({ organization, onClose }: OrganizationFeaturesDialogProps) {
+  const { toast } = useToast();
+  const [features, setFeatures] = useState<OrganizationFeatureState[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const orgId = organization?.id;
+
+  const showError = useCallback(
+    (title: string, err: unknown) =>
+      toast({
+        title,
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive",
+      }),
+    [toast]
+  );
+
+  useEffect(() => {
+    if (orgId === undefined) return;
+    let cancelled = false;
+    setFeatures([]);
+    setLoading(true);
+    apiClient
+      .getOrganizationFeatures(orgId)
+      .then((res) => {
+        if (!cancelled) setFeatures(res.data ?? []);
+      })
+      .catch((err) => {
+        if (!cancelled) showError("Could not load features", err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [orgId, showError]);
+
+  const change = async (
+    request: () => Promise<ApiResponse<OrganizationFeatureState[]>>,
+    errorTitle: string,
+  ) => {
+    setBusy(true);
+    try {
+      const res = await request();
+      setFeatures(res.data ?? []);
+    } catch (err) {
+      showError(errorTitle, err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = (key: FeatureKey, enabled: boolean) =>
+    change(() => apiClient.setOrganizationFeature(orgId as number, key, enabled), "Could not update feature");
+
+  const reset = (key: FeatureKey) =>
+    change(() => apiClient.resetOrganizationFeature(orgId as number, key), "Could not reset feature");
+
+  return (
+    <Dialog open={!!organization} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Organization features</DialogTitle>
+          <DialogDescription>{organization?.name}</DialogDescription>
+        </DialogHeader>
+        {loading ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">Loading features...</p>
+        ) : (
+          <ul className="divide-y">
+            {features.map((f) => {
+              const label = FEATURE_LABELS[f.key] ?? f.key;
+              const note = FEATURE_NOTES[f.key];
+              return (
+                <li key={f.key} className="flex items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <div className="font-medium">{label}</div>
+                    {note && <div className="text-xs text-muted-foreground">{note}</div>}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge variant={f.override === null ? "secondary" : "default"}>
+                      {f.override === null ? "Plan default" : "Override"}
+                    </Badge>
+                    {f.override !== null && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={busy}
+                        aria-label={`Reset ${label}`}
+                        onClick={() => reset(f.key)}
+                      >
+                        Reset
+                      </Button>
+                    )}
+                    <Switch
+                      checked={f.enabled}
+                      disabled={busy}
+                      aria-label={`${label} enabled`}
+                      onCheckedChange={(checked) => toggle(f.key, checked)}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

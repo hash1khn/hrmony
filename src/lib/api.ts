@@ -1,7 +1,9 @@
 import {
   ApiResponse,
   AuthResponse,
+  FeatureKey,
   LoginCredentials,
+  OrganizationFeatureState,
   SignupCredentials,
   User,
 } from "@/types/auth.types";
@@ -1906,6 +1908,30 @@ class ApiClient {
 
   async deleteOrgEvent(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/organization/event/delete/${id}`, { method: 'DELETE' });
+  }
+
+  async getOrganizationFeatures(orgId: number): Promise<ApiResponse<OrganizationFeatureState[]>> {
+    return this.request<OrganizationFeatureState[]>(`/organization-features/${orgId}`, { method: 'GET' });
+  }
+
+  async setOrganizationFeature(
+    orgId: number,
+    key: FeatureKey,
+    enabled: boolean,
+  ): Promise<ApiResponse<OrganizationFeatureState[]>> {
+    return this.request<OrganizationFeatureState[]>(`/organization-features/${orgId}/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ enabled }),
+    });
+  }
+
+  async resetOrganizationFeature(
+    orgId: number,
+    key: FeatureKey,
+  ): Promise<ApiResponse<OrganizationFeatureState[]>> {
+    return this.request<OrganizationFeatureState[]>(`/organization-features/${orgId}/${key}`, {
+      method: 'DELETE',
+    });
   }
 }
 

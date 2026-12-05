@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
+import OrganizationFeaturesDialog from "@/components/superadmin/OrganizationFeaturesDialog";
 import type { Organization } from "@/types/organization.types";
 import type { Plan } from "@/types/plan.types";
 
@@ -26,6 +27,7 @@ export default function SuperAdminOrganizationsPage() {
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<number | null>(null);
+  const [featuresOrg, setFeaturesOrg] = useState<Organization | null>(null);
 
   const showError = useCallback(
     (title: string, err: unknown) =>
@@ -108,6 +110,7 @@ export default function SuperAdminOrganizationsPage() {
                   <TableHead>Status</TableHead>
                   <TableHead>Users</TableHead>
                   <TableHead className="min-w-[200px]">Plan</TableHead>
+                  <TableHead>Features</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -141,6 +144,11 @@ export default function SuperAdminOrganizationsPage() {
                         </SelectContent>
                       </Select>
                     </TableCell>
+                    <TableCell>
+                      <Button variant="outline" size="sm" aria-label={`Features for ${org.name}`} onClick={() => setFeaturesOrg(org)}>
+                        Features
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -162,6 +170,8 @@ export default function SuperAdminOrganizationsPage() {
           )}
         </CardContent>
       </Card>
+
+      <OrganizationFeaturesDialog organization={featuresOrg} onClose={() => setFeaturesOrg(null)} />
     </div>
   );
 }
