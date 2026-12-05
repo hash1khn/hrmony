@@ -48,11 +48,6 @@ import { fetchMyLeaveBalances, fetchMyLeaves } from '@/store/slices/leaveSlice';
 import { apiClient } from '@/lib/api';
 import { useToast } from '@/components/ui/use-toast';
 import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard';
-import type { NotificationPreference } from '@/types/notification.types';
-
-const loadMyPreferences = () => apiClient.getMyNotificationPreferences();
-const saveMyPreferences = (preferences: NotificationPreference[]) =>
-  apiClient.updateMyNotificationPreferences(preferences);
 
 // ─── types ───────────────────────────────────────────────────────────────────
 
@@ -620,10 +615,8 @@ export default function EmployeeProfilePage() {
       <NotificationPreferencesCard
         title="My notifications"
         description="Choose which notifications you receive."
-        idPrefix="my-notifications"
+        scope="user"
         categories={['tickets', 'announcements']}
-        load={loadMyPreferences}
-        save={saveMyPreferences}
       />
 
       {/* ── Edit Profile Dialog ────────────────────────────────────────────── */}

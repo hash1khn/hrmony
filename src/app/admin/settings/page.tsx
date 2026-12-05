@@ -11,15 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/use-toast";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
-import { apiClient } from "@/lib/api";
-import type { NotificationPreference } from "@/types/notification.types";
-
-const loadOrganizationDefaults = () => apiClient.getOrganizationNotificationDefaults();
-const saveOrganizationDefaults = (preferences: NotificationPreference[]) =>
-  apiClient.updateOrganizationNotificationDefaults(preferences);
-const loadMyPreferences = () => apiClient.getMyNotificationPreferences();
-const saveMyPreferences = (preferences: NotificationPreference[]) =>
-  apiClient.updateMyNotificationPreferences(preferences);
 
 export default function Settings() {
   const { user } = useAuth();
@@ -29,6 +20,7 @@ export default function Settings() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [orgDefaultsVersion, setOrgDefaultsVersion] = useState(0);
 
   useEffect(() => {
     if (user) {
@@ -150,18 +142,16 @@ export default function Settings() {
               <NotificationPreferencesCard
                 title="Organization defaults"
                 description="Applies to everyone in the organization unless they choose otherwise."
-                idPrefix="org-notifications"
+                scope="organization"
                 categories={["tickets", "announcements"]}
-                load={loadOrganizationDefaults}
-                save={saveOrganizationDefaults}
+                onSaved={() => setOrgDefaultsVersion((v) => v + 1)}
               />
               <NotificationPreferencesCard
+                key={orgDefaultsVersion}
                 title="My notifications"
                 description="Choose which notifications you receive."
-                idPrefix="my-notifications"
+                scope="user"
                 categories={["tickets"]}
-                load={loadMyPreferences}
-                save={saveMyPreferences}
               />
             </div>
           </TabsContent>

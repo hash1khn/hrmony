@@ -6,24 +6,35 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
-import type { ApiResponse } from "@/types/auth.types";
+import { apiClient } from "@/lib/api";
 import type {
   NotificationCategory,
   NotificationPreference,
-  NotificationPreferencesResponse,
 } from "@/types/notification.types";
 
 type PreferenceValues = Partial<Record<NotificationCategory, boolean>>;
 
+const SCOPES = {
+  organization: {
+    idPrefix: "org-notifications",
+    load: () => apiClient.getOrganizationNotificationDefaults(),
+    save: (preferences: NotificationPreference[]) =>
+      apiClient.updateOrganizationNotificationDefaults(preferences),
+  },
+  user: {
+    idPrefix: "my-notifications",
+    load: () => apiClient.getMyNotificationPreferences(),
+    save: (preferences: NotificationPreference[]) =>
+      apiClient.updateMyNotificationPreferences(preferences),
+  },
+};
+
 interface NotificationPreferencesCardProps {
   title: string;
   description: string;
-  idPrefix: string;
+  scope: keyof typeof SCOPES;
   categories: NotificationCategory[];
-  load: () => Promise<ApiResponse<NotificationPreferencesResponse>>;
-  save: (
-    preferences: NotificationPreference[]
-  ) => Promise<ApiResponse<NotificationPreferencesResponse>>;
+  onSaved?: () => void;
 }
 
 const CATEGORY_LABELS: Record<NotificationCategory, string> = {
@@ -46,11 +57,11 @@ function toValues(
 export function NotificationPreferencesCard({
   title,
   description,
-  idPrefix,
+  scope,
   categories,
-  load,
-  save,
+  onSaved,
 }: NotificationPreferencesCardProps) {
+  const { idPrefix, load, save } = SCOPES[scope];
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -89,10 +100,13 @@ export function NotificationPreferencesCard({
     setSaving(true);
     try {
       const res = await save(payload);
-      const next = toValues(res.data?.preferences ?? payload, categories);
+      const next = res.data?.preferences
+        ? toValues(res.data.preferences, categories)
+        : values;
       setSaved(next);
       setValues(next);
       toast({ title: "Notification preferences saved" });
+      onSaved?.();
     } catch {
       toast({ title: "Could not save notification preferences", variant: "destructive" });
     } finally {
