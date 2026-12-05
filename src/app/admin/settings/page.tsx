@@ -47,7 +47,7 @@ export default function Settings() {
         </div>
 
         <Tabs defaultValue="account" className="space-y-6">
-          <TabsList className="glass rounded-full p-1">
+          <TabsList className="glass rounded-full p-1 max-w-full overflow-x-auto justify-start">
             <TabsTrigger value="account" className="rounded-full">
               <User className="mr-2 h-4 w-4" />
               Account

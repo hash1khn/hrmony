@@ -67,24 +67,15 @@ export default function AiUsagePanel() {
             return (
               <div key={item.feature} className="space-y-2" data-testid={`ai-usage-${item.feature}`}>
                 <p className="font-medium">{label}</p>
-                {item.limit === null ? (
-                  <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <span>{item.used} used</span>
-                    <span>Unlimited</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <span>
-                        {item.used} of {item.limit} used
-                      </span>
-                      <span>{item.remaining} remaining</span>
-                    </div>
-                    <Progress
-                      value={item.limit > 0 ? Math.min(100, Math.round((item.used / item.limit) * 100)) : 100}
-                      aria-label={`${label} usage`}
-                    />
-                  </>
+                <div className="flex items-center justify-between text-sm text-muted-foreground">
+                  <span>{item.limit === null ? `${item.used} used` : `${item.used} of ${item.limit} used`}</span>
+                  <span>{item.limit === null ? "Unlimited" : `${item.remaining} remaining`}</span>
+                </div>
+                {item.limit !== null && (
+                  <Progress
+                    value={Math.min(100, Math.round((item.used / item.limit) * 100))}
+                    aria-label={`${label} usage`}
+                  />
                 )}
               </div>
             );

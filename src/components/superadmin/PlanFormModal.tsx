@@ -279,7 +279,7 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
               <p className="text-sm font-medium">Limits</p>
               <p className="text-xs text-muted-foreground">Leave blank for unlimited. Enforced in the backend.</p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="plan-max-users">Max users</Label>
                 <Input id="plan-max-users" inputMode="numeric" placeholder="Unlimited" value={form.max_users} onChange={(e) => set("max_users", e.target.value)} />
