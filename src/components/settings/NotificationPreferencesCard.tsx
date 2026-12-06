@@ -20,7 +20,7 @@ const SCOPES = {
   organization: {
     idPrefix: "org-notifications",
     title: "Organization defaults",
-    description: "Applies to everyone in the organization unless they choose otherwise.",
+    description: "Applies to everyone in the organization, HR managers included, unless they choose otherwise in their own settings.",
     inheritedHint: "Default setting",
     showsSecurityNotice: false,
     load: () => apiClient.getOrganizationNotificationDefaults(),
