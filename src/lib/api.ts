@@ -45,6 +45,8 @@ import {
   CreateEmployeeDto,
   UpdateEmployeeDto,
   EmployeeFilters,
+  EmployeeBankDetails,
+  SaveBankDetailsDto,
 } from "@/types/employee.types";
 import {
   Ticket,
@@ -98,6 +100,8 @@ import {
 import {
   Notification,
   NotificationListResponse,
+  NotificationPreference,
+  NotificationPreferencesResponse,
   UnreadCountResponse,
 } from "@/types/notification.types";
 
@@ -769,6 +773,20 @@ class ApiClient {
     data: UpdateEmployeeDto
   ): Promise<ApiResponse<any>> {
     return this.request<any>(`/employee/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getEmployeeBankDetails(id: number): Promise<ApiResponse<EmployeeBankDetails | null>> {
+    return this.request<EmployeeBankDetails | null>(`/employee/bank-details/${id}`, { method: "GET" });
+  }
+
+  async saveEmployeeBankDetails(
+    id: number,
+    data: SaveBankDetailsDto
+  ): Promise<ApiResponse<EmployeeBankDetails>> {
+    return this.request<EmployeeBankDetails>(`/employee/bank-details/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
@@ -1904,6 +1922,32 @@ class ApiClient {
 
   async markAllNotificationsRead(): Promise<ApiResponse<object>> {
     return this.request<object>('/notifications/read-all', { method: 'PATCH' });
+  }
+
+  async getMyNotificationPreferences(): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences', { method: 'GET' });
+  }
+
+  async updateMyNotificationPreferences(
+    preferences: NotificationPreference[]
+  ): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify({ preferences }),
+    });
+  }
+
+  async getOrganizationNotificationDefaults(): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences/organization', { method: 'GET' });
+  }
+
+  async updateOrganizationNotificationDefaults(
+    preferences: NotificationPreference[]
+  ): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences/organization', {
+      method: 'PATCH',
+      body: JSON.stringify({ preferences }),
+    });
   }
 
   // ── Calendar Feed ────────────────────────────────────────────────────────────

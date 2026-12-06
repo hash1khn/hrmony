@@ -1,6 +1,6 @@
 export type PayrollStatus = 'pending' | 'processed' | 'paid';
 
-export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'cancelled';
+export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'paid' | 'cancelled';
 
 export interface PayrollRun {
   id: number;

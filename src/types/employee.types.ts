@@ -66,6 +66,20 @@ export interface UpdateEmployeeDto {
   cnic?: string;
 }
 
+export interface EmployeeBankDetails {
+  employee_id: number;
+  bank_name: string;
+  account_title: string;
+  account_number_masked: string;
+  updated_at: string;
+}
+
+export interface SaveBankDetailsDto {
+  bank_name: string;
+  account_title: string;
+  account_number: string;
+}
+
 export interface EmployeeFilters {
   searchTerm?: string;
   department?: string;
