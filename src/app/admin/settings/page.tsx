@@ -140,18 +140,14 @@ export default function Settings() {
           <TabsContent value="notifications">
             <div className="space-y-6">
               <NotificationPreferencesCard
-                title="Organization defaults"
-                description="Applies to everyone in the organization unless they choose otherwise."
                 scope="organization"
                 categories={["tickets", "announcements"]}
                 onSaved={() => setOrgDefaultsVersion((v) => v + 1)}
               />
               <NotificationPreferencesCard
-                key={orgDefaultsVersion}
-                title="My notifications"
-                description="Choose which notifications you receive."
                 scope="user"
                 categories={["tickets"]}
+                refreshKey={orgDefaultsVersion}
               />
             </div>
           </TabsContent>

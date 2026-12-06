@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -17,12 +17,16 @@ type PreferenceValues = Partial<Record<NotificationCategory, boolean>>;
 const SCOPES = {
   organization: {
     idPrefix: "org-notifications",
+    title: "Organization defaults",
+    description: "Applies to everyone in the organization unless they choose otherwise.",
     load: () => apiClient.getOrganizationNotificationDefaults(),
     save: (preferences: NotificationPreference[]) =>
       apiClient.updateOrganizationNotificationDefaults(preferences),
   },
   user: {
     idPrefix: "my-notifications",
+    title: "My notifications",
+    description: "Choose which notifications you receive.",
     load: () => apiClient.getMyNotificationPreferences(),
     save: (preferences: NotificationPreference[]) =>
       apiClient.updateMyNotificationPreferences(preferences),
@@ -30,10 +34,9 @@ const SCOPES = {
 };
 
 interface NotificationPreferencesCardProps {
-  title: string;
-  description: string;
   scope: keyof typeof SCOPES;
   categories: NotificationCategory[];
+  refreshKey?: number;
   onSaved?: () => void;
 }
 
@@ -55,28 +58,32 @@ function toValues(
 }
 
 export function NotificationPreferencesCard({
-  title,
-  description,
   scope,
   categories,
+  refreshKey,
   onSaved,
 }: NotificationPreferencesCardProps) {
-  const { idPrefix, load, save } = SCOPES[scope];
+  const { idPrefix, title, description, load, save } = SCOPES[scope];
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<PreferenceValues>({});
   const [values, setValues] = useState<PreferenceValues>({});
+  const hasUnsavedChanges = useRef(false);
 
   const categoryKey = categories.join(",");
+  const shown = useMemo(
+    () => categoryKey.split(",") as NotificationCategory[],
+    [categoryKey]
+  );
 
   const fetchPreferences = useCallback(async () => {
     setLoading(true);
     setFailed(false);
     try {
       const res = await load();
-      const next = toValues(res.data?.preferences ?? [], categoryKey.split(",") as NotificationCategory[]);
+      const next = toValues(res.data?.preferences ?? [], shown);
       setSaved(next);
       setValues(next);
     } catch {
@@ -84,13 +91,17 @@ export function NotificationPreferencesCard({
     } finally {
       setLoading(false);
     }
-  }, [load, categoryKey]);
+  }, [load, shown]);
+
+  const changed = shown.filter((c) => values[c] !== saved[c]);
 
   useEffect(() => {
-    void fetchPreferences();
-  }, [fetchPreferences]);
+    hasUnsavedChanges.current = changed.length > 0;
+  });
 
-  const changed = categories.filter((c) => values[c] !== saved[c]);
+  useEffect(() => {
+    if (!hasUnsavedChanges.current) void fetchPreferences();
+  }, [fetchPreferences, refreshKey]);
 
   const handleSave = async () => {
     const payload: NotificationPreference[] = changed.map((category) => ({
@@ -101,7 +112,7 @@ export function NotificationPreferencesCard({
     try {
       const res = await save(payload);
       const next = res.data?.preferences
-        ? toValues(res.data.preferences, categories)
+        ? toValues(res.data.preferences, shown)
         : values;
       setSaved(next);
       setValues(next);
@@ -120,17 +131,17 @@ export function NotificationPreferencesCard({
       <p className="text-sm text-muted-foreground mb-6">{description}</p>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading notification preferences...</p>
+        <p role="status" className="text-sm text-muted-foreground">Loading notification preferences...</p>
       ) : failed ? (
         <div className="space-y-4">
-          <p className="text-sm text-destructive">Could not load notification preferences.</p>
+          <p role="alert" className="text-sm text-destructive">Could not load notification preferences.</p>
           <Button className="rounded-full" variant="outline" onClick={() => void fetchPreferences()}>
             Retry
           </Button>
         </div>
       ) : (
         <div className="space-y-6">
-          {categories.map((category) => (
+          {shown.map((category) => (
             <div key={category} className="flex items-center justify-between">
               <div>
                 <Label htmlFor={`${idPrefix}-${category}`} className="font-medium">
@@ -153,15 +164,21 @@ export function NotificationPreferencesCard({
               <Label htmlFor={`${idPrefix}-security`} className="font-medium">
                 Security notices
               </Label>
-              <p className="text-sm text-muted-foreground">
+              <p id={`${idPrefix}-security-note`} className="text-sm text-muted-foreground">
                 Password resets and account emails are always sent
               </p>
             </div>
-            <Switch id={`${idPrefix}-security`} checked disabled />
+            <Switch
+              id={`${idPrefix}-security`}
+              aria-describedby={`${idPrefix}-security-note`}
+              checked
+              disabled
+            />
           </div>
 
           <Button
             className="rounded-full"
+            aria-label={`Save Preferences: ${title}`}
             disabled={saving || changed.length === 0}
             onClick={() => void handleSave()}
           >

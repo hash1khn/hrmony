@@ -613,8 +613,6 @@ export default function EmployeeProfilePage() {
       </div>
 
       <NotificationPreferencesCard
-        title="My notifications"
-        description="Choose which notifications you receive."
         scope="user"
         categories={['tickets', 'announcements']}
       />
