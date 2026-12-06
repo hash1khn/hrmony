@@ -17,8 +17,7 @@ import { useHrLeaves } from "@/hooks/useHrLeaves";
 import { AttendanceStatus } from "@/types/attendance.types";
 import { TICKET_STATUS } from "@/types/ticket.types";
 import { localDateString, toLocalDateKey } from "@/lib/dateUtils";
-
-const XL_COLS: Record<number, string> = { 1: "xl:grid-cols-1", 2: "xl:grid-cols-2", 3: "xl:grid-cols-3", 4: "xl:grid-cols-4" };
+import { XL_COLS } from "@/lib/grid";
 
 const HRManagerDashboard = () => {
   const dispatch = useAppDispatch();

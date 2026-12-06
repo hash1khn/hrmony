@@ -20,6 +20,7 @@ import { fetchMyLeaves, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
 import { fetchMyTickets } from "@/store/slices/ticketsSlice";
 import { AttendanceViewType } from "@/types/attendance.types";
 import { TICKET_STATUS } from "@/types/ticket.types";
+import { XL_COLS } from "@/lib/grid";
 
 function priorityColor(p: string) {
   if (p === "urgent" || p === "high") return "border-red-400 text-red-700 bg-red-50";
@@ -32,8 +33,6 @@ function statusColor(s: TICKET_STATUS) {
   if (s === TICKET_STATUS.IN_PROGRESS) return "border-violet-400 text-violet-700 bg-violet-50";
   return "border-green-400 text-green-700 bg-green-50";
 }
-
-const XL_COLS: Record<number, string> = { 1: "xl:grid-cols-1", 2: "xl:grid-cols-2", 3: "xl:grid-cols-3", 4: "xl:grid-cols-4" };
 
 const EmployeeDashboard = () => {
   const dispatch = useAppDispatch();
@@ -100,7 +99,7 @@ const EmployeeDashboard = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className={`grid grid-cols-2 ${XL_COLS[Number(attendanceOn) + (leaveOn ? 2 : 0) + Number(ticketsOn)]} gap-3 sm:gap-6`}>
+      {(attendanceOn || leaveOn || ticketsOn) && <div className={`grid grid-cols-2 ${XL_COLS[Number(attendanceOn) + (leaveOn ? 2 : 0) + Number(ticketsOn)]} gap-3 sm:gap-6`}>
         {attendanceOn && (
           <KPICard
             title="Days Present"
@@ -141,7 +140,7 @@ const EmployeeDashboard = () => {
             animationDelay={600}
           />
         )}
-      </div>
+      </div>}
 
       {/* Calendar and Announcements */}
       <div className={`grid grid-cols-1 ${announcementsOn ? "xl:grid-cols-2 " : ""}gap-8 items-stretch`}>
