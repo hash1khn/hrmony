@@ -96,7 +96,7 @@ function hasOverlap(slabs: TaxSlab[]): boolean {
   return false;
 }
 
-function fixedAmountJumps(slabs: TaxSlab[]): { min: number; fixed: number; expected: number }[] {
+function fixedAmountJumps(slabs: TaxSlab[]): { id: number; min: number; fixed: number; expected: number }[] {
   const sorted = [...slabs].sort((a, b) => Number(a.min_income) - Number(b.min_income));
   const taxAt = (slab: TaxSlab, income: number) =>
     Number(slab.fixed_amount ?? 0) + (Number(slab.tax_rate) / 100) * (income - Number(slab.min_income));
@@ -106,7 +106,7 @@ function fixedAmountJumps(slabs: TaxSlab[]): { min: number; fixed: number; expec
     const below = sorted.filter((s) => s.max_income != null && Number(s.max_income) <= min).at(-1);
     const expected = Math.round((covering ? taxAt(covering, min) : below ? taxAt(below, Number(below.max_income)) : 0) * 100) / 100;
     const fixed = Number(slab.fixed_amount ?? 0);
-    return Math.abs(expected - fixed) >= 0.01 ? [{ min, fixed, expected }] : [];
+    return Math.abs(expected - fixed) >= 0.01 ? [{ id: slab.id, min, fixed, expected }] : [];
   });
 }
 
@@ -921,7 +921,7 @@ export default function PayrollSettingsPage() {
               </div>
             )}
             {jumps.map((jump) => (
-              <div key={jump.min} className="flex items-start gap-3 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-yellow-800">
+              <div key={jump.id} className="flex items-start gap-3 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-yellow-800">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" />
                 <p className="text-sm font-medium">
                   The slab from PKR {jump.min.toLocaleString()} has a fixed amount of PKR {jump.fixed.toLocaleString()}, but the slab below reaches PKR {jump.expected.toLocaleString()} there. Update its fixed amount so tax does not jump at this boundary.
