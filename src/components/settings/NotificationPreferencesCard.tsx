@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -39,6 +39,11 @@ interface NotificationPreferencesCardProps {
   refreshKey?: number;
   onSaved?: () => void;
 }
+
+export const ALL_NOTIFICATION_CATEGORIES: NotificationCategory[] = [
+  "tickets",
+  "announcements",
+];
 
 const CATEGORY_LABELS: Record<NotificationCategory, string> = {
   tickets: "Ticket notifications",
@@ -89,12 +94,6 @@ export function NotificationPreferencesCard({
   });
   const latestRequest = useRef(0);
 
-  const categoryKey = categories.join(",");
-  const shown = useMemo(
-    () => categoryKey.split(",") as NotificationCategory[],
-    [categoryKey]
-  );
-
   const fetchPreferences = useCallback(async () => {
     const request = ++latestRequest.current;
     setLoading(true);
@@ -102,20 +101,20 @@ export function NotificationPreferencesCard({
     try {
       const res = await load();
       if (request !== latestRequest.current) return;
-      const next = toValues(res.data?.preferences ?? [], shown);
-      setPreferences((state) => rebase(state, next, shown));
+      const next = toValues(res.data?.preferences ?? [], categories);
+      setPreferences((state) => rebase(state, next, categories));
     } catch {
       if (request === latestRequest.current) setFailed(true);
     } finally {
       if (request === latestRequest.current) setLoading(false);
     }
-  }, [load, shown]);
+  }, [load, categories]);
 
   useEffect(() => {
     void fetchPreferences();
   }, [fetchPreferences, refreshKey]);
 
-  const changed = shown.filter((c) => values[c] !== saved[c]);
+  const changed = categories.filter((c) => values[c] !== saved[c]);
   const setValue = (category: NotificationCategory, enabled: boolean) =>
     setPreferences((state) => ({
       ...state,
@@ -130,8 +129,11 @@ export function NotificationPreferencesCard({
     setSaving(true);
     try {
       const res = await save(payload);
+      latestRequest.current += 1;
+      setLoading(false);
+      setFailed(false);
       const next = res.data?.preferences
-        ? toValues(res.data.preferences, shown)
+        ? toValues(res.data.preferences, categories)
         : values;
       setPreferences({ saved: next, values: next });
       toast({ title: "Notification preferences saved" });
@@ -159,7 +161,7 @@ export function NotificationPreferencesCard({
         </div>
       ) : (
         <div className="space-y-6">
-          {shown.map((category) => (
+          {categories.map((category) => (
             <div key={category} className="flex items-center justify-between">
               <div>
                 <Label htmlFor={`${idPrefix}-${category}`} className="font-medium">
