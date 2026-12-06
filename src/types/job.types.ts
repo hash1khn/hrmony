@@ -139,7 +139,11 @@ export interface ApplicationStatusHistoryEntry {
   from_status: APPLICATION_STATUS;
   to_status: APPLICATION_STATUS;
   created_at: string;
-  changed_by_user: { id: number; first_name: string; last_name: string } | null;
+  changed_by_user: {
+    id: number;
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
 }
 
 export interface CandidateQueryDto {

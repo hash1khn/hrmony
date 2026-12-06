@@ -298,9 +298,7 @@ export default function HRManagerRecruitment() {
             ? "Candidate shortlisted successfully."
             : status === APPLICATION_STATUS.REJECTED
               ? "Candidate rejected successfully."
-              : status === APPLICATION_STATUS.CONFIRMED_INTERVIEW
-                ? "Interview status updated successfully."
-                : `Candidate marked as ${statusLabel}.`;
+              : `Candidate marked as ${statusLabel}.`;
 
         toast({ title: successMessage });
         return;
@@ -1390,11 +1388,22 @@ export default function HRManagerRecruitment() {
                     {/* Actions */}
                     <div className="flex justify-end gap-2 pt-2 border-t">
                       {[...(candidateDetail.next_statuses ?? [])]
-                        .sort((a, b) => Number(b === APPLICATION_STATUS.REJECTED) - Number(a === APPLICATION_STATUS.REJECTED))
+                        .sort(
+                          (a, b) =>
+                            Number(b === APPLICATION_STATUS.REJECTED) -
+                            Number(a === APPLICATION_STATUS.REJECTED),
+                        )
                         .map((next) => {
                           const isReject = next === APPLICATION_STATUS.REJECTED;
-                          const isActing = isCandidateActionLoading(candidateDetail.id, next);
-                          const Icon = isActing ? RefreshCw : isReject ? XCircle : CheckCircle;
+                          const isActing = isCandidateActionLoading(
+                            candidateDetail.id,
+                            next,
+                          );
+                          const Icon = isActing
+                            ? RefreshCw
+                            : isReject
+                              ? XCircle
+                              : CheckCircle;
                           return (
                             <Button
                               key={next}
@@ -1402,12 +1411,27 @@ export default function HRManagerRecruitment() {
                               className="gap-2"
                               disabled={isUpdatingCandidate}
                               onClick={async () => {
-                                await handleStatusChange(candidateDetail.job_id, candidateDetail.id, next);
+                                if (
+                                  next === APPLICATION_STATUS.HIRED &&
+                                  !window.confirm(
+                                    "Mark this candidate as hired? This is the final stage and cannot be undone.",
+                                  )
+                                ) {
+                                  return;
+                                }
+                                await handleStatusChange(
+                                  candidateDetail.job_id,
+                                  candidateDetail.id,
+                                  next,
+                                );
                                 setCandidateDetail(null);
                               }}
                             >
-                              <Icon className={`w-4 h-4 ${isActing ? "animate-spin" : ""} ${isReject ? "text-destructive" : ""}`} />
-                              {APPLICATION_STATUS_ACTION_LABELS[next] ?? APPLICATION_STATUS_LABELS[next]}
+                              <Icon
+                                className={`w-4 h-4 ${isActing ? "animate-spin" : ""} ${isReject ? "text-destructive" : ""}`}
+                              />
+                              {APPLICATION_STATUS_ACTION_LABELS[next] ??
+                                APPLICATION_STATUS_LABELS[next]}
                             </Button>
                           );
                         })}

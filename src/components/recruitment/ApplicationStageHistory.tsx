@@ -64,7 +64,9 @@ export default function ApplicationStageHistory({
               </span>
               <span className="text-muted-foreground ml-auto">
                 {entry.changed_by_user
-                  ? `${entry.changed_by_user.first_name} ${entry.changed_by_user.last_name}`
+                  ? [entry.changed_by_user.first_name, entry.changed_by_user.last_name]
+                      .filter(Boolean)
+                      .join(" ") || `User #${entry.changed_by_user.id}`
                   : "System"}
                 {" · "}
                 {new Date(entry.created_at).toLocaleString()}
