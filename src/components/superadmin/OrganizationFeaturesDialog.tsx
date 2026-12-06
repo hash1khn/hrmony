@@ -26,7 +26,7 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
   const orgId = organization?.id;
   const openOrgId = useRef(orgId);
   openOrgId.current = orgId;
-  const writeOrgId = useRef<number | null>(null);
+  const pendingWrite = useRef<{ orgId: number; settled: Promise<void> } | null>(null);
   const seq = useRef(0);
   const features = loaded && loaded.orgId === orgId ? loaded.list : [];
 
@@ -35,11 +35,12 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
     const mySeq = ++seq.current;
     const isLatest = () => seq.current === mySeq && openOrgId.current === orgId;
     setLoaded(null);
-    setBusy(writeOrgId.current === orgId);
+    setBusy(pendingWrite.current?.orgId === orgId);
     setLoadFailed(false);
     setLoading(true);
-    apiClient
-      .getOrganizationFeatures(orgId)
+    const pending = pendingWrite.current?.orgId === orgId ? pendingWrite.current.settled : Promise.resolve();
+    pending
+      .then(() => apiClient.getOrganizationFeatures(orgId))
       .then((res) => {
         if (isLatest()) setLoaded({ orgId, list: res.data ?? [] });
       })
@@ -60,32 +61,18 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
     const requestOrgId = orgId as number;
     const mySeq = ++seq.current;
     const isLatest = () => seq.current === mySeq && openOrgId.current === requestOrgId;
-    writeOrgId.current = requestOrgId;
+    const inFlight = request();
+    const mine = { orgId: requestOrgId, settled: inFlight.then(() => undefined, () => undefined) };
+    pendingWrite.current = mine;
     setBusy(true);
     try {
-      const res = await request();
+      const res = await inFlight;
       if (isLatest()) setLoaded({ orgId: requestOrgId, list: res.data ?? [] });
     } catch (err) {
       showError(errorTitle, err);
     } finally {
-      if (writeOrgId.current === requestOrgId) writeOrgId.current = null;
-      if (openOrgId.current === requestOrgId) {
-        setBusy(false);
-        const refreshSeq = ++seq.current;
-        apiClient
-          .getOrganizationFeatures(requestOrgId)
-          .then((res) => {
-            if (seq.current !== refreshSeq || openOrgId.current !== requestOrgId) return;
-            setLoaded({ orgId: requestOrgId, list: res.data ?? [] });
-            setLoadFailed(false);
-            setLoading(false);
-          })
-          .catch(() => {
-            if (seq.current !== refreshSeq || openOrgId.current !== requestOrgId) return;
-            setLoadFailed(true);
-            setLoading(false);
-          });
-      }
+      if (pendingWrite.current === mine) pendingWrite.current = null;
+      if (openOrgId.current === requestOrgId) setBusy(false);
     }
   };
 
