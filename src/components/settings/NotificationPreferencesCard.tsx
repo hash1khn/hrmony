@@ -47,7 +47,7 @@ interface NotificationPreferencesCardProps {
   className?: string;
 }
 
-const CATEGORY_LABELS: Record<NotificationCategory, string> = {
+const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> = {
   tickets: "Ticket notifications",
   announcements: "Company announcements",
 };
@@ -94,7 +94,7 @@ function rebase(
   const values: PreferenceFlags = {};
   const touched: PreferenceFlags = {};
   for (const category of categories) {
-    const keep = state.touched[category] === true || isPending(state, category);
+    const keep = state.touched[category] === true;
     values[category] = keep ? state.values[category] : next.enabled[category];
     touched[category] = keep;
   }
@@ -124,7 +124,8 @@ export function NotificationPreferencesCard({
     try {
       const res = await load();
       if (request !== latestRequest.current) return;
-      const next = toLoaded(res.data?.preferences ?? [], categories);
+      if (!res.data?.preferences) throw new Error("Missing preferences");
+      const next = toLoaded(res.data.preferences, categories);
       setState((current) => rebase(current, next, categories));
     } catch {
       if (request === latestRequest.current) setFailed(true);
@@ -156,10 +157,13 @@ export function NotificationPreferencesCard({
       latestRequest.current += 1;
       setLoading(false);
       setFailed(false);
-      const next = res.data?.preferences
-        ? toLoaded(res.data.preferences, categories)
-        : { enabled: state.values, inherited: {} };
-      setState({ ...next, values: next.enabled, touched: {} });
+      if (res.data?.preferences) {
+        const next = toLoaded(res.data.preferences, categories);
+        setState({ ...next, values: next.enabled, touched: {} });
+      } else {
+        setState(EMPTY_STATE);
+        void fetchPreferences();
+      }
       toast({ title: "Notification preferences saved" });
       onSaved?.();
     } catch {
@@ -193,7 +197,7 @@ export function NotificationPreferencesCard({
               <div key={category} className="flex items-center justify-between">
                 <div>
                   <Label htmlFor={`${idPrefix}-${category}`} className="font-medium">
-                    {CATEGORY_LABELS[category]}
+                    {NOTIFICATION_CATEGORY_LABELS[category]}
                   </Label>
                   {showsHint && (
                     <p id={hintId} className="text-sm text-muted-foreground">

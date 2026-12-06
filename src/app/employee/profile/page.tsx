@@ -238,9 +238,11 @@ function SectionHeader({
 
 // ─── glass panel ─────────────────────────────────────────────────────────────
 
+const GLASS_SURFACE = "bg-white/60 backdrop-blur-sm shadow-xl border border-white/20";
+
 function GlassPanel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-white/60 backdrop-blur-sm rounded-3xl p-6 shadow-xl border border-white/20 ${className}`}>
+    <div className={`${GLASS_SURFACE} rounded-3xl p-6 ${className}`}>
       {children}
     </div>
   );
@@ -616,7 +618,7 @@ export default function EmployeeProfilePage() {
       <NotificationPreferencesCard
         scope="user"
         categories={NOTIFICATION_CATEGORIES}
-        className="bg-white/60 backdrop-blur-sm shadow-xl border border-white/20"
+        className={GLASS_SURFACE}
       />
 
       {/* ── Edit Profile Dialog ────────────────────────────────────────────── */}
