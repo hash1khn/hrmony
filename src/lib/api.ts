@@ -45,6 +45,8 @@ import {
   CreateEmployeeDto,
   UpdateEmployeeDto,
   EmployeeFilters,
+  EmployeeBankDetails,
+  SaveBankDetailsDto,
 } from "@/types/employee.types";
 import {
   Ticket,
@@ -760,6 +762,20 @@ class ApiClient {
     data: UpdateEmployeeDto
   ): Promise<ApiResponse<any>> {
     return this.request<any>(`/employee/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getEmployeeBankDetails(id: number): Promise<ApiResponse<EmployeeBankDetails | null>> {
+    return this.request<EmployeeBankDetails | null>(`/employee/bank-details/${id}`, { method: "GET" });
+  }
+
+  async saveEmployeeBankDetails(
+    id: number,
+    data: SaveBankDetailsDto
+  ): Promise<ApiResponse<EmployeeBankDetails>> {
+    return this.request<EmployeeBankDetails>(`/employee/bank-details/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     });
