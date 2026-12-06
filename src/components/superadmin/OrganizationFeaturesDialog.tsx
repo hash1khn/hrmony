@@ -21,9 +21,12 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
   const [loaded, setLoaded] = useState<{ orgId: number; list: OrganizationFeatureState[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const orgId = organization?.id;
   const openOrgId = useRef(orgId);
   openOrgId.current = orgId;
+  const writeOrgId = useRef<number | null>(null);
   const features = loaded && loaded.orgId === orgId ? loaded.list : [];
 
   const showError = useCallback(
@@ -40,15 +43,18 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
     if (orgId === undefined) return;
     let cancelled = false;
     setLoaded(null);
-    setBusy(false);
+    setBusy(writeOrgId.current === orgId);
+    setLoadFailed(false);
     setLoading(true);
     apiClient
       .getOrganizationFeatures(orgId)
       .then((res) => {
-        if (!cancelled) setLoaded({ orgId, list: res.data ?? [] });
+        if (!cancelled && writeOrgId.current !== orgId) setLoaded({ orgId, list: res.data ?? [] });
       })
       .catch((err) => {
-        if (!cancelled) showError("Could not load features", err);
+        if (cancelled) return;
+        setLoadFailed(true);
+        showError("Could not load features", err);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -56,13 +62,14 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
     return () => {
       cancelled = true;
     };
-  }, [orgId, showError]);
+  }, [orgId, attempt, showError]);
 
   const change = async (
     request: () => Promise<ApiResponse<OrganizationFeatureState[]>>,
     errorTitle: string,
   ) => {
     const requestOrgId = orgId as number;
+    writeOrgId.current = requestOrgId;
     setBusy(true);
     try {
       const res = await request();
@@ -70,6 +77,7 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
     } catch (err) {
       if (openOrgId.current === requestOrgId) showError(errorTitle, err);
     } finally {
+      writeOrgId.current = null;
       if (openOrgId.current === requestOrgId) setBusy(false);
     }
   };
@@ -89,6 +97,11 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
         </DialogHeader>
         {loading ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Loading features...</p>
+        ) : loadFailed ? (
+          <div className="flex flex-col items-center gap-3 py-6">
+            <p role="alert" className="text-sm text-destructive">Could not load features.</p>
+            <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>Retry</Button>
+          </div>
         ) : (
           <ul className="divide-y">
             {features.map((f) => {

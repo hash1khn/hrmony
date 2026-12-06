@@ -12,8 +12,8 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
 };
 
 export const FEATURE_NOTES: Partial<Record<FeatureKey, string>> = {
-  attendance: "Payroll still reads attendance records when this is off.",
-  leave: "Payroll still reads leave records when this is off.",
+  attendance: "Payroll needs this. Turn payroll off first.",
+  leave: "Payroll needs this. Turn payroll off first.",
 };
 
 const PATH_FEATURES: Record<string, FeatureKey> = {
@@ -25,7 +25,7 @@ const PATH_FEATURES: Record<string, FeatureKey> = {
   recruitment: "recruitment",
 };
 
-export function isFeatureEnabled(user: User | null | undefined, key: FeatureKey): boolean {
+function isFeatureEnabled(user: User | null | undefined, key: FeatureKey): boolean {
   if (!user || !user.features || user.role === UserRole.SUPER_ADMIN) return true;
   return user.features.includes(key);
 }
@@ -34,7 +34,7 @@ export function useFeature(key: FeatureKey): boolean {
   return isFeatureEnabled(useAuth().user, key);
 }
 
-export function featureForPath(pathname: string | null): FeatureKey | undefined {
+function featureForPath(pathname: string | null): FeatureKey | undefined {
   const segment = pathname?.split("/")[2];
   return segment ? PATH_FEATURES[segment] : undefined;
 }
