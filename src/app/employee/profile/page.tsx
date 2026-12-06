@@ -328,7 +328,7 @@ export default function EmployeeProfilePage() {
     );
   }
 
-  if (myEmployeeLoading) {
+  if (myEmployeeLoading && !rawEmployee) {
     return (
       <div className="space-y-6">
         <div className="h-48 rounded-3xl bg-white/40 animate-pulse" />

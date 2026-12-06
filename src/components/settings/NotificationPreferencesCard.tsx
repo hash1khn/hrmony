@@ -41,9 +41,24 @@ interface NotificationPreferencesCardProps {
 }
 
 const CATEGORY_LABELS: Record<NotificationCategory, string> = {
-  tickets: "New tickets and ticket assignments",
-  announcements: "New company announcements",
+  tickets: "Ticket notifications",
+  announcements: "Company announcements",
 };
+
+type PreferenceState = { saved: PreferenceValues; values: PreferenceValues };
+
+function rebase(
+  state: PreferenceState,
+  next: PreferenceValues,
+  categories: NotificationCategory[]
+): PreferenceState {
+  const values: PreferenceValues = {};
+  for (const category of categories) {
+    const edited = state.values[category] !== state.saved[category];
+    values[category] = edited ? state.values[category] : next[category];
+  }
+  return { saved: next, values };
+}
 
 function toValues(
   preferences: NotificationPreference[],
@@ -68,9 +83,11 @@ export function NotificationPreferencesCard({
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState<PreferenceValues>({});
-  const [values, setValues] = useState<PreferenceValues>({});
-  const hasUnsavedChanges = useRef(false);
+  const [{ saved, values }, setPreferences] = useState<PreferenceState>({
+    saved: {},
+    values: {},
+  });
+  const latestRequest = useRef(0);
 
   const categoryKey = categories.join(",");
   const shown = useMemo(
@@ -79,29 +96,31 @@ export function NotificationPreferencesCard({
   );
 
   const fetchPreferences = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setFailed(false);
     try {
       const res = await load();
+      if (request !== latestRequest.current) return;
       const next = toValues(res.data?.preferences ?? [], shown);
-      setSaved(next);
-      setValues(next);
+      setPreferences((state) => rebase(state, next, shown));
     } catch {
-      setFailed(true);
+      if (request === latestRequest.current) setFailed(true);
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [load, shown]);
 
-  const changed = shown.filter((c) => values[c] !== saved[c]);
-
   useEffect(() => {
-    hasUnsavedChanges.current = changed.length > 0;
-  });
-
-  useEffect(() => {
-    if (!hasUnsavedChanges.current) void fetchPreferences();
+    void fetchPreferences();
   }, [fetchPreferences, refreshKey]);
+
+  const changed = shown.filter((c) => values[c] !== saved[c]);
+  const setValue = (category: NotificationCategory, enabled: boolean) =>
+    setPreferences((state) => ({
+      ...state,
+      values: { ...state.values, [category]: enabled },
+    }));
 
   const handleSave = async () => {
     const payload: NotificationPreference[] = changed.map((category) => ({
@@ -114,8 +133,7 @@ export function NotificationPreferencesCard({
       const next = res.data?.preferences
         ? toValues(res.data.preferences, shown)
         : values;
-      setSaved(next);
-      setValues(next);
+      setPreferences({ saved: next, values: next });
       toast({ title: "Notification preferences saved" });
       onSaved?.();
     } catch {
@@ -152,9 +170,7 @@ export function NotificationPreferencesCard({
                 id={`${idPrefix}-${category}`}
                 checked={values[category] === true}
                 disabled={saving}
-                onCheckedChange={(checked) =>
-                  setValues((prev) => ({ ...prev, [category]: checked }))
-                }
+                onCheckedChange={(checked) => setValue(category, checked)}
               />
             </div>
           ))}
