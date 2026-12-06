@@ -12,11 +12,11 @@ export const workModelLabel = (value?: string | null): string =>
 
 export type ProbationStatus = "in_progress" | "extended" | "confirmed";
 
+const PROBATION_STATUS_LABELS: Record<ProbationStatus, string> = {
+  in_progress: "In progress",
+  extended: "Extended",
+  confirmed: "Confirmed",
+};
+
 export const probationStatusLabel = (s?: ProbationStatus | null): string =>
-  s === "in_progress"
-    ? "In progress"
-    : s === "extended"
-      ? "Extended"
-      : s === "confirmed"
-        ? "Confirmed"
-        : "Not recorded";
+  (s && PROBATION_STATUS_LABELS[s]) ?? "Not recorded";
