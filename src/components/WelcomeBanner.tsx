@@ -17,10 +17,11 @@ const WelcomeBanner = () => {
 
   const jobsOn = useFeature("recruitment");
   const attendanceOn = useFeature("attendance");
+  const leaveOn = useFeature("leave");
 
   useEffect(() => {
-    dispatch(fetchWelcomeBannerData({ role: user?.role, jobsOn, attendanceOn }));
-  }, [dispatch, user?.role, jobsOn, attendanceOn]);
+    dispatch(fetchWelcomeBannerData({ role: user?.role, jobsOn, attendanceOn, leaveOn }));
+  }, [dispatch, user?.role, jobsOn, attendanceOn, leaveOn]);
 
   const metrics = bannerMetrics.length > 0
     ? bannerMetrics
