@@ -98,6 +98,8 @@ import {
 import {
   Notification,
   NotificationListResponse,
+  NotificationPreference,
+  NotificationPreferencesResponse,
   UnreadCountResponse,
 } from "@/types/notification.types";
 
@@ -1874,6 +1876,32 @@ class ApiClient {
 
   async markAllNotificationsRead(): Promise<ApiResponse<object>> {
     return this.request<object>('/notifications/read-all', { method: 'PATCH' });
+  }
+
+  async getMyNotificationPreferences(): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences', { method: 'GET' });
+  }
+
+  async updateMyNotificationPreferences(
+    preferences: NotificationPreference[]
+  ): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify({ preferences }),
+    });
+  }
+
+  async getOrganizationNotificationDefaults(): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences/organization', { method: 'GET' });
+  }
+
+  async updateOrganizationNotificationDefaults(
+    preferences: NotificationPreference[]
+  ): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences/organization', {
+      method: 'PATCH',
+      body: JSON.stringify({ preferences }),
+    });
   }
 
   // ── Calendar Feed ────────────────────────────────────────────────────────────

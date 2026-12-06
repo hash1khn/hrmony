@@ -8,6 +8,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { CheckCircle, Link as LinkIcon, Unlink } from "lucide-react";
 
 import { apiClient } from "@/lib/api";
+import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
+import { NOTIFICATION_CATEGORIES } from "@/types/notification.types";
 
 type CalendarStatus = { connected?: boolean; provider?: string | null };
 
@@ -103,7 +105,7 @@ export default function HRManagerSettings() {
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage your account integrations
+          Manage your account integrations and notifications
         </p>
       </div>
 
@@ -153,6 +155,8 @@ export default function HRManagerSettings() {
           )}
         </CardContent>
       </Card>
+
+      <NotificationPreferencesCard scope="user" categories={NOTIFICATION_CATEGORIES} />
     </div>
   );
 }
