@@ -90,7 +90,7 @@ const HRManagerDashboard = () => {
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
+        {(attendanceOn || ticketsOn || leaveOn) && <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
           {attendanceOn && (
             <>
               <KPICard
@@ -131,7 +131,7 @@ const HRManagerDashboard = () => {
               animationDelay={600}
             />
           )}
-        </div>
+        </div>}
 
         {/* Attendance Overview - inner cards only (no outer wrapper) */}
         {attendanceOn ? (
