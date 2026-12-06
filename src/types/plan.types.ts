@@ -20,6 +20,7 @@ export interface PublicPlan {
 
 /** Full plan as seen by the superadmin. */
 export interface Plan extends PublicPlan {
+  max_chatbot_messages_per_month: number | null;
   is_active: boolean;
   is_public: boolean;
   is_default: boolean;
@@ -49,6 +50,7 @@ export interface CreatePlanDto {
   max_users?: number | null;
   max_jobs?: number | null;
   max_resumes_per_month?: number | null;
+  max_chatbot_messages_per_month?: number | null;
 }
 
 export type UpdatePlanDto = Partial<CreatePlanDto>;

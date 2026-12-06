@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { User, Bell, Lock, Palette } from "lucide-react";
+import { User, Bell, Lock, Palette, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/use-toast";
+import AiUsagePanel from "@/components/admin/AiUsagePanel";
+import { UserRole } from "@/types/auth.types";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import {
   NOTIFICATION_CATEGORIES,
@@ -21,6 +23,7 @@ const ADMIN_OWN_CATEGORIES: readonly NotificationCategory[] = ["tickets"];
 export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const showAiUsage = user?.role !== UserRole.SUPER_ADMIN;
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -54,7 +57,7 @@ export default function Settings() {
         </div>
 
         <Tabs defaultValue="account" className="space-y-6">
-          <TabsList className="glass rounded-full p-1">
+          <TabsList className="glass rounded-full p-1 max-w-full overflow-x-auto justify-start">
             <TabsTrigger value="account" className="rounded-full">
               <User className="mr-2 h-4 w-4" />
               Account
@@ -71,6 +74,12 @@ export default function Settings() {
               <Palette className="mr-2 h-4 w-4" />
               Appearance
             </TabsTrigger>
+            {showAiUsage && (
+              <TabsTrigger value="ai-usage" className="rounded-full">
+                <Sparkles className="mr-2 h-4 w-4" />
+                AI usage
+              </TabsTrigger>
+            )}
           </TabsList>
 
           {/* Account Settings */}
@@ -235,6 +244,12 @@ export default function Settings() {
               </div>
             </Card>
           </TabsContent>
+
+          {showAiUsage && (
+            <TabsContent value="ai-usage">
+              <AiUsagePanel />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </div>
