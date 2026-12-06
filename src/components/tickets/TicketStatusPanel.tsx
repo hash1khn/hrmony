@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Clock, History, RotateCcw } from 'lucide-reac
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatDateTime } from '@/lib/utils';
 import {
   STATUS_LABELS,
   STATUS_TRANSITIONS,
@@ -21,15 +22,6 @@ interface TicketStatusPanelProps {
   /** Closing goes through the resolution dialog so a resolution is always captured. */
   onRequestClose?: () => void;
 }
-
-const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 function transitionButton(from: TICKET_STATUS, to: TICKET_STATUS) {
   if (to === TICKET_STATUS.IN_PROGRESS) return { label: 'Start Progress', Icon: Clock };

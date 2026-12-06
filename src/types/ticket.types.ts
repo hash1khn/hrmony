@@ -63,6 +63,18 @@ export interface TicketStatusHistoryEntry {
   created_at: string;
 }
 
+export interface TicketComment {
+  id: number;
+  body: string;
+  created_at: string;
+  author_name: string | null;
+}
+
+export interface PaginatedTicketComments {
+  items: TicketComment[];
+  total: number;
+}
+
 // Create Ticket DTO
 export interface CreateTicketDto {
   title: string;

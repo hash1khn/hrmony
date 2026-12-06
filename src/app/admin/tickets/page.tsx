@@ -84,6 +84,7 @@ import {
   STATUS_LABELS,
 } from '@/types/ticket.types';
 import TicketStatusPanel from '@/components/tickets/TicketStatusPanel';
+import TicketCommentThread from '@/components/tickets/TicketCommentThread';
 
 export default function AdminTickets() {
   const dispatch = useAppDispatch();
@@ -747,6 +748,7 @@ export default function AdminTickets() {
                   onChangeStatus={(status, note) => handleUpdateStatus(selectedTicket.id, status, note)}
                   onRequestClose={() => { setShowDetailModal(false); setShowResolveModal(true); }}
                 />
+                <TicketCommentThread key={selectedTicket.id} ticketId={selectedTicket.id} />
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                   <div>
                     <Label className="text-sm text-foreground/70">Created</Label>
