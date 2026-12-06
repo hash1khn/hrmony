@@ -14,8 +14,13 @@ const PAGE_SIZE = 50;
 
 const mergeById = (current: TicketComment[], incoming: TicketComment[]) => {
   const seen = new Set(current.map((c) => c.id));
-  return [...current, ...incoming.filter((c) => !seen.has(c.id))].sort((a, b) => a.id - b.id);
+  return [...current, ...incoming.filter((c) => !seen.has(c.id))].sort(
+    (a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id
+  );
 };
+
+const errorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error && error.message ? error.message : fallback;
 
 interface TicketCommentThreadProps {
   ticketId: number;
@@ -60,10 +65,10 @@ export default function TicketCommentThread({ ticketId }: TicketCommentThreadPro
       setComments((prev) => mergeById(prev, result.items));
       setTotal(result.total);
       setPagesLoaded(nextPage);
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: 'Error',
-        description: error.message || 'Failed to load comments.',
+        description: errorMessage(error, 'Failed to load comments.'),
         variant: 'destructive',
       });
     } finally {
@@ -80,15 +85,23 @@ export default function TicketCommentThread({ ticketId }: TicketCommentThreadPro
       setComments((prev) => mergeById(prev, [created]));
       setTotal((prev) => prev + 1);
       setDraft('');
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: 'Error',
-        description: error.message || 'Failed to post comment.',
+        description: errorMessage(error, 'Failed to post comment.'),
         variant: 'destructive',
       });
-    } finally {
       setPosting(false);
+      return;
     }
+    const latest = await apiClient
+      .getTicketComments(ticketId, pagesLoaded, PAGE_SIZE)
+      .catch(() => null);
+    if (latest) {
+      setComments((prev) => mergeById(prev, latest.items));
+      setTotal(latest.total);
+    }
+    setPosting(false);
   };
 
   return (
@@ -120,7 +133,7 @@ export default function TicketCommentThread({ ticketId }: TicketCommentThreadPro
               <li key={c.id} data-testid="ticket-comment">
                 <p className="text-sm font-medium">{c.author_name ?? 'Former user'}</p>
                 <p className="text-xs text-foreground/50">{formatDateTime(c.created_at)}</p>
-                <p className="text-sm mt-1 whitespace-pre-wrap text-foreground/80">{c.body}</p>
+                <p className="text-sm mt-1 whitespace-pre-wrap break-words text-foreground/80">{c.body}</p>
               </li>
             ))}
           </ul>

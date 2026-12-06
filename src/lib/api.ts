@@ -136,6 +136,13 @@ const NO_REFRESH_PATHS = new Set([
   "/auth/verify-token",
 ]);
 
+interface RawTicketComment {
+  id: number;
+  body: string;
+  created_at: string;
+  author: { first_name: string | null; last_name: string | null } | null;
+}
+
 class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
 
@@ -1325,12 +1332,12 @@ class ApiClient {
     return `${user.first_name || ''} ${user.last_name || ''}`.trim() || null;
   }
 
-  private transformTicketComment(c: any): TicketComment {
+  private transformTicketComment(c: RawTicketComment): TicketComment {
     return {
       id: c.id,
       body: c.body,
       created_at: c.created_at,
-      author_name: this.fullName(c.author),
+      author_name: c.author ? this.fullName(c.author) ?? 'Unknown' : null,
     };
   }
 
@@ -1339,21 +1346,22 @@ class ApiClient {
     page: number,
     limit: number
   ): Promise<PaginatedTicketComments> {
-    const response = await this.request<any>(
-      `/ticket/comments/${ticketId}?page=${page}&limit=${limit}`
-    );
+    const response = await this.request<{
+      items?: RawTicketComment[];
+      pagination?: { total?: number };
+    }>(`/ticket/comments/${ticketId}?page=${page}&limit=${limit}`);
     return {
-      items: (response.data?.items ?? []).map((c: any) => this.transformTicketComment(c)),
+      items: (response.data?.items ?? []).map((c) => this.transformTicketComment(c)),
       total: response.data?.pagination?.total ?? 0,
     };
   }
 
   async addTicketComment(ticketId: number, body: string): Promise<TicketComment> {
-    const response = await this.request<any>(`/ticket/comments/${ticketId}`, {
+    const response = await this.request<RawTicketComment>(`/ticket/comments/${ticketId}`, {
       method: "POST",
       body: JSON.stringify({ body }),
     });
-    return this.transformTicketComment(response.data);
+    return this.transformTicketComment(response.data as RawTicketComment);
   }
 
   // Attendance API methods
