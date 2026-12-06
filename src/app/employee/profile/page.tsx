@@ -47,10 +47,8 @@ import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { fetchMyLeaveBalances, fetchMyLeaves } from '@/store/slices/leaveSlice';
 import { apiClient } from '@/lib/api';
 import { useToast } from '@/components/ui/use-toast';
-import {
-  ALL_NOTIFICATION_CATEGORIES,
-  NotificationPreferencesCard,
-} from '@/components/settings/NotificationPreferencesCard';
+import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard';
+import { NOTIFICATION_CATEGORIES } from '@/types/notification.types';
 
 // ─── types ───────────────────────────────────────────────────────────────────
 
@@ -617,7 +615,8 @@ export default function EmployeeProfilePage() {
 
       <NotificationPreferencesCard
         scope="user"
-        categories={ALL_NOTIFICATION_CATEGORIES}
+        categories={NOTIFICATION_CATEGORIES}
+        className="bg-white/60 backdrop-blur-sm shadow-xl border border-white/20"
       />
 
       {/* ── Edit Profile Dialog ────────────────────────────────────────────── */}

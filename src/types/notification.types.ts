@@ -27,15 +27,21 @@ export interface UnreadCountResponse {
   count: number;
 }
 
-export type NotificationCategory = 'tickets' | 'announcements';
+export const NOTIFICATION_CATEGORIES = ['tickets', 'announcements'] as const;
+
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export interface NotificationPreference {
   category: NotificationCategory;
   enabled: boolean;
 }
 
+export interface NotificationPreferenceSetting extends NotificationPreference {
+  inherited: boolean;
+}
+
 export interface NotificationPreferencesResponse {
-  preferences: NotificationPreference[];
+  preferences: NotificationPreferenceSetting[];
 }
 
 export const NOTIFICATION_TYPE = {

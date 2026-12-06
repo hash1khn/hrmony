@@ -10,13 +10,13 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/use-toast";
+import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import {
-  ALL_NOTIFICATION_CATEGORIES,
-  NotificationPreferencesCard,
-} from "@/components/settings/NotificationPreferencesCard";
-import type { NotificationCategory } from "@/types/notification.types";
+  NOTIFICATION_CATEGORIES,
+  type NotificationCategory,
+} from "@/types/notification.types";
 
-const ADMIN_OWN_CATEGORIES: NotificationCategory[] = ["tickets"];
+const ADMIN_OWN_CATEGORIES: readonly NotificationCategory[] = ["tickets"];
 
 export default function Settings() {
   const { user } = useAuth();
@@ -147,7 +147,7 @@ export default function Settings() {
             <div className="space-y-6">
               <NotificationPreferencesCard
                 scope="organization"
-                categories={ALL_NOTIFICATION_CATEGORIES}
+                categories={NOTIFICATION_CATEGORIES}
                 onSaved={() => setOrgDefaultsVersion((v) => v + 1)}
               />
               <NotificationPreferencesCard

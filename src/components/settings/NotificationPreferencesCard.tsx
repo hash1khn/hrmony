@@ -1,24 +1,28 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type {
   NotificationCategory,
   NotificationPreference,
+  NotificationPreferenceSetting,
 } from "@/types/notification.types";
 
-type PreferenceValues = Partial<Record<NotificationCategory, boolean>>;
+type PreferenceFlags = Partial<Record<NotificationCategory, boolean>>;
 
 const SCOPES = {
   organization: {
     idPrefix: "org-notifications",
     title: "Organization defaults",
     description: "Applies to everyone in the organization unless they choose otherwise.",
+    inheritedHint: "Default setting",
+    showsSecurityNotice: false,
     load: () => apiClient.getOrganizationNotificationDefaults(),
     save: (preferences: NotificationPreference[]) =>
       apiClient.updateOrganizationNotificationDefaults(preferences),
@@ -27,6 +31,8 @@ const SCOPES = {
     idPrefix: "my-notifications",
     title: "My notifications",
     description: "Choose which notifications you receive.",
+    inheritedHint: "Follows your organization's default",
+    showsSecurityNotice: true,
     load: () => apiClient.getMyNotificationPreferences(),
     save: (preferences: NotificationPreference[]) =>
       apiClient.updateMyNotificationPreferences(preferences),
@@ -35,46 +41,64 @@ const SCOPES = {
 
 interface NotificationPreferencesCardProps {
   scope: keyof typeof SCOPES;
-  categories: NotificationCategory[];
+  categories: readonly NotificationCategory[];
   refreshKey?: number;
   onSaved?: () => void;
+  className?: string;
 }
-
-export const ALL_NOTIFICATION_CATEGORIES: NotificationCategory[] = [
-  "tickets",
-  "announcements",
-];
 
 const CATEGORY_LABELS: Record<NotificationCategory, string> = {
   tickets: "Ticket notifications",
   announcements: "Company announcements",
 };
 
-type PreferenceState = { saved: PreferenceValues; values: PreferenceValues };
+type Loaded = { enabled: PreferenceFlags; inherited: PreferenceFlags };
+
+type PreferenceState = Loaded & {
+  values: PreferenceFlags;
+  touched: PreferenceFlags;
+};
+
+const EMPTY_STATE: PreferenceState = {
+  enabled: {},
+  inherited: {},
+  values: {},
+  touched: {},
+};
+
+function toLoaded(
+  preferences: NotificationPreferenceSetting[],
+  categories: readonly NotificationCategory[]
+): Loaded {
+  const loaded: Loaded = { enabled: {}, inherited: {} };
+  for (const category of categories) {
+    const found = preferences.find((p) => p.category === category);
+    loaded.enabled[category] = found ? found.enabled : true;
+    loaded.inherited[category] = found ? found.inherited : true;
+  }
+  return loaded;
+}
+
+function isPending(state: PreferenceState, category: NotificationCategory) {
+  return (
+    state.values[category] !== state.enabled[category] ||
+    (state.inherited[category] === true && state.touched[category] === true)
+  );
+}
 
 function rebase(
   state: PreferenceState,
-  next: PreferenceValues,
-  categories: NotificationCategory[]
+  next: Loaded,
+  categories: readonly NotificationCategory[]
 ): PreferenceState {
-  const values: PreferenceValues = {};
+  const values: PreferenceFlags = {};
+  const touched: PreferenceFlags = {};
   for (const category of categories) {
-    const edited = state.values[category] !== state.saved[category];
-    values[category] = edited ? state.values[category] : next[category];
+    const keep = state.touched[category] === true || isPending(state, category);
+    values[category] = keep ? state.values[category] : next.enabled[category];
+    touched[category] = keep;
   }
-  return { saved: next, values };
-}
-
-function toValues(
-  preferences: NotificationPreference[],
-  categories: NotificationCategory[]
-): PreferenceValues {
-  const values: PreferenceValues = {};
-  for (const category of categories) {
-    const found = preferences.find((p) => p.category === category);
-    values[category] = found ? found.enabled : true;
-  }
-  return values;
+  return { ...next, values, touched };
 }
 
 export function NotificationPreferencesCard({
@@ -82,16 +106,15 @@ export function NotificationPreferencesCard({
   categories,
   refreshKey,
   onSaved,
+  className,
 }: NotificationPreferencesCardProps) {
-  const { idPrefix, title, description, load, save } = SCOPES[scope];
+  const { idPrefix, title, description, inheritedHint, showsSecurityNotice, load, save } =
+    SCOPES[scope];
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [{ saved, values }, setPreferences] = useState<PreferenceState>({
-    saved: {},
-    values: {},
-  });
+  const [state, setState] = useState<PreferenceState>(EMPTY_STATE);
   const latestRequest = useRef(0);
 
   const fetchPreferences = useCallback(async () => {
@@ -101,8 +124,8 @@ export function NotificationPreferencesCard({
     try {
       const res = await load();
       if (request !== latestRequest.current) return;
-      const next = toValues(res.data?.preferences ?? [], categories);
-      setPreferences((state) => rebase(state, next, categories));
+      const next = toLoaded(res.data?.preferences ?? [], categories);
+      setState((current) => rebase(current, next, categories));
     } catch {
       if (request === latestRequest.current) setFailed(true);
     } finally {
@@ -114,17 +137,18 @@ export function NotificationPreferencesCard({
     void fetchPreferences();
   }, [fetchPreferences, refreshKey]);
 
-  const changed = categories.filter((c) => values[c] !== saved[c]);
+  const changed = categories.filter((c) => isPending(state, c));
   const setValue = (category: NotificationCategory, enabled: boolean) =>
-    setPreferences((state) => ({
-      ...state,
-      values: { ...state.values, [category]: enabled },
+    setState((current) => ({
+      ...current,
+      values: { ...current.values, [category]: enabled },
+      touched: { ...current.touched, [category]: true },
     }));
 
   const handleSave = async () => {
     const payload: NotificationPreference[] = changed.map((category) => ({
       category,
-      enabled: values[category] === true,
+      enabled: state.values[category] === true,
     }));
     setSaving(true);
     try {
@@ -133,9 +157,9 @@ export function NotificationPreferencesCard({
       setLoading(false);
       setFailed(false);
       const next = res.data?.preferences
-        ? toValues(res.data.preferences, categories)
-        : values;
-      setPreferences({ saved: next, values: next });
+        ? toLoaded(res.data.preferences, categories)
+        : { enabled: state.values, inherited: {} };
+      setState({ ...next, values: next.enabled, touched: {} });
       toast({ title: "Notification preferences saved" });
       onSaved?.();
     } catch {
@@ -146,7 +170,7 @@ export function NotificationPreferencesCard({
   };
 
   return (
-    <Card className="glass rounded-3xl p-8 border-0">
+    <Card className={cn("glass rounded-3xl p-8 border-0", className)}>
       <h3 className="text-xl font-semibold mb-2">{title}</h3>
       <p className="text-sm text-muted-foreground mb-6">{description}</p>
 
@@ -161,38 +185,51 @@ export function NotificationPreferencesCard({
         </div>
       ) : (
         <div className="space-y-6">
-          {categories.map((category) => (
-            <div key={category} className="flex items-center justify-between">
+          {categories.map((category) => {
+            const showsHint =
+              state.inherited[category] === true && state.touched[category] !== true;
+            const hintId = `${idPrefix}-${category}-hint`;
+            return (
+              <div key={category} className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor={`${idPrefix}-${category}`} className="font-medium">
+                    {CATEGORY_LABELS[category]}
+                  </Label>
+                  {showsHint && (
+                    <p id={hintId} className="text-sm text-muted-foreground">
+                      {inheritedHint}
+                    </p>
+                  )}
+                </div>
+                <Switch
+                  id={`${idPrefix}-${category}`}
+                  aria-describedby={showsHint ? hintId : undefined}
+                  checked={state.values[category] === true}
+                  disabled={saving}
+                  onCheckedChange={(checked) => setValue(category, checked)}
+                />
+              </div>
+            );
+          })}
+
+          {showsSecurityNotice && (
+            <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor={`${idPrefix}-${category}`} className="font-medium">
-                  {CATEGORY_LABELS[category]}
+                <Label htmlFor={`${idPrefix}-security`} className="font-medium">
+                  Security notices
                 </Label>
+                <p id={`${idPrefix}-security-note`} className="text-sm text-muted-foreground">
+                  Password resets and account emails are always sent
+                </p>
               </div>
               <Switch
-                id={`${idPrefix}-${category}`}
-                checked={values[category] === true}
-                disabled={saving}
-                onCheckedChange={(checked) => setValue(category, checked)}
+                id={`${idPrefix}-security`}
+                aria-describedby={`${idPrefix}-security-note`}
+                checked
+                disabled
               />
             </div>
-          ))}
-
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor={`${idPrefix}-security`} className="font-medium">
-                Security notices
-              </Label>
-              <p id={`${idPrefix}-security-note`} className="text-sm text-muted-foreground">
-                Password resets and account emails are always sent
-              </p>
-            </div>
-            <Switch
-              id={`${idPrefix}-security`}
-              aria-describedby={`${idPrefix}-security-note`}
-              checked
-              disabled
-            />
-          </div>
+          )}
 
           <Button
             className="rounded-full"
