@@ -91,6 +91,8 @@ function RunStatusBadge({ status }: { status: PayrollRunStatus }) {
       return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">In Review</Badge>;
     case 'released':
       return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Released</Badge>;
+    case 'paid':
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">Paid</Badge>;
     case 'cancelled':
       return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">Cancelled</Badge>;
     default:
@@ -347,7 +349,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
               Mark as Paid
             </Button>
           )}
-          {run.status !== 'released' && run.status !== 'cancelled' && (
+          {(run.status === 'draft' || run.status === 'in_review') && (
             <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive"
               onClick={() => onAction('cancel')} disabled={!!actionLoading}>
               {actionLoading === 'cancel' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -578,7 +580,7 @@ function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, o
                                 <DollarSign className="mr-2 h-4 w-4" /> Mark as Paid
                               </DropdownMenuItem>
                             )}
-                            {run.status !== 'released' && run.status !== 'cancelled' && (
+                            {(run.status === 'draft' || run.status === 'in_review') && (
                               <>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem className="text-destructive" onClick={() => onCancel(run.id)}>
