@@ -26,7 +26,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Chart and Quick Action Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-start">
+      <div className={`grid grid-cols-1 lg:grid-cols-4 gap-6 sm:gap-8 items-start${attendanceOn ? "" : " hidden lg:grid"}`}>
         {/* Daily Attendance Chart */}
         {attendanceOn && (
           <div className="lg:col-span-3 w-full">

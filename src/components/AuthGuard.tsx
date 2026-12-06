@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { UserRole } from '@/types/auth.types';
 import { isPathEnabled } from '@/lib/features';
-import { getDashboardRoute as dashboardFor } from '@/lib/dashboard-route';
+import { getDashboardRoute } from '@/lib/dashboard-route';
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -32,7 +32,7 @@ export default function AuthGuard({
       }
 
       if (user && blocked) {
-        router.replace(dashboardFor(user.role));
+        router.replace(getDashboardRoute(user.role));
         return;
       }
 
@@ -49,21 +49,6 @@ export default function AuthGuard({
         
         if (!hasAccess) {
           // Redirect to appropriate dashboard based on user role
-          const getDashboardRoute = (role: UserRole): string => {
-            switch (role) {
-              case UserRole.SUPER_ADMIN:
-                return '/superadmin';
-              case UserRole.ADMIN:
-                return '/admin';
-              case UserRole.HR_MANAGER:
-                return '/hr-manager';
-              case UserRole.EMPLOYEE:
-                return '/employee';
-              default:
-                return '/employee';
-            }
-          };
-          
           router.push(getDashboardRoute(user.role));
           return;
         }

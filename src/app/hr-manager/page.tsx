@@ -9,7 +9,7 @@ import LeaveManagement from "@/components/LeaveManagement";
 import TicketManagement from "@/components/TicketManagement";
 import RecruitmentOverview from "@/components/RecruitmentOverview";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
-import CalendarCard from "@/components/CalendarCard";
+import SlotCalendarRow from "@/components/SlotCalendarRow";
 import { useFeature } from "@/lib/features";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchTickets } from "@/store/slices/ticketsSlice";
@@ -34,6 +34,8 @@ const HRManagerDashboard = () => {
   const attendanceOn = useFeature("attendance");
   const leaveOn = useFeature("leave");
   const ticketsOn = useFeature("tickets");
+  const recruitmentOn = useFeature("recruitment");
+  const announcementsOn = useFeature("announcements");
 
   // Fetch tickets
   const { tickets, isLoading: ticketsLoading } = useAppSelector((s) => s.tickets);
@@ -79,8 +81,6 @@ const HRManagerDashboard = () => {
   );
 
   const leaveAndTicketsSlot = leaveOn || ticketsOn ? leaveAndTickets : undefined;
-  const recruitmentOn = useFeature("recruitment");
-  const announcementsOn = useFeature("announcements");
 
   return (
     <div className="space-y-8">
@@ -145,12 +145,7 @@ const HRManagerDashboard = () => {
             <AttendanceOverview bottomLeftSlot={leaveAndTicketsSlot} />
           </div>
         ) : (
-          <div className={`grid grid-cols-1 ${leaveAndTicketsSlot ? "lg:grid-cols-2 " : ""}gap-6 items-stretch`}>
-            {leaveAndTicketsSlot && <div className="min-w-0">{leaveAndTicketsSlot}</div>}
-            <div className="min-w-0 w-full">
-              <CalendarCard />
-            </div>
-          </div>
+          <SlotCalendarRow slot={leaveAndTicketsSlot} />
         )}
 
         {/* Recruitment Overview and Announcements - Side by Side */}

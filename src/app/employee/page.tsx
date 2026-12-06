@@ -40,6 +40,7 @@ const EmployeeDashboard = () => {
   const myLeaveBalances = useAppSelector((s) => s.leave.myLeaveBalances) ?? [];
   const myLeaves = useAppSelector((s) => s.leave.myLeaves) ?? [];
   const myLeavesLoading = useAppSelector((s) => s.leave.myLeavesLoading);
+  const myLeaveBalancesLoading = useAppSelector((s) => s.leave.myLeaveBalancesLoading);
   const myTickets = useAppSelector((s) => s.tickets.myTickets) ?? [];
   const ticketsLoading = useAppSelector((s) => s.tickets.isLoading);
 
@@ -112,7 +113,7 @@ const EmployeeDashboard = () => {
           <>
             <KPICard
               title="Leave Remaining"
-              value={myLeaveBalances.length === 0 && myAttendanceLoading ? "—" : totalLeaveRemaining}
+              value={myLeaveBalances.length === 0 && myLeaveBalancesLoading ? "—" : totalLeaveRemaining}
               description="Days available this year"
               trend="Balance"
               interactiveImage="leave-requests"

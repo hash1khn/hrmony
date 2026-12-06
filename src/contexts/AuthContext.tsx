@@ -130,7 +130,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       const response = await apiClient.get('/user/profile');
       if (response.data) {
-        setUser((prev) => ({ ...(response.data as User), features: prev?.features }));
+        setUser(response.data as User);
       }
     } catch (error) {
       console.error('Failed to refresh user data:', error);
