@@ -148,7 +148,7 @@ function TaxSlabModal({ open, editing, onSave, onClose, isSaving }: TaxSlabModal
           </div>
           <div className="space-y-2">
             <Label htmlFor="fixed-amount">Fixed Amount (PKR)</Label>
-            <Input id="fixed-amount" type="number" min={0} step="0.01" placeholder="Blank = carry on from the slab below" value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
+            <Input id="fixed-amount" type="number" min={0} max={9999999999.99} step="0.01" placeholder={editing ? "Blank = keep current" : "Blank = carry on from the slab below"} value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="tax-rate">Tax Rate (%) *</Label>
