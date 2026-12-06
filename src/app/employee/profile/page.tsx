@@ -46,6 +46,7 @@ import { fetchMyPayrolls } from '@/store/slices/payrollSlice';
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { fetchMyLeaveBalances, fetchMyLeaves } from '@/store/slices/leaveSlice';
 import { apiClient } from '@/lib/api';
+import { useFeature } from '@/lib/features';
 import { useToast } from '@/components/ui/use-toast';
 
 // ─── types ───────────────────────────────────────────────────────────────────
@@ -263,12 +264,17 @@ export default function EmployeeProfilePage() {
   const [saving, setSaving] = useState(false);
   const [editForm, setEditForm] = useState({ first_name: '', last_name: '', phone: '', date_of_birth: '', image_url: '' });
 
+  const leaveOn = useFeature("leave");
+  const payrollOn = useFeature("payroll");
+
   useEffect(() => {
     dispatch(fetchMyEmployee());
-    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
-    dispatch(fetchMyLeaves(undefined));
-    dispatch(fetchMyPayrolls(undefined));
-  }, [dispatch]);
+    if (leaveOn) {
+      dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
+      dispatch(fetchMyLeaves(undefined));
+    }
+    if (payrollOn) dispatch(fetchMyPayrolls(undefined));
+  }, [dispatch, leaveOn, payrollOn]);
 
   const employee: Employee | undefined = useMemo(
     () => rawEmployee ? mapApiToEmployee(rawEmployee, user) : undefined,
@@ -463,7 +469,7 @@ export default function EmployeeProfilePage() {
         </motion.div>
 
         {/* ── Column 2: Leave Balances + Recent Requests ───────────────────── */}
-        <motion.div
+        {leaveOn && <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15, duration: 0.4 }}
@@ -521,7 +527,7 @@ export default function EmployeeProfilePage() {
               </div>
             )}
           </GlassPanel>
-        </motion.div>
+        </motion.div>}
 
         {/* ── Column 3: Payroll + Security + Documents ─────────────────────── */}
         <motion.div
@@ -531,7 +537,7 @@ export default function EmployeeProfilePage() {
           className="lg:col-span-2 space-y-6"
         >
           {/* Payroll summary */}
-          <GlassPanel>
+          {payrollOn && <GlassPanel>
             <SectionHeader
               icon={CreditCard}
               title="Payroll Summary"
@@ -567,7 +573,7 @@ export default function EmployeeProfilePage() {
                 </div>
               </>
             )}
-          </GlassPanel>
+          </GlassPanel>}
 
           {/* Account & Security */}
           <GlassPanel>

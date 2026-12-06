@@ -50,6 +50,7 @@ import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
 import AddTaxSlabModal from '@/components/AddTaxSlabModal';
 import AddShiftModal from '@/components/AddShiftModal';
+import { useFeature } from '@/lib/features';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -67,6 +68,7 @@ export default function OrganizationSetup() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const [currentStep, setCurrentStep] = useState('profile');
+  const shiftsOn = useFeature('shifts');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -170,7 +172,7 @@ export default function OrganizationSetup() {
     fetchShifts,
     createShift: createShiftApi,
     deleteShift: deleteShiftApi,
-  } = useShifts(shiftsQuery);
+  } = useShifts(shiftsQuery, shiftsOn);
 
 
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
@@ -643,7 +645,7 @@ export default function OrganizationSetup() {
     { id: 'leave-policies', label: 'Leave Policies', icon: Clock },
     { id: 'penalties', label: 'Penalties', icon: AlertTriangle },
     { id: 'tax-slabs', label: 'Tax Slabs', icon: Calculator },
-    { id: 'shifts', label: 'Shifts', icon: Settings },
+    ...(shiftsOn ? [{ id: 'shifts', label: 'Shifts', icon: Settings }] : []),
     { id: 'holidays', label: 'Holidays', icon: CalendarDays },
     { id: 'calendar', label: 'Calendar Events', icon: Calendar },
   ];
@@ -1498,7 +1500,7 @@ export default function OrganizationSetup() {
 
 
         {/* Department Shifts Tab */}
-        <TabsContent value="shifts" className="space-y-6">
+        {shiftsOn && <TabsContent value="shifts" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -1627,7 +1629,7 @@ export default function OrganizationSetup() {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        </TabsContent>}
 
         {/* Holidays Tab */}
         <TabsContent value="holidays" className="space-y-6">
