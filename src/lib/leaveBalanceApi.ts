@@ -23,7 +23,6 @@ export function normalizeLeaveBalancesFromApi(response: unknown): unknown[] {
 export type LeaveTypeLite = {
   id: number;
   name: string;
-  annual_allowance?: number | null;
 };
 
 export type MergedLeaveBalanceRow = {
@@ -35,7 +34,6 @@ export type MergedLeaveBalanceRow = {
   used: number;
   leave_types?: { name?: string };
   leave_type_name?: string;
-  /** True when no DB row exists; numbers come from leave type policy defaults */
   fromPolicy?: boolean;
 };
 

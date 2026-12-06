@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +36,7 @@ type OverrideLeaveType = {
 type Props = {
   employeeId: number | null;
   leaveTypes: OverrideLeaveType[];
-  onChanged: () => void;
+  onChanged: (employeeId: number) => void;
 };
 
 export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }: Props) {
@@ -47,31 +47,41 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
   const [allowance, setAllowance] = useState("");
   const [eligible, setEligible] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const loadOverrides = useCallback(async () => {
-    if (employeeId == null) {
-      setOverrides([]);
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await apiClient.getLeaveOverrides(employeeId);
-      setOverrides(Array.isArray(res.data) ? res.data : []);
-    } catch (error) {
-      setOverrides([]);
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to load overrides",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [employeeId, toast]);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [removingId, setRemovingId] = useState<number | null>(null);
 
   useEffect(() => {
-    void loadOverrides();
-  }, [loadOverrides]);
+    setOverrides([]);
+    setLoadError(false);
+    if (employeeId == null) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    apiClient
+      .getLeaveOverrides(employeeId)
+      .then((res) => {
+        if (cancelled) return;
+        setOverrides(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setLoadError(true);
+        toast({
+          title: "Error",
+          description: error instanceof Error ? error.message : "Failed to load overrides",
+          variant: "destructive",
+        });
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [employeeId, reloadKey, toast]);
 
   const overrideFor = (leaveTypeId: number) =>
     overrides.find((o) => o.leave_type_id === leaveTypeId);
@@ -98,18 +108,19 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
         return;
       }
     }
+    const actedOn = employeeId;
     setSaving(true);
     try {
       await apiClient.upsertLeaveOverride({
-        employee_id: employeeId,
+        employee_id: actedOn,
         leave_type_id: editing.id,
         annual_allowance: value,
         is_eligible: eligible,
       });
       toast({ title: "Override saved", description: `Entitlement override saved for ${editing.name}.` });
       setEditing(null);
-      await loadOverrides();
-      onChanged();
+      setReloadKey((k) => k + 1);
+      onChanged(actedOn);
     } catch (error) {
       toast({
         title: "Error",
@@ -122,17 +133,22 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
   };
 
   const handleRemove = async (lt: OverrideLeaveType, override: LeaveOverride) => {
+    if (employeeId == null) return;
+    const actedOn = employeeId;
+    setRemovingId(override.id);
     try {
       await apiClient.deleteLeaveOverride(override.id);
       toast({ title: "Override removed", description: `Override removed for ${lt.name}.` });
-      await loadOverrides();
-      onChanged();
+      setReloadKey((k) => k + 1);
+      onChanged(actedOn);
     } catch (error) {
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to remove override",
         variant: "destructive",
       });
+    } finally {
+      setRemovingId(null);
     }
   };
 
@@ -169,6 +185,12 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
                         <Loader2 className="h-4 w-4 animate-spin" />
                         Loading overrides...
                       </div>
+                    </TableCell>
+                  </TableRow>
+                ) : loadError ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                      Could not load overrides. Reload the page to try again.
                     </TableCell>
                   </TableRow>
                 ) : leaveTypes.length === 0 ? (
@@ -210,6 +232,7 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
                                 variant="outline"
                                 size="sm"
                                 aria-label={`Remove override for ${lt.name}`}
+                                disabled={removingId === override.id}
                                 onClick={() => void handleRemove(lt, override)}
                               >
                                 Remove
@@ -240,9 +263,8 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
               <Label htmlFor="override-allowance">Entitlement (days)</Label>
               <Input
                 id="override-allowance"
-                type="number"
-                min={0}
-                max={366}
+                type="text"
+                inputMode="numeric"
                 placeholder="Org default"
                 value={allowance}
                 onChange={(e) => setAllowance(e.target.value)}

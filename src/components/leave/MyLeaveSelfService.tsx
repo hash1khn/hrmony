@@ -90,7 +90,6 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
         leaveTypes.map((lt) => ({
           id: lt.id,
           name: lt.name,
-          annual_allowance: lt.annual_allowance,
         })),
         myLeaveBalances,
         balanceYear,
@@ -444,7 +443,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                         </p>
                         {b.fromPolicy ? (
                           <p className="text-xs text-muted-foreground mt-2">
-                            No balance record for {balanceYear} yet — default from leave type.
+                            No balance record for {balanceYear} yet: your entitlement for this leave type.
                           </p>
                         ) : null}
                       </CardContent>

@@ -116,7 +116,6 @@ export function MyAttendanceSelfService({
         leaveTypes.map((lt) => ({
           id: lt.id,
           name: lt.name,
-          annual_allowance: lt.annual_allowance,
         })),
         myLeaveBalances,
         balanceYear,
