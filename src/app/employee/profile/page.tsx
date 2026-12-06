@@ -452,7 +452,7 @@ export default function EmployeeProfilePage() {
           initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.1, duration: 0.4 }}
-          className="lg:col-span-2"
+          className={leaveOn ? "lg:col-span-2" : "lg:col-span-3"}
         >
           <GlassPanel>
             <SectionHeader icon={User} title="Personal Information" />
@@ -534,7 +534,7 @@ export default function EmployeeProfilePage() {
           initial={{ opacity: 0, x: 16 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.2, duration: 0.4 }}
-          className="lg:col-span-2 space-y-6"
+          className={`${leaveOn ? "lg:col-span-2" : "lg:col-span-4"} space-y-6`}
         >
           {/* Payroll summary */}
           {payrollOn && <GlassPanel>

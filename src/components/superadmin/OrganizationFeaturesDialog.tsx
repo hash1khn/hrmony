@@ -27,6 +27,7 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
   const openOrgId = useRef(orgId);
   openOrgId.current = orgId;
   const writeOrgId = useRef<number | null>(null);
+  const seq = useRef(0);
   const features = loaded && loaded.orgId === orgId ? loaded.list : [];
 
   const showError = useCallback(
@@ -41,7 +42,8 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
 
   useEffect(() => {
     if (orgId === undefined) return;
-    let cancelled = false;
+    const mySeq = ++seq.current;
+    const isLatest = () => seq.current === mySeq && openOrgId.current === orgId;
     setLoaded(null);
     setBusy(writeOrgId.current === orgId);
     setLoadFailed(false);
@@ -49,35 +51,43 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
     apiClient
       .getOrganizationFeatures(orgId)
       .then((res) => {
-        if (!cancelled && writeOrgId.current !== orgId) setLoaded({ orgId, list: res.data ?? [] });
+        if (isLatest()) setLoaded({ orgId, list: res.data ?? [] });
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (!isLatest()) return;
         setLoadFailed(true);
         showError("Could not load features", err);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (isLatest()) setLoading(false);
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [orgId, attempt, showError]);
+  },[orgId, attempt, showError]);
 
   const change = async (
     request: () => Promise<ApiResponse<OrganizationFeatureState[]>>,
     errorTitle: string,
   ) => {
     const requestOrgId = orgId as number;
+    const hadList = loaded?.orgId === requestOrgId;
+    const mySeq = ++seq.current;
+    const isLatest = () => seq.current === mySeq && openOrgId.current === requestOrgId;
     writeOrgId.current = requestOrgId;
     setBusy(true);
     try {
       const res = await request();
-      if (openOrgId.current === requestOrgId) setLoaded({ orgId: requestOrgId, list: res.data ?? [] });
+      if (isLatest()) {
+        setLoaded({ orgId: requestOrgId, list: res.data ?? [] });
+        setLoadFailed(false);
+        setLoading(false);
+      }
     } catch (err) {
-      if (openOrgId.current === requestOrgId) showError(errorTitle, err);
+      showError(errorTitle, err);
+      if (isLatest() && !hadList) {
+        setLoadFailed(true);
+        setLoading(false);
+      }
     } finally {
-      writeOrgId.current = null;
+      if (writeOrgId.current === requestOrgId) writeOrgId.current = null;
       if (openOrgId.current === requestOrgId) setBusy(false);
     }
   };

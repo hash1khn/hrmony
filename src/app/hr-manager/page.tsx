@@ -149,7 +149,7 @@ const HRManagerDashboard = () => {
         )}
 
         {/* Recruitment Overview and Announcements - Side by Side */}
-        <div className={`grid grid-cols-1 ${recruitmentOn && announcementsOn ? "xl:grid-cols-2 " : ""}gap-8 items-stretch`}>
+        {(recruitmentOn || announcementsOn) && <div className={`grid grid-cols-1 ${recruitmentOn && announcementsOn ? "xl:grid-cols-2 " : ""}gap-8 items-stretch`}>
           {recruitmentOn && (
             <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20 h-full">
               <div className="flex items-center gap-3 mb-6">
@@ -163,7 +163,7 @@ const HRManagerDashboard = () => {
           )}
 
           {announcementsOn && <AnnouncementsCard />}
-        </div>
+        </div>}
     </div>
   );
 };

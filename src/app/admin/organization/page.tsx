@@ -649,9 +649,10 @@ export default function OrganizationSetup() {
     { id: 'holidays', label: 'Holidays', icon: CalendarDays },
     { id: 'calendar', label: 'Calendar Events', icon: Calendar },
   ];
+  const activeStep = steps.some(step => step.id === currentStep) ? currentStep : steps[0].id;
 
   const getStepStatus = (stepId: string, index: number) => {
-    const currentIndex = steps.findIndex(step => step.id === currentStep);
+    const currentIndex = steps.findIndex(step => step.id === activeStep);
     if (index < currentIndex) return 'completed';
     if (index === currentIndex) return 'current';
     return 'inactive';
@@ -750,7 +751,7 @@ export default function OrganizationSetup() {
 
         {/* Content Area */}
         <div className="flex-1">
-          <Tabs value={currentStep} onValueChange={setCurrentStep} className="space-y-6">
+          <Tabs value={activeStep}onValueChange={setCurrentStep} className="space-y-6">
 
         {/* Company Profile Tab */}
         <TabsContent value="profile" className="space-y-6">

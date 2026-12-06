@@ -148,7 +148,7 @@ const EmployeeDashboard = () => {
       </div>
 
       {/* Attendance check-in / Today's Summary live on /employee/attendance — was duplicated here */}
-      <div className="grid grid-cols-1 gap-8">
+      {ticketsOn && <div className="grid grid-cols-1 gap-8">
         {/*
         <div className="bg-white/60 backdrop-blur-sm rounded-3xl shadow-xl border border-white/20 overflow-hidden">
           <MyAttendanceSelfService embedded />
@@ -156,7 +156,6 @@ const EmployeeDashboard = () => {
         */}
 
         {/* My Active Tickets */}
-        {ticketsOn && (
         <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
@@ -217,8 +216,7 @@ const EmployeeDashboard = () => {
             </div>
           )}
         </div>
-        )}
-      </div>
+      </div>}
     </div>
   );
 };
