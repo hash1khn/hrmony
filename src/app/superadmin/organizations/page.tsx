@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
+import { useErrorToast } from "@/hooks/useErrorToast";
 import { apiClient } from "@/lib/api";
 import OrganizationFeaturesDialog from "@/components/superadmin/OrganizationFeaturesDialog";
 import type { Organization } from "@/types/organization.types";
@@ -29,15 +30,7 @@ export default function SuperAdminOrganizationsPage() {
   const [savingId, setSavingId] = useState<number | null>(null);
   const [featuresOrg, setFeaturesOrg] = useState<Organization | null>(null);
 
-  const showError = useCallback(
-    (title: string, err: unknown) =>
-      toast({
-        title,
-        description: err instanceof Error ? err.message : "Please try again.",
-        variant: "destructive",
-      }),
-    [toast]
-  );
+  const showError = useErrorToast();
 
   useEffect(() => {
     apiClient

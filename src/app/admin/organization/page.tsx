@@ -751,7 +751,7 @@ export default function OrganizationSetup() {
 
         {/* Content Area */}
         <div className="flex-1">
-          <Tabs value={activeStep}onValueChange={setCurrentStep} className="space-y-6">
+          <Tabs value={activeStep} onValueChange={setCurrentStep} className="space-y-6">
 
         {/* Company Profile Tab */}
         <TabsContent value="profile" className="space-y-6">

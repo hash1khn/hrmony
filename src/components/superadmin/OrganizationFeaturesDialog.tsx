@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/components/ui/use-toast";
+import { useErrorToast } from "@/hooks/useErrorToast";
 import { apiClient } from "@/lib/api";
 import { FEATURE_LABELS, FEATURE_NOTES } from "@/lib/features";
 import type { ApiResponse, FeatureKey, OrganizationFeatureState } from "@/types/auth.types";
@@ -17,7 +17,7 @@ interface OrganizationFeaturesDialogProps {
 }
 
 export default function OrganizationFeaturesDialog({ organization, onClose }: OrganizationFeaturesDialogProps) {
-  const { toast } = useToast();
+  const showError = useErrorToast();
   const [loaded, setLoaded] = useState<{ orgId: number; list: OrganizationFeatureState[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,16 +29,6 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
   const writeOrgId = useRef<number | null>(null);
   const seq = useRef(0);
   const features = loaded && loaded.orgId === orgId ? loaded.list : [];
-
-  const showError = useCallback(
-    (title: string, err: unknown) =>
-      toast({
-        title,
-        description: err instanceof Error ? err.message : "Please try again.",
-        variant: "destructive",
-      }),
-    [toast]
-  );
 
   useEffect(() => {
     if (orgId === undefined) return;
@@ -61,34 +51,41 @@ export default function OrganizationFeaturesDialog({ organization, onClose }: Or
       .finally(() => {
         if (isLatest()) setLoading(false);
       });
-  },[orgId, attempt, showError]);
+  }, [orgId, attempt, showError]);
 
   const change = async (
     request: () => Promise<ApiResponse<OrganizationFeatureState[]>>,
     errorTitle: string,
   ) => {
     const requestOrgId = orgId as number;
-    const hadList = loaded?.orgId === requestOrgId;
     const mySeq = ++seq.current;
     const isLatest = () => seq.current === mySeq && openOrgId.current === requestOrgId;
     writeOrgId.current = requestOrgId;
     setBusy(true);
     try {
       const res = await request();
-      if (isLatest()) {
-        setLoaded({ orgId: requestOrgId, list: res.data ?? [] });
-        setLoadFailed(false);
-        setLoading(false);
-      }
+      if (isLatest()) setLoaded({ orgId: requestOrgId, list: res.data ?? [] });
     } catch (err) {
       showError(errorTitle, err);
-      if (isLatest() && !hadList) {
-        setLoadFailed(true);
-        setLoading(false);
-      }
     } finally {
       if (writeOrgId.current === requestOrgId) writeOrgId.current = null;
-      if (openOrgId.current === requestOrgId) setBusy(false);
+      if (openOrgId.current === requestOrgId) {
+        setBusy(false);
+        const refreshSeq = ++seq.current;
+        apiClient
+          .getOrganizationFeatures(requestOrgId)
+          .then((res) => {
+            if (seq.current !== refreshSeq || openOrgId.current !== requestOrgId) return;
+            setLoaded({ orgId: requestOrgId, list: res.data ?? [] });
+            setLoadFailed(false);
+            setLoading(false);
+          })
+          .catch(() => {
+            if (seq.current !== refreshSeq || openOrgId.current !== requestOrgId) return;
+            setLoadFailed(true);
+            setLoading(false);
+          });
+      }
     }
   };
 

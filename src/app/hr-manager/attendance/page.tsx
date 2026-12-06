@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/tabs";
 import { useTheme } from '@/hooks/useTheme';
 import { useShifts } from '@/hooks/useShifts';
+import { useFeature } from '@/lib/features';
 import { Attendance, AttendanceQueryDto, AttendanceStatus, UpdateAttendanceDto } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -110,7 +111,8 @@ export default function HRManagerAttendance() {
   // Fetch departments from Redux & shifts from hook
   const departments = useAppSelector((state) => state.organization.departments) ?? [];
   const rosterEmployees = useAppSelector((state) => state.employees.employees) ?? [];
-  const { shifts } = useShifts();
+  const shiftsOn = useFeature('shifts');
+  const { shifts } = useShifts(undefined, shiftsOn);
 
   const employeesForAttendanceFilter = useMemo(
     () =>
@@ -571,19 +573,21 @@ export default function HRManagerAttendance() {
                     </select>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Shift</Label>
-                    <select
-                      className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-                      value={selectedShiftId || ""}
-                      onChange={(e) => { setSelectedShiftId(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
-                    >
-                      <option value="">All Shifts</option>
-                      {shifts.map((shift) => (
-                        <option key={shift.id} value={shift.id}>{shift.name}</option>
-                      ))}
-                    </select>
-                  </div>
+                  {shiftsOn && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Shift</Label>
+                      <select
+                        className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                        value={selectedShiftId || ""}
+                        onChange={(e) => { setSelectedShiftId(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
+                      >
+                        <option value="">All Shifts</option>
+                        {shifts.map((shift) => (
+                          <option key={shift.id} value={shift.id}>{shift.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">From</Label>
@@ -961,20 +965,22 @@ export default function HRManagerAttendance() {
                 onChange={(e) => setUpdateCheckOut(e.target.value ? new Date(e.target.value).toISOString() : "")}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="shiftUpdate" className="text-xs font-bold uppercase tracking-widest text-foreground/40 italic">Phase Loop</Label>
-              <select
-                id="shiftUpdate"
-                className="w-full h-12 px-4 border-none rounded-2xl bg-foreground/5 font-black appearance-none outline-none focus:ring-2 ring-primary/20 transition-all cursor-pointer"
-                value={updateShiftId}
-                onChange={(e) => setUpdateShiftId(e.target.value)}
-              >
-                <option value="">Auto Resolve</option>
-                {shifts.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-              </select>
-            </div>
+            {shiftsOn && (
+              <div className="space-y-2">
+                <Label htmlFor="shiftUpdate" className="text-xs font-bold uppercase tracking-widest text-foreground/40 italic">Phase Loop</Label>
+                <select
+                  id="shiftUpdate"
+                  className="w-full h-12 px-4 border-none rounded-2xl bg-foreground/5 font-black appearance-none outline-none focus:ring-2 ring-primary/20 transition-all cursor-pointer"
+                  value={updateShiftId}
+                  onChange={(e) => setUpdateShiftId(e.target.value)}
+                >
+                  <option value="">Auto Resolve</option>
+                  {shifts.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="reason">Reason for Update *</Label>
               <Textarea

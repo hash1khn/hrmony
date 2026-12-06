@@ -38,6 +38,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTheme } from "@/hooks/useTheme";
 import { useShifts } from "@/hooks/useShifts";
+import { useFeature } from "@/lib/features";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -69,7 +70,8 @@ export function MyAttendanceSelfService({
   markTabLeftSlot,
 }: MyAttendanceSelfServiceProps) {
   const { themeClasses, cssVariables } = useTheme();
-  const { shifts } = useShifts();
+  const shiftsOn = useFeature("shifts");
+  const { shifts } = useShifts(undefined, shiftsOn);
   const { toast } = useToast();
   const { user } = useAuth();
   const dispatch = useAppDispatch();
@@ -575,22 +577,24 @@ export function MyAttendanceSelfService({
                   </select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="shift-self">Shift (optional)</Label>
-                  <select
-                    id="shift-self"
-                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                    value={shiftIdMark}
-                    onChange={(e) => setShiftIdMark(e.target.value)}
-                  >
-                    <option value="">Use default shift resolution</option>
-                    {shifts.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {shiftsOn && (
+                  <div className="space-y-2">
+                    <Label htmlFor="shift-self">Shift (optional)</Label>
+                    <select
+                      id="shift-self"
+                      className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                      value={shiftIdMark}
+                      onChange={(e) => setShiftIdMark(e.target.value)}
+                    >
+                      <option value="">Use default shift resolution</option>
+                      {shifts.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   {dayComplete ? (

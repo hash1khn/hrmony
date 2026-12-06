@@ -9,6 +9,8 @@ import { fetchPayrollRuns } from "@/store/slices/payrollSlice";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
 import { useFeature } from "@/lib/features";
 
+const LG_COLS: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
+
 const KPIGrid: React.FC = () => {
   const dispatch = useAppDispatch();
   const payrollOn = useFeature("payroll");
@@ -58,7 +60,7 @@ const KPIGrid: React.FC = () => {
     <div className="w-full mx-auto space-y-6 sm:space-y-8">
 
       {/* KPI Cards Row - Zoom Stable Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
+      <div className={`grid grid-cols-2 ${LG_COLS[2 + Number(payrollOn) + Number(leaveOn)]} gap-3 sm:gap-6 items-start lg:items-stretch`}>
         {/* Total Employees - Donut Chart */}
         <TotalEmployeeCard />
 
