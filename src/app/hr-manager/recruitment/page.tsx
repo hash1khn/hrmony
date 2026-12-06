@@ -276,10 +276,10 @@ export default function HRManagerRecruitment() {
     jobId: number,
     applicationId: number,
     status: APPLICATION_STATUS,
-  ): Promise<boolean> => {
+  ): Promise<void> => {
     const loadingKey = `${applicationId}:${status}`;
 
-    if (candidateActionLoading[loadingKey]) return false;
+    if (candidateActionLoading[loadingKey]) return;
 
     setCandidateActionLoading((prev) => ({ ...prev, [loadingKey]: true }));
 
@@ -287,7 +287,7 @@ export default function HRManagerRecruitment() {
       const result = await dispatch(
         updateCandidateStatus({ jobId, applicationId, status }),
       );
-      dispatch(
+      await dispatch(
         fetchCandidates({ jobId, query: { page: candidatePage, limit: 10 } }),
       );
 
@@ -303,17 +303,13 @@ export default function HRManagerRecruitment() {
                 : `Candidate marked as ${statusLabel}.`;
 
         toast({ title: successMessage });
-        setCandidateDetail((current) =>
-          current?.id === applicationId ? { ...current, status } : current,
-        );
-        return true;
+        return;
       }
 
       toast({
         title: String(result.payload ?? "Failed to update candidate status."),
         variant: "destructive",
       });
-      return false;
     } finally {
       setCandidateActionLoading((prev) => {
         const next = { ...prev };
