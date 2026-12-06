@@ -87,10 +87,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   const mergedMyLeaveBalances = useMemo(
     () =>
       mergeLeaveTypesWithBalanceRecords(
-        leaveTypes.map((lt) => ({
-          id: lt.id,
-          name: lt.name,
-        })),
+        leaveTypes,
         myLeaveBalances,
         balanceYear,
       ),

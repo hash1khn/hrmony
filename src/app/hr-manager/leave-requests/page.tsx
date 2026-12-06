@@ -129,9 +129,11 @@ export default function HRManagerLeaveRequests() {
   const [balanceEmployeeId, setBalanceEmployeeId] = useState<string>('');
   const [balanceYear, setBalanceYear] = useState(new Date().getFullYear());
   const balanceEmployeeIdRef = useRef(balanceEmployeeId);
-  balanceEmployeeIdRef.current = balanceEmployeeId;
   const balanceYearRef = useRef(balanceYear);
-  balanceYearRef.current = balanceYear;
+  useEffect(() => {
+    balanceEmployeeIdRef.current = balanceEmployeeId;
+    balanceYearRef.current = balanceYear;
+  }, [balanceEmployeeId, balanceYear]);
 
   const [approvalComment, setApprovalComment] = useState('');
 
@@ -252,10 +254,7 @@ export default function HRManagerLeaveRequests() {
   const hrBalanceDisplayRows = useMemo(() => {
     if (!balanceEmployeeId) return [];
     return mergeLeaveTypesWithBalanceRecords(
-      leaveTypes.map((lt) => ({
-        id: lt.id,
-        name: lt.name,
-      })),
+      leaveTypes,
       leaveBalances,
       balanceYear,
     );

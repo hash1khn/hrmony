@@ -64,34 +64,15 @@ export function mergeLeaveTypesWithBalanceRecords(
     byLeaveTypeId.set(ltid, b);
   }
 
+  const nameById = new Map(leaveTypes.map((x) => [x.id, x.name]));
   const out: MergedLeaveBalanceRow[] = [];
-  const leaveTypeIds = new Set(leaveTypes.map((x) => x.id));
-
-  for (const lt of leaveTypes) {
-    const b = byLeaveTypeId.get(lt.id);
-    if (b) {
-      const ltName =
-        (b.leave_types as { name?: string } | undefined)?.name ?? lt.name;
-      out.push({
-        id: (b.id as number | string | null | undefined) ?? `policy-${lt.id}-${year}`,
-        leave_type_id: lt.id,
-        year,
-        total_allocated: Number(b.total_allocated) || 0,
-        carried_forward: Number(b.carried_forward) || 0,
-        used: Number(b.used) || 0,
-        leave_types: { name: ltName },
-        fromPolicy: b.is_projected === true,
-      });
-    }
-  }
-
   for (const [ltid, b] of byLeaveTypeId) {
-    if (leaveTypeIds.has(ltid)) continue;
-    const ltName = (b.leave_types as { name?: string } | undefined)?.name ?? "Leave";
+    const ltName =
+      (b.leave_types as { name?: string } | undefined)?.name ?? nameById.get(ltid) ?? "Leave";
     out.push({
       id: (b.id as number | string | null | undefined) ?? `policy-${ltid}-${year}`,
       leave_type_id: ltid,
-      year: coerceYear(b, yearFallback),
+      year,
       total_allocated: Number(b.total_allocated) || 0,
       carried_forward: Number(b.carried_forward) || 0,
       used: Number(b.used) || 0,

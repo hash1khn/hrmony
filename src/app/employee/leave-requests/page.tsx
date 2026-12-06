@@ -112,10 +112,7 @@ export default function EmployeeLeaveRequests() {
   const mergedMyLeaveBalances = useMemo(
     () =>
       mergeLeaveTypesWithBalanceRecords(
-        leaveTypes.map((lt) => ({
-          id: lt.id,
-          name: lt.name,
-        })),
+        leaveTypes,
         myLeaveBalances,
         balanceYear,
       ),

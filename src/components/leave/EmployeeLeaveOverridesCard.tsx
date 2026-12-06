@@ -39,6 +39,9 @@ type Props = {
   onChanged: (employeeId: number) => void;
 };
 
+const isEligibleOverride = (o?: LeaveOverride) => o?.is_eligible !== false;
+const orgDefault = (lt: OverrideLeaveType) => lt.annual_allowance ?? 0;
+
 export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }: Props) {
   const { toast } = useToast();
   const [overrides, setOverrides] = useState<LeaveOverride[]>([]);
@@ -89,7 +92,7 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
   const openEdit = (lt: OverrideLeaveType) => {
     const existing = overrideFor(lt.id);
     setAllowance(existing?.annual_allowance != null ? String(existing.annual_allowance) : "");
-    setEligible(existing ? existing.is_eligible : true);
+    setEligible(isEligibleOverride(existing));
     setEditing(lt);
   };
 
@@ -98,7 +101,7 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
     const trimmed = allowance.trim();
     let value: number | null = null;
     if (trimmed !== "") {
-      value = Number(trimmed);
+      value = /^\d+$/.test(trimmed) ? Number(trimmed) : NaN;
       if (!Number.isInteger(value) || value < 0 || value > 366) {
         toast({
           title: "Invalid entitlement",
@@ -202,11 +205,11 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
                 ) : (
                   leaveTypes.map((lt) => {
                     const override = overrideFor(lt.id);
-                    const isEligible = override ? override.is_eligible : true;
+                    const isEligible = isEligibleOverride(override);
                     return (
                       <TableRow key={lt.id}>
                         <TableCell>{lt.name}</TableCell>
-                        <TableCell>{lt.annual_allowance ?? 0}</TableCell>
+                        <TableCell>{orgDefault(lt)}</TableCell>
                         <TableCell>
                           {override && override.annual_allowance != null
                             ? override.annual_allowance
@@ -232,7 +235,7 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
                                 variant="outline"
                                 size="sm"
                                 aria-label={`Remove override for ${lt.name}`}
-                                disabled={removingId === override.id}
+                                disabled={removingId !== null}
                                 onClick={() => void handleRemove(lt, override)}
                               >
                                 Remove
@@ -255,7 +258,7 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
           <DialogHeader>
             <DialogTitle>Edit entitlement override</DialogTitle>
             <DialogDescription>
-              {editing?.name} (org default: {editing?.annual_allowance ?? 0})
+              {editing?.name} (org default: {editing ? orgDefault(editing) : 0})
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">

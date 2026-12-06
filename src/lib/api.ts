@@ -1683,12 +1683,7 @@ class ApiClient {
     });
   }
 
-  async upsertLeaveOverride(data: {
-    employee_id: number;
-    leave_type_id: number;
-    annual_allowance: number | null;
-    is_eligible: boolean;
-  }): Promise<ApiResponse<LeaveOverride>> {
+  async upsertLeaveOverride(data: Omit<LeaveOverride, "id" | "updated_at">): Promise<ApiResponse<LeaveOverride>> {
     return this.request<LeaveOverride>(`/leaves/overrides`, {
       method: "PUT",
       body: JSON.stringify(data),
