@@ -86,7 +86,7 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
         ['Bank', details.bank_name],
         ['Account title', details.account_title],
         ['Account number', <span key="n" className="font-mono">{details.account_number_masked}</span>],
-        ['Last updated', new Date(details.updated_at).toLocaleDateString()],
+        ['Last updated', new Date(details.updated_at).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })],
       ]
     : [];
 
