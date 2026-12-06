@@ -71,6 +71,7 @@ export function MyAttendanceSelfService({
 }: MyAttendanceSelfServiceProps) {
   const { themeClasses, cssVariables } = useTheme();
   const shiftsOn = useFeature("shifts");
+  const leaveOn = useFeature("leave");
   const { shifts } = useShifts(undefined, shiftsOn);
   const { toast } = useToast();
   const { user } = useAuth();
@@ -106,10 +107,11 @@ export function MyAttendanceSelfService({
   }, [dispatch, attendanceQuery]);
 
   useEffect(() => {
+    if (!leaveOn) return;
     const y = new Date().getFullYear();
     dispatch(fetchLeaveTypes());
     dispatch(fetchMyLeaveBalances(y));
-  }, [dispatch]);
+  }, [dispatch, leaveOn]);
 
   const balanceYear = new Date().getFullYear();
   const mergedLeaveBalances = useMemo(
@@ -665,6 +667,7 @@ export function MyAttendanceSelfService({
                   </div>
 
                   {/* Leave balance summary */}
+                  {leaveOn && (
                   <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
                     <span className="text-sm font-medium text-foreground/80">Leave Balance</span>
                     {mergedLeaveBalances.length === 0 ? (
@@ -686,6 +689,7 @@ export function MyAttendanceSelfService({
                       </div>
                     )}
                   </div>
+                  )}
 
                   {checkInTime && (
                     <div className="space-y-3">
