@@ -14,6 +14,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
 export const FEATURE_NOTES: Partial<Record<FeatureKey, string>> = {
   attendance: "Payroll needs this. Turn payroll off first.",
   leave: "Payroll needs this. Turn payroll off first.",
+  shifts: "Payroll needs this. Turn payroll off first.",
 };
 
 const PATH_FEATURES: Record<string, FeatureKey> = {
