@@ -11,13 +11,14 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { probationStatusLabel } from '@/constants/employee.constant';
 import type { Employee } from '@/types/employee.types';
+import { formatDateOnly, localDateString } from '@/lib/dateUtils';
 
 type Action = 'start' | 'extend' | 'confirm';
 
-const formatDate = (iso?: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-    : '-';
+const MIN_START = '1900-01-01';
+const MAX_START = '2099-12-31';
+
+const validStart = (value: string) => value >= MIN_START && value <= MAX_START && value.length === 10;
 
 const formatMonths = (n?: number | null) => (n == null ? '-' : `${n} ${n === 1 ? 'month' : 'months'}`);
 
@@ -46,7 +47,7 @@ export default function ProbationCard({ employee, onChanged }: { employee: Emplo
     employee.probation_duration_months != null;
 
   const open = (next: Action) => {
-    setStartDate(employee.hireDate || new Date().toISOString().slice(0, 10));
+    setStartDate(employee.hireDate || localDateString());
     setMonths('3');
     setExtension('1');
     setAction(next);
@@ -95,7 +96,7 @@ export default function ProbationCard({ employee, onChanged }: { employee: Emplo
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between">
               <dt className="text-gray-500">Start date</dt>
-              <dd className="font-medium text-gray-900">{formatDate(employee.probation_start_date)}</dd>
+              <dd className="font-medium text-gray-900">{formatDateOnly(employee.probation_start_date)}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-gray-500">Duration</dt>
@@ -103,7 +104,7 @@ export default function ProbationCard({ employee, onChanged }: { employee: Emplo
             </div>
             <div className="flex justify-between">
               <dt className="text-gray-500">End date</dt>
-              <dd className="font-medium text-gray-900">{formatDate(employee.probation_end_date)}</dd>
+              <dd className="font-medium text-gray-900">{formatDateOnly(employee.probation_end_date)}</dd>
             </div>
           </dl>
         )}
@@ -137,7 +138,7 @@ export default function ProbationCard({ employee, onChanged }: { employee: Emplo
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="probation-start-date">Start date</Label>
-              <Input id="probation-start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <Input id="probation-start-date" type="date" min={MIN_START} max={MAX_START} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="probation-duration">Duration (months)</Label>
@@ -148,7 +149,7 @@ export default function ProbationCard({ employee, onChanged }: { employee: Emplo
             <Button variant="outline" disabled={busy} onClick={() => setAction(null)}>
               Cancel
             </Button>
-            <Button disabled={busy || !startDate || !validMonths(months)} onClick={submit}>
+            <Button disabled={busy || !validStart(startDate) || !validMonths(months)} onClick={submit}>
               Start
             </Button>
           </DialogFooter>
