@@ -91,9 +91,23 @@ function hasOverlap(slabs: TaxSlab[]): boolean {
   for (let i = 0; i < sorted.length - 1; i++) {
     const cur = sorted[i];
     const next = sorted[i + 1];
-    if (cur.max_income != null && Number(cur.max_income) > Number(next.min_income)) return true;
+    if ((cur.max_income == null ? Infinity : Number(cur.max_income)) > Number(next.min_income)) return true;
   }
   return false;
+}
+
+function fixedAmountJumps(slabs: TaxSlab[]): { min: number; fixed: number; expected: number }[] {
+  const sorted = [...slabs].sort((a, b) => Number(a.min_income) - Number(b.min_income));
+  const taxAt = (slab: TaxSlab, income: number) =>
+    Number(slab.fixed_amount ?? 0) + (Number(slab.tax_rate) / 100) * (income - Number(slab.min_income));
+  return sorted.flatMap((slab) => {
+    const min = Number(slab.min_income);
+    const covering = sorted.find((s) => min > Number(s.min_income) && (s.max_income == null || min <= Number(s.max_income)));
+    const below = sorted.filter((s) => s.max_income != null && Number(s.max_income) <= min).at(-1);
+    const expected = Math.round((covering ? taxAt(covering, min) : below ? taxAt(below, Number(below.max_income)) : 0) * 100) / 100;
+    const fixed = Number(slab.fixed_amount ?? 0);
+    return Math.abs(expected - fixed) >= 0.01 ? [{ min, fixed, expected }] : [];
+  });
 }
 
 const fmtPKR = (n: number) => new Intl.NumberFormat("en-PK").format(n);
@@ -356,6 +370,7 @@ export default function PayrollSettingsPage() {
   const [taxSaving, setTaxSaving] = useState(false);
   const [deletingTaxId, setDeletingTaxId] = useState<number | null>(null);
   const overlap = useMemo(() => hasOverlap(taxSlabs), [taxSlabs]);
+  const jumps = fixedAmountJumps(taxSlabs);
 
   // ── Payroll Settings ───────────────────────────────────────────────────────
   const [settings, setSettings] = useState<OrgPayrollSettings | null>(null);
@@ -905,6 +920,14 @@ export default function PayrollSettingsPage() {
                 </p>
               </div>
             )}
+            {jumps.map((jump) => (
+              <div key={jump.min} className="flex items-start gap-3 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-yellow-800">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" />
+                <p className="text-sm font-medium">
+                  The slab from PKR {jump.min.toLocaleString()} has a fixed amount of PKR {jump.fixed.toLocaleString()}, but the slab below reaches PKR {jump.expected.toLocaleString()} there. Update its fixed amount so tax does not jump at this boundary.
+                </p>
+              </div>
+            ))}
             {taxLoading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
