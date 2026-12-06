@@ -52,6 +52,8 @@ import {
   UpdateTicketDto,
   TicketQueryDto,
   PaginatedTicketResponse,
+  TicketComment,
+  PaginatedTicketComments,
 } from "@/types/ticket.types";
 import {
   Attendance,
@@ -1008,7 +1010,7 @@ class ApiClient {
       const assigned = ticket.users_tickets_assigned_toTousers;
       transformed.assigned_user = {
         id: assigned.id,
-        name: `${assigned.first_name || ''} ${assigned.last_name || ''}`.trim() || 'Unknown',
+        name: this.fullName(assigned) ?? 'Unknown',
         email: assigned.email || '', // Email may not be available from backend
       };
     }
@@ -1021,9 +1023,7 @@ class ApiClient {
         to_status: h.to_status,
         note: h.note ?? null,
         created_at: h.created_at,
-        changed_by_name: h.changed_by_user
-          ? `${h.changed_by_user.first_name || ''} ${h.changed_by_user.last_name || ''}`.trim() || null
-          : null,
+        changed_by_name: this.fullName(h.changed_by_user),
       }));
     }
 
@@ -1316,6 +1316,44 @@ class ApiClient {
   // Delete ticket (HR Manager and Admin only)
   async deleteTicket(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/ticket/delete/${id}`, { method: "DELETE" });
+  }
+
+  private fullName(
+    user: { first_name?: string | null; last_name?: string | null } | null | undefined
+  ): string | null {
+    if (!user) return null;
+    return `${user.first_name || ''} ${user.last_name || ''}`.trim() || null;
+  }
+
+  private transformTicketComment(c: any): TicketComment {
+    return {
+      id: c.id,
+      body: c.body,
+      created_at: c.created_at,
+      author_name: this.fullName(c.author),
+    };
+  }
+
+  async getTicketComments(
+    ticketId: number,
+    page: number,
+    limit: number
+  ): Promise<PaginatedTicketComments> {
+    const response = await this.request<any>(
+      `/ticket/comments/${ticketId}?page=${page}&limit=${limit}`
+    );
+    return {
+      items: (response.data?.items ?? []).map((c: any) => this.transformTicketComment(c)),
+      total: response.data?.pagination?.total ?? 0,
+    };
+  }
+
+  async addTicketComment(ticketId: number, body: string): Promise<TicketComment> {
+    const response = await this.request<any>(`/ticket/comments/${ticketId}`, {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    });
+    return this.transformTicketComment(response.data);
   }
 
   // Attendance API methods
