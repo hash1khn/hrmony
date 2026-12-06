@@ -727,6 +727,7 @@ export default function HRManagerRecruitment() {
                                 variant="ghost"
                                 size="icon"
                                 title="View AI analysis"
+                                disabled={isUpdatingCandidate}
                                 onClick={() => setCandidateDetail(c)}
                               >
                                 <Eye className="w-4 h-4 text-muted-foreground" />
