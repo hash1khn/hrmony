@@ -1,4 +1,4 @@
-import type { WorkModel } from "@/constants/employee.constant";
+import type { ProbationStatus, WorkModel } from "@/constants/employee.constant";
 
 // Employee Types for Redux Store
 
@@ -28,6 +28,11 @@ export interface Employee {
   instagram_url?: string;
   employment_type?: string;
   work_model?: WorkModel | null;
+  employment_status?: string;
+  probation_start_date?: string | null;
+  probation_duration_months?: number | null;
+  probation_end_date?: string | null;
+  probation_status?: ProbationStatus | null;
   dob?: string;
   leave_balances?: any[];
   employee_allowances?: any[];

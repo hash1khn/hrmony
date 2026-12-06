@@ -19,6 +19,7 @@ import BankDetailsCard from "@/components/employee/BankDetailsCard";
 import { Badge } from "@/components/ui/badge";
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import ProbationCard from "@/components/employees/ProbationCard";
 import { 
   ArrowLeft, 
   Edit, 
@@ -417,7 +418,7 @@ export default function EmployeeDetailPage() {
       if (editForm.salary) {
         updateData.salary = parseFloat(editForm.salary);
       }
-      if (editForm.status) {
+      if (editForm.status && editForm.status !== selectedEmployee.status) {
         updateData.status = editForm.status;
       }
       // Always send these so a cleared field is saved as empty (EMP-09)
@@ -614,6 +615,7 @@ export default function EmployeeDetailPage() {
           className="lg:col-span-2 space-y-6"
         >
           <EmployeeProfileCard employee={employee} />
+          <ProbationCard employee={selectedEmployee} onChanged={() => dispatch(fetchEmployeeById(employeeId))} />
           <PersonalInfoCard employee={employee} />
         </motion.div>
 
