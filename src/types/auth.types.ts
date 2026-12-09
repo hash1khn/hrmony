@@ -25,6 +25,7 @@ export interface User {
 export interface AuthResponse {
   data: {
     access_token: string;
+    expires_in: number;
     user: User;
   };
   status: number;

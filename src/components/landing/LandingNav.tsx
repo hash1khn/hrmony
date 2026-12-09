@@ -89,7 +89,7 @@ export function LandingNav() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <Link
             href="/login"
             className={`rounded-full border border-[#d9dcd4] bg-white/70 px-5 py-3 text-sm font-bold text-[#0e1a20] backdrop-blur-md transition-colors hover:bg-white ${focusRing}`}
@@ -109,7 +109,7 @@ export function LandingNav() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-11 w-11 rounded-full border border-[#d9dcd4] bg-white/70 text-[#0e1a20] md:hidden"
+              className="h-11 w-11 rounded-full border border-[#d9dcd4] bg-white/70 text-[#0e1a20] lg:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-6 w-6" />

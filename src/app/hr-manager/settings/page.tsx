@@ -7,11 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { CheckCircle, Link as LinkIcon, Unlink } from "lucide-react";
 
-import { getApiBaseUrl } from "@/lib/api";
+import { apiClient, getApiBaseUrl } from "@/lib/api";
 
 const getAuthHeaders = (): Record<string, string> => {
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+  const token = apiClient.getAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 

@@ -10,6 +10,7 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import UserDropdown from "@/components/UserDropdown";
 import { useTheme } from "@/hooks/useTheme";
+import { getDashboardRoute } from "@/lib/dashboard-route";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyEmployee } from "@/store/slices/employeesSlice";
 
@@ -158,6 +159,9 @@ const DashboardHeader = () => {
     }
   })();
 
+  // Clicking the logo returns the user to their role's home page.
+  const homeRoute = role ? getDashboardRoute(role) : "/";
+
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
@@ -214,7 +218,13 @@ const DashboardHeader = () => {
                   }}
                   className="pointer-events-auto"
                 >
-                  <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 sm:h-12 lg:h-14 w-auto" />
+                  <Link
+                    href={homeRoute}
+                    aria-label="HRMony home"
+                    className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--theme-primary))]"
+                  >
+                    <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 sm:h-12 lg:h-14 w-auto" />
+                  </Link>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -321,22 +331,24 @@ const DashboardHeader = () => {
             )}
           </AnimatePresence>
 
-          <div className="flex sm:hidden items-center gap-2">
-            <Link href={settingsRoute}>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
-              >
-                <Settings className="h-4 w-4" />
-              </Button>
-            </Link>
+          <div className="flex xl:hidden items-center gap-2">
+            <div className="flex items-center gap-2 sm:hidden">
+              <Link href={settingsRoute}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
+                >
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </Link>
 
-            {role !== "super_admin" && (
-              <NotificationBell
-                buttonClassName="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
-              />
-            )}
+              {role !== "super_admin" && (
+                <NotificationBell
+                  buttonClassName="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
+                />
+              )}
+            </div>
 
             <Button
               variant="ghost"

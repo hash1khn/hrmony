@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthContextType, User, LoginCredentials, SignupCredentials } from '@/types/auth.types';
-import { apiClient } from '@/lib/api';
+import { apiClient, subscribeToSessionCleared } from '@/lib/api';
 import { getDashboardRoute } from '@/lib/dashboard-route';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -19,27 +19,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const isAuthenticated = !!user;
 
-  // Check for existing token on mount and validate it
+  // Keep React state in sync when the API client discards credentials
+  // (expired access token, rejected refresh, logout, password reset).
+  useEffect(() => {
+    return subscribeToSessionCleared(() => setUser(null));
+  }, []);
+
+  // Establish a session on mount via the httpOnly refresh cookie. A failed
+  // restore stays silent here; AuthGuard redirects on protected pages.
   useEffect(() => {
     const initializeAuth = async () => {
-      const token = localStorage.getItem('auth_token');
-      if (token) {
-        try {
-          // Validate token with backend
-          const response = await apiClient.post('/auth/verify-token', { token });
-          if (response.data) {
-            setUser(response.data as User);
-          } else {
-            // Token is invalid, remove it
-            localStorage.removeItem('auth_token');
-          }
-        } catch (error) {
-          console.error('Token validation failed:', error);
-          // Token is invalid or expired, remove it
-          localStorage.removeItem('auth_token');
-        }
+      try {
+        const restoredUser = await apiClient.restoreSession();
+        setUser(restoredUser);
+      } catch (error) {
+        console.error('Session restore failed:', error);
+        apiClient.clearSession();
+        setUser(null);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
 
     initializeAuth();
@@ -105,15 +104,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const logout = async (): Promise<void> => {
     try {
-      // Call backend logout endpoint if user is authenticated
-      if (user) {
-        await apiClient.logout();
-      }
+      // Always call logout: it revokes the refresh family server-side and
+      // clears local tokens even if React state has not caught up yet.
+      await apiClient.logout();
     } catch (error) {
       console.error('Logout error:', error);
       // Continue with logout even if backend call fails
     } finally {
-      // Clear local state (token is removed by apiClient.logout())
       setUser(null);
       router.push('/login');
     }

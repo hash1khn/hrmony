@@ -1,3 +1,5 @@
+import { apiClient } from "@/lib/api";
+
 /**
  * Asks the Next server to refresh the cached landing and pricing pages.
  * Returns false when it could not, so the caller can tell the superadmin the
@@ -5,7 +7,7 @@
  */
 export async function revalidatePlanPages(): Promise<boolean> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = apiClient.getAccessToken();
     if (!token) return false;
     const res = await fetch("/api/revalidate-plans", {
       method: "POST",

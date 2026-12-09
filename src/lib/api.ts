@@ -3,6 +3,7 @@ import {
   AuthResponse,
   LoginCredentials,
   SignupCredentials,
+  User,
 } from "@/types/auth.types";
 import {
   Department,
@@ -96,6 +97,50 @@ import {
 } from "@/types/notification.types";
 
 /**
+ * Access tokens live in memory only. The refresh token is an httpOnly cookie
+ * managed by the browser; JavaScript never sees or stores it.
+ */
+let accessToken: string | null = null;
+let tokenExpiresAt: number | null = null;
+
+/** Refresh just before expiry so requests never race the server's clock. */
+const ACCESS_TOKEN_EXPIRY_SKEW_MS = 60_000;
+
+/** Public endpoints must never trigger the refresh interceptor. */
+const NON_REFRESHABLE_ENDPOINTS = new Set([
+  "/auth/login",
+  "/auth/signup",
+  "/auth/refresh",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/verify-token",
+]);
+
+type SessionListener = () => void;
+const sessionListeners = new Set<SessionListener>();
+
+/** Notify React (or any other consumer) when credentials are discarded. */
+export function subscribeToSessionCleared(listener: SessionListener): () => void {
+  sessionListeners.add(listener);
+  return () => sessionListeners.delete(listener);
+}
+
+/**
+ * One refresh at a time for the whole app. Two simultaneous refreshes with
+ * the same token are treated as reuse by the backend and revoke the family.
+ */
+let refreshInFlight: Promise<boolean> | null = null;
+
+interface TokenResponse {
+  access_token: string;
+  expires_in?: number;
+}
+
+function isNonRefreshableEndpoint(path: string): boolean {
+  return NON_REFRESHABLE_ENDPOINTS.has(path.split("?")[0].toLowerCase());
+}
+
+/**
  * Resolves the API origin for `fetch`.
  * - If `NEXT_PUBLIC_API_URL` is set, it wins (direct to your API host).
  * - In the browser with no env: same-origin `/api/backend/...` (see `next.config.ts` rewrites → Nest).
@@ -119,26 +164,149 @@ export function getApiBaseUrl(): string {
   return resolveApiBaseUrl(process.env.NEXT_PUBLIC_API_URL?.trim() || undefined);
 }
 
-class ApiClient {
+export class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
 
   private getBaseUrl(): string {
     return resolveApiBaseUrl(this.fixedBase ?? null);
   }
 
-  private async request<T>(
-    endpoint: string,
-    options: RequestInit = {}
-  ): Promise<ApiResponse<T>> {
-    const base = this.getBaseUrl().replace(/\/$/, "");
-    const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-    const url = `${base}${path}`;
+  private getToken(): string | null {
+    return accessToken;
+  }
 
+  private setToken(token: string): void {
+    accessToken = token;
+  }
+
+  /** Persist the access token returned by login/signup/refresh/change-password. */
+  private storeTokenPair(tokens?: Partial<TokenResponse> | null): void {
+    if (!tokens) return;
+    if (tokens.access_token) this.setToken(tokens.access_token);
+    if (
+      typeof tokens.expires_in === "number" &&
+      Number.isFinite(tokens.expires_in)
+    ) {
+      tokenExpiresAt = Date.now() + tokens.expires_in * 1000;
+    }
+  }
+
+  private extractAccessToken(data: any): TokenResponse | null {
+    // Backend responses are wrapped in `{ data, status, message }`.
+    const payload = data?.data ?? data;
+    if (payload?.access_token) return payload as TokenResponse;
+    return null;
+  }
+
+  /** True while an access token is held in memory. */
+  hasSession(): boolean {
+    return accessToken !== null;
+  }
+
+  /** Current access token for the few raw-fetch call sites outside this client. */
+  getAccessToken(): string | null {
+    return accessToken;
+  }
+
+  /** Clear in-memory credentials and let subscribers (AuthContext) drop the user. */
+  clearSession(): void {
+    accessToken = null;
+    tokenExpiresAt = null;
+    sessionListeners.forEach((listener) => listener());
+  }
+
+  private redirectToLogin(): void {
+    if (typeof window === "undefined") return;
+    if (window.location.pathname === "/login") return;
+    window.location.assign("/login");
+  }
+
+  private shouldRefreshProactively(): boolean {
+    if (!accessToken) return false;
+    return (
+      tokenExpiresAt !== null &&
+      tokenExpiresAt - Date.now() <= ACCESS_TOKEN_EXPIRY_SKEW_MS
+    );
+  }
+
+  /**
+   * Single-flight refresh. All callers share the same in-flight promise, so
+   * N concurrent 401s produce exactly one POST /auth/refresh.
+   */
+  private refreshAccessToken(redirectOnFailure = true): Promise<boolean> {
+    if (!refreshInFlight) {
+      refreshInFlight = this.performRefresh(redirectOnFailure).finally(() => {
+        refreshInFlight = null;
+      });
+    }
+    return refreshInFlight;
+  }
+
+  /**
+   * Direct fetch: intentionally bypasses `request()` to avoid recursion.
+   * The httpOnly refresh cookie is sent by the browser; no token is read here.
+   */
+  private async performRefresh(redirectOnFailure: boolean): Promise<boolean> {
+    try {
+      const url = `${this.getBaseUrl().replace(/\/$/, "")}/auth/refresh`;
+      const response = await fetch(url, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
+      if (!response.ok) {
+        throw new Error(
+          data?.message || `Refresh failed with status ${response.status}`
+        );
+      }
+
+      const tokens = this.extractAccessToken(data);
+      if (!tokens) {
+        throw new Error("Refresh response did not include an access token");
+      }
+
+      this.storeTokenPair(tokens);
+      return true;
+    } catch (error) {
+      // Expired, malformed, reused or revoked refresh cookies end the session.
+      if (redirectOnFailure) {
+        console.error("Refresh token exchange failed:", error);
+      }
+      this.clearSession();
+      // Session restore runs on every page load, including public pages, so
+      // route guards (AuthGuard) own the redirect in that case.
+      if (redirectOnFailure) this.redirectToLogin();
+      return false;
+    }
+  }
+
+  private async parseResponse(response: Response): Promise<any> {
+    const contentType = response.headers.get("content-type");
+    const text = await response.text();
+    if (!text) return {};
+    if (!contentType || !contentType.includes("application/json")) {
+      return { message: text };
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error(`Invalid JSON response: ${text.substring(0, 100)}`);
+    }
+  }
+
+  private async send(
+    url: string,
+    options: RequestInit
+  ): Promise<{ response: Response; data: any }> {
     const defaultHeaders: Record<string, string> = {
       "Content-Type": "application/json",
     };
 
-    // Add authorization header if token exists
+    // Always read the current token: it may have been rotated by a refresh.
     const token = this.getToken();
     if (token) {
       defaultHeaders["Authorization"] = `Bearer ${token}`;
@@ -146,115 +314,77 @@ class ApiClient {
 
     const config: RequestInit = {
       ...options,
+      // Required so the browser accepts Set-Cookie when the API is on a
+      // different origin (NEXT_PUBLIC_API_URL), and harmless same-origin.
+      credentials: "include",
       headers: {
         ...defaultHeaders,
         ...options.headers,
       },
     };
 
+    const response = await fetch(url, config);
+    return { response, data: await this.parseResponse(response) };
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {},
+    internal: { skipRefresh?: boolean } = {}
+  ): Promise<ApiResponse<T>> {
+    const base = this.getBaseUrl().replace(/\/$/, "");
+    const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+    const url = `${base}${path}`;
+    const skipRefresh =
+      internal.skipRefresh === true || isNonRefreshableEndpoint(path);
+
     try {
-      console.log('API Request:', { 
-        url, 
-        method: config.method, 
-        headers: config.headers,
-        body: config.body 
-      });
-      
-      const response = await fetch(url, config);
-      
-      // Check if response has content before trying to parse JSON
-      const contentType = response.headers.get('content-type');
-      let data;
-      
-      if (contentType && contentType.includes('application/json')) {
-        const text = await response.text();
-        try {
-          data = text ? JSON.parse(text) : {};
-        } catch (parseError) {
-          console.error('Failed to parse JSON response:', text);
-          throw new Error(`Invalid JSON response: ${text.substring(0, 100)}`);
+      // Proactive rotation keeps short-lived tokens from expiring mid-request.
+      if (!skipRefresh && this.shouldRefreshProactively()) {
+        if (!(await this.refreshAccessToken())) {
+          throw new Error("Session expired. Please sign in again.");
         }
-      } else {
-        const text = await response.text();
-        data = text ? { message: text } : {};
       }
 
-      console.log('API Response:', { 
-        status: response.status, 
-        statusText: response.statusText,
-        headers: Object.fromEntries(response.headers.entries()),
-        data 
-      });
+      let { response, data } = await this.send(url, options);
+
+      if (response.status === 401 && !skipRefresh) {
+        const refreshed = await this.refreshAccessToken();
+        if (refreshed) {
+          // Single retry with the rotated access token.
+          ({ response, data } = await this.send(url, options));
+        } else {
+          throw new Error(
+            data?.message || "Session expired. Please sign in again."
+          );
+        }
+      }
 
       if (!response.ok) {
-        // Handle 401 Unauthorized - token is invalid or expired
-        if (response.status === 401) {
-          this.removeToken();
-          // You might want to redirect to login here, but we'll let the AuthContext handle it
+        if (Array.isArray(data?.message)) {
+          throw new Error(data.message.join(", "));
         }
-
-        // Handle validation errors (array of messages)
-        if (Array.isArray(data.message)) {
-          throw new Error(data.message.join(', '));
+        if (data?.statusCode && data?.message) {
+          throw new Error(data.message);
         }
-
-        // Handle NestJS error format
-        if (data.statusCode && data.message) {
-          throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message);
-        }
-
         throw new Error(
-          data.message || data.error || `HTTP error! status: ${response.status}`
+          data?.message || data?.error || `HTTP error! status: ${response.status}`
         );
       }
 
       return data;
     } catch (error) {
-      console.error("API request failed:", error);
-      console.error("Request URL:", url);
-      const headers = config.headers;
-      const headerLog =
-        headers instanceof Headers
-          ? Object.fromEntries(headers.entries())
-          : { ...(headers as Record<string, string>) };
-      console.error("Request config:", {
-        method: config.method ?? "GET",
-        headers: headerLog,
-        body: config.body,
-      });
+      // Never log Authorization headers or token bodies.
+      console.error("API request failed:", endpoint, error);
 
-      // Provide more specific error messages
       if (error instanceof TypeError && error.message === "Failed to fetch") {
-        const base = this.getBaseUrl();
-        const hint =
-          base.includes("/api/backend")
-            ? " Ensure the Nest API is running and matches BACKEND_URL in next.config (default http://127.0.0.1:8080), or set NEXT_PUBLIC_API_URL to your API base."
-            : " Ensure the API is reachable and CORS allows this origin, or set NEXT_PUBLIC_API_URL.";
-        throw new Error(
-          `Cannot reach API at ${base}.${hint} Request: ${url}`
-        );
+        const hint = base.includes("/api/backend")
+          ? " Ensure the Nest API is running and matches BACKEND_URL in next.config, or set NEXT_PUBLIC_API_URL to your API base."
+          : " Ensure the API is reachable and CORS allows this origin, or set NEXT_PUBLIC_API_URL.";
+        throw new Error(`Cannot reach API at ${base}.${hint} Request: ${url}`);
       }
 
       throw error;
-    }
-  }
-
-  private getToken(): string | null {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("auth_token");
-    }
-    return null;
-  }
-
-  private setToken(token: string): void {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("auth_token", token);
-    }
-  }
-
-  private removeToken(): void {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("auth_token");
     }
   }
 
@@ -265,9 +395,8 @@ class ApiClient {
       body: JSON.stringify(credentials),
     });
 
-    if (response.data?.access_token) {
-      this.setToken(response.data.access_token);
-    }
+    this.clearSession();
+    this.storeTokenPair(response.data);
 
     return response as AuthResponse;
   }
@@ -278,27 +407,59 @@ class ApiClient {
       body: JSON.stringify(credentials),
     });
 
-    if (response.data?.access_token) {
-      this.setToken(response.data.access_token);
-    }
+    this.clearSession();
+    this.storeTokenPair(response.data);
 
     return response as AuthResponse;
   }
 
-  async logout(): Promise<void> {
-    console.log("Logging out...");
+  /**
+   * Establish a session on app mount. There is no access token after a page
+   * reload, so the httpOnly cookie is exchanged for a fresh one.
+   */
+  async restoreSession(): Promise<User | null> {
+    const verify = async (token: string): Promise<User | null> => {
+      const response = await this.request<User>(
+        "/auth/verify-token",
+        { method: "POST", body: JSON.stringify({ token }) },
+        { skipRefresh: true }
+      );
+      return response.data ?? null;
+    };
 
-    // Revoke the token server-side (best effort)
-    if (this.getToken()) {
+    if (accessToken && !this.shouldRefreshProactively()) {
       try {
-        await this.request<null>("/auth/logout", { method: "POST" });
+        const user = await verify(accessToken);
+        if (user) return user;
       } catch {
-        // Token may already be invalid; local sign-out still proceeds
+        // Stale in-memory token: fall through to the refresh cookie.
       }
     }
 
-    // Remove token after the request (whether successful or not)
-    this.removeToken();
+    if (!(await this.refreshAccessToken(false))) return null;
+
+    try {
+      return await verify(accessToken as string);
+    } catch (error) {
+      console.error("Session restore failed after refresh:", error);
+      this.clearSession();
+      this.redirectToLogin();
+      return null;
+    }
+  }
+
+  async logout(): Promise<void> {
+    // A 401 here triggers the same single-flight refresh as any other
+    // protected request, so an expired access token can still revoke the
+    // refresh-token family server-side.
+    try {
+      await this.request<null>("/auth/logout", { method: "POST" });
+    } catch (error) {
+      console.error("Server-side logout failed:", error);
+    }
+
+    // Always discard in-memory credentials, even if the backend call failed.
+    this.clearSession();
   }
 
   async forgotPassword(email: string): Promise<ApiResponse<null>> {
@@ -309,17 +470,21 @@ class ApiClient {
   }
 
   async resetPassword(token: string, password: string): Promise<ApiResponse<null>> {
-    return this.request<null>("/auth/reset-password", {
+    const response = await this.request<null>("/auth/reset-password", {
       method: "POST",
       body: JSON.stringify({ token, password }),
     });
+
+    // Password reset revokes every session on the backend.
+    this.clearSession();
+    return response;
   }
 
   async changePassword(
     currentPassword: string,
     newPassword: string,
-  ): Promise<ApiResponse<{ access_token: string }>> {
-    const response = await this.request<{ access_token: string }>("/auth/change-password", {
+  ): Promise<ApiResponse<TokenResponse>> {
+    const response = await this.request<TokenResponse>("/auth/change-password", {
       method: "POST",
       body: JSON.stringify({
         current_password: currentPassword,
@@ -327,10 +492,8 @@ class ApiClient {
       }),
     });
 
-    // All previous tokens are revoked; keep the session alive with the new one
-    if (response.data?.access_token) {
-      this.setToken(response.data.access_token);
-    }
+    // All previous sessions are revoked; keep this one alive with the new token.
+    this.storeTokenPair(response.data);
 
     return response;
   }
