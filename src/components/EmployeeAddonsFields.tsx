@@ -77,8 +77,8 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
       .getOrgAllowances({ is_active: true, limit: 100 })
       .then((r) => {
         if (!active) return;
-        const list = (r?.data as any)?.items ?? r?.data ?? [];
-        setAllowances(Array.isArray(list) ? list : []);
+        const data = r?.data as Allowance[] | { items?: Allowance[] } | undefined;
+        setAllowances(Array.isArray(data) ? data : data?.items ?? []);
       })
       .catch(() => {
         if (active) setFailed(true);
