@@ -21,6 +21,11 @@ import type { PayrollRun } from '@/types/payroll.types';
 const variationSelectors = new RegExp(`[${String.fromCharCode(0xfe0e, 0xfe0f)}]`, 'g');
 const reasonLength = (value: string) => [...value.trim().replace(variationSelectors, '')].length;
 
+const isValidReason = (value: string) => {
+  const length = reasonLength(value);
+  return length >= 3 && length <= 500 && /[\p{L}\p{N}]/u.test(value);
+};
+
 interface RevertRunDialogProps {
   run: PayrollRun | null;
   onClose: () => void;
@@ -40,7 +45,8 @@ export default function RevertRunDialog({ run, onClose }: RevertRunDialogProps) 
     }
   }, [run]);
 
-  const toDraft = shown?.status === 'in_review';
+  const display = run ?? shown;
+  const toDraft = display?.status === 'in_review';
   const target = toDraft ? 'draft' : 'review';
 
   const handleSubmit = async () => {
@@ -78,17 +84,16 @@ export default function RevertRunDialog({ run, onClose }: RevertRunDialogProps) 
           <Textarea
             id="revert-reason"
             rows={3}
-            maxLength={500}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             aria-describedby="revert-reason-hint"
             aria-required="true"
           />
-          <p id="revert-reason-hint" className="text-xs text-muted-foreground">At least 3 characters.</p>
+          <p id="revert-reason-hint" className="text-xs text-muted-foreground">3 to 500 characters, with at least one letter or digit.</p>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={submitting}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={reasonLength(reason) < 3 || submitting}>
+          <Button onClick={handleSubmit} disabled={!isValidReason(reason) || submitting}>
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Revert
           </Button>

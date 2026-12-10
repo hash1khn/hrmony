@@ -1175,7 +1175,7 @@ export default function AdminPayroll() {
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (
-                                  <DropdownMenuItem onClick={() => dispatch(markRunPaid(run.id))}>
+                                  <DropdownMenuItem onClick={() => dispatch(markRunPaid(run.id)).then(() => dispatch(fetchPayrollRuns(undefined)))}>
                                     <CreditCard className="mr-2 h-4 w-4 text-blue-600" /> Mark as Paid
                                   </DropdownMenuItem>
                                 )}
