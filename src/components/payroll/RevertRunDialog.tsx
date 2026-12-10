@@ -15,8 +15,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch } from '@/store/hooks';
-import { revertRun } from '@/store/slices/payrollSlice';
+import { fetchPayrolls, revertRun } from '@/store/slices/payrollSlice';
 import type { PayrollRun } from '@/types/payroll.types';
+
+const variationSelectors = new RegExp(`[${String.fromCharCode(0xfe0e, 0xfe0f)}]`, 'g');
+const reasonLength = (value: string) => [...value.trim().replace(variationSelectors, '')].length;
 
 interface RevertRunDialogProps {
   run: PayrollRun | null;
@@ -28,12 +31,16 @@ export default function RevertRunDialog({ run, onClose }: RevertRunDialogProps) 
   const { toast } = useToast();
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [shown, setShown] = useState<PayrollRun | null>(null);
 
   useEffect(() => {
-    if (!run) setReason('');
+    if (run) {
+      setShown(run);
+      setReason('');
+    }
   }, [run]);
 
-  const toDraft = run?.status === 'in_review';
+  const toDraft = shown?.status === 'in_review';
   const target = toDraft ? 'draft' : 'review';
 
   const handleSubmit = async () => {
@@ -41,13 +48,13 @@ export default function RevertRunDialog({ run, onClose }: RevertRunDialogProps) 
     setSubmitting(true);
     try {
       await dispatch(revertRun({ id: run.id, reason: reason.trim() })).unwrap();
+      dispatch(fetchPayrolls(undefined));
       toast({ title: `Payroll run reverted to ${target}` });
-      setReason('');
       onClose();
     } catch (err) {
       toast({
         title: 'Cannot revert run',
-        description: typeof err === 'string' ? err : err instanceof Error ? err.message : 'Failed to revert run.',
+        description: typeof err === 'string' ? err : 'Failed to revert run.',
         variant: 'destructive',
       });
     } finally {
@@ -74,11 +81,14 @@ export default function RevertRunDialog({ run, onClose }: RevertRunDialogProps) 
             maxLength={500}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
+            aria-describedby="revert-reason-hint"
+            aria-required="true"
           />
+          <p id="revert-reason-hint" className="text-xs text-muted-foreground">At least 3 characters.</p>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={submitting}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={reason.trim().length < 3 || submitting}>
+          <Button onClick={handleSubmit} disabled={reasonLength(reason) < 3 || submitting}>
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Revert
           </Button>

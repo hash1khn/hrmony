@@ -368,8 +368,8 @@ export const revokeEmployeeAllowance = createAsyncThunk(
 
 const updateRunInState = (state: PayrollState, updated: PayrollRun | null) => {
   if (!updated) return;
-  state.runs = state.runs.map((r) => (r.id === updated.id ? updated : r));
-  if (state.selectedRun?.id === updated.id) state.selectedRun = updated;
+  state.runs = state.runs.map((r) => (r.id === updated.id ? { ...r, ...updated } : r));
+  if (state.selectedRun?.id === updated.id) state.selectedRun = { ...state.selectedRun, ...updated };
 };
 
 // ─── Slice ────────────────────────────────────────────────────────────────────
