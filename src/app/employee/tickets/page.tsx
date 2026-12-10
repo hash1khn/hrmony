@@ -136,7 +136,6 @@ export default function EmployeeTickets() {
       return;
     }
     toast({ title: "Success", description: "Ticket created successfully!" });
-    questionAnswers.reset();
     setShowCreateModal(false);
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
     dispatch(fetchMyTickets(filters));
@@ -484,7 +483,7 @@ export default function EmployeeTickets() {
                 </Select>
               </div>
             </div>
-            <TicketQuestionFields questions={questionAnswers.questions} values={questionAnswers.values} onChange={questionAnswers.setValue} />
+            <TicketQuestionFields questions={questionAnswers.questions} values={questionAnswers.values} onChange={questionAnswers.setValue} status={questionAnswers.status} onRetry={questionAnswers.reload} />
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
               <Textarea
@@ -498,7 +497,7 @@ export default function EmployeeTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button className={themeClasses.primaryButton} onClick={handleCreateTicket}>
+            <Button className={themeClasses.primaryButton} disabled={questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>

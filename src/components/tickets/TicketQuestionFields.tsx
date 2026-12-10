@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -10,15 +11,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { TICKET_QUESTION_TYPE, TicketQuestion } from '@/types/ticket.types';
+import type { TicketQuestionStatus } from '@/hooks/useTicketQuestionAnswers';
+import { TICKET_QUESTION_LIMITS, TICKET_QUESTION_TYPE, TicketQuestion } from '@/types/ticket.types';
 
 interface TicketQuestionFieldsProps {
   questions: TicketQuestion[];
   values: Record<number, string>;
   onChange: (id: number, value: string) => void;
+  status: TicketQuestionStatus;
+  onRetry: () => void;
 }
 
-export default function TicketQuestionFields({ questions, values, onChange }: TicketQuestionFieldsProps) {
+export default function TicketQuestionFields({ questions, values, onChange, status, onRetry }: TicketQuestionFieldsProps) {
+  if (status === 'loading') {
+    return <p role="status" className="text-sm text-muted-foreground">Loading questions...</p>;
+  }
+  if (status === 'failed') {
+    return (
+      <div role="alert" className="flex items-center justify-between gap-2 text-sm text-destructive">
+        <p>Could not load the questions for this category.</p>
+        <Button type="button" size="sm" variant="outline" onClick={onRetry}>Retry</Button>
+      </div>
+    );
+  }
   if (questions.length === 0) return null;
   return (
     <div className="space-y-4">
@@ -41,7 +56,7 @@ export default function TicketQuestionFields({ questions, values, onChange }: Ti
                 id={id}
                 aria-required={q.is_required}
                 value={values[q.id] ?? ''}
-                maxLength={1000}
+                maxLength={TICKET_QUESTION_LIMITS.ANSWER_LENGTH}
                 onChange={(e) => onChange(q.id, e.target.value)}
               />
             )}

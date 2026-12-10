@@ -195,7 +195,6 @@ export default function AdminTickets() {
       return;
     }
     toast({ title: "Success", description: "Ticket created successfully!" });
-    questionAnswers.reset();
     setShowCreateModal(false);
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
     dispatch(fetchTickets(filters));
@@ -684,7 +683,7 @@ export default function AdminTickets() {
                 </Select>
               </div>
             </div>
-            <TicketQuestionFields questions={questionAnswers.questions} values={questionAnswers.values} onChange={questionAnswers.setValue} />
+            <TicketQuestionFields questions={questionAnswers.questions} values={questionAnswers.values} onChange={questionAnswers.setValue} status={questionAnswers.status} onRetry={questionAnswers.reload} />
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
               <Textarea
@@ -698,7 +697,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button onClick={handleCreateTicket}>
+            <Button disabled={questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>

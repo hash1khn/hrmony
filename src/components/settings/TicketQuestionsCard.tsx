@@ -39,6 +39,7 @@ import {
   CATEGORY_LABELS,
   QUESTION_TYPE_LABELS,
   TICKET_CATEGORY,
+  TICKET_QUESTION_LIMITS,
   TICKET_QUESTION_TYPE,
   TicketQuestion,
 } from "@/types/ticket.types";
@@ -57,16 +58,14 @@ const EMPTY_FORM: QuestionForm = {
   options: "",
 };
 
-const MAX_QUESTIONS = 20;
-
 function validate(label: string, options: string[] | undefined): string | null {
   if (!label) return "Enter a question";
-  if (label.length > 200) return "The question must be 200 characters or fewer";
+  if (label.length > TICKET_QUESTION_LIMITS.LABEL_LENGTH) return `The question must be ${TICKET_QUESTION_LIMITS.LABEL_LENGTH} characters or fewer`;
   if (!options) return null;
   if (options.length < 1) return "Add at least one option";
-  if (options.length > 20) return "Use 20 options or fewer";
+  if (options.length > TICKET_QUESTION_LIMITS.OPTIONS) return `Use ${TICKET_QUESTION_LIMITS.OPTIONS} options or fewer`;
   if (new Set(options).size !== options.length) return "Options must be different from each other";
-  if (options.some((o) => o.length > 100)) return "Each option must be 100 characters or fewer";
+  if (options.some((o) => o.length > TICKET_QUESTION_LIMITS.OPTION_LENGTH)) return `Each option must be ${TICKET_QUESTION_LIMITS.OPTION_LENGTH} characters or fewer`;
   return null;
 }
 
@@ -81,6 +80,7 @@ export function TicketQuestionsCard() {
   const [form, setForm] = useState<QuestionForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<TicketQuestion | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = () => setVersion((v) => v + 1);
 
@@ -160,7 +160,8 @@ export function TicketQuestionsCard() {
   };
 
   const handleRemove = async () => {
-    if (!removing) return;
+    if (!removing || deleting) return;
+    setDeleting(true);
     try {
       await apiClient.deleteTicketQuestion(removing.id);
       toast({ title: "Question removed" });
@@ -168,6 +169,7 @@ export function TicketQuestionsCard() {
     } catch (error) {
       showError("Could not remove the question", error);
     } finally {
+      setDeleting(false);
       setRemoving(null);
     }
   };
@@ -194,7 +196,7 @@ export function TicketQuestionsCard() {
           </div>
           <Button
             className="rounded-full"
-            disabled={questions.length >= MAX_QUESTIONS}
+            disabled={loading || questions.length >= TICKET_QUESTION_LIMITS.PER_CATEGORY}
             onClick={() => openForm(null)}
           >
             Add question
@@ -232,7 +234,7 @@ export function TicketQuestionsCard() {
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" aria-label={`Edit ${q.label}`} onClick={() => openForm(q)}>Edit</Button>
-                  <Button size="sm" variant="outline" aria-label={`Remove ${q.label}`} onClick={() => setRemoving(q)}>Remove</Button>
+                  <Button size="sm" variant="outline" aria-label={`Remove ${q.label}`} disabled={deleting} onClick={() => setRemoving(q)}>Remove</Button>
                 </div>
               </li>
             ))}
@@ -252,7 +254,7 @@ export function TicketQuestionsCard() {
               <Input
                 id="ticket-question-label"
                 value={form.label}
-                maxLength={200}
+                maxLength={TICKET_QUESTION_LIMITS.LABEL_LENGTH}
                 onChange={(e) => setForm({ ...form, label: e.target.value })}
               />
             </div>
@@ -307,7 +309,7 @@ export function TicketQuestionsCard() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void handleRemove()}>Remove</AlertDialogAction>
+            <AlertDialogAction disabled={deleting} onClick={() => void handleRemove()}>Remove</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

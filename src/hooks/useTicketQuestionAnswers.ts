@@ -1,32 +1,40 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiClient } from "@/lib/api";
 import type { TicketAnswerInput, TicketQuestion } from "@/types/ticket.types";
 
+export type TicketQuestionStatus = "idle" | "loading" | "ready" | "failed";
+
 export function useTicketQuestionAnswers(category: string | null) {
-  const [loaded, setLoaded] = useState<{ category: string; items: TicketQuestion[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ category: string; items: TicketQuestion[]; failed: boolean } | null>(null);
   const [values, setValues] = useState<Record<number, string>>({});
   const [version, setVersion] = useState(0);
-  const latest = useRef(0);
 
   useEffect(() => {
-    const request = ++latest.current;
-    if (category === null) return;
+    if (category === null) {
+      setLoaded(null);
+      return;
+    }
+    let current = true;
     apiClient
       .getTicketQuestions(category)
       .then((res) => {
-        if (request === latest.current) setLoaded({ category, items: res.data ?? [] });
+        if (current) setLoaded({ category, items: res.data ?? [], failed: false });
       })
       .catch(() => {
-        if (request === latest.current) setLoaded({ category, items: [] });
+        if (current) setLoaded({ category, items: [], failed: true });
       });
+    return () => {
+      current = false;
+    };
   }, [category, version]);
 
-  const questions = useMemo(
-    () => (category !== null && loaded?.category === category ? loaded.items : []),
-    [loaded, category]
-  );
+  const match = category !== null && loaded?.category === category ? loaded : null;
+  const questions = useMemo(() => match?.items ?? [], [match]);
+  let status: TicketQuestionStatus = "idle";
+  if (category !== null) status = !match ? "loading" : match.failed ? "failed" : "ready";
+
   const [valuesFor, setValuesFor] = useState(category);
   if (valuesFor !== category) {
     setValuesFor(category);
@@ -38,8 +46,10 @@ export function useTicketQuestionAnswers(category: string | null) {
     []
   );
 
-  const reset = useCallback(() => setValues({}), []);
-  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const reload = useCallback(() => {
+    setLoaded(null);
+    setVersion((v) => v + 1);
+  }, []);
 
   const missingRequired = questions.find((q) => q.is_required && !(values[q.id] ?? "").trim());
 
@@ -47,5 +57,5 @@ export function useTicketQuestionAnswers(category: string | null) {
     .map((q) => ({ question_id: q.id, answer: (values[q.id] ?? "").trim() }))
     .filter((a) => a.answer);
 
-  return { questions, values, setValue, missingRequired, answers, reset, reload };
+  return { questions, status, values, setValue, missingRequired, answers, reload };
 }

@@ -24,7 +24,7 @@ const ADMIN_OWN_CATEGORIES: readonly NotificationCategory[] = ["tickets"];
 export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const showAiUsage = user?.role !== UserRole.SUPER_ADMIN;
+  const hasOrganization = user?.role !== UserRole.SUPER_ADMIN;
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -67,7 +67,7 @@ export default function Settings() {
               <Bell className="mr-2 h-4 w-4" />
               Notifications
             </TabsTrigger>
-            {showAiUsage && (
+            {hasOrganization && (
               <TabsTrigger value="tickets" className="rounded-full">
                 <Ticket className="mr-2 h-4 w-4" />
                 Tickets
@@ -81,7 +81,7 @@ export default function Settings() {
               <Palette className="mr-2 h-4 w-4" />
               Appearance
             </TabsTrigger>
-            {showAiUsage && (
+            {hasOrganization && (
               <TabsTrigger value="ai-usage" className="rounded-full">
                 <Sparkles className="mr-2 h-4 w-4" />
                 AI usage
@@ -174,7 +174,7 @@ export default function Settings() {
             </div>
           </TabsContent>
 
-          {showAiUsage && (
+          {hasOrganization && (
             <TabsContent value="tickets">
               <TicketQuestionsCard />
             </TabsContent>
@@ -258,7 +258,7 @@ export default function Settings() {
             </Card>
           </TabsContent>
 
-          {showAiUsage && (
+          {hasOrganization && (
             <TabsContent value="ai-usage">
               <AiUsagePanel />
             </TabsContent>

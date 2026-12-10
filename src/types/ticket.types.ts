@@ -64,6 +64,14 @@ export const QUESTION_TYPE_LABELS: Record<TICKET_QUESTION_TYPE, string> = {
   [TICKET_QUESTION_TYPE.SELECT]: 'Select',
 };
 
+export const TICKET_QUESTION_LIMITS = {
+  PER_CATEGORY: 20,
+  OPTIONS: 20,
+  OPTION_LENGTH: 100,
+  LABEL_LENGTH: 200,
+  ANSWER_LENGTH: 1000,
+} as const;
+
 export interface TicketQuestion {
   id: number;
   category: string;

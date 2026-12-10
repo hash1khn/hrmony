@@ -1392,7 +1392,7 @@ class ApiClient {
 
   async updateTicketQuestion(
     id: number,
-    input: TicketQuestionInput
+    input: Omit<TicketQuestionInput, 'category'>
   ): Promise<ApiResponse<TicketQuestion>> {
     return this.request<TicketQuestion>(`/ticket/questions/${id}`, {
       method: "PUT",
