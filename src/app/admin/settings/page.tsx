@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { User, Bell, Lock, Palette, Sparkles } from "lucide-react";
+import { User, Bell, Lock, Palette, Sparkles, Ticket } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/use-toast";
 import AiUsagePanel from "@/components/admin/AiUsagePanel";
 import { UserRole } from "@/types/auth.types";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
+import { TicketQuestionsCard } from "@/components/settings/TicketQuestionsCard";
 import {
   NOTIFICATION_CATEGORIES,
   type NotificationCategory,
@@ -65,6 +66,10 @@ export default function Settings() {
             <TabsTrigger value="notifications" className="rounded-full">
               <Bell className="mr-2 h-4 w-4" />
               Notifications
+            </TabsTrigger>
+            <TabsTrigger value="tickets" className="rounded-full">
+              <Ticket className="mr-2 h-4 w-4" />
+              Tickets
             </TabsTrigger>
             <TabsTrigger value="security" className="rounded-full">
               <Lock className="mr-2 h-4 w-4" />
@@ -165,6 +170,10 @@ export default function Settings() {
                 refreshKey={orgDefaultsVersion}
               />
             </div>
+          </TabsContent>
+
+          <TabsContent value="tickets">
+            <TicketQuestionsCard />
           </TabsContent>
 
           {/* Security Settings */}

@@ -56,6 +56,9 @@ import {
   PaginatedTicketResponse,
   TicketComment,
   PaginatedTicketComments,
+  TicketAnswer,
+  TicketQuestion,
+  TicketQuestionInput,
 } from "@/types/ticket.types";
 import {
   Attendance,
@@ -1078,7 +1081,12 @@ class ApiClient {
       }));
     }
 
+    if (Array.isArray(ticket.ticket_answers)) {
+      transformed.answers = ticket.ticket_answers as TicketAnswer[];
+    }
+
     // Remove backend-specific fields
+    delete transformed.ticket_answers;
     delete transformed.ticket_status_history;
     delete transformed.users_tickets_assigned_toTousers;
     delete transformed.users_tickets_resolved_byTousers;
@@ -1367,6 +1375,33 @@ class ApiClient {
   // Delete ticket (HR Manager and Admin only)
   async deleteTicket(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/ticket/delete/${id}`, { method: "DELETE" });
+  }
+
+  async getTicketQuestions(category: string): Promise<ApiResponse<TicketQuestion[]>> {
+    return this.request<TicketQuestion[]>(
+      `/ticket/questions?category=${encodeURIComponent(category)}`
+    );
+  }
+
+  async createTicketQuestion(input: TicketQuestionInput): Promise<ApiResponse<TicketQuestion>> {
+    return this.request<TicketQuestion>("/ticket/questions", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  async updateTicketQuestion(
+    id: number,
+    input: TicketQuestionInput
+  ): Promise<ApiResponse<TicketQuestion>> {
+    return this.request<TicketQuestion>(`/ticket/questions/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    });
+  }
+
+  async deleteTicketQuestion(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/ticket/questions/${id}`, { method: "DELETE" });
   }
 
   private fullName(

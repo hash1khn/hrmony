@@ -84,6 +84,9 @@ import {
   PaginatedTicketResponse,
 } from '@/types/ticket.types';
 import TicketStatusPanel from '@/components/tickets/TicketStatusPanel';
+import TicketAnswerList from '@/components/tickets/TicketAnswerList';
+import TicketQuestionFields from '@/components/tickets/TicketQuestionFields';
+import { useTicketQuestionAnswers } from '@/hooks/useTicketQuestionAnswers';
 import TicketCommentThread from '@/components/tickets/TicketCommentThread';
 
 export default function HRManagerTickets() {
@@ -166,6 +169,8 @@ export default function HRManagerTickets() {
     priority: TICKET_PRIORITY.MEDIUM,
   });
 
+  const questionAnswers = useTicketQuestionAnswers(createForm.category);
+
   const [editForm, setEditForm] = useState<UpdateTicketDto>({
     title: '',
     description: '',
@@ -225,12 +230,18 @@ export default function HRManagerTickets() {
       toast({ title: "Validation Error", description: "Please fill in all required fields", variant: "destructive" });
       return;
     }
-    const result = await dispatch(createTicket(createForm));
+    if (questionAnswers.missingRequired) {
+      toast({ title: "Validation Error", description: `Please answer "${questionAnswers.missingRequired.label}"`, variant: "destructive" });
+      return;
+    }
+    const result = await dispatch(createTicket({ ...createForm, answers: questionAnswers.answers }));
     if (createTicket.rejected.match(result)) {
       toast({ title: "Error", description: result.error.message || "Failed to create ticket.", variant: "destructive" });
+      questionAnswers.reload();
       return;
     }
     toast({ title: "Success", description: "Ticket created successfully!" });
+    questionAnswers.reset();
     setShowCreateModal(false);
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
     dispatch(fetchTickets(filters));
@@ -697,6 +708,7 @@ export default function HRManagerTickets() {
                 </Select>
               </div>
             </div>
+            <TicketQuestionFields questions={questionAnswers.questions} values={questionAnswers.values} onChange={questionAnswers.setValue} />
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
               <Textarea
@@ -771,6 +783,7 @@ export default function HRManagerTickets() {
                     )}
                   </div>
                 )}
+                <TicketAnswerList answers={selectedTicket.answers} />
                 <TicketStatusPanel
                   ticket={selectedTicket}
                   canChange
