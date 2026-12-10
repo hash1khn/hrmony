@@ -15,6 +15,7 @@ export interface PayrollRun {
   released_at: string | null;
   released_by: number | null;
   cancelled_at: string | null;
+  loans_deducted_at: string | null;
   notes: string | null;
   created_at: string;
   payrolls?: PayrollRunSummaryItem[];

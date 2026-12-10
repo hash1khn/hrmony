@@ -1175,7 +1175,7 @@ export default function AdminPayroll() {
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (
-                                  <DropdownMenuItem onClick={() => dispatch(markRunPaid(run.id)).then(() => dispatch(fetchPayrollRuns(undefined)))}>
+                                  <DropdownMenuItem onClick={() => dispatch(markRunPaid(run.id)).then(() => { dispatch(fetchPayrollRuns(undefined)); dispatch(fetchPayrolls(undefined)); })}>
                                     <CreditCard className="mr-2 h-4 w-4 text-blue-600" /> Mark as Paid
                                   </DropdownMenuItem>
                                 )}
@@ -1184,10 +1184,10 @@ export default function AdminPayroll() {
                                     <Undo2 className="mr-2 h-4 w-4" /> {run.status === 'released' ? 'Revert to Review' : 'Revert to Draft'}
                                   </DropdownMenuItem>
                                 )}
-                                {(run.status === 'draft' || run.status === 'in_review') && (
+                                {(run.status === 'draft' || run.status === 'in_review') && !run.loans_deducted_at && (
                                   <>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-destructive" onClick={() => dispatch(cancelRun(run.id))}>
+                                    <DropdownMenuItem className="text-destructive" onClick={() => dispatch(cancelRun(run.id)).unwrap().catch((err) => toast({ title: 'Cannot cancel run', description: typeof err === 'string' ? err : 'Failed to cancel run.', variant: 'destructive' }))}>
                                       <XCircle className="mr-2 h-4 w-4" /> Cancel
                                     </DropdownMenuItem>
                                   </>

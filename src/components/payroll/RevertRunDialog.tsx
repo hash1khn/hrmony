@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch } from '@/store/hooks';
-import { fetchPayrolls, revertRun } from '@/store/slices/payrollSlice';
+import { fetchPayrollRuns, fetchPayrolls, revertRun } from '@/store/slices/payrollSlice';
 import type { PayrollRun } from '@/types/payroll.types';
 
 const variationSelectors = new RegExp(`[${String.fromCharCode(0xfe0e, 0xfe0f)}]`, 'g');
@@ -53,11 +53,12 @@ export default function RevertRunDialog({ run, onClose }: RevertRunDialogProps) 
     if (!run) return;
     setSubmitting(true);
     try {
-      await dispatch(revertRun({ id: run.id, reason: reason.trim() })).unwrap();
+      await dispatch(revertRun({ id: run.id, reason: reason.trim(), fromStatus: run.status })).unwrap();
       dispatch(fetchPayrolls(undefined));
       toast({ title: `Payroll run reverted to ${target}` });
       onClose();
     } catch (err) {
+      dispatch(fetchPayrollRuns(undefined));
       toast({
         title: 'Cannot revert run',
         description: typeof err === 'string' ? err : 'Failed to revert run.',

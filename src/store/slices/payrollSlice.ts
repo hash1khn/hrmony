@@ -244,9 +244,9 @@ export const markRunPaid = createAsyncThunk(
 
 export const revertRun = createAsyncThunk(
   'payroll/revertRun',
-  async ({ id, reason }: { id: number; reason: string }, { rejectWithValue }) => {
+  async ({ id, reason, fromStatus }: { id: number; reason: string; fromStatus: string }, { rejectWithValue }) => {
     try {
-      const response = await apiClient.revertRun(id, reason);
+      const response = await apiClient.revertRun(id, reason, fromStatus);
       return (response?.data as PayrollRun) ?? null;
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to revert run');
@@ -481,9 +481,6 @@ const payrollSlice = createSlice({
         updateRunInState(state, action.payload);
       })
       .addCase(cancelRun.fulfilled, (state, action) => {
-        updateRunInState(state, action.payload);
-      })
-      .addCase(markRunPaid.fulfilled, (state, action) => {
         updateRunInState(state, action.payload);
       })
       .addCase(revertRun.fulfilled, (state, action) => {
