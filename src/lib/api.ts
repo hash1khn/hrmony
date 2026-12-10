@@ -1582,6 +1582,10 @@ class ApiClient {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/mark-paid`, { method: "POST" });
   }
 
+  async revertRun(runId: number, reason: string): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/revert`, { method: "POST", body: JSON.stringify({ reason }) });
+  }
+
   // ── Payroll Settings ────────────────────────────────────────────────────
   async getPayrollSettings(): Promise<ApiResponse<OrgPayrollSettings>> {
     return this.request<OrgPayrollSettings>(`/organization/payroll-settings`, { method: "GET" });

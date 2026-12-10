@@ -28,7 +28,8 @@ import {
   RefreshCw,
   Printer,
   Users,
-  Loader2
+  Loader2,
+  Undo2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -88,7 +89,8 @@ import {
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
-import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
+import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto, PayrollRun } from '@/types/payroll.types';
+import RevertRunDialog from '@/components/payroll/RevertRunDialog';
 import { mapToPayslipViewModel } from '@/lib/payroll-mapper';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
@@ -114,6 +116,7 @@ export default function AdminPayroll() {
   const [showRunModal, setShowRunModal] = useState(false);
   const [runForm, setRunForm] = useState({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
   const [runSaving, setRunSaving] = useState(false);
+  const [revertTarget, setRevertTarget] = useState<PayrollRun | null>(null);
 
   // State management
   const [searchTerm, setSearchTerm] = useState("");
@@ -1176,6 +1179,11 @@ export default function AdminPayroll() {
                                     <CreditCard className="mr-2 h-4 w-4 text-blue-600" /> Mark as Paid
                                   </DropdownMenuItem>
                                 )}
+                                {(run.status === 'released' || run.status === 'in_review') && (
+                                  <DropdownMenuItem onClick={() => setRevertTarget(run)}>
+                                    <Undo2 className="mr-2 h-4 w-4" /> {run.status === 'released' ? 'Revert to Review' : 'Revert to Draft'}
+                                  </DropdownMenuItem>
+                                )}
                                 {(run.status === 'draft' || run.status === 'in_review') && (
                                   <>
                                     <DropdownMenuSeparator />
@@ -1327,6 +1335,8 @@ export default function AdminPayroll() {
           )}
         </DialogContent>
       </Dialog>
+
+      <RevertRunDialog run={revertTarget} onClose={() => setRevertTarget(null)} />
 
       {/* Create Payroll Run Modal */}
       <Dialog open={showRunModal} onOpenChange={(v) => !v && setShowRunModal(false)}>
