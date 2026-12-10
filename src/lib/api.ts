@@ -1595,8 +1595,12 @@ class ApiClient {
   }
 
   // ── Allowances ───────────────────────────────────────────────────────────
-  async getOrgAllowances(): Promise<ApiResponse<Allowance[]>> {
-    return this.request<Allowance[]>(`/payroll/allowances`, { method: "GET" });
+  async getOrgAllowances(params?: { is_active?: boolean; limit?: number }): Promise<ApiResponse<Allowance[]>> {
+    const qs = new URLSearchParams();
+    if (params?.is_active !== undefined) qs.set("is_active", String(params.is_active));
+    if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+    const query = qs.toString();
+    return this.request<Allowance[]>(`/payroll/allowances${query ? `?${query}` : ""}`, { method: "GET" });
   }
 
   async createAllowance(data: CreateAllowanceDto): Promise<ApiResponse<Allowance>> {

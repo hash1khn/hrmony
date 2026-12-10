@@ -46,6 +46,16 @@ export function buildCreateEmployeeApiPayload(employeeData: any): any {
   if (employeeData.work_model) {
     apiData.work_model = employeeData.work_model;
   }
+  if (Array.isArray(employeeData.allowances) && employeeData.allowances.length > 0) {
+    apiData.allowances = employeeData.allowances;
+  }
+  if (
+    employeeData.package &&
+    typeof employeeData.package === 'object' &&
+    Object.keys(employeeData.package).length > 0
+  ) {
+    apiData.package = employeeData.package;
+  }
 
   Object.keys(apiData).forEach((key) => {
     if (
