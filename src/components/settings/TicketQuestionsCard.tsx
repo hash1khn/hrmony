@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -57,6 +57,19 @@ const EMPTY_FORM: QuestionForm = {
   options: "",
 };
 
+const MAX_QUESTIONS = 20;
+
+function validate(label: string, options: string[] | undefined): string | null {
+  if (!label) return "Enter a question";
+  if (label.length > 200) return "The question must be 200 characters or fewer";
+  if (!options) return null;
+  if (options.length < 1) return "Add at least one option";
+  if (options.length > 20) return "Use 20 options or fewer";
+  if (new Set(options).size !== options.length) return "Options must be different from each other";
+  if (options.some((o) => o.length > 100)) return "Each option must be 100 characters or fewer";
+  return null;
+}
+
 export function TicketQuestionsCard() {
   const { toast } = useToast();
   const [category, setCategory] = useState<TICKET_CATEGORY>(TICKET_CATEGORY.IT_SUPPORT);
@@ -68,28 +81,31 @@ export function TicketQuestionsCard() {
   const [form, setForm] = useState<QuestionForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<TicketQuestion | null>(null);
-  const latestRequest = useRef(0);
-
-  const loadQuestions = useCallback(async () => {
-    const request = ++latestRequest.current;
-    setLoading(true);
-    setFailed(false);
-    try {
-      const res = await apiClient.getTicketQuestions(category);
-      if (request === latestRequest.current) setQuestions(res.data ?? []);
-    } catch {
-      if (request === latestRequest.current) {
-        setQuestions([]);
-        setFailed(true);
-      }
-    } finally {
-      if (request === latestRequest.current) setLoading(false);
-    }
-  }, [category]);
+  const [version, setVersion] = useState(0);
+  const reload = () => setVersion((v) => v + 1);
 
   useEffect(() => {
-    void loadQuestions();
-  }, [loadQuestions]);
+    let current = true;
+    setLoading(true);
+    setFailed(false);
+    apiClient
+      .getTicketQuestions(category)
+      .then((res) => {
+        if (current) setQuestions(res.data ?? []);
+      })
+      .catch(() => {
+        if (current) {
+          setQuestions([]);
+          setFailed(true);
+        }
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [category, version]);
 
   const showError = (title: string, error: unknown) =>
     toast({
@@ -117,13 +133,14 @@ export function TicketQuestionsCard() {
 
   const handleSave = async () => {
     const label = form.label.trim();
-    if (!label) {
-      toast({ title: "Enter a question", variant: "destructive" });
-      return;
-    }
     const options = isSelect
       ? form.options.split("\n").map((o) => o.trim()).filter(Boolean)
       : undefined;
+    const problem = validate(label, options);
+    if (problem) {
+      toast({ title: problem, variant: "destructive" });
+      return;
+    }
     const input = { label, answer_type: form.answer_type, options, is_required: form.is_required };
     setSaving(true);
     try {
@@ -134,7 +151,7 @@ export function TicketQuestionsCard() {
       }
       setFormOpen(false);
       toast({ title: editing ? "Question updated" : "Question added" });
-      await loadQuestions();
+      reload();
     } catch (error) {
       showError("Could not save the question", error);
     } finally {
@@ -147,7 +164,7 @@ export function TicketQuestionsCard() {
     try {
       await apiClient.deleteTicketQuestion(removing.id);
       toast({ title: "Question removed" });
-      await loadQuestions();
+      reload();
     } catch (error) {
       showError("Could not remove the question", error);
     } finally {
@@ -175,7 +192,13 @@ export function TicketQuestionsCard() {
               </SelectContent>
             </Select>
           </div>
-          <Button className="rounded-full" onClick={() => openForm(null)}>Add question</Button>
+          <Button
+            className="rounded-full"
+            disabled={questions.length >= MAX_QUESTIONS}
+            onClick={() => openForm(null)}
+          >
+            Add question
+          </Button>
         </div>
 
         {loading ? (
@@ -183,7 +206,7 @@ export function TicketQuestionsCard() {
         ) : failed ? (
           <div className="space-y-4">
             <p role="alert" className="text-sm text-destructive">Could not load questions.</p>
-            <Button className="rounded-full" variant="outline" onClick={() => void loadQuestions()}>
+            <Button className="rounded-full" variant="outline" onClick={reload}>
               Retry
             </Button>
           </div>
@@ -208,8 +231,8 @@ export function TicketQuestionsCard() {
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" onClick={() => openForm(q)}>Edit</Button>
-                  <Button size="sm" variant="outline" onClick={() => setRemoving(q)}>Remove</Button>
+                  <Button size="sm" variant="outline" aria-label={`Edit ${q.label}`} onClick={() => openForm(q)}>Edit</Button>
+                  <Button size="sm" variant="outline" aria-label={`Remove ${q.label}`} onClick={() => setRemoving(q)}>Remove</Button>
                 </div>
               </li>
             ))}
@@ -279,7 +302,7 @@ export function TicketQuestionsCard() {
           <AlertDialogHeader>
             <AlertDialogTitle>Remove this question?</AlertDialogTitle>
             <AlertDialogDescription>
-              {removing?.label}. Existing tickets keep their answers; new tickets will not ask it.
+              Remove &quot;{removing?.label}&quot;? Existing tickets keep their answers; new tickets will not ask it.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

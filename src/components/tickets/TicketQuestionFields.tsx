@@ -29,7 +29,7 @@ export default function TicketQuestionFields({ questions, values, onChange }: Ti
             <Label htmlFor={id}>{q.label}{q.is_required ? ' *' : ''}</Label>
             {q.answer_type === TICKET_QUESTION_TYPE.SELECT ? (
               <Select value={values[q.id] ?? ''} onValueChange={(v) => onChange(q.id, v)}>
-                <SelectTrigger id={id}><SelectValue placeholder="Select an option" /></SelectTrigger>
+                <SelectTrigger id={id} aria-required={q.is_required}><SelectValue placeholder="Select an option" /></SelectTrigger>
                 <SelectContent>
                   {q.options.map((option) => (
                     <SelectItem key={option} value={option}>{option}</SelectItem>
@@ -39,6 +39,7 @@ export default function TicketQuestionFields({ questions, values, onChange }: Ti
             ) : (
               <Input
                 id={id}
+                aria-required={q.is_required}
                 value={values[q.id] ?? ''}
                 maxLength={1000}
                 onChange={(e) => onChange(q.id, e.target.value)}

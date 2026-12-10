@@ -4,16 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiClient } from "@/lib/api";
 import type { TicketAnswerInput, TicketQuestion } from "@/types/ticket.types";
 
-export function useTicketQuestionAnswers(category: string) {
+export function useTicketQuestionAnswers(category: string | null) {
   const [loaded, setLoaded] = useState<{ category: string; items: TicketQuestion[] } | null>(null);
   const [values, setValues] = useState<Record<number, string>>({});
-  const [isLoading, setIsLoading] = useState(false);
   const [version, setVersion] = useState(0);
   const latest = useRef(0);
 
   useEffect(() => {
     const request = ++latest.current;
-    setIsLoading(true);
+    if (category === null) return;
     apiClient
       .getTicketQuestions(category)
       .then((res) => {
@@ -21,18 +20,15 @@ export function useTicketQuestionAnswers(category: string) {
       })
       .catch(() => {
         if (request === latest.current) setLoaded({ category, items: [] });
-      })
-      .finally(() => {
-        if (request === latest.current) setIsLoading(false);
       });
   }, [category, version]);
 
   const questions = useMemo(
-    () => (loaded?.category === category ? loaded.items : []),
+    () => (category !== null && loaded?.category === category ? loaded.items : []),
     [loaded, category]
   );
-  const [typedFor, setValuesFor] = useState(category);
-  if (typedFor !== category) {
+  const [valuesFor, setValuesFor] = useState(category);
+  if (valuesFor !== category) {
     setValuesFor(category);
     setValues({});
   }
@@ -51,5 +47,5 @@ export function useTicketQuestionAnswers(category: string) {
     .map((q) => ({ question_id: q.id, answer: (values[q.id] ?? "").trim() }))
     .filter((a) => a.answer);
 
-  return { questions, isLoading, values, setValue, missingRequired, answers, reset, reload };
+  return { questions, values, setValue, missingRequired, answers, reset, reload };
 }

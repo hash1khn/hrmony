@@ -67,10 +67,12 @@ export default function Settings() {
               <Bell className="mr-2 h-4 w-4" />
               Notifications
             </TabsTrigger>
-            <TabsTrigger value="tickets" className="rounded-full">
-              <Ticket className="mr-2 h-4 w-4" />
-              Tickets
-            </TabsTrigger>
+            {showAiUsage && (
+              <TabsTrigger value="tickets" className="rounded-full">
+                <Ticket className="mr-2 h-4 w-4" />
+                Tickets
+              </TabsTrigger>
+            )}
             <TabsTrigger value="security" className="rounded-full">
               <Lock className="mr-2 h-4 w-4" />
               Security
@@ -172,9 +174,11 @@ export default function Settings() {
             </div>
           </TabsContent>
 
-          <TabsContent value="tickets">
-            <TicketQuestionsCard />
-          </TabsContent>
+          {showAiUsage && (
+            <TabsContent value="tickets">
+              <TicketQuestionsCard />
+            </TabsContent>
+          )}
 
           {/* Security Settings */}
           <TabsContent value="security">

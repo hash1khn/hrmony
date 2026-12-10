@@ -124,7 +124,7 @@ export default function AdminTickets() {
     priority: TICKET_PRIORITY.MEDIUM,
   });
 
-  const questionAnswers = useTicketQuestionAnswers(createForm.category);
+  const questionAnswers = useTicketQuestionAnswers(showCreateModal ? createForm.category : null);
 
   const [editForm, setEditForm] = useState<UpdateTicketDto>({
     title: '',
