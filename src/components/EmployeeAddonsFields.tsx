@@ -7,13 +7,10 @@ import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api';
 import { PACKAGE_FIELDS, type PackageKey } from '@/constants/payroll.constant';
 import type { Allowance } from '@/types/payroll.types';
+import type { CreateEmployeeDto } from '@/types/employee.types';
 
-type AllowancePick = { allowance_id: number; amount?: number };
-
-type CreateEmployeeAddons = {
-  allowances?: AllowancePick[];
-  package?: Partial<Record<PackageKey, number>>;
-};
+type CreateEmployeeAddons = Pick<CreateEmployeeDto, 'allowances' | 'package'>;
+type AllowancePick = NonNullable<CreateEmployeeDto['allowances']>[number];
 
 export type EmployeeAddonsForm = {
   allowances: Record<number, string>;
@@ -141,6 +138,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
       {showPackage && (
         <div className="space-y-2">
           <h4 className="text-sm font-medium">Package</h4>
+          <p className="text-sm text-muted-foreground">Blank package fields are saved as 0.</p>
           <div className="grid grid-cols-2 gap-4">
             {PACKAGE_FIELDS.map(({ key, label }) => (
               <div key={key} className="space-y-2">
