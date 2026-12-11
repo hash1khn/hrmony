@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import EmployeeDocuments from "@/components/employee/EmployeeDocuments";
 import {
   Dialog,
   DialogContent,
@@ -605,12 +606,7 @@ export default function EmployeeProfilePage() {
               title="Documents"
               gradient="from-[hsl(var(--theme-secondary))] to-[hsl(var(--theme-primary))]"
             />
-            <div className="flex flex-col items-center justify-center py-8 gap-3 text-muted-foreground">
-              <div className="w-12 h-12 rounded-2xl bg-white/40 border border-white/20 flex items-center justify-center">
-                <FileText className="w-6 h-6 opacity-30" />
-              </div>
-              <p className="text-sm">No documents uploaded yet.</p>
-            </div>
+            <EmployeeDocuments employeeId={Number(employee.id)} hrView={false} />
           </GlassPanel>
         </motion.div>
       </div>

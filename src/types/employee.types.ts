@@ -85,6 +85,35 @@ export interface SaveBankDetailsDto {
   account_number: string;
 }
 
+export type EmployeeDocumentType =
+  | "cnic"
+  | "contract"
+  | "offer_letter"
+  | "education"
+  | "experience"
+  | "medical"
+  | "other";
+
+export interface EmployeeDocument {
+  id: number;
+  employee_id: number;
+  doc_type: EmployeeDocumentType | string;
+  file_name: string;
+  uploaded_at: string;
+}
+
+export interface EmployeeDocumentPage {
+  items: EmployeeDocument[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+}
+
 export interface EmployeeFilters {
   searchTerm?: string;
   department?: string;

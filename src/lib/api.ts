@@ -47,6 +47,8 @@ import {
   EmployeeFilters,
   EmployeeBankDetails,
   SaveBankDetailsDto,
+  EmployeeDocument,
+  EmployeeDocumentPage,
 } from "@/types/employee.types";
 import {
   Ticket,
@@ -790,6 +792,30 @@ class ApiClient {
       method: "PUT",
       body: JSON.stringify(data),
     });
+  }
+
+  async getEmployeeDocuments(id: number, limit = 50): Promise<ApiResponse<EmployeeDocumentPage>> {
+    return this.request<EmployeeDocumentPage>(`/employee/documents/${id}?page=1&limit=${limit}`, { method: "GET" });
+  }
+
+  async uploadEmployeeDocument(id: number, docType: string, file: File): Promise<ApiResponse<EmployeeDocument>> {
+    const formData = new FormData();
+    formData.append("doc_type", docType);
+    formData.append("file", file);
+    return this.request<EmployeeDocument>(`/employee/documents/${id}`, { method: "POST", body: formData });
+  }
+
+  async getEmployeeDocumentDownloadUrl(
+    id: number,
+    documentId: number
+  ): Promise<ApiResponse<{ url: string; expires_in: number }>> {
+    return this.request<{ url: string; expires_in: number }>(`/employee/documents/${id}/${documentId}/download`, {
+      method: "GET",
+    });
+  }
+
+  async deleteEmployeeDocument(id: number, documentId: number): Promise<ApiResponse<{ id: number }>> {
+    return this.request<{ id: number }>(`/employee/documents/${id}/${documentId}`, { method: "DELETE" });
   }
 
   async startProbation(
