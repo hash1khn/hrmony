@@ -60,6 +60,13 @@ export function toCreateEmployeeAddons(form: EmployeeAddonsForm): {
   return out;
 }
 
+const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
+
+export function invalidAddonAmounts(form: EmployeeAddonsForm): boolean {
+  const texts = [...Object.values(form.allowances), ...PACKAGE_FIELDS.map(({ key }) => form.package[key])];
+  return texts.some((raw) => raw.trim() !== '' && !AMOUNT_PATTERN.test(raw.trim()));
+}
+
 interface Props {
   value: EmployeeAddonsForm;
   onChange: (next: EmployeeAddonsForm) => void;
@@ -77,8 +84,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
       .getOrgAllowances({ is_active: true, limit: 100 })
       .then((r) => {
         if (!active) return;
-        const data = r?.data as Allowance[] | { items?: Allowance[] } | undefined;
-        setAllowances(Array.isArray(data) ? data : data?.items ?? []);
+        setAllowances(r?.data?.items ?? []);
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -125,9 +131,8 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
                   <Input
                     id={`addon-allowance-amount-${a.id}`}
                     aria-label={`${a.name} override amount`}
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     className="w-32"
                     placeholder={String(a.amount)}
                     value={value.allowances[a.id]}
@@ -150,8 +155,8 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
                 <Label htmlFor={`addon-package-${key}`}>{label}</Label>
                 <Input
                   id={`addon-package-${key}`}
-                  type="number"
-                  min="0"
+                  type="text"
+                  inputMode="decimal"
                   value={value.package[key]}
                   onChange={(e) =>
                     onChange({ ...value, package: { ...value.package, [key]: e.target.value } })
