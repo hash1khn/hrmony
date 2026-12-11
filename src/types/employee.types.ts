@@ -97,7 +97,7 @@ export type EmployeeDocumentType =
 export interface EmployeeDocument {
   id: number;
   employee_id: number;
-  doc_type: EmployeeDocumentType | string;
+  doc_type: string;
   file_name: string;
   uploaded_at: string;
 }

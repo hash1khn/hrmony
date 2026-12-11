@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, FileText, Trash2 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { EmployeeDocument, EmployeeDocumentType } from '@/types/employee.types';
@@ -10,6 +10,10 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const MAX_BYTES = 5 * 1024 * 1024;
+
+const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.jpg', '.jpeg', '.png'];
+
+const hasAllowedExtension = (name: string) => ALLOWED_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
 
 const TYPE_LABELS: Record<EmployeeDocumentType, string> = {
   cnic: 'CNIC',
@@ -39,18 +43,23 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [toDelete, setToDelete] = useState<EmployeeDocument | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
+    const request = ++latestRequest.current;
     try {
       const res = await apiClient.getEmployeeDocuments(employeeId);
+      if (request !== latestRequest.current) return;
       setItems(res.data?.items ?? []);
       setTotal(res.data?.pagination.total ?? 0);
       setLoadError(false);
     } catch {
-      setLoadError(true);
+      if (request === latestRequest.current) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [employeeId]);
 
@@ -66,7 +75,8 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
   };
 
   const tooLarge = file !== null && file.size > MAX_BYTES;
-  const canUpload = !uploading && docType !== '' && file !== null && !tooLarge;
+  const wrongType = file !== null && !hasAllowedExtension(file.name);
+  const canUpload = !uploading && docType !== '' && file !== null && !tooLarge && !wrongType;
   const typeOptions = hrView ? (Object.keys(TYPE_LABELS) as EmployeeDocumentType[]) : SELF_TYPES;
 
   const upload = async () => {
@@ -85,12 +95,20 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
   };
 
   const download = async (doc: EmployeeDocument) => {
+    setDownloadingId(doc.id);
     try {
       const res = await apiClient.getEmployeeDocumentDownloadUrl(employeeId, doc.id);
       if (res.data?.url) window.location.assign(res.data.url);
     } catch (err) {
       toast({ variant: 'destructive', title: 'Could not download document', description: errorMessage(err) });
+    } finally {
+      setDownloadingId(null);
     }
+  };
+
+  const askDelete = (doc: EmployeeDocument) => {
+    setToDelete(doc);
+    setConfirmOpen(true);
   };
 
   const remove = async () => {
@@ -98,7 +116,7 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
     setDeleting(true);
     try {
       await apiClient.deleteEmployeeDocument(employeeId, toDelete.id);
-      setToDelete(null);
+      setConfirmOpen(false);
       toast({ title: 'Document deleted' });
       await load();
     } catch (err) {
@@ -140,6 +158,7 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
                   variant="ghost"
                   size="icon"
                   aria-label={`Download ${doc.file_name}`}
+                  disabled={downloadingId === doc.id}
                   onClick={() => download(doc)}
                 >
                   <Download className="w-4 h-4" />
@@ -149,7 +168,7 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
                     variant="ghost"
                     size="icon"
                     aria-label={`Delete ${doc.file_name}`}
-                    onClick={() => setToDelete(doc)}
+                    onClick={() => askDelete(doc)}
                   >
                     <Trash2 className="w-4 h-4 text-red-500" />
                   </Button>
@@ -199,6 +218,7 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
               />
               <p className="text-xs text-gray-500">PDF, DOCX, JPG or PNG, up to 5 MB.</p>
               {tooLarge && <p className="text-xs text-red-500">This file is larger than 5 MB.</p>}
+              {wrongType && <p className="text-xs text-red-500">Use a PDF, DOCX, JPG or PNG file.</p>}
             </div>
           </div>
           <DialogFooter>
@@ -209,7 +229,7 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
         </DialogContent>
       </Dialog>
 
-      <Dialog open={toDelete !== null} onOpenChange={(o) => !o && !deleting && setToDelete(null)}>
+      <Dialog open={confirmOpen} onOpenChange={(o) => !o && !deleting && setConfirmOpen(false)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete document</DialogTitle>
