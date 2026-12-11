@@ -82,7 +82,7 @@ export interface TicketQuestion {
 }
 
 export interface TicketQuestionInput {
-  category?: TICKET_CATEGORY;
+  category: TICKET_CATEGORY;
   label: string;
   answer_type: TICKET_QUESTION_TYPE;
   options?: string[];

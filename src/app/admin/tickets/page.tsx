@@ -697,7 +697,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button disabled={questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
+            <Button disabled={isLoading || questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>

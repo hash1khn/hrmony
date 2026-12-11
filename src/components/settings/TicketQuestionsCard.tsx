@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
+import { useTicketQuestionAnswers } from "@/hooks/useTicketQuestionAnswers";
 import {
   CATEGORY_LABELS,
   QUESTION_TYPE_LABELS,
@@ -72,41 +73,15 @@ function validate(label: string, options: string[] | undefined): string | null {
 export function TicketQuestionsCard() {
   const { toast } = useToast();
   const [category, setCategory] = useState<TICKET_CATEGORY>(TICKET_CATEGORY.IT_SUPPORT);
-  const [questions, setQuestions] = useState<TicketQuestion[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const { questions, status, reload } = useTicketQuestionAnswers(category);
+  const loading = status === "loading";
+  const failed = status === "failed";
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<TicketQuestion | null>(null);
   const [form, setForm] = useState<QuestionForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<TicketQuestion | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [version, setVersion] = useState(0);
-  const reload = () => setVersion((v) => v + 1);
-
-  useEffect(() => {
-    let current = true;
-    setLoading(true);
-    setFailed(false);
-    apiClient
-      .getTicketQuestions(category)
-      .then((res) => {
-        if (current) setQuestions(res.data ?? []);
-      })
-      .catch(() => {
-        if (current) {
-          setQuestions([]);
-          setFailed(true);
-        }
-      })
-      .finally(() => {
-        if (current) setLoading(false);
-      });
-    return () => {
-      current = false;
-    };
-  }, [category, version]);
-
   const showError = (title: string, error: unknown) =>
     toast({
       title,

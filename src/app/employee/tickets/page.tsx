@@ -497,7 +497,7 @@ export default function EmployeeTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button className={themeClasses.primaryButton} disabled={questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
+            <Button className={themeClasses.primaryButton} disabled={isLoading || questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>
