@@ -13,28 +13,19 @@ import { Textarea } from '@/components/ui/textarea';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/components/ui/use-toast';
 import KPICard from '@/components/KPICard';
-import ApprovalHistoryDialog, { personName } from '@/components/approvals/ApprovalHistoryDialog';
+import ApprovalHistoryDialog from '@/components/approvals/ApprovalHistoryDialog';
 import { apiClient } from '@/lib/api';
-import { formatDateOnly } from '@/lib/dateUtils';
+import { formatMoney, periodLabel, personName, roleLabel, stageLabel } from '@/lib/approvals';
+import { formatDateOnly, toLocalDateKey } from '@/lib/dateUtils';
 import type { ApprovalItem, ApprovalStage, ApprovalType, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
 import type { LeaveListPaginationMeta } from '@/types/leave.types';
 
 const PAGE_SIZE = 20;
 const COMMENT_MAX = 500;
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
 type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
 type Decision = { kind: 'release' | 'approve' | 'reject'; item: PayrollItem | LeaveItem };
-
-const periodLabel = (d: PayrollApprovalDetails) => `${MONTHS[d.month - 1] ?? d.month} ${d.year}`;
-
-const formatMoney = (value: string) => {
-  const [whole, fraction] = value.split('.');
-  const negative = whole.startsWith('-');
-  const digits = negative ? whole.slice(1) : whole;
-  return `${negative ? '-' : ''}${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${fraction ? `.${fraction}` : ''}`;
-};
 
 function useApprovalList<D>(type: ApprovalType) {
   const [page, setPage] = useState(1);
@@ -74,33 +65,15 @@ type ListState<D> = ReturnType<typeof useApprovalList<D>>;
 
 function StageBadges({ stages }: { stages: ApprovalStage[] }) {
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-col gap-1">
       {stages.map((s) => (
-        <Badge
-          key={s.stage}
-          variant="outline"
-          title={`Approver roles: ${s.approver_roles.join(', ')}`}
-          className={s.status === 'approved' ? 'text-chart-2' : 'text-chart-5'}
-        >
-          {s.stage}: {s.status}
-        </Badge>
+        <div key={s.stage} className="flex flex-col">
+          <Badge variant="outline" className={`w-fit ${s.status === 'approved' ? 'text-chart-2' : 'text-chart-5'}`}>
+            {stageLabel(s.stage)}: {s.status}
+          </Badge>
+          <span className="text-xs text-foreground/70">Approvers: {s.approver_roles.map(roleLabel).join(', ')}</span>
+        </div>
       ))}
-    </div>
-  );
-}
-
-function Pager<D>({ list }: { list: ListState<D> }) {
-  const p = list.pagination;
-  if (!p || list.items.length === 0) return null;
-  return (
-    <div className="flex items-center justify-end gap-3 pt-4">
-      <Button variant="outline" size="sm" disabled={!p.hasPrev || list.loading} onClick={() => list.setPage(list.page - 1)}>
-        Previous
-      </Button>
-      <span className="text-sm text-foreground/70">Page {p.page} of {Math.max(p.pages, 1)}</span>
-      <Button variant="outline" size="sm" disabled={!p.hasNext || list.loading} onClick={() => list.setPage(list.page + 1)}>
-        Next
-      </Button>
     </div>
   );
 }
@@ -119,6 +92,7 @@ function ListBody<D>({ list, columns, children }: { list: ListState<D>; columns:
   }
   if (list.loading && list.items.length === 0) return <p className="py-8 text-center text-foreground/70">Loading approvals...</p>;
   if (list.items.length === 0) return <p className="py-8 text-center text-foreground/70">Nothing waiting for your approval.</p>;
+  const p = list.pagination;
   return (
     <>
       <Table>
@@ -131,16 +105,26 @@ function ListBody<D>({ list, columns, children }: { list: ListState<D>; columns:
         </TableHeader>
         <TableBody>{children}</TableBody>
       </Table>
-      <Pager list={list} />
+      {p && (
+        <div className="flex items-center justify-end gap-3 pt-4">
+          <Button variant="outline" size="sm" disabled={!p.hasPrev || list.loading} onClick={() => list.setPage(list.page - 1)}>
+            Previous
+          </Button>
+          <span className="text-sm text-foreground/70">Page {p.page} of {Math.max(p.pages, 1)}</span>
+          <Button variant="outline" size="sm" disabled={!p.hasNext || list.loading} onClick={() => list.setPage(list.page + 1)}>
+            Next
+          </Button>
+        </div>
+      )}
     </>
   );
 }
 
-function ActionsMenu({ children }: { children: React.ReactNode }) {
+function ActionsMenu({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-8 w-8 p-0" aria-label="Actions">
+        <Button variant="ghost" className="h-8 w-8 p-0" aria-label={`Actions for ${label}`}>
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
@@ -195,6 +179,8 @@ export default function OversightApprovals() {
         title: `${label} failed`,
         description: e instanceof Error ? e.message : 'The action could not be completed.',
       });
+      setDecision(null);
+      await Promise.all([payroll.reload(), leave.reload()]);
     } finally {
       setSubmitting(false);
     }
@@ -215,14 +201,14 @@ export default function OversightApprovals() {
       <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start lg:items-stretch">
         <KPICard
           title="Payroll awaiting release"
-          value={payroll.pagination?.total ?? 0}
+          value={payroll.pagination?.total ?? '-'}
           description="Payroll runs in review"
           interactiveImage="payroll"
           animationDelay={0}
         />
         <KPICard
           title="Leave awaiting you"
-          value={leave.pagination?.total ?? 0}
+          value={leave.pagination?.total ?? '-'}
           description="Leave requests you can decide"
           interactiveImage="escalations"
           animationDelay={200}
@@ -248,10 +234,10 @@ export default function OversightApprovals() {
                     <TableCell className="font-medium">{periodLabel(item.details)}</TableCell>
                     <TableCell>{item.details.employee_count}</TableCell>
                     <TableCell>{formatMoney(item.details.total_net)}</TableCell>
-                    <TableCell>{formatDateOnly(item.requested_at)}</TableCell>
+                    <TableCell>{formatDateOnly(toLocalDateKey(item.requested_at))}</TableCell>
                     <TableCell><StageBadges stages={item.stages} /></TableCell>
                     <TableCell className="text-right">
-                      <ActionsMenu>
+                      <ActionsMenu label={`payroll ${periodLabel(item.details)}`}>
                         <DropdownMenuItem onClick={() => setHistoryItem({ title: `Payroll ${periodLabel(item.details)}`, item })}>
                           <History className="mr-2 h-4 w-4" />
                           View history
@@ -288,7 +274,7 @@ export default function OversightApprovals() {
                     <TableCell>{item.details.reason ?? '-'}</TableCell>
                     <TableCell><StageBadges stages={item.stages} /></TableCell>
                     <TableCell className="text-right">
-                      <ActionsMenu>
+                      <ActionsMenu label={`leave request from ${personName(item.requested_by)}`}>
                         <DropdownMenuItem onClick={() => setHistoryItem({ title: `Leave request from ${personName(item.requested_by)}`, item })}>
                           <History className="mr-2 h-4 w-4" />
                           View history

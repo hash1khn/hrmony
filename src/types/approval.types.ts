@@ -19,7 +19,7 @@ export interface ApprovalHistoryEntry {
   stage: string | null;
   actor: ApprovalPerson | null;
   comments: string | null;
-  at: string;
+  at: string | null;
 }
 
 export interface LeaveApprovalDetails {
@@ -48,7 +48,7 @@ export interface ApprovalItem<D = LeaveApprovalDetails | PayrollApprovalDetails>
   stages: ApprovalStage[];
   my_stages: string[];
   requested_by: ApprovalPerson | null;
-  requested_at: string;
+  requested_at: string | null;
   history: ApprovalHistoryEntry[];
   details: D;
 }
