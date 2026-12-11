@@ -102,7 +102,7 @@ export default function EmployeeManagement({
     role: 'employee' as 'employee' | 'hr_manager',
     work_model: '',
   });
-  const [addons, setAddons] = useState<EmployeeAddonsForm>(emptyEmployeeAddons());
+  const [addons, setAddons] = useState<EmployeeAddonsForm>(emptyEmployeeAddons);
 
   useEffect(() => {
     if (showAddEmployee) setAddons(emptyEmployeeAddons());
