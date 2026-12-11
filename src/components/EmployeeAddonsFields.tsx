@@ -5,9 +5,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api';
-import type { Allowance } from '@/types/payroll.types';
+import type { Allowance, UpsertPackageDto } from '@/types/payroll.types';
 
-type PackageKey = 'medical_insurance_amount' | 'medical_insurance_limit' | 'opd_amount' | 'opd_balance';
+type PackageKey = Exclude<keyof UpsertPackageDto, 'base_salary'>;
+type AllowancePick = { allowance_id: number; amount?: number };
+
+export type CreateEmployeeAddons = {
+  allowances?: AllowancePick[];
+  package?: Partial<Record<PackageKey, number>>;
+};
 
 export type EmployeeAddonsForm = {
   allowances: Record<number, string>;
@@ -15,10 +21,10 @@ export type EmployeeAddonsForm = {
 };
 
 const PACKAGE_FIELDS: { key: PackageKey; label: string }[] = [
-  { key: 'medical_insurance_amount', label: 'Medical insurance amount' },
-  { key: 'medical_insurance_limit', label: 'Medical insurance limit' },
-  { key: 'opd_amount', label: 'OPD amount' },
-  { key: 'opd_balance', label: 'OPD balance' },
+  { key: 'medical_insurance_amount', label: 'Medical Insurance Amount (PKR)' },
+  { key: 'medical_insurance_limit', label: 'Medical Insurance Limit (PKR)' },
+  { key: 'opd_amount', label: 'OPD Amount (PKR)' },
+  { key: 'opd_balance', label: 'OPD Balance (PKR)' },
 ];
 
 export function emptyEmployeeAddons(): EmployeeAddonsForm {
@@ -33,19 +39,15 @@ export function emptyEmployeeAddons(): EmployeeAddonsForm {
   };
 }
 
-export function toCreateEmployeeAddons(form: EmployeeAddonsForm): {
-  allowances?: Array<{ allowance_id: number; amount?: number }>;
-  package?: Partial<Record<PackageKey, number>>;
-} {
-  const out: {
-    allowances?: Array<{ allowance_id: number; amount?: number }>;
-    package?: Partial<Record<PackageKey, number>>;
-  } = {};
+const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
+
+export function toCreateEmployeeAddons(form: EmployeeAddonsForm): CreateEmployeeAddons {
+  const out: CreateEmployeeAddons = {};
 
   const allowances = Object.entries(form.allowances).map(([id, raw]) => {
-    const item: { allowance_id: number; amount?: number } = { allowance_id: Number(id) };
+    const item: AllowancePick = { allowance_id: Number(id) };
     const text = raw.trim();
-    if (text !== '' && !Number.isNaN(Number(text))) item.amount = Number(text);
+    if (AMOUNT_PATTERN.test(text)) item.amount = Number(text);
     return item;
   });
   if (allowances.length > 0) out.allowances = allowances;
@@ -53,14 +55,12 @@ export function toCreateEmployeeAddons(form: EmployeeAddonsForm): {
   const pkg: Partial<Record<PackageKey, number>> = {};
   PACKAGE_FIELDS.forEach(({ key }) => {
     const text = form.package[key].trim();
-    if (text !== '' && !Number.isNaN(Number(text))) pkg[key] = Number(text);
+    if (AMOUNT_PATTERN.test(text)) pkg[key] = Number(text);
   });
   if (Object.keys(pkg).length > 0) out.package = pkg;
 
   return out;
 }
-
-const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 export function invalidAddonAmounts(form: EmployeeAddonsForm): boolean {
   const texts = [...Object.values(form.allowances), ...PACKAGE_FIELDS.map(({ key }) => form.package[key])];
@@ -77,6 +77,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
   const [allowances, setAllowances] = useState<Allowance[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [truncated, setTruncated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -84,7 +85,9 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
       .getOrgAllowances({ is_active: true, limit: 100 })
       .then((r) => {
         if (!active) return;
-        setAllowances(r?.data?.items ?? []);
+        const items = r?.data?.items ?? [];
+        setAllowances(items);
+        setTruncated((r?.data?.pagination?.total ?? 0) > items.length);
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -144,6 +147,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
               </div>
             );
           })}
+          {truncated && <p className="text-sm text-muted-foreground">Showing the first 100 active allowances.</p>}
         </div>
       )}
       {showPackage && (

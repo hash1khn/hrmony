@@ -271,9 +271,7 @@ export const createEmployee = createAsyncThunk(
     try {
       const apiData = buildCreateEmployeeApiPayload(employeeData);
 
-      console.log('Creating employee with data:', JSON.stringify(apiData, null, 2));
       const response = await apiClient.createEmployee(apiData);
-      console.log('Create employee response:', JSON.stringify(response, null, 2));
       
       if (response && response.data) {
         const transformedEmployee = transformEmployeeFromAPI(response.data);

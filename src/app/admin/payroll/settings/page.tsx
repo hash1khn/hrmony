@@ -415,7 +415,7 @@ export default function PayrollSettingsPage() {
 
       apiClient.getOrgAllowances()
         .then((r) => {
-          const list = (r?.data as any)?.items ?? r?.data ?? [];
+          const list = r?.data?.items ?? [];
           setAllowances(Array.isArray(list) ? list : []);
         })
         .catch(() => {})

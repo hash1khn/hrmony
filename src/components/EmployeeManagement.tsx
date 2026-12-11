@@ -236,9 +236,7 @@ export default function EmployeeManagement({
       }
       Object.assign(employeeData, toCreateEmployeeAddons(addons));
 
-      console.log('Dispatching createEmployee with:', employeeData);
       const result: any = await dispatch(createEmployee(employeeData)).unwrap();
-      console.log('Create employee result:', result);
       
       // Store credentials if temporary password is provided
       if (result.temporaryPassword) {
@@ -267,7 +265,6 @@ export default function EmployeeManagement({
         role: 'employee',
         work_model: '',
       });
-      setAddons(emptyEmployeeAddons());
       setShowAddEmployee(false);
       
       // Refresh the list
