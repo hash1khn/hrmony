@@ -67,7 +67,7 @@ import {
 import TicketStatusPanel from '@/components/tickets/TicketStatusPanel';
 import TicketAnswerList from '@/components/tickets/TicketAnswerList';
 import TicketQuestionFields from '@/components/tickets/TicketQuestionFields';
-import { useTicketQuestionAnswers } from '@/hooks/useTicketQuestionAnswers';
+import { useTicketQuestions } from '@/hooks/useTicketQuestions';
 import TicketCommentThread from '@/components/tickets/TicketCommentThread';
 import KPICard from '@/components/KPICard';
 
@@ -97,7 +97,7 @@ export default function EmployeeTickets() {
     priority: TICKET_PRIORITY.MEDIUM,
   });
 
-  const questionAnswers = useTicketQuestionAnswers(showCreateModal ? createForm.category : null);
+  const questionAnswers = useTicketQuestions(createForm.category, showCreateModal);
 
   const [editForm, setEditForm] = useState<UpdateTicketDto>({
     title: '',
@@ -137,6 +137,7 @@ export default function EmployeeTickets() {
     }
     toast({ title: "Success", description: "Ticket created successfully!" });
     setShowCreateModal(false);
+    questionAnswers.reset();
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
     dispatch(fetchMyTickets(filters));
   };

@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
-import { useTicketQuestionAnswers } from "@/hooks/useTicketQuestionAnswers";
+import { useTicketQuestions } from "@/hooks/useTicketQuestions";
 import {
   CATEGORY_LABELS,
   QUESTION_TYPE_LABELS,
@@ -73,7 +73,7 @@ function validate(label: string, options: string[] | undefined): string | null {
 export function TicketQuestionsCard() {
   const { toast } = useToast();
   const [category, setCategory] = useState<TICKET_CATEGORY>(TICKET_CATEGORY.IT_SUPPORT);
-  const { questions, status, reload } = useTicketQuestionAnswers(category);
+  const { questions, status, reload } = useTicketQuestions(category, true);
   const loading = status === "loading";
   const failed = status === "failed";
   const [formOpen, setFormOpen] = useState(false);
@@ -135,7 +135,7 @@ export function TicketQuestionsCard() {
   };
 
   const handleRemove = async () => {
-    if (!removing || deleting) return;
+    if (!removing) return;
     setDeleting(true);
     try {
       await apiClient.deleteTicketQuestion(removing.id);
@@ -284,7 +284,7 @@ export function TicketQuestionsCard() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction disabled={deleting} onClick={() => void handleRemove()}>Remove</AlertDialogAction>
+            <AlertDialogAction onClick={() => void handleRemove()}>Remove</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

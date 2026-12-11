@@ -11,8 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { TicketQuestionStatus } from '@/hooks/useTicketQuestionAnswers';
+import type { TicketQuestionStatus } from '@/hooks/useTicketQuestions';
 import { TICKET_QUESTION_LIMITS, TICKET_QUESTION_TYPE, TicketQuestion } from '@/types/ticket.types';
+
+const NO_ANSWER = '__none__';
 
 interface TicketQuestionFieldsProps {
   questions: TicketQuestion[];
@@ -43,9 +45,10 @@ export default function TicketQuestionFields({ questions, values, onChange, stat
           <div key={q.id} className="space-y-2">
             <Label htmlFor={id}>{q.label}{q.is_required ? ' *' : ''}</Label>
             {q.answer_type === TICKET_QUESTION_TYPE.SELECT ? (
-              <Select value={values[q.id] ?? ''} onValueChange={(v) => onChange(q.id, v)}>
+              <Select value={values[q.id] || (q.is_required ? '' : NO_ANSWER)} onValueChange={(v) => onChange(q.id, v === NO_ANSWER ? '' : v)}>
                 <SelectTrigger id={id} aria-required={q.is_required}><SelectValue placeholder="Select an option" /></SelectTrigger>
                 <SelectContent>
+                  {!q.is_required && <SelectItem value={NO_ANSWER}>No answer</SelectItem>}
                   {q.options.map((option) => (
                     <SelectItem key={option} value={option}>{option}</SelectItem>
                   ))}
