@@ -1,4 +1,7 @@
-import { PayrollWithDetails, PayslipViewModel } from '@/types/payroll.types';
+import { PayrollRun, PayrollWithDetails, PayslipViewModel } from '@/types/payroll.types';
+
+export const canCancelRun = (run: PayrollRun) =>
+  (run.status === 'draft' || run.status === 'in_review') && !run.loans_deducted_at;
 
 /**
  * Payroll line codes that are NOT allowances –

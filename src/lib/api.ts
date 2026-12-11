@@ -1582,7 +1582,7 @@ class ApiClient {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/mark-paid`, { method: "POST" });
   }
 
-  async revertRun(runId: number, reason: string, fromStatus: string): Promise<ApiResponse<PayrollRun>> {
+  async revertRun(runId: number, reason: string, fromStatus: 'in_review' | 'released'): Promise<ApiResponse<PayrollRun>> {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/revert`, { method: "POST", body: JSON.stringify({ reason, from_status: fromStatus }) });
   }
 

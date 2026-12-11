@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch } from '@/store/hooks';
 import { fetchPayrollRuns, fetchPayrolls, revertRun } from '@/store/slices/payrollSlice';
+import { toErrorMessage } from '@/lib/utils';
 import type { PayrollRun } from '@/types/payroll.types';
 
 const variationSelectors = new RegExp(`[${String.fromCharCode(0xfe0e, 0xfe0f)}]`, 'g');
@@ -38,7 +39,7 @@ export default function RevertRunDialog({ run, onClose }: RevertRunDialogProps) 
   const [submitting, setSubmitting] = useState(false);
   const [shown, setShown] = useState<PayrollRun | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (run) {
       setShown(run);
       setReason('');
@@ -53,7 +54,7 @@ export default function RevertRunDialog({ run, onClose }: RevertRunDialogProps) 
     if (!run) return;
     setSubmitting(true);
     try {
-      await dispatch(revertRun({ id: run.id, reason: reason.trim(), fromStatus: run.status })).unwrap();
+      await dispatch(revertRun({ id: run.id, reason: reason.trim(), fromStatus: run.status as 'in_review' | 'released' })).unwrap();
       dispatch(fetchPayrolls(undefined));
       toast({ title: `Payroll run reverted to ${target}` });
       onClose();
@@ -61,7 +62,7 @@ export default function RevertRunDialog({ run, onClose }: RevertRunDialogProps) 
       dispatch(fetchPayrollRuns(undefined));
       toast({
         title: 'Cannot revert run',
-        description: typeof err === 'string' ? err : 'Failed to revert run.',
+        description: toErrorMessage(err, 'Failed to revert run.'),
         variant: 'destructive',
       });
     } finally {

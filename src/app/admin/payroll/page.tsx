@@ -91,7 +91,8 @@ import {
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto, PayrollRun } from '@/types/payroll.types';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
-import { mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
 
@@ -111,6 +112,11 @@ export default function AdminPayroll() {
     dispatch(fetchPayrollRuns(undefined));
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
   }, [dispatch]);
+
+  const refreshPayroll = () => {
+    dispatch(fetchPayrolls(undefined));
+    dispatch(fetchPayrollRuns(undefined));
+  };
 
   // Create Run modal state
   const [showRunModal, setShowRunModal] = useState(false);
@@ -954,7 +960,7 @@ export default function AdminPayroll() {
                 {filteredPayroll.length} payroll record{filteredPayroll.length !== 1 ? 's' : ''} found
               </CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => { dispatch(fetchPayrolls(undefined)); dispatch(fetchPayrollRuns(undefined)); }}>
+            <Button variant="outline" size="sm" onClick={refreshPayroll}>
               <RefreshCw className="w-4 h-4 mr-2" />
               Refresh
             </Button>
@@ -1170,12 +1176,14 @@ export default function AdminPayroll() {
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'in_review' && (
-                                  <DropdownMenuItem onClick={() => dispatch(releaseRun(run.id))}>
+                                  <DropdownMenuItem onClick={() => dispatch(releaseRun(run.id)).unwrap().then((released) => {
+                                    if (released?.failed_loan_deductions?.length) toast({ title: 'Released with loan deduction failures', description: `Loan deduction failed for ${released.failed_loan_deductions.length} employee(s). Check the loans before paying.`, variant: 'destructive' });
+                                  }).catch((err) => toast({ title: 'Cannot release run', description: toErrorMessage(err, 'Failed to release run.'), variant: 'destructive' }))}>
                                     <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (
-                                  <DropdownMenuItem onClick={() => dispatch(markRunPaid(run.id)).then(() => { dispatch(fetchPayrollRuns(undefined)); dispatch(fetchPayrolls(undefined)); })}>
+                                  <DropdownMenuItem onClick={() => dispatch(markRunPaid(run.id)).unwrap().then(refreshPayroll).catch((err) => toast({ title: 'Cannot mark as paid', description: toErrorMessage(err, 'Failed to mark run paid.'), variant: 'destructive' }))}>
                                     <CreditCard className="mr-2 h-4 w-4 text-blue-600" /> Mark as Paid
                                   </DropdownMenuItem>
                                 )}
@@ -1184,10 +1192,10 @@ export default function AdminPayroll() {
                                     <Undo2 className="mr-2 h-4 w-4" /> {run.status === 'released' ? 'Revert to Review' : 'Revert to Draft'}
                                   </DropdownMenuItem>
                                 )}
-                                {(run.status === 'draft' || run.status === 'in_review') && !run.loans_deducted_at && (
+                                {canCancelRun(run) && (
                                   <>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-destructive" onClick={() => dispatch(cancelRun(run.id)).unwrap().catch((err) => toast({ title: 'Cannot cancel run', description: typeof err === 'string' ? err : 'Failed to cancel run.', variant: 'destructive' }))}>
+                                    <DropdownMenuItem className="text-destructive" onClick={() => dispatch(cancelRun(run.id)).unwrap().catch((err) => toast({ title: 'Cannot cancel run', description: toErrorMessage(err, 'Failed to cancel run.'), variant: 'destructive' }))}>
                                       <XCircle className="mr-2 h-4 w-4" /> Cancel
                                     </DropdownMenuItem>
                                   </>

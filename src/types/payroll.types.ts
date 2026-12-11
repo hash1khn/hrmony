@@ -20,6 +20,7 @@ export interface PayrollRun {
   created_at: string;
   payrolls?: PayrollRunSummaryItem[];
   _count?: { payrolls: number };
+  failed_loan_deductions?: number[];
 }
 
 export interface PayrollRunSummaryItem {

@@ -5,6 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export const toErrorMessage = (err: unknown, fallback: string) =>
+  typeof err === "string" ? err : err instanceof Error ? err.message : fallback;
+
 export const formatDateTime = (value: string) =>
   new Date(value).toLocaleString(undefined, {
     year: "numeric",

@@ -244,7 +244,7 @@ export const markRunPaid = createAsyncThunk(
 
 export const revertRun = createAsyncThunk(
   'payroll/revertRun',
-  async ({ id, reason, fromStatus }: { id: number; reason: string; fromStatus: string }, { rejectWithValue }) => {
+  async ({ id, reason, fromStatus }: { id: number; reason: string; fromStatus: 'in_review' | 'released' }, { rejectWithValue }) => {
     try {
       const response = await apiClient.revertRun(id, reason, fromStatus);
       return (response?.data as PayrollRun) ?? null;
