@@ -30,7 +30,7 @@ const SELF_TYPES: EmployeeDocumentType[] = ['cnic', 'education', 'experience', '
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : 'Unexpected error');
 
 const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: number; hrView: boolean }) {
   const { toast } = useToast();
