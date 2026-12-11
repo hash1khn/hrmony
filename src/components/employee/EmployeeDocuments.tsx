@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, FileText, Trash2 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { EmployeeDocument, EmployeeDocumentType } from '@/types/employee.types';
@@ -30,7 +30,7 @@ const SELF_TYPES: EmployeeDocumentType[] = ['cnic', 'education', 'experience', '
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : 'Unexpected error');
 
 const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: number; hrView: boolean }) {
   const { toast } = useToast();
@@ -45,7 +45,7 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
   const [toDelete, setToDelete] = useState<EmployeeDocument | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
@@ -95,14 +95,15 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
   };
 
   const download = async (doc: EmployeeDocument) => {
-    setDownloadingId(doc.id);
+    setDownloading(true);
     try {
       const res = await apiClient.getEmployeeDocumentDownloadUrl(employeeId, doc.id);
-      if (res.data?.url) window.location.assign(res.data.url);
+      if (!res.data?.url) throw new Error('The download link is missing');
+      window.location.assign(res.data.url);
     } catch (err) {
       toast({ variant: 'destructive', title: 'Could not download document', description: errorMessage(err) });
     } finally {
-      setDownloadingId(null);
+      setDownloading(false);
     }
   };
 
@@ -158,7 +159,7 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
                   variant="ghost"
                   size="icon"
                   aria-label={`Download ${doc.file_name}`}
-                  disabled={downloadingId === doc.id}
+                  disabled={downloading}
                   onClick={() => download(doc)}
                 >
                   <Download className="w-4 h-4" />
@@ -212,7 +213,7 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
               <input
                 id="document_file"
                 type="file"
-                accept=".pdf,.docx,.jpg,.jpeg,.png"
+                accept={ALLOWED_EXTENSIONS.join(',')}
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 className="block w-full text-sm"
               />

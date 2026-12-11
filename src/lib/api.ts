@@ -794,8 +794,8 @@ class ApiClient {
     });
   }
 
-  async getEmployeeDocuments(id: number, limit = 50): Promise<ApiResponse<EmployeeDocumentPage>> {
-    return this.request<EmployeeDocumentPage>(`/employee/documents/${id}?page=1&limit=${limit}`, { method: "GET" });
+  async getEmployeeDocuments(id: number): Promise<ApiResponse<EmployeeDocumentPage>> {
+    return this.request<EmployeeDocumentPage>(`/employee/documents/${id}?page=1&limit=50`, { method: "GET" });
   }
 
   async uploadEmployeeDocument(id: number, docType: string, file: File): Promise<ApiResponse<EmployeeDocument>> {

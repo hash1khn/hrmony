@@ -104,14 +104,7 @@ export interface EmployeeDocument {
 
 export interface EmployeeDocumentPage {
   items: EmployeeDocument[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    pages: number;
-    hasNext: boolean;
-    hasPrev: boolean;
-  };
+  pagination: { total: number };
 }
 
 export interface EmployeeFilters {
