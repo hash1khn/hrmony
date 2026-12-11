@@ -70,6 +70,7 @@ import {
   revokeEmployeeAllowance as revokeAllowanceThunk,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from "@/lib/api";
+import { PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type {
   OrgPayrollSettings,
@@ -1154,10 +1155,10 @@ export default function PayrollSettingsPage() {
                 <div className="space-y-4 pt-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="space-y-2"><Label>Base Salary (PKR)</Label><Input type="number" min={0} placeholder="e.g. 50000" value={pkgForm.base_salary || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, base_salary: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>Medical Insurance Amount (PKR)</Label><Input type="number" min={0} placeholder="e.g. 5000" value={pkgForm.medical_insurance_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>Medical Insurance Limit (PKR)</Label><Input type="number" min={0} placeholder="e.g. 100000" value={pkgForm.medical_insurance_limit || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_limit: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>OPD Amount (PKR)</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>OPD Balance (PKR)</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_balance || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_balance: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.medical_insurance_amount}</Label><Input type="number" min={0} placeholder="e.g. 5000" value={pkgForm.medical_insurance_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.medical_insurance_limit}</Label><Input type="number" min={0} placeholder="e.g. 100000" value={pkgForm.medical_insurance_limit || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_limit: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.opd_amount}</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.opd_balance}</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_balance || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_balance: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
                   </div>
                   <div className="flex justify-end">
                     <Button onClick={handleSavePackage} disabled={pkgSaving}>

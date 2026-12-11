@@ -5,12 +5,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api';
-import type { Allowance, UpsertPackageDto } from '@/types/payroll.types';
+import { PACKAGE_FIELDS, type PackageKey } from '@/constants/payroll.constant';
+import type { Allowance } from '@/types/payroll.types';
 
-type PackageKey = Exclude<keyof UpsertPackageDto, 'base_salary'>;
 type AllowancePick = { allowance_id: number; amount?: number };
 
-export type CreateEmployeeAddons = {
+type CreateEmployeeAddons = {
   allowances?: AllowancePick[];
   package?: Partial<Record<PackageKey, number>>;
 };
@@ -20,22 +20,10 @@ export type EmployeeAddonsForm = {
   package: Record<PackageKey, string>;
 };
 
-const PACKAGE_FIELDS: { key: PackageKey; label: string }[] = [
-  { key: 'medical_insurance_amount', label: 'Medical Insurance Amount (PKR)' },
-  { key: 'medical_insurance_limit', label: 'Medical Insurance Limit (PKR)' },
-  { key: 'opd_amount', label: 'OPD Amount (PKR)' },
-  { key: 'opd_balance', label: 'OPD Balance (PKR)' },
-];
-
 export function emptyEmployeeAddons(): EmployeeAddonsForm {
   return {
     allowances: {},
-    package: {
-      medical_insurance_amount: '',
-      medical_insurance_limit: '',
-      opd_amount: '',
-      opd_balance: '',
-    },
+    package: Object.fromEntries(PACKAGE_FIELDS.map(({ key }) => [key, ''])) as Record<PackageKey, string>,
   };
 }
 

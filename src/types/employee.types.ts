@@ -1,4 +1,5 @@
 import type { ProbationStatus, WorkModel } from "@/constants/employee.constant";
+import type { PackageKey } from "@/constants/payroll.constant";
 
 // Employee Types for Redux Store
 
@@ -53,6 +54,8 @@ export interface CreateEmployeeDto {
   address?: string;
   employment_type?: string;
   work_model?: WorkModel | null;
+  allowances?: { allowance_id: number; amount?: number }[];
+  package?: Partial<Record<PackageKey, number>>;
 }
 
 export interface UpdateEmployeeDto {

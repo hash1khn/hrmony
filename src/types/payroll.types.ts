@@ -220,6 +220,8 @@ export interface Allowance {
   created_at: string;
 }
 
+export type AllowanceList = { items: Allowance[]; pagination?: { total: number } };
+
 export interface CreateAllowanceDto {
   name: string;
   amount: number;
