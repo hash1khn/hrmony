@@ -56,8 +56,8 @@ export default function ProbationOnHireField({
         </p>
       )}
       <p id="probation_on_hire_help" className="text-xs text-muted-foreground">
-        Starts on the hire date. The organization default is skipped if it would already be over by today. Change it
-        later from the employee&apos;s Probation card.
+        Starts on the hire date. The organization default is skipped if it would already be over by today. Extend or
+        confirm it later from the employee&apos;s Probation card.
       </p>
     </div>
   );

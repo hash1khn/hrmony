@@ -63,7 +63,7 @@ export function ProbationDefaultCard() {
       <p className="text-sm text-muted-foreground mb-6">
         New employees start probation for this long from their hire date, unless it would already be over by the day
         they are added. It applies only to employees added after you save; existing employees keep their current
-        probation and can be changed from their profile&apos;s Probation card.
+        probation.
       </p>
 
       {loading ? (

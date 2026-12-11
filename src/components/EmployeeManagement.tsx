@@ -896,7 +896,9 @@ export default function EmployeeManagement({
                 ))}
               </select>
             </div>
-            <ProbationOnHireField value={probationOnHire} onChange={setProbationOnHire} />
+            {user?.role !== UserRole.SUPER_ADMIN && (
+              <ProbationOnHireField value={probationOnHire} onChange={setProbationOnHire} />
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
