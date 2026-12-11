@@ -104,6 +104,7 @@ import {
   NotificationPreferencesResponse,
   UnreadCountResponse,
 } from "@/types/notification.types";
+import type { ApprovalPage, ApprovalType } from "@/types/approval.types";
 
 /**
  * Resolves the API origin for `fetch`.
@@ -632,6 +633,15 @@ class ApiClient {
       method: "PATCH",
       body: JSON.stringify(body),
     });
+  }
+
+  async getApprovals<D>(
+    type: ApprovalType,
+    page: number,
+    limit: number
+  ): Promise<ApiResponse<ApprovalPage<D>>> {
+    const q = new URLSearchParams({ type, page: String(page), limit: String(limit) });
+    return this.request<ApprovalPage<D>>(`/approvals?${q.toString()}`, { method: "GET" });
   }
 
   async applyLeave(data: {
