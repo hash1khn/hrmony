@@ -46,6 +46,7 @@ export interface CreateEmployeeDto {
   department_id: number;
   position: string;
   salary?: number;
+  probation_duration_months?: number;
   hire_date: string;
   manager_id?: number;
   status?: 'Active' | 'Inactive' | 'On Leave' | 'Terminated';
@@ -69,6 +70,10 @@ export interface UpdateEmployeeDto {
   employment_type?: string;
   work_model?: WorkModel | null;
   cnic?: string;
+}
+
+export interface ProbationDefault {
+  default_duration_months: number | null;
 }
 
 export interface EmployeeBankDetails {

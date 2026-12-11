@@ -39,6 +39,7 @@ import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constan
 import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, deleteEmployee, setSelectedEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
+import ProbationOnHireField from '@/components/employees/ProbationOnHireField';
 
 interface EmployeeManagementProps {
   showHeader?: boolean;
@@ -80,6 +81,10 @@ export default function EmployeeManagement({
   const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedWorkModel, setSelectedWorkModel] = useState("");
   const [showAddEmployee, setShowAddEmployee] = useState(false);
+  const [probationOnHire, setProbationOnHire] = useState('');
+  useEffect(() => {
+    if (showAddEmployee) setProbationOnHire('');
+  }, [showAddEmployee]);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [bulkImportWorking, setBulkImportWorking] = useState(false);
@@ -219,6 +224,7 @@ export default function EmployeeManagement({
       if (newEmployee.work_model) {
         employeeData.work_model = newEmployee.work_model;
       }
+      if (probationOnHire !== '') employeeData.probation_duration_months = Number(probationOnHire);
 
       console.log('Dispatching createEmployee with:', employeeData);
       const result: any = await dispatch(createEmployee(employeeData)).unwrap();
@@ -251,6 +257,7 @@ export default function EmployeeManagement({
         role: 'employee',
         work_model: '',
       });
+      setProbationOnHire('');
       setShowAddEmployee(false);
       
       // Refresh the list
@@ -890,6 +897,7 @@ export default function EmployeeManagement({
                 ))}
               </select>
             </div>
+            <ProbationOnHireField value={probationOnHire} onChange={setProbationOnHire} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
