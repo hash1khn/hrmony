@@ -40,8 +40,9 @@ export function ProbationDefaultCard() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const res = await apiClient.setProbationDefault(value === "" ? null : Number(value));
-      const next = toValue(res.data ? res.data.default_duration_months : value === "" ? null : Number(value));
+      const months = value === "" ? null : Number(value);
+      const res = await apiClient.setProbationDefault(months);
+      const next = toValue(res.data?.default_duration_months);
       setSaved(next);
       setValue(next);
       toast({ title: "Probation default saved" });
@@ -60,7 +61,7 @@ export function ProbationDefaultCard() {
     <Card data-testid="probation-default-card" className="glass rounded-3xl p-8 border-0">
       <h3 className="text-xl font-semibold mb-2">Probation</h3>
       <p className="text-sm text-muted-foreground mb-6">
-        New employees start probation for this long from their hire date, unless it would already be over on the day
+        New employees start probation for this long from their hire date, unless it would already be over by the day
         they are added. It applies only to employees added after you save; existing employees keep their current
         probation and can be changed from their profile&apos;s Probation card.
       </p>

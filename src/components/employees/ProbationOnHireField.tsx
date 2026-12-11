@@ -39,6 +39,7 @@ export default function ProbationOnHireField({
         id="probation_on_hire"
         className="w-full px-3 py-2 border border-input rounded-md bg-background"
         value={value}
+        aria-describedby="probation_on_hire_help"
         onChange={(e) => onChange(e.target.value)}
       >
         <option value="">{defaultLabel}</option>
@@ -49,8 +50,14 @@ export default function ProbationOnHireField({
           </option>
         ))}
       </select>
-      <p className="text-xs text-muted-foreground">
-        Starts on the hire date. Change it later from the employee&apos;s Probation card.
+      {failed && (
+        <p role="alert" className="text-xs text-destructive">
+          Could not load the organization default.
+        </p>
+      )}
+      <p id="probation_on_hire_help" className="text-xs text-muted-foreground">
+        Starts on the hire date. The organization default is skipped if it would already be over by today. Change it
+        later from the employee&apos;s Probation card.
       </p>
     </div>
   );

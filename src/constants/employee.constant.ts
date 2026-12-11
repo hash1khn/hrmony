@@ -10,9 +10,11 @@ export const WORK_MODEL_OPTIONS: { value: WorkModel; label: string }[] = [
 export const workModelLabel = (value?: string | null): string =>
   WORK_MODEL_OPTIONS.find((o) => o.value === value)?.label ?? "—";
 
-export const PROBATION_MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => i + 1);
+export const MAX_PROBATION_MONTHS = 12;
 
-export const formatMonths = (n?: number | null) => (n == null ? '-' : `${n} ${n === 1 ? 'month' : 'months'}`);
+export const PROBATION_MONTH_OPTIONS = Array.from({ length: MAX_PROBATION_MONTHS }, (_, i) => i + 1);
+
+export const formatMonths = (n?: number | null) => (n == null ? "-" : `${n} ${n === 1 ? "month" : "months"}`);
 
 export type ProbationStatus = "in_progress" | "extended" | "confirmed";
 

@@ -257,7 +257,6 @@ export default function EmployeeManagement({
         role: 'employee',
         work_model: '',
       });
-      setProbationOnHire('');
       setShowAddEmployee(false);
       
       // Refresh the list

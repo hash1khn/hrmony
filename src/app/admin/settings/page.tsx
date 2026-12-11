@@ -25,6 +25,7 @@ export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
   const showAiUsage = user?.role !== UserRole.SUPER_ADMIN;
+  const showEmployees = user?.role === UserRole.ADMIN;
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -67,10 +68,12 @@ export default function Settings() {
               <Bell className="mr-2 h-4 w-4" />
               Notifications
             </TabsTrigger>
-            <TabsTrigger value="employees" className="rounded-full">
-              <UserCheck className="mr-2 h-4 w-4" />
-              Employees
-            </TabsTrigger>
+            {showEmployees && (
+              <TabsTrigger value="employees" className="rounded-full">
+                <UserCheck className="mr-2 h-4 w-4" />
+                Employees
+              </TabsTrigger>
+            )}
             <TabsTrigger value="security" className="rounded-full">
               <Lock className="mr-2 h-4 w-4" />
               Security
@@ -172,9 +175,11 @@ export default function Settings() {
             </div>
           </TabsContent>
 
-          <TabsContent value="employees">
-            <ProbationDefaultCard />
-          </TabsContent>
+          {showEmployees && (
+            <TabsContent value="employees">
+              <ProbationDefaultCard />
+            </TabsContent>
+          )}
 
           {/* Security Settings */}
           <TabsContent value="security">
