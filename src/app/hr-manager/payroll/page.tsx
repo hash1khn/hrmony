@@ -754,11 +754,11 @@ export default function HRManagerPayroll() {
         case 'cancel': await dispatch(cancelRun(runId)).unwrap(); toast({ title: 'Payroll run cancelled.' }); break;
         case 'paid': await dispatch(markRunPaid(runId)).unwrap(); toast({ title: 'Run marked as paid.' }); break;
       }
-      if (view === 'detail' && selectedRunId) await dispatch(fetchPayrollRunById(selectedRunId));
     } catch (err: unknown) {
       toast({ title: 'Error', description: toErrorMessage(err, 'Operation failed.'), variant: 'destructive' });
     } finally {
       dispatch(fetchPayrollRuns(undefined));
+      if (view === 'detail' && selectedRunId) await dispatch(fetchPayrollRunById(selectedRunId));
       setActionLoading(null);
     }
   };

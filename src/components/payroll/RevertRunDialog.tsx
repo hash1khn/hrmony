@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,7 +17,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchPayrollRuns, fetchPayrolls, revertRun } from '@/store/slices/payrollSlice';
 import { toErrorMessage } from '@/lib/utils';
-import { revertLabel } from '@/lib/payroll-mapper';
+import { isRevertibleStatus, revertLabel } from '@/lib/payroll-mapper';
 import type { RevertibleRunStatus } from '@/types/payroll.types';
 
 const variationSelectors = new RegExp(`[${String.fromCharCode(0xfe0e, 0xfe0f)}]`, 'g');
@@ -38,31 +38,32 @@ export default function RevertRunDialog({ runId, onClose }: RevertRunDialogProps
   const { toast } = useToast();
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [shown, setShown] = useState<RevertibleRunStatus | null>(null);
+  const [openedWith, setOpenedWith] = useState<RevertibleRunStatus | null>(null);
+  const openedRef = useRef<RevertibleRunStatus | null>(null);
   const status = useAppSelector((s) => s.payroll.runs.find((r) => r.id === runId)?.status);
-  const revertible = status === 'in_review' || status === 'released' ? status : null;
-  const open = runId !== null && revertible !== null;
+  const revertible = isRevertibleStatus(status) ? status : null;
+  const latest = useRef(revertible);
+  latest.current = revertible;
+  const open = runId !== null && openedWith !== null;
 
   useLayoutEffect(() => {
-    if (revertible) setShown(revertible);
-  }, [revertible]);
-
-  useLayoutEffect(() => {
-    if (runId !== null) setReason('');
+    if (runId === null) return;
+    openedRef.current = latest.current;
+    setOpenedWith(latest.current);
+    setReason('');
   }, [runId]);
 
   useEffect(() => {
-    if (runId !== null && !revertible) onClose();
-  }, [runId, revertible, onClose]);
+    if (runId !== null && !submitting && (!revertible || revertible !== openedRef.current)) onClose();
+  }, [runId, revertible, submitting, onClose]);
 
-  const display = revertible ?? shown;
-  const target = display === 'in_review' ? 'draft' : 'review';
+  const target = openedWith === 'in_review' ? 'draft' : 'review';
 
   const handleSubmit = async () => {
-    if (runId === null || !revertible) return;
+    if (runId === null || !openedWith) return;
     setSubmitting(true);
     try {
-      await dispatch(revertRun({ id: runId, reason: reason.trim(), fromStatus: revertible })).unwrap();
+      await dispatch(revertRun({ id: runId, reason: reason.trim(), fromStatus: openedWith })).unwrap();
       dispatch(fetchPayrolls(undefined));
       toast({ title: `Payroll run reverted to ${target}` });
       onClose();
@@ -82,9 +83,9 @@ export default function RevertRunDialog({ runId, onClose }: RevertRunDialogProps
     <Dialog open={open} onOpenChange={(v) => !v && !submitting && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{display ? revertLabel(display) : ''}</DialogTitle>
+          <DialogTitle>{openedWith ? revertLabel(openedWith) : ''}</DialogTitle>
           <DialogDescription>
-            {display === 'in_review'
+            {openedWith === 'in_review'
               ? 'The run goes back to draft so it can be edited and submitted again.'
               : 'Employees will stop seeing these payslips until the run is released again. Loan deductions already applied stay applied and are not taken again.'}
           </DialogDescription>

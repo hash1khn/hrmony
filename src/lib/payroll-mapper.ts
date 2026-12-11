@@ -1,7 +1,10 @@
-import { PayrollRun, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
+import { PayrollRun, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
 
 export const canCancelRun = (run: PayrollRun) =>
   (run.status === 'draft' || run.status === 'in_review') && !run.loans_deducted_at;
+
+export const isRevertibleStatus = (status: PayrollRunStatus | undefined): status is RevertibleRunStatus =>
+  status === 'in_review' || status === 'released';
 
 export const revertLabel = (status: RevertibleRunStatus) =>
   status === 'released' ? 'Revert to Review' : 'Revert to Draft';

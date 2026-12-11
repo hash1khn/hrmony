@@ -6,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const toErrorMessage = (err: unknown, fallback: string) =>
-  typeof err === "string" ? err : err instanceof Error && err.message ? err.message : fallback;
+  typeof err === "string" && err ? err : err instanceof Error && err.message ? err.message : fallback;
 
 export const formatDateTime = (value: string) =>
   new Date(value).toLocaleString(undefined, {
