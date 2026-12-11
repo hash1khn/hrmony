@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { motion } from "framer-motion";
 import { 
@@ -89,9 +89,9 @@ import {
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
-import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto, PayrollRun } from '@/types/payroll.types';
+import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
-import { canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { canCancelRun, mapToPayslipViewModel, revertLabel } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
@@ -107,22 +107,26 @@ export default function AdminPayroll() {
 
   const employees = useAppSelector((state) => state.employees.employees) ?? [];
 
-  useEffect(() => {
+  const refreshPayroll = useCallback(() => {
     dispatch(fetchPayrolls(undefined));
     dispatch(fetchPayrollRuns(undefined));
-    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
   }, [dispatch]);
 
-  const refreshPayroll = () => {
-    dispatch(fetchPayrolls(undefined));
-    dispatch(fetchPayrollRuns(undefined));
-  };
+  useEffect(() => {
+    refreshPayroll();
+    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
+  }, [dispatch, refreshPayroll]);
+
+  const runAction = (action: { unwrap: () => Promise<unknown> }, title: string, fallback: string) =>
+    action.unwrap()
+      .catch((err) => toast({ title, description: toErrorMessage(err, fallback), variant: 'destructive' }))
+      .finally(refreshPayroll);
 
   // Create Run modal state
   const [showRunModal, setShowRunModal] = useState(false);
   const [runForm, setRunForm] = useState({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
   const [runSaving, setRunSaving] = useState(false);
-  const [revertTarget, setRevertTarget] = useState<PayrollRun | null>(null);
+  const [revertTargetId, setRevertTargetId] = useState<number | null>(null);
 
   // State management
   const [searchTerm, setSearchTerm] = useState("");
@@ -1171,31 +1175,29 @@ export default function AdminPayroll() {
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 {run.status === 'draft' && (
-                                  <DropdownMenuItem onClick={() => dispatch(submitRunForReview(run.id))}>
+                                  <DropdownMenuItem onClick={() => runAction(dispatch(submitRunForReview(run.id)), 'Cannot submit run', 'Failed to submit run.')}>
                                     <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'in_review' && (
-                                  <DropdownMenuItem onClick={() => dispatch(releaseRun(run.id)).unwrap().then((released) => {
-                                    if (released?.failed_loan_deductions?.length) toast({ title: 'Released with loan deduction failures', description: `Loan deduction failed for ${released.failed_loan_deductions.length} employee(s). Check the loans before paying.`, variant: 'destructive' });
-                                  }).catch((err) => toast({ title: 'Cannot release run', description: toErrorMessage(err, 'Failed to release run.'), variant: 'destructive' }))}>
+                                  <DropdownMenuItem onClick={() => runAction(dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.')}>
                                     <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (
-                                  <DropdownMenuItem onClick={() => dispatch(markRunPaid(run.id)).unwrap().then(refreshPayroll).catch((err) => toast({ title: 'Cannot mark as paid', description: toErrorMessage(err, 'Failed to mark run paid.'), variant: 'destructive' }))}>
+                                  <DropdownMenuItem onClick={() => runAction(dispatch(markRunPaid(run.id)), 'Cannot mark as paid', 'Failed to mark run paid.')}>
                                     <CreditCard className="mr-2 h-4 w-4 text-blue-600" /> Mark as Paid
                                   </DropdownMenuItem>
                                 )}
                                 {(run.status === 'released' || run.status === 'in_review') && (
-                                  <DropdownMenuItem onClick={() => setRevertTarget(run)}>
-                                    <Undo2 className="mr-2 h-4 w-4" /> {run.status === 'released' ? 'Revert to Review' : 'Revert to Draft'}
+                                  <DropdownMenuItem onClick={() => setRevertTargetId(run.id)}>
+                                    <Undo2 className="mr-2 h-4 w-4" /> {revertLabel(run.status)}
                                   </DropdownMenuItem>
                                 )}
                                 {canCancelRun(run) && (
                                   <>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-destructive" onClick={() => dispatch(cancelRun(run.id)).unwrap().catch((err) => toast({ title: 'Cannot cancel run', description: toErrorMessage(err, 'Failed to cancel run.'), variant: 'destructive' }))}>
+                                    <DropdownMenuItem className="text-destructive" onClick={() => runAction(dispatch(cancelRun(run.id)), 'Cannot cancel run', 'Failed to cancel run.')}>
                                       <XCircle className="mr-2 h-4 w-4" /> Cancel
                                     </DropdownMenuItem>
                                   </>
@@ -1344,7 +1346,7 @@ export default function AdminPayroll() {
         </DialogContent>
       </Dialog>
 
-      <RevertRunDialog run={revertTarget} onClose={() => setRevertTarget(null)} />
+      <RevertRunDialog runId={revertTargetId} onClose={() => setRevertTargetId(null)} />
 
       {/* Create Payroll Run Modal */}
       <Dialog open={showRunModal} onOpenChange={(v) => !v && setShowRunModal(false)}>

@@ -749,23 +749,16 @@ export default function HRManagerPayroll() {
     try {
       setActionLoading(action);
       switch (action) {
-        case 'submit':  await dispatch(submitRunForReview(runId)).unwrap(); toast({ title: 'Run submitted for review.' }); break;
-        case 'release': {
-          const released = await dispatch(releaseRun(runId)).unwrap();
-          if (released?.failed_loan_deductions?.length) {
-            toast({ title: 'Released with loan deduction failures', description: `Loan deduction failed for ${released.failed_loan_deductions.length} employee(s). Check the loans before paying.`, variant: 'destructive' });
-          } else {
-            toast({ title: 'Payroll released successfully.' });
-          }
-          break;
-        }
-        case 'cancel':  await dispatch(cancelRun(runId)).unwrap();          toast({ title: 'Payroll run cancelled.' }); break;
-        case 'paid':    await dispatch(markRunPaid(runId)).unwrap();         toast({ title: 'Run marked as paid.' }); break;
+        case 'submit': await dispatch(submitRunForReview(runId)).unwrap(); toast({ title: 'Run submitted for review.' }); break;
+        case 'release': await dispatch(releaseRun(runId)).unwrap(); toast({ title: 'Payroll released successfully.' }); break;
+        case 'cancel': await dispatch(cancelRun(runId)).unwrap(); toast({ title: 'Payroll run cancelled.' }); break;
+        case 'paid': await dispatch(markRunPaid(runId)).unwrap(); toast({ title: 'Run marked as paid.' }); break;
       }
       if (view === 'detail' && selectedRunId) await dispatch(fetchPayrollRunById(selectedRunId));
     } catch (err: unknown) {
       toast({ title: 'Error', description: toErrorMessage(err, 'Operation failed.'), variant: 'destructive' });
     } finally {
+      dispatch(fetchPayrollRuns(undefined));
       setActionLoading(null);
     }
   };
