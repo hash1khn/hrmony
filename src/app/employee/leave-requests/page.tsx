@@ -597,7 +597,7 @@ export default function EmployeeLeaveRequests() {
                   onChange={(e) => setNewRequest({ ...newRequest, endDate: e.target.value })}
                   min={newRequest.startDate}
                   disabled={Boolean(newRequest.halfDaySession)}
-                  aria-describedby={newRequest.halfDaySession ? 'leaveDuration' : undefined}
+                  aria-describedby={newRequest.halfDaySession ? 'leaveDuration-hint' : undefined}
                 />
               </div>
             </div>

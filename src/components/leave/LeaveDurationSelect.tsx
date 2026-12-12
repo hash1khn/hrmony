@@ -33,6 +33,11 @@ export function LeaveDurationSelect({ id, value, onChange }: LeaveDurationSelect
           <SelectItem value="second_half">Second half</SelectItem>
         </SelectContent>
       </Select>
+      {value ? (
+        <p id={`${id}-hint`} className="sr-only">
+          The end date follows the start date for a half-day leave.
+        </p>
+      ) : null}
     </div>
   );
 }

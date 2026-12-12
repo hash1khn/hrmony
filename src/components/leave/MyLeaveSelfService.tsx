@@ -535,7 +535,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                   value={newRequest.endDate}
                   min={newRequest.startDate}
                   disabled={Boolean(newRequest.halfDaySession)}
-                  aria-describedby={newRequest.halfDaySession ? "selfServiceLeaveDuration" : undefined}
+                  aria-describedby={newRequest.halfDaySession ? "selfServiceLeaveDuration-hint" : undefined}
                   onChange={(e) => setNewRequest({ ...newRequest, endDate: e.target.value })}
                 />
               </div>

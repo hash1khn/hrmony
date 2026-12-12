@@ -811,7 +811,7 @@ export default function HRManagerLeaveRequests() {
                 <Input
                   type="date"
                   disabled={Boolean(delegatedApply.half_day_session)}
-                  aria-describedby={delegatedApply.half_day_session ? 'delegatedLeaveDuration' : undefined}
+                  aria-describedby={delegatedApply.half_day_session ? 'delegatedLeaveDuration-hint' : undefined}
                   value={delegatedApply.end_date}
                   onChange={(e) => setDelegatedApply((p) => ({ ...p, end_date: e.target.value }))}
                 />

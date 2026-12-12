@@ -13,7 +13,7 @@ import type {
   LeaveListPaginationMeta,
 } from "@/types/leave.types";
 
-export function inclusiveCalendarDays(startIso: string, endIso: string): number {
+function inclusiveCalendarDays(startIso: string, endIso: string): number {
   const s = new Date(`${startIso}T12:00:00`);
   const e = new Date(`${endIso}T12:00:00`);
   if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 0;
