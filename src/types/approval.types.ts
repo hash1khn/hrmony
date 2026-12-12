@@ -40,7 +40,7 @@ export interface PayrollApprovalDetails {
   total_net: string;
 }
 
-export interface ApprovalItem<D = LeaveApprovalDetails | PayrollApprovalDetails> {
+export interface ApprovalItem<D> {
   type: ApprovalType;
   id: number;
   rule: "parallel" | "sequential";
@@ -53,7 +53,7 @@ export interface ApprovalItem<D = LeaveApprovalDetails | PayrollApprovalDetails>
   details: D;
 }
 
-export interface ApprovalPage<D = LeaveApprovalDetails | PayrollApprovalDetails> {
+export interface ApprovalPage<D> {
   items: ApprovalItem<D>[];
   pagination: LeaveListPaginationMeta;
 }

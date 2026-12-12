@@ -25,7 +25,7 @@ const COMMENT_MAX = 500;
 
 type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
 type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
-type Decision = { kind: 'release' | 'approve' | 'reject'; item: PayrollItem | LeaveItem };
+type Decision = { kind: 'release'; item: PayrollItem } | { kind: 'approve' | 'reject'; item: LeaveItem };
 
 function useApprovalList<D>(type: ApprovalType) {
   const [page, setPage] = useState(1);
@@ -42,7 +42,7 @@ function useApprovalList<D>(type: ApprovalType) {
       const data = res.data;
       if (!data) throw new Error('Could not load approvals.');
       if (data.items.length === 0 && page > 1) {
-        setPage(page - 1);
+        setPage(Math.max(1, data.pagination.pages));
         return;
       }
       setItems(data.items);
@@ -147,47 +147,43 @@ export default function OversightApprovals() {
   const [submitting, setSubmitting] = useState(false);
   const [historyItem, setHistoryItem] = useState<{ title: string; item: PayrollItem | LeaveItem } | null>(null);
 
-  const openDecision = (kind: Decision['kind'], item: PayrollItem | LeaveItem) => {
+  const openDecision = (next: Decision) => {
     setComment('');
-    setDecision({ kind, item });
+    setDecision(next);
   };
 
   const confirmDecision = async () => {
     if (!decision) return;
-    const { kind, item } = decision;
-    const label = kind === 'release' ? 'Release' : kind === 'approve' ? 'Approval' : 'Rejection';
+    const label = decision.kind === 'release' ? 'Release' : decision.kind === 'approve' ? 'Approval' : 'Rejection';
     try {
       setSubmitting(true);
-      if (kind === 'release') {
-        await apiClient.releaseRun(item.id);
-      } else {
-        await apiClient.approveLeave(item.id, {
-          status: kind === 'approve' ? 'approved' : 'rejected',
-          comments: comment.trim() || undefined,
-        });
-      }
+      const res =
+        decision.kind === 'release'
+          ? await apiClient.releaseRun(decision.item.id)
+          : await apiClient.approveLeave(decision.item.id, {
+              status: decision.kind === 'approve' ? 'approved' : 'rejected',
+              comments: comment.trim() || undefined,
+            });
       toast({
-        title: kind === 'release' ? 'Payroll released' : 'Leave updated',
-        description: kind === 'release' ? 'The payroll run was approved and released.' : `The request was ${kind === 'approve' ? 'approved' : 'rejected'}.`,
+        title: decision.kind === 'release' ? 'Payroll released' : 'Leave updated',
+        description: res.message || 'Done.',
       });
       setDecision(null);
       setComment('');
-      await Promise.all([payroll.reload(), leave.reload()]);
     } catch (e) {
       toast({
         variant: 'destructive',
         title: `${label} failed`,
         description: e instanceof Error ? e.message : 'The action could not be completed.',
       });
-      setDecision(null);
-      await Promise.all([payroll.reload(), leave.reload()]);
     } finally {
       setSubmitting(false);
     }
+    await Promise.all([payroll.reload(), leave.reload()]);
   };
 
-  const payrollDetails = decision?.kind === 'release' ? (decision.item.details as PayrollApprovalDetails) : null;
-  const leaveDetails = decision && decision.kind !== 'release' ? (decision.item.details as LeaveApprovalDetails) : null;
+  const payrollDetails = decision?.kind === 'release' ? decision.item.details : null;
+  const leaveDetails = decision && decision.kind !== 'release' ? decision.item.details : null;
 
   return (
     <div className="space-y-8">
@@ -243,7 +239,7 @@ export default function OversightApprovals() {
                           View history
                         </DropdownMenuItem>
                         {item.my_stages.length > 0 && (
-                          <DropdownMenuItem onClick={() => openDecision('release', item)} className="text-chart-2">
+                          <DropdownMenuItem onClick={() => openDecision({ kind: 'release', item })} className="text-chart-2">
                             <Check className="mr-2 h-4 w-4" />
                             Approve and release
                           </DropdownMenuItem>
@@ -280,13 +276,13 @@ export default function OversightApprovals() {
                           View history
                         </DropdownMenuItem>
                         {item.my_stages.length > 0 && (
-                          <DropdownMenuItem onClick={() => openDecision('approve', item)} className="text-chart-2">
+                          <DropdownMenuItem onClick={() => openDecision({ kind: 'approve', item })} className="text-chart-2">
                             <Check className="mr-2 h-4 w-4" />
                             Approve
                           </DropdownMenuItem>
                         )}
                         {item.can_reject && item.my_stages.length > 0 && (
-                          <DropdownMenuItem onClick={() => openDecision('reject', item)} className="text-destructive">
+                          <DropdownMenuItem onClick={() => openDecision({ kind: 'reject', item })} className="text-destructive">
                             <X className="mr-2 h-4 w-4" />
                             Reject
                           </DropdownMenuItem>

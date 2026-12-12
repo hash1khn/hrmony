@@ -38,7 +38,7 @@ export default function ApprovalHistoryDialog({ open, onOpenChange, title, histo
                 </span>
                 <span className="text-foreground/70">{entry.at ? new Date(entry.at).toLocaleString("en-US") : "Not recorded"}</span>
               </div>
-              <p className="text-foreground/70">By {personName(entry.actor)}</p>
+              <p className="text-foreground/70">{entry.actor ? `By ${personName(entry.actor)}` : 'Actor not recorded'}</p>
               {entry.comments && <p>{entry.comments}</p>}
             </li>
           ))}
