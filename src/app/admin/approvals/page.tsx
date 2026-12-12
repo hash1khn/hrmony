@@ -13,15 +13,21 @@ import { Textarea } from '@/components/ui/textarea';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/components/ui/use-toast';
 import KPICard from '@/components/KPICard';
-import ApprovalHistoryDialog from '@/components/approvals/ApprovalHistoryDialog';
 import { apiClient } from '@/lib/api';
 import { formatMoney, periodLabel, personName, roleLabel, stageLabel } from '@/lib/approvals';
 import { formatDateOnly, toLocalDateKey } from '@/lib/dateUtils';
-import type { ApprovalItem, ApprovalStage, ApprovalType, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
+import type { ApprovalHistoryEntry, ApprovalItem, ApprovalStage, ApprovalType, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
 import type { LeaveListPaginationMeta } from '@/types/leave.types';
 
 const PAGE_SIZE = 20;
 const COMMENT_MAX = 500;
+const EVENT_LABELS: Record<ApprovalHistoryEntry['event'], string> = {
+  created: 'Created',
+  requested: 'Requested',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  reset: 'Approvals reset',
+};
 
 type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
 type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
@@ -48,6 +54,7 @@ function useApprovalList<D>(type: ApprovalType) {
       setItems(data.items);
       setPagination(data.pagination);
     } catch (e) {
+      setPagination(null);
       setError(e instanceof Error ? e.message : 'Could not load approvals.');
     } finally {
       setLoading(false);
@@ -143,13 +150,21 @@ export default function OversightApprovals() {
   const payroll = useApprovalList<PayrollApprovalDetails>('payroll_run');
   const leave = useApprovalList<LeaveApprovalDetails>('leave');
   const [decision, setDecision] = useState<Decision | null>(null);
+  const [decisionOpen, setDecisionOpen] = useState(false);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [historyItem, setHistoryItem] = useState<{ title: string; item: PayrollItem | LeaveItem } | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const openDecision = (next: Decision) => {
     setComment('');
     setDecision(next);
+    setDecisionOpen(true);
+  };
+
+  const openHistory = (title: string, item: PayrollItem | LeaveItem) => {
+    setHistoryItem({ title, item });
+    setHistoryOpen(true);
   };
 
   const confirmDecision = async () => {
@@ -168,8 +183,7 @@ export default function OversightApprovals() {
         title: decision.kind === 'release' ? 'Payroll released' : 'Leave updated',
         description: res.message || 'Done.',
       });
-      setDecision(null);
-      setComment('');
+      setDecisionOpen(false);
     } catch (e) {
       toast({
         variant: 'destructive',
@@ -234,7 +248,7 @@ export default function OversightApprovals() {
                     <TableCell><StageBadges stages={item.stages} /></TableCell>
                     <TableCell className="text-right">
                       <ActionsMenu label={`payroll ${periodLabel(item.details)}`}>
-                        <DropdownMenuItem onClick={() => setHistoryItem({ title: `Payroll ${periodLabel(item.details)}`, item })}>
+                        <DropdownMenuItem onClick={() => openHistory(`Payroll ${periodLabel(item.details)}`, item)}>
                           <History className="mr-2 h-4 w-4" />
                           View history
                         </DropdownMenuItem>
@@ -271,7 +285,7 @@ export default function OversightApprovals() {
                     <TableCell><StageBadges stages={item.stages} /></TableCell>
                     <TableCell className="text-right">
                       <ActionsMenu label={`leave request from ${personName(item.requested_by)}`}>
-                        <DropdownMenuItem onClick={() => setHistoryItem({ title: `Leave request from ${personName(item.requested_by)}`, item })}>
+                        <DropdownMenuItem onClick={() => openHistory(`Leave request from ${personName(item.requested_by)}`, item)}>
                           <History className="mr-2 h-4 w-4" />
                           View history
                         </DropdownMenuItem>
@@ -297,7 +311,7 @@ export default function OversightApprovals() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={decision !== null} onOpenChange={(open) => { if (!open && !submitting) setDecision(null); }}>
+      <Dialog open={decisionOpen} onOpenChange={(open) => { if (!open && !submitting) setDecisionOpen(false); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -318,7 +332,7 @@ export default function OversightApprovals() {
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  Release is final and deducts active loans. It cannot be undone.
+                  Release is final and cannot be undone.
                 </AlertDescription>
               </Alert>
             </div>
@@ -344,7 +358,7 @@ export default function OversightApprovals() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDecision(null)} disabled={submitting}>
+            <Button variant="outline" onClick={() => setDecisionOpen(false)} disabled={submitting}>
               Cancel
             </Button>
             {decision?.kind === 'reject' ? (
@@ -362,12 +376,29 @@ export default function OversightApprovals() {
         </DialogContent>
       </Dialog>
 
-      <ApprovalHistoryDialog
-        open={historyItem !== null}
-        onOpenChange={(open) => { if (!open) setHistoryItem(null); }}
-        title={historyItem?.title ?? ''}
-        history={historyItem?.item.history ?? []}
-      />
+      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Approval history</DialogTitle>
+            <DialogDescription>{historyItem?.title}</DialogDescription>
+          </DialogHeader>
+          <ol className="space-y-3 max-h-[60vh] overflow-y-auto">
+            {(historyItem?.item.history ?? []).map((entry, index) => (
+              <li key={`${entry.event}-${entry.at}-${index}`} className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">
+                    {EVENT_LABELS[entry.event] ?? entry.event}
+                    {entry.stage ? ` (${stageLabel(entry.stage)})` : ''}
+                  </span>
+                  <span className="text-foreground/70">{entry.at ? new Date(entry.at).toLocaleString('en-US') : 'Not recorded'}</span>
+                </div>
+                <p className="text-foreground/70">{entry.actor ? `By ${personName(entry.actor)}` : 'Actor not recorded'}</p>
+                {entry.comments && <p>{entry.comments}</p>}
+              </li>
+            ))}
+          </ol>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

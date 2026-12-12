@@ -17,7 +17,7 @@ export const stageLabel = (stage: string) => STAGE_LABELS[stage] ?? stage;
 export const roleLabel = (role: string) => ROLE_LABELS[role] ?? role;
 
 export const personName = (p: ApprovalPerson | null | undefined): string =>
-  p ? [p.first_name, p.last_name].filter(Boolean).join(" ") || "Not recorded" : "Not recorded";
+  p ? [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unnamed user" : "Not recorded";
 
 export const periodLabel = (d: PayrollApprovalDetails) =>
   `${new Date(d.year, d.month - 1, 1).toLocaleString("en-US", { month: "long" })} ${d.year}`;
