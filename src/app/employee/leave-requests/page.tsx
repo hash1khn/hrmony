@@ -50,7 +50,7 @@ import { TeamLeaveApprovalsPanel } from '@/components/leave/TeamLeaveApprovalsPa
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
-import { HALF_DAY_LEAVE_DAYS, halfDayLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
+import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 
 export default function EmployeeLeaveRequests() {
   const { themeClasses, cssVariables } = useTheme();
@@ -214,7 +214,6 @@ export default function EmployeeLeaveRequests() {
   };
 
   const calculateDays = () => {
-    if (newRequest.halfDaySession) return HALF_DAY_LEAVE_DAYS;
     if (newRequest.startDate && newRequest.endDate) {
       const start = new Date(newRequest.startDate);
       const end = new Date(newRequest.endDate);
@@ -566,7 +565,7 @@ export default function EmployeeLeaveRequests() {
                 setNewRequest({
                   ...newRequest,
                   halfDaySession,
-                  ...(halfDaySession ? { endDate: newRequest.startDate } : {}),
+                  endDate: halfDayEndDate(halfDaySession, newRequest.startDate, newRequest.endDate),
                 })
               }
             />
@@ -583,7 +582,7 @@ export default function EmployeeLeaveRequests() {
                     setNewRequest({
                       ...newRequest,
                       startDate: e.target.value,
-                      ...(newRequest.halfDaySession ? { endDate: e.target.value } : {}),
+                      endDate: halfDayEndDate(newRequest.halfDaySession, e.target.value, newRequest.endDate),
                     })
                   }
                 />
@@ -598,6 +597,7 @@ export default function EmployeeLeaveRequests() {
                   onChange={(e) => setNewRequest({ ...newRequest, endDate: e.target.value })}
                   min={newRequest.startDate}
                   disabled={Boolean(newRequest.halfDaySession)}
+                  aria-describedby={newRequest.halfDaySession ? 'leaveDuration' : undefined}
                 />
               </div>
             </div>
@@ -605,7 +605,7 @@ export default function EmployeeLeaveRequests() {
             {newRequest.startDate && newRequest.endDate && (
               <div className="rounded-xl border border-[hsl(var(--theme-primary))]/25 bg-[hsl(var(--theme-primary))]/10 p-3 backdrop-blur-sm">
                 <div className={`text-sm font-medium ${themeClasses.primaryText}`}>
-                  {halfDayLabel(newRequest.halfDaySession) ?? `Total Days: ${calculateDays()} day${calculateDays() !== 1 ? 's' : ''}`}
+                  {newRequest.halfDaySession ? `Duration: ${halfDayLabel(newRequest.halfDaySession)}` : `Total Days: ${calculateDays()} day${calculateDays() !== 1 ? 's' : ''}`}
                 </div>
               </div>
             )}

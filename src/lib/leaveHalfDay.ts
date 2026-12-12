@@ -9,6 +9,10 @@ export function halfDayLabel(value: unknown): string | null {
   return session ? `Half day (${session === "first_half" ? "first" : "second"} half)` : null;
 }
 
+export function halfDayEndDate(session: unknown, startDate: string, endDate: string): string {
+  return parseHalfDaySession(session) ? startDate : endDate;
+}
+
 export const HALF_DAY_LEAVE_DAYS = 0.5;
 
 export function leaveDurationLabel(session: unknown, days: number): string {

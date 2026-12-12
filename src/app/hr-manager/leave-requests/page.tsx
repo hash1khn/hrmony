@@ -64,7 +64,7 @@ import {
 } from '@/components/ui/select';
 import { useTheme } from '@/hooks/useTheme';
 import { useHrLeaves, leaveRowDays } from '@/hooks/useHrLeaves';
-import { parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
+import { halfDayEndDate, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import type { HrLeaveRequestRow } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
@@ -788,7 +788,7 @@ export default function HRManagerLeaveRequests() {
                   setDelegatedApply((p) => ({
                     ...p,
                     half_day_session,
-                    ...(half_day_session ? { end_date: p.start_date } : {}),
+                    end_date: halfDayEndDate(half_day_session, p.start_date, p.end_date),
                   }))
                 }
               />
@@ -801,7 +801,7 @@ export default function HRManagerLeaveRequests() {
                     setDelegatedApply((p) => ({
                       ...p,
                       start_date: e.target.value,
-                      ...(p.half_day_session ? { end_date: e.target.value } : {}),
+                      end_date: halfDayEndDate(p.half_day_session, e.target.value, p.end_date),
                     }))
                   }
                 />
@@ -811,6 +811,7 @@ export default function HRManagerLeaveRequests() {
                 <Input
                   type="date"
                   disabled={Boolean(delegatedApply.half_day_session)}
+                  aria-describedby={delegatedApply.half_day_session ? 'delegatedLeaveDuration' : undefined}
                   value={delegatedApply.end_date}
                   onChange={(e) => setDelegatedApply((p) => ({ ...p, end_date: e.target.value }))}
                 />

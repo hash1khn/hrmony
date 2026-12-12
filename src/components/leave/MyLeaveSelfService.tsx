@@ -46,7 +46,7 @@ import {
 } from "@/store/slices/leaveSlice";
 import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
-import { HALF_DAY_LEAVE_DAYS, halfDayLabel, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
+import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
 
 export interface MyLeaveSelfServiceProps {
   /** Shorter layout for embedding under HR/Admin leave management. */
@@ -227,7 +227,6 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   };
 
   const calculateDays = () => {
-    if (newRequest.halfDaySession) return HALF_DAY_LEAVE_DAYS;
     if (newRequest.startDate && newRequest.endDate) {
       const start = new Date(newRequest.startDate);
       const end = new Date(newRequest.endDate);
@@ -510,7 +509,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                 setNewRequest({
                   ...newRequest,
                   halfDaySession,
-                  ...(halfDaySession ? { endDate: newRequest.startDate } : {}),
+                  endDate: halfDayEndDate(halfDaySession, newRequest.startDate, newRequest.endDate),
                 })
               }
             />
@@ -524,7 +523,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                     setNewRequest({
                       ...newRequest,
                       startDate: e.target.value,
-                      ...(newRequest.halfDaySession ? { endDate: e.target.value } : {}),
+                      endDate: halfDayEndDate(newRequest.halfDaySession, e.target.value, newRequest.endDate),
                     })
                   }
                 />
@@ -536,6 +535,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                   value={newRequest.endDate}
                   min={newRequest.startDate}
                   disabled={Boolean(newRequest.halfDaySession)}
+                  aria-describedby={newRequest.halfDaySession ? "selfServiceLeaveDuration" : undefined}
                   onChange={(e) => setNewRequest({ ...newRequest, endDate: e.target.value })}
                 />
               </div>
