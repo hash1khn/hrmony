@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { apiClient } from "@/lib/api";
+import {
+  HALF_DAY_LEAVE_DAYS,
+  leaveDurationLabel,
+  parseHalfDaySession,
+  type LeaveHalfDaySession,
+} from "@/lib/leaveHalfDay";
 import type {
   HrLeaveRequestRow,
   LeaveApplicationStatusApi,
@@ -12,6 +18,14 @@ export function inclusiveCalendarDays(startIso: string, endIso: string): number 
   const e = new Date(`${endIso}T12:00:00`);
   if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 0;
   return Math.floor((e.getTime() - s.getTime()) / 86400000) + 1;
+}
+
+export function leaveRowDays(
+  startIso: string,
+  endIso: string,
+  halfDaySession: LeaveHalfDaySession | null
+): number {
+  return halfDaySession ? HALF_DAY_LEAVE_DAYS : inclusiveCalendarDays(startIso, endIso);
 }
 
 function statusLabel(
@@ -67,8 +81,11 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
   const startDate =
     typeof startRaw === "string" ? startRaw.slice(0, 10) : "";
   const endDate = typeof endRaw === "string" ? endRaw.slice(0, 10) : "";
+  const halfDaySession = parseHalfDaySession(leave.half_day_session);
   const totalDays =
-    startDate && endDate ? inclusiveCalendarDays(startDate, endDate) : 0;
+    startDate && endDate
+      ? leaveRowDays(startDate, endDate, halfDaySession)
+      : 0;
 
   const statusRaw = (leave.status as string)?.toLowerCase() as
     | LeaveApplicationStatusApi
@@ -93,6 +110,8 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
     startDate,
     endDate,
     totalDays,
+    halfDaySession,
+    durationLabel: leaveDurationLabel(halfDaySession, totalDays),
     reason: (leave.reason as string) || "—",
     status: statusLabel(leave.status as string),
     statusRaw: normalized,

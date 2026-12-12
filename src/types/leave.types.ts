@@ -1,3 +1,5 @@
+import type { LeaveHalfDaySession } from "@/lib/leaveHalfDay";
+
 // Leave Type Types
 export interface LeaveType {
   id: number;
@@ -117,6 +119,8 @@ export interface HrLeaveRequestRow {
   startDate: string;
   endDate: string;
   totalDays: number;
+  halfDaySession: LeaveHalfDaySession | null;
+  durationLabel: string;
   reason: string;
   status: "Pending" | "Approved" | "Rejected";
   statusRaw: LeaveApplicationStatusApi;

@@ -359,7 +359,7 @@ export function TeamLeaveApprovalsPanel() {
                   <TableCell>
                     <div className="flex items-center gap-1">
                       <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-medium">{request.totalDays}</span>
+                      <span className="font-medium">{request.halfDaySession ? request.durationLabel : request.totalDays}</span>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -535,7 +535,7 @@ export function TeamLeaveApprovalsPanel() {
               </p>
               <p>
                 <span className="text-muted-foreground">Dates:</span> {detailRequest.startDate} →{" "}
-                {detailRequest.endDate} ({detailRequest.totalDays} days)
+                {detailRequest.endDate} ({detailRequest.durationLabel})
               </p>
               <p>
                 <span className="text-muted-foreground">Status:</span> {detailRequest.status}
