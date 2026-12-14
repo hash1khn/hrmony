@@ -84,6 +84,7 @@ import {
   PaginatedTicketResponse,
 } from '@/types/ticket.types';
 import TicketStatusPanel from '@/components/tickets/TicketStatusPanel';
+import TicketCommentThread from '@/components/tickets/TicketCommentThread';
 
 export default function HRManagerTickets() {
   const dispatch = useAppDispatch();
@@ -776,6 +777,7 @@ export default function HRManagerTickets() {
                   onChangeStatus={(status, note) => handleUpdateStatus(selectedTicket.id, status, note)}
                   onRequestClose={() => { setShowDetailModal(false); setShowResolveModal(true); }}
                 />
+                <TicketCommentThread key={selectedTicket.id} ticketId={selectedTicket.id} />
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                   <div>
                     <Label className="text-sm text-foreground/70">Created</Label>

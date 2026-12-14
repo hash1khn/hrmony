@@ -1138,6 +1138,7 @@ export default function AdminPayroll() {
                         draft: 'text-gray-700',
                         in_review: 'text-amber-800',
                         released: 'text-green-800',
+                        paid: 'text-blue-800',
                         cancelled: 'text-red-700',
                       };
                       return (
@@ -1175,7 +1176,7 @@ export default function AdminPayroll() {
                                     <CreditCard className="mr-2 h-4 w-4 text-blue-600" /> Mark as Paid
                                   </DropdownMenuItem>
                                 )}
-                                {run.status !== 'released' && run.status !== 'cancelled' && (
+                                {(run.status === 'draft' || run.status === 'in_review') && (
                                   <>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem className="text-destructive" onClick={() => dispatch(cancelRun(run.id))}>

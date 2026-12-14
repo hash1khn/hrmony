@@ -47,6 +47,8 @@ import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { fetchMyLeaveBalances, fetchMyLeaves } from '@/store/slices/leaveSlice';
 import { apiClient } from '@/lib/api';
 import { useToast } from '@/components/ui/use-toast';
+import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard';
+import { NOTIFICATION_CATEGORIES } from '@/types/notification.types';
 
 // ─── types ───────────────────────────────────────────────────────────────────
 
@@ -236,9 +238,11 @@ function SectionHeader({
 
 // ─── glass panel ─────────────────────────────────────────────────────────────
 
+const GLASS_SURFACE = "bg-white/60 backdrop-blur-sm shadow-xl border border-white/20";
+
 function GlassPanel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-white/60 backdrop-blur-sm rounded-3xl p-6 shadow-xl border border-white/20 ${className}`}>
+    <div className={`${GLASS_SURFACE} rounded-3xl p-6 ${className}`}>
       {children}
     </div>
   );
@@ -610,6 +614,12 @@ export default function EmployeeProfilePage() {
           </GlassPanel>
         </motion.div>
       </div>
+
+      <NotificationPreferencesCard
+        scope="user"
+        categories={NOTIFICATION_CATEGORIES}
+        className={GLASS_SURFACE}
+      />
 
       {/* ── Edit Profile Dialog ────────────────────────────────────────────── */}
       <Dialog open={showEditDialog} onOpenChange={(o) => { if (!saving) setShowEditDialog(o); }}>

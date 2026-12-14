@@ -45,6 +45,8 @@ import {
   CreateEmployeeDto,
   UpdateEmployeeDto,
   EmployeeFilters,
+  EmployeeBankDetails,
+  SaveBankDetailsDto,
 } from "@/types/employee.types";
 import {
   Ticket,
@@ -52,6 +54,8 @@ import {
   UpdateTicketDto,
   TicketQueryDto,
   PaginatedTicketResponse,
+  TicketComment,
+  PaginatedTicketComments,
 } from "@/types/ticket.types";
 import {
   Attendance,
@@ -85,6 +89,7 @@ import {
   JobQueryDto,
   Candidate,
   CandidateQueryDto,
+  ApplicationStatusHistoryEntry,
 } from "@/types/job.types";
 import {
   Announcement,
@@ -96,6 +101,8 @@ import {
 import {
   Notification,
   NotificationListResponse,
+  NotificationPreference,
+  NotificationPreferencesResponse,
   UnreadCountResponse,
 } from "@/types/notification.types";
 
@@ -142,6 +149,13 @@ export type LeaveOverride = {
   is_eligible: boolean;
   updated_at: string;
 };
+
+interface RawTicketComment {
+  id: number;
+  body: string;
+  created_at: string;
+  author: { first_name: string | null; last_name: string | null } | null;
+}
 
 class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
@@ -774,6 +788,46 @@ class ApiClient {
     });
   }
 
+  async getEmployeeBankDetails(id: number): Promise<ApiResponse<EmployeeBankDetails | null>> {
+    return this.request<EmployeeBankDetails | null>(`/employee/bank-details/${id}`, { method: "GET" });
+  }
+
+  async saveEmployeeBankDetails(
+    id: number,
+    data: SaveBankDetailsDto
+  ): Promise<ApiResponse<EmployeeBankDetails>> {
+    return this.request<EmployeeBankDetails>(`/employee/bank-details/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async startProbation(
+    id: number,
+    data: { start_date: string; duration_months: number }
+  ): Promise<ApiResponse<unknown>> {
+    return this.request<unknown>(`/employee/probation/start/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async extendProbation(
+    id: number,
+    data: { extension_months: number; current_duration_months: number }
+  ): Promise<ApiResponse<unknown>> {
+    return this.request<unknown>(`/employee/probation/extend/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async confirmProbation(id: number): Promise<ApiResponse<unknown>> {
+    return this.request<unknown>(`/employee/probation/confirm/${id}`, {
+      method: "PUT",
+    });
+  }
+
   async getPenalties(includeInactive: boolean = false): Promise<ApiResponse<any[]>> {
     const endpoint = `/organization/penalty/all${includeInactive ? '?includeInactive=true' : ''}`;
     return this.request<any[]>(endpoint, { method: "GET" });
@@ -1017,7 +1071,7 @@ class ApiClient {
       const assigned = ticket.users_tickets_assigned_toTousers;
       transformed.assigned_user = {
         id: assigned.id,
-        name: `${assigned.first_name || ''} ${assigned.last_name || ''}`.trim() || 'Unknown',
+        name: this.fullName(assigned) ?? 'Unknown',
         email: assigned.email || '', // Email may not be available from backend
       };
     }
@@ -1030,9 +1084,7 @@ class ApiClient {
         to_status: h.to_status,
         note: h.note ?? null,
         created_at: h.created_at,
-        changed_by_name: h.changed_by_user
-          ? `${h.changed_by_user.first_name || ''} ${h.changed_by_user.last_name || ''}`.trim() || null
-          : null,
+        changed_by_name: this.fullName(h.changed_by_user),
       }));
     }
 
@@ -1325,6 +1377,45 @@ class ApiClient {
   // Delete ticket (HR Manager and Admin only)
   async deleteTicket(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/ticket/delete/${id}`, { method: "DELETE" });
+  }
+
+  private fullName(
+    user: { first_name?: string | null; last_name?: string | null } | null | undefined
+  ): string | null {
+    if (!user) return null;
+    return `${user.first_name || ''} ${user.last_name || ''}`.trim() || null;
+  }
+
+  private transformTicketComment(c: RawTicketComment): TicketComment {
+    return {
+      id: c.id,
+      body: c.body,
+      created_at: c.created_at,
+      author_name: c.author ? this.fullName(c.author) ?? 'Unknown' : null,
+    };
+  }
+
+  async getTicketComments(
+    ticketId: number,
+    page: number,
+    limit: number
+  ): Promise<PaginatedTicketComments> {
+    const response = await this.request<{
+      items?: RawTicketComment[];
+      pagination?: { total?: number };
+    }>(`/ticket/comments/${ticketId}?page=${page}&limit=${limit}`);
+    return {
+      items: (response.data?.items ?? []).map((c) => this.transformTicketComment(c)),
+      total: response.data?.pagination?.total ?? 0,
+    };
+  }
+
+  async addTicketComment(ticketId: number, body: string): Promise<TicketComment> {
+    const response = await this.request<RawTicketComment>(`/ticket/comments/${ticketId}`, {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    });
+    return this.transformTicketComment(response.data as RawTicketComment);
   }
 
   // Attendance API methods
@@ -1799,6 +1890,16 @@ class ApiClient {
     });
   }
 
+  async getApplicationStatusHistory(
+    jobId: number,
+    applicationId: number,
+  ): Promise<ApiResponse<ApplicationStatusHistoryEntry[]>> {
+    return this.request<ApplicationStatusHistoryEntry[]>(
+      `/jobs/${jobId}/candidates/${applicationId}/status-history`,
+      { method: "GET" },
+    );
+  }
+
   async retryScreening(jobId: number, applicationIds: number[]): Promise<ApiResponse<any>> {
     return this.request<any>(`/jobs/${jobId}/resumes/retry`, {
       method: "POST",
@@ -1884,6 +1985,32 @@ class ApiClient {
 
   async markAllNotificationsRead(): Promise<ApiResponse<object>> {
     return this.request<object>('/notifications/read-all', { method: 'PATCH' });
+  }
+
+  async getMyNotificationPreferences(): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences', { method: 'GET' });
+  }
+
+  async updateMyNotificationPreferences(
+    preferences: NotificationPreference[]
+  ): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify({ preferences }),
+    });
+  }
+
+  async getOrganizationNotificationDefaults(): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences/organization', { method: 'GET' });
+  }
+
+  async updateOrganizationNotificationDefaults(
+    preferences: NotificationPreference[]
+  ): Promise<ApiResponse<NotificationPreferencesResponse>> {
+    return this.request<NotificationPreferencesResponse>('/notifications/preferences/organization', {
+      method: 'PATCH',
+      body: JSON.stringify({ preferences }),
+    });
   }
 
   // ── Calendar Feed ────────────────────────────────────────────────────────────

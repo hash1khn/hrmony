@@ -65,6 +65,7 @@ import {
   STATUS_LABELS,
 } from '@/types/ticket.types';
 import TicketStatusPanel from '@/components/tickets/TicketStatusPanel';
+import TicketCommentThread from '@/components/tickets/TicketCommentThread';
 import KPICard from '@/components/KPICard';
 
 export default function EmployeeTickets() {
@@ -547,6 +548,7 @@ export default function EmployeeTickets() {
                   </div>
                 )}
                 <TicketStatusPanel ticket={selectedTicket} />
+                <TicketCommentThread key={selectedTicket.id} ticketId={selectedTicket.id} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                   <div>
                     <Label className="text-sm text-foreground/70">Created</Label>
