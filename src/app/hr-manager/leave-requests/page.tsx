@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   CheckCircle,
@@ -74,6 +74,7 @@ import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { fetchHRManagers } from '@/store/slices/hrManagersSlice';
 import { isEmployeeUserRole } from '@/lib/attendanceScope';
 import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
+import { EmployeeLeaveOverridesCard } from '@/components/leave/EmployeeLeaveOverridesCard';
 import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
@@ -127,6 +128,12 @@ export default function HRManagerLeaveRequests() {
 
   const [balanceEmployeeId, setBalanceEmployeeId] = useState<string>('');
   const [balanceYear, setBalanceYear] = useState(new Date().getFullYear());
+  const balanceEmployeeIdRef = useRef(balanceEmployeeId);
+  const balanceYearRef = useRef(balanceYear);
+  useEffect(() => {
+    balanceEmployeeIdRef.current = balanceEmployeeId;
+    balanceYearRef.current = balanceYear;
+  }, [balanceEmployeeId, balanceYear]);
 
   const [approvalComment, setApprovalComment] = useState('');
 
@@ -247,11 +254,7 @@ export default function HRManagerLeaveRequests() {
   const hrBalanceDisplayRows = useMemo(() => {
     if (!balanceEmployeeId) return [];
     return mergeLeaveTypesWithBalanceRecords(
-      leaveTypes.map((lt) => ({
-        id: lt.id,
-        name: lt.name,
-        annual_allowance: lt.annual_allowance,
-      })),
+      leaveTypes,
       leaveBalances,
       balanceYear,
     );
@@ -1358,7 +1361,7 @@ export default function HRManagerLeaveRequests() {
                               <span>{bal.leave_types?.name ?? bal.leave_type_id ?? "—"}</span>
                               {bal.fromPolicy ? (
                                 <span className="text-xs text-muted-foreground">
-                                  No balance row yet — default from leave type. Use Adjust Balance to record.
+                                  No balance record yet: entitlement from this employee&apos;s override or the leave type default.
                                 </span>
                               ) : null}
                             </div>
@@ -1384,6 +1387,20 @@ export default function HRManagerLeaveRequests() {
               </div>
             </CardContent>
           </Card>
+
+          <EmployeeLeaveOverridesCard
+            employeeId={balanceEmployeeId ? Number(balanceEmployeeId) : null}
+            leaveTypes={leaveTypes}
+            onChanged={(id) => {
+              if (id !== Number(balanceEmployeeIdRef.current)) return;
+              void dispatch(
+                fetchLeaveBalances({
+                  employee_id: id,
+                  year: balanceYearRef.current,
+                }),
+              );
+            }}
+          />
         </TabsContent>
 
       </Tabs>

@@ -112,11 +112,7 @@ export default function EmployeeLeaveRequests() {
   const mergedMyLeaveBalances = useMemo(
     () =>
       mergeLeaveTypesWithBalanceRecords(
-        leaveTypes.map((lt) => ({
-          id: lt.id,
-          name: lt.name,
-          annual_allowance: lt.annual_allowance,
-        })),
+        leaveTypes,
         myLeaveBalances,
         balanceYear,
       ),
@@ -493,7 +489,7 @@ export default function EmployeeLeaveRequests() {
                         </p>
                         {b.fromPolicy ? (
                           <p className="text-xs text-muted-foreground mt-2">
-                            No balance record for {balanceYear} yet — showing default from your leave type. HR can
+                            No balance record for {balanceYear} yet: your entitlement for this leave type. HR can
                             record your official balance.
                           </p>
                         ) : null}
