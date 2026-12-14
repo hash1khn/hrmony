@@ -217,7 +217,7 @@ const DashboardHeader = () => {
                   transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
                   className="pointer-events-auto"
                 >
-                  <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 sm:h-12 lg:h-14 w-auto" />
+                  <Image src="/logo.svg" alt="HRMony" width={218} height={116} priority className="h-10 sm:h-12 lg:h-14 w-auto" />
                 </motion.div>
               )}
             </AnimatePresence>
