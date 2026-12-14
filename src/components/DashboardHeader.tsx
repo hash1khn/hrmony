@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Settings, Menu, X } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
@@ -17,7 +17,7 @@ const DashboardHeader = () => {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollYRef = useRef(0);
   const [showNav, setShowNav] = useState(true);
   const { theme, cssVariables, role } = useTheme();
   const dispatch = useAppDispatch();
@@ -158,11 +158,12 @@ const DashboardHeader = () => {
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      
+      const lastScrollY = lastScrollYRef.current;
+
       // Check if scrolled past threshold
       if (currentScrollY > 20) {
         setIsScrolled(true);
-        
+
         // Check scroll direction
         if (currentScrollY > lastScrollY) {
           // Scrolling down
@@ -176,13 +177,16 @@ const DashboardHeader = () => {
         setIsScrolled(false);
         setShowNav(true);
       }
-      
-      setLastScrollY(currentScrollY);
+
+      lastScrollYRef.current = currentScrollY;
     };
+
+    // Sync initial position (e.g. browser restores scroll on refresh)
+    handleScroll();
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
