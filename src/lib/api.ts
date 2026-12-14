@@ -89,6 +89,7 @@ import {
   JobQueryDto,
   Candidate,
   CandidateQueryDto,
+  ApplicationStatusHistoryEntry,
 } from "@/types/job.types";
 import {
   Announcement,
@@ -1861,6 +1862,16 @@ class ApiClient {
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
+  }
+
+  async getApplicationStatusHistory(
+    jobId: number,
+    applicationId: number,
+  ): Promise<ApiResponse<ApplicationStatusHistoryEntry[]>> {
+    return this.request<ApplicationStatusHistoryEntry[]>(
+      `/jobs/${jobId}/candidates/${applicationId}/status-history`,
+      { method: "GET" },
+    );
   }
 
   async retryScreening(jobId: number, applicationIds: number[]): Promise<ApiResponse<any>> {
