@@ -11,6 +11,7 @@ import jobsReducer from './slices/jobsSlice';
 import announcementsReducer from './slices/announcementSlice';
 import dashboardReducer from './slices/dashboardSlice';
 import notificationsReducer from './slices/notificationsSlice';
+import reportsReducer from './slices/reportsSlice';
 
 export const store = configureStore({
   reducer: {
@@ -26,6 +27,7 @@ export const store = configureStore({
     announcements: announcementsReducer,
     dashboard: dashboardReducer,
     notifications: notificationsReducer,
+    reports: reportsReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

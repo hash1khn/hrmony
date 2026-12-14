@@ -2023,6 +2023,91 @@ class ApiClient {
   async deleteOrgEvent(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/organization/event/delete/${id}`, { method: 'DELETE' });
   }
+
+  // ── Reports ───────────────────────────────────────────────────────────────
+  async getEmployeeReport(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/employees${qs}`, { method: 'GET' });
+  }
+
+  async getAttendanceReport(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/attendance${qs}`, { method: 'GET' });
+  }
+
+  async getLeaveReportV2(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/leave${qs}`, { method: 'GET' });
+  }
+
+  async getPayrollReport(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/payroll${qs}`, { method: 'GET' });
+  }
+
+  async getRecruitmentReport(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/recruitment${qs}`, { method: 'GET' });
+  }
+
+  private buildReportQuery(query?: Record<string, string | number | undefined>): string {
+    if (!query) return '';
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return;
+      params.append(key, String(value));
+    });
+    const qs = params.toString();
+    return qs ? `?${qs}` : '';
+  }
+
+  async downloadReport(
+    type: 'employees' | 'attendance' | 'leave' | 'payroll' | 'recruitment',
+    format: 'csv' | 'xlsx',
+    query?: Record<string, string | number | undefined>,
+  ): Promise<void> {
+    const qs = this.buildReportQuery({ ...(query || {}), format });
+    const base = this.getBaseUrl().replace(/\/$/, '');
+    const path = `/reports/${type}/export${qs}`;
+    const url = `${base}${path}`;
+
+    const doFetch = async (isRetry = false): Promise<Response> => {
+      const res = await fetch(url, { method: 'GET', credentials: 'include' });
+      if (res.status === 401 && !isRetry) {
+        const refreshed = await this.refreshSession();
+        if (refreshed) return doFetch(true);
+        this.sessionExpiredListeners.forEach((listener) => listener());
+      }
+      return res;
+    };
+
+    const response = await doFetch();
+    if (!response.ok) {
+      let message = `Failed to export report (${response.status})`;
+      try {
+        const data = await response.json();
+        if (Array.isArray(data?.message)) message = data.message.join(', ');
+        else if (typeof data?.message === 'string') message = data.message;
+      } catch {
+        // ignore parse errors
+      }
+      throw new Error(message);
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";\n]+)/i);
+    const filename = match ? decodeURIComponent(match[1].replace(/"/g, '').trim()) : `${type}-report.${format}`;
+
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export const apiClient = new ApiClient(
