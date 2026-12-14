@@ -159,22 +159,21 @@ const DashboardHeader = () => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
       const lastScrollY = lastScrollYRef.current;
+      const delta = currentScrollY - lastScrollY;
 
-      // Check if scrolled past threshold
-      if (currentScrollY > 20) {
-        setIsScrolled(true);
+      // Hysteresis prevents flicker around the threshold
+      setIsScrolled((prev) => {
+        if (prev) return currentScrollY > 10;
+        return currentScrollY > 30;
+      });
 
-        // Check scroll direction
-        if (currentScrollY > lastScrollY) {
-          // Scrolling down
-          setShowNav(false);
-        } else {
-          // Scrolling up
-          setShowNav(true);
-        }
-      } else {
-        // At the top
-        setIsScrolled(false);
+      if (currentScrollY <= 10) {
+        setShowNav(true);
+      } else if (delta > 2) {
+        // Scrolling down
+        setShowNav(false);
+      } else if (delta < -2) {
+        // Scrolling up
         setShowNav(true);
       }
 
@@ -203,16 +202,14 @@ const DashboardHeader = () => {
         <div className="mx-auto flex h-16 w-full items-center justify-between px-4 lg:px-6 xl:px-8">
           {/* Left Section - Logo - Visible only at top */}
           <div className="flex items-center justify-start">
-            <AnimatePresence mode="wait">
+            <AnimatePresence>
               {!isScrolled && (
                 <motion.div
-                  initial={{ opacity: 0, x: -30, scale: 0.9 }}
+                  key="dashboard-logo"
+                  initial={{ opacity: 0, x: -20, scale: 0.96 }}
                   animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: -30, scale: 0.9 }}
-                  transition={{ 
-                    duration: 0.5, 
-                    ease: [0.25, 0.1, 0.25, 1]
-                  }}
+                  exit={{ opacity: 0, x: -20, scale: 0.96 }}
+                  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
                   className="pointer-events-auto"
                 >
                   <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 sm:h-12 lg:h-14 w-auto" />
@@ -223,17 +220,14 @@ const DashboardHeader = () => {
 
           {/* Desktop Navigation - Centered */}
           <div className="hidden xl:flex items-center justify-center pointer-events-auto flex-1 px-4">
-            <AnimatePresence mode="wait">
+            <AnimatePresence>
               {showNav && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.9, y: -20 }}
+                  key="dashboard-nav"
+                  initial={{ opacity: 0, scale: 0.96, y: -12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, y: -20 }}
-                  transition={{ 
-                    duration: 0.5, 
-                    ease: [0.25, 0.1, 0.25, 1],
-                    opacity: { duration: 0.4 }
-                  }}
+                  exit={{ opacity: 0, scale: 0.96, y: -12 }}
+                  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
                   className="relative bg-white/10 backdrop-blur-md border border-white/10 rounded-full flex items-center overflow-hidden min-w-fit"
                   style={{
                     boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
@@ -285,16 +279,14 @@ const DashboardHeader = () => {
 
           {/* Settings & Notifications */}
           <div className="flex items-center justify-end">
-            <AnimatePresence mode="wait">
+            <AnimatePresence>
               {showNav && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.9, x: 30 }}
+                  key="dashboard-actions"
+                  initial={{ opacity: 0, scale: 0.96, x: 20 }}
                   animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, x: 30 }}
-                  transition={{ 
-                    duration: 0.5, 
-                    ease: [0.25, 0.1, 0.25, 1]
-                  }}
+                  exit={{ opacity: 0, scale: 0.96, x: 20 }}
+                  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
                   className="hidden sm:flex items-center gap-2 lg:gap-3"
                 >
             {settingsRoute && (
