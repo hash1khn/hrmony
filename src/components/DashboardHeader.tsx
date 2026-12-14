@@ -18,6 +18,7 @@ const DashboardHeader = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const lastScrollYRef = useRef(0);
+  const hasMountedRef = useRef(false);
   const [showNav, setShowNav] = useState(true);
   const { theme, cssVariables, role } = useTheme();
   const dispatch = useAppDispatch();
@@ -191,6 +192,10 @@ const DashboardHeader = () => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    hasMountedRef.current = true;
+  }, []);
+
   return (
     <>
       <header 
@@ -206,7 +211,7 @@ const DashboardHeader = () => {
               {!isScrolled && (
                 <motion.div
                   key="dashboard-logo"
-                  initial={{ opacity: 0, x: -20, scale: 0.96 }}
+                  initial={hasMountedRef.current ? { opacity: 0, x: -20, scale: 0.96 } : false}
                   animate={{ opacity: 1, x: 0, scale: 1 }}
                   exit={{ opacity: 0, x: -20, scale: 0.96 }}
                   transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
@@ -224,7 +229,7 @@ const DashboardHeader = () => {
               {showNav && (
                 <motion.div
                   key="dashboard-nav"
-                  initial={{ opacity: 0, scale: 0.96, y: -12 }}
+                  initial={hasMountedRef.current ? { opacity: 0, scale: 0.96, y: -12 } : false}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.96, y: -12 }}
                   transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
@@ -283,7 +288,7 @@ const DashboardHeader = () => {
               {showNav && (
                 <motion.div
                   key="dashboard-actions"
-                  initial={{ opacity: 0, scale: 0.96, x: 20 }}
+                  initial={hasMountedRef.current ? { opacity: 0, scale: 0.96, x: 20 } : false}
                   animate={{ opacity: 1, scale: 1, x: 0 }}
                   exit={{ opacity: 0, scale: 0.96, x: 20 }}
                   transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
