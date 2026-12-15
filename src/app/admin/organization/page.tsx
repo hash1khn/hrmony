@@ -16,6 +16,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
 import { useShifts } from '@/hooks/useShifts';
+import { apiClient } from '@/lib/api';
 import { Department, CreateDepartmentDto, UpdateDepartmentDto } from '@/types/department.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchLeaveTypes, fetchLeavePolicies, deleteLeaveType as deleteLeaveTypeThunk, deleteLeavePolicy as deleteLeavePolicyThunk } from '@/store/slices/leaveSlice';
@@ -169,15 +170,33 @@ export default function OrganizationSetup() {
     error: shiftsError,
     fetchShifts,
     createShift: createShiftApi,
+    updateShift: updateShiftApi,
     deleteShift: deleteShiftApi,
   } = useShifts(shiftsQuery);
 
 
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
+  const [editingLeaveType, setEditingLeaveType] = useState<any>(null);
   const [showAddPolicyModal, setShowAddPolicyModal] = useState(false);
+  const [editingPolicy, setEditingPolicy] = useState<any>(null);
   const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
   const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
+  const [editingTaxSlab, setEditingTaxSlab] = useState<any>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
+  const [editingShift, setEditingShift] = useState<{
+    id: number;
+    department: string;
+    shiftName: string;
+    startTime: string;
+    endTime: string;
+    workDays: string[];
+    description?: string;
+    isActive: boolean;
+    breakMinutes?: number;
+    graceTime?: number;
+    effectiveFrom?: string;
+    effectiveTo?: string;
+  } | null>(null);
 
   // Edit Penalty state
   const [showEditPenaltyModal, setShowEditPenaltyModal] = useState(false);
@@ -386,22 +405,35 @@ export default function OrganizationSetup() {
     isActive: boolean;
   }) => {
     try {
-      const result = await dispatch(createTaxSlabThunk({
-        min_income: taxSlabData.minAmount,
-        max_income: taxSlabData.maxAmount || undefined,
-        tax_rate: taxSlabData.percentage,
-      }));
-      if (createTaxSlabThunk.rejected.match(result)) {
-        throw new Error(result.payload as string);
+      if (editingTaxSlab) {
+        await apiClient.updateTaxSlab(editingTaxSlab.id, {
+          min_income: taxSlabData.minAmount,
+          max_income: taxSlabData.maxAmount || undefined,
+          tax_rate: taxSlabData.percentage,
+        });
+        await dispatch(fetchTaxSlabs());
+        toast({
+          title: "Tax Slab Updated",
+          description: `${taxSlabData.name} has been updated successfully.`,
+        });
+      } else {
+        const result = await dispatch(createTaxSlabThunk({
+          min_income: taxSlabData.minAmount,
+          max_income: taxSlabData.maxAmount || undefined,
+          tax_rate: taxSlabData.percentage,
+        }));
+        if (createTaxSlabThunk.rejected.match(result)) {
+          throw new Error(result.payload as string);
+        }
+        toast({
+          title: "Tax Slab Added",
+          description: `${taxSlabData.name} has been created successfully.`,
+        });
       }
-      toast({
-        title: "Tax Slab Added",
-        description: `${taxSlabData.name} has been created successfully.`,
-      });
     } catch (error) {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create tax slab",
+        description: error instanceof Error ? error.message : (editingTaxSlab ? "Failed to update tax slab" : "Failed to create tax slab"),
         variant: "destructive",
       });
       throw error;
@@ -428,22 +460,37 @@ export default function OrganizationSetup() {
       const startDateTime = `${today}T${shiftData.startTime}:00Z`;
       const endDateTime = `${today}T${shiftData.endTime}:00Z`;
 
-      await createShiftApi({
-        name: shiftData.shiftName,
-        department_id: department.id,
-        start_time: startDateTime,
-        end_time: endDateTime,
-        is_active: shiftData.isActive,
-      });
-      await fetchShifts();
-      toast({
-        title: "Shift Added",
-        description: `${shiftData.shiftName} has been created successfully.`,
-      });
+      if (editingShift) {
+        await updateShiftApi(editingShift.id, {
+          name: shiftData.shiftName,
+          department_id: department.id,
+          start_time: startDateTime,
+          end_time: endDateTime,
+          is_active: shiftData.isActive,
+        });
+        await fetchShifts();
+        toast({
+          title: "Shift Updated",
+          description: `${shiftData.shiftName} has been updated successfully.`,
+        });
+      } else {
+        await createShiftApi({
+          name: shiftData.shiftName,
+          department_id: department.id,
+          start_time: startDateTime,
+          end_time: endDateTime,
+          is_active: shiftData.isActive,
+        });
+        await fetchShifts();
+        toast({
+          title: "Shift Added",
+          description: `${shiftData.shiftName} has been created successfully.`,
+        });
+      }
     } catch (error) {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create shift",
+        description: error instanceof Error ? error.message : (editingShift ? "Failed to update shift" : "Failed to create shift"),
         variant: "destructive",
       });
       throw error;
@@ -1096,7 +1143,12 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setEditingLeaveType(leaveType);
+                                      setShowAddLeaveTypeModal(true);
+                                    }}
+                                  >
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Leave Type
                                   </DropdownMenuItem>
@@ -1234,7 +1286,12 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setEditingPolicy(policy);
+                                      setShowAddPolicyModal(true);
+                                    }}
+                                  >
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Policy
                                   </DropdownMenuItem>
@@ -1471,7 +1528,21 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    onClick={() => {
+                                      setEditingTaxSlab({
+                                        id: slab.id,
+                                        name: `Income Tax - ${Number(slab.min_income).toLocaleString()}${slab.max_income ? `-${Number(slab.max_income).toLocaleString()}` : '+'}`,
+                                        type: 'Income Tax' as const,
+                                        minAmount: Number(slab.min_income),
+                                        maxAmount: slab.max_income ? Number(slab.max_income) : null,
+                                        percentage: Number(slab.tax_rate),
+                                        description: `Tax rate of ${Number(slab.tax_rate)}%`,
+                                        isActive: true,
+                                      });
+                                      setShowAddTaxSlabModal(true);
+                                    }}
+                                  >
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Tax Slab
                                   </DropdownMenuItem>
@@ -1591,7 +1662,21 @@ export default function OrganizationSetup() {
                                             <DropdownMenuContent align="end">
                                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                               <DropdownMenuSeparator />
-                                              <DropdownMenuItem>
+                                              <DropdownMenuItem
+                                                onClick={() => {
+                                                  setEditingShift({
+                                                    id: shift.id,
+                                                    department: dept.name,
+                                                    shiftName: shift.name,
+                                                    startTime: new Date(shift.start_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+                                                    endTime: new Date(shift.end_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+                                                    workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+                                                    description: '',
+                                                    isActive: shift.is_active || false,
+                                                  });
+                                                  setShowAddShiftModal(true);
+                                                }}
+                                              >
                                                 <Edit className="mr-2 h-4 w-4" />
                                                 Edit Shift
                                               </DropdownMenuItem>
@@ -1953,20 +2038,28 @@ export default function OrganizationSetup() {
         </DialogContent>
       </Dialog>
 
-      {/* Add Leave Type Modal */}
+      {/* Add/Edit Leave Type Modal */}
       <AddLeaveTypeModal
         isOpen={showAddLeaveTypeModal}
-        onClose={() => setShowAddLeaveTypeModal(false)}
+        onClose={() => {
+          setShowAddLeaveTypeModal(false);
+          setEditingLeaveType(null);
+        }}
         onAddLeaveType={fetchLeaveTypes}
         existingLeaveTypes={leaveTypes}
+        editingLeaveType={editingLeaveType}
       />
 
-      {/* Add Policy Modal */}
+      {/* Add/Edit Policy Modal */}
       <AddPolicyModal
         isOpen={showAddPolicyModal}
-        onClose={() => setShowAddPolicyModal(false)}
+        onClose={() => {
+          setShowAddPolicyModal(false);
+          setEditingPolicy(null);
+        }}
         onAddPolicy={addLeavePolicy}
         existingPolicies={leavePolicies}
+        editingPolicy={editingPolicy}
       />
 
       {/* Add Penalty Modal */}
@@ -1977,10 +2070,13 @@ export default function OrganizationSetup() {
         existingPenalties={apiPenalties}
       />
 
-      {/* Add Tax Slab Modal */}
+      {/* Add/Edit Tax Slab Modal */}
       <AddTaxSlabModal
         isOpen={showAddTaxSlabModal}
-        onClose={() => setShowAddTaxSlabModal(false)}
+        onClose={() => {
+          setShowAddTaxSlabModal(false);
+          setEditingTaxSlab(null);
+        }}
         onAddTaxSlab={addTaxSlab}
         existingTaxSlabs={apiTaxSlabs.map(slab => ({
           id: slab.id,
@@ -1992,6 +2088,7 @@ export default function OrganizationSetup() {
           description: `Tax rate of ${Number(slab.tax_rate)}%`,
           isActive: true
         }))}
+        editingTaxSlab={editingTaxSlab}
       />
 
       {/* Edit Penalty Modal */}
@@ -2105,10 +2202,13 @@ export default function OrganizationSetup() {
         </DialogContent>
       </Dialog>
 
-      {/* Add Shift Modal */}
+      {/* Add/Edit Shift Modal */}
       <AddShiftModal
         isOpen={showAddShiftModal}
-        onClose={() => setShowAddShiftModal(false)}
+        onClose={() => {
+          setShowAddShiftModal(false);
+          setEditingShift(null);
+        }}
         onAddShift={addShift}
         existingShifts={apiShifts.map(shift => ({
           id: shift.id,
@@ -2121,6 +2221,7 @@ export default function OrganizationSetup() {
           isActive: shift.is_active || false
         }))}
         departments={departments}
+        editingShift={editingShift}
       />
     </div>
   );

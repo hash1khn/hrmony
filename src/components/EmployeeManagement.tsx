@@ -736,12 +736,25 @@ export default function EmployeeManagement({
                             <Eye className="w-4 h-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleViewEmployee(employee.id)}>
                             <Edit className="w-4 h-4 mr-2" />
                             Edit Details
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              const headers = ["Name", "Email", "Department", "Position", "Status", "Hire Date"];
+                              const row = [employee.name, employee.email, employee.department, employee.position, employee.status, employee.hireDate];
+                              const csv = [headers, row].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+                              const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement("a");
+                              a.href = url;
+                              a.download = `employee-${employee.id}.csv`;
+                              a.click();
+                              URL.revokeObjectURL(url);
+                            }}
+                          >
                             <Download className="w-4 h-4 mr-2" />
                             Export Data
                           </DropdownMenuItem>

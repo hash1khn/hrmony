@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, AlertTriangle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { createLeavePolicy } from '@/store/slices/leaveSlice';
+import { createLeavePolicy, updateLeavePolicy } from '@/store/slices/leaveSlice';
 import { CreateLeavePolicyDto } from '@/types/leave.types';
 
 interface LeavePolicy {
@@ -34,9 +34,10 @@ interface AddPolicyModalProps {
   onClose: () => void;
   onAddPolicy: (policy: Omit<LeavePolicy, 'id'>) => void;
   existingPolicies?: LeavePolicy[];
+  editingPolicy?: (LeavePolicy & { leaveTypeId?: number }) | null;
 }
 
-export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingPolicies = [] }: AddPolicyModalProps) {
+export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingPolicies = [], editingPolicy = null }: AddPolicyModalProps) {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
@@ -57,6 +58,37 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSandwichSettings, setShowSandwichSettings] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && editingPolicy) {
+      const matchingLeaveType = leaveTypes.find((lt) => lt.name === editingPolicy.name || lt.id === (editingPolicy as any).leave_type_id);
+      setFormData({
+        leaveTypeId: matchingLeaveType ? String(matchingLeaveType.id) : (editingPolicy.leaveTypeId ? String(editingPolicy.leaveTypeId) : ''),
+        days: editingPolicy.days?.toString() || '',
+        carryOver: editingPolicy.carryOver?.toString() || '',
+        description: editingPolicy.description || '',
+        sandwichEnabled: Boolean(editingPolicy.sandwichEnabled),
+        sandwichMinDays: editingPolicy.sandwichMinDays?.toString() || '',
+        sandwichMode: (editingPolicy.sandwichMode as any) || 'company_default',
+        excludeFromSandwich: Boolean(editingPolicy.excludeFromSandwich),
+      });
+      setShowSandwichSettings(Boolean(editingPolicy.sandwichEnabled || editingPolicy.excludeFromSandwich));
+      setErrors({});
+    } else if (isOpen && !editingPolicy) {
+      setFormData({
+        leaveTypeId: '',
+        days: '',
+        carryOver: '',
+        description: '',
+        sandwichEnabled: false,
+        sandwichMinDays: '',
+        sandwichMode: 'company_default',
+        excludeFromSandwich: false
+      });
+      setShowSandwichSettings(false);
+      setErrors({});
+    }
+  }, [isOpen, editingPolicy, leaveTypes]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -106,7 +138,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         throw new Error('Selected leave type not found');
       }
 
-      // Create Leave Policy using the selected leave type
+      // Create / Update Leave Policy using the selected leave type
       const leavePolicyData: CreateLeavePolicyDto = {
         leave_type_id: selectedLeaveType.id,
         max_carry_forward: parseInt(formData.carryOver) || undefined,
@@ -120,30 +152,53 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         exclude_from_sandwich: formData.excludeFromSandwich,
       };
 
-      const result = await dispatch(createLeavePolicy(leavePolicyData));
-      if (createLeavePolicy.rejected.match(result)) {
-        throw new Error(result.error.message || 'Failed to create leave policy');
+      if (editingPolicy) {
+        const result = await dispatch(updateLeavePolicy({ id: editingPolicy.id, data: leavePolicyData }));
+        if (updateLeavePolicy.rejected.match(result)) {
+          throw new Error(result.error.message || 'Failed to update leave policy');
+        }
+        const updatedPolicy: any = result.payload;
+        const policyForFrontend = {
+          name: updatedPolicy?.leave_types?.name || selectedLeaveType.name,
+          days: updatedPolicy?.leave_types?.annual_allowance || parseInt(formData.days),
+          carryOver: updatedPolicy?.max_carry_forward || 0,
+          description: formData.description.trim() || `${selectedLeaveType.name} policy with ${formData.days} days allocation`,
+          sandwichEnabled: updatedPolicy?.sandwich_enabled,
+          sandwichMinDays: updatedPolicy?.sandwich_min_days,
+          sandwichMode: updatedPolicy?.sandwich_mode,
+          excludeFromSandwich: updatedPolicy?.exclude_from_sandwich,
+        };
+        await onAddPolicy(policyForFrontend);
+        toast({
+          title: "Policy Updated Successfully",
+          description: `${policyForFrontend.name} policy has been updated.`,
+        });
+      } else {
+        const result = await dispatch(createLeavePolicy(leavePolicyData));
+        if (createLeavePolicy.rejected.match(result)) {
+          throw new Error(result.error.message || 'Failed to create leave policy');
+        }
+        const newPolicy: any = result.payload;
+
+        // Transform to frontend format and call callback
+        const policyForFrontend = {
+          name: newPolicy.leave_types?.name || selectedLeaveType.name,
+          days: newPolicy.leave_types?.annual_allowance || parseInt(formData.days),
+          carryOver: newPolicy.max_carry_forward || 0,
+          description: formData.description.trim() || `${selectedLeaveType.name} policy with ${formData.days} days allocation`,
+          sandwichEnabled: newPolicy.sandwich_enabled,
+          sandwichMinDays: newPolicy.sandwich_min_days,
+          sandwichMode: newPolicy.sandwich_mode,
+          excludeFromSandwich: newPolicy.exclude_from_sandwich,
+        };
+
+        await onAddPolicy(policyForFrontend);
+        
+        toast({
+          title: "Policy Added Successfully",
+          description: `${policyForFrontend.name} policy has been created with ${policyForFrontend.days} days allocation.`,
+        });
       }
-      const newPolicy = result.payload;
-
-      // Transform to frontend format and call callback
-      const policyForFrontend = {
-        name: newPolicy.leave_types?.name || selectedLeaveType.name,
-        days: newPolicy.leave_types?.annual_allowance || parseInt(formData.days),
-        carryOver: newPolicy.max_carry_forward || 0,
-        description: formData.description.trim() || `${selectedLeaveType.name} policy with ${formData.days} days allocation`,
-        sandwichEnabled: newPolicy.sandwich_enabled,
-        sandwichMinDays: newPolicy.sandwich_min_days,
-        sandwichMode: newPolicy.sandwich_mode,
-        excludeFromSandwich: newPolicy.exclude_from_sandwich,
-      };
-
-      await onAddPolicy(policyForFrontend);
-      
-      toast({
-        title: "Policy Added Successfully",
-        description: `${policyForFrontend.name} policy has been created with ${policyForFrontend.days} days allocation.`,
-      });
 
       handleClose();
     } catch (error) {
@@ -208,10 +263,12 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
             <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
               <Clock className="w-4 h-4 text-primary" />
             </div>
-            Add New Leave Policy
+            {editingPolicy ? 'Edit Leave Policy' : 'Add New Leave Policy'}
           </DialogTitle>
           <DialogDescription>
-            Create a new leave policy with specific allowances and rules for your organization.
+            {editingPolicy
+              ? 'Update leave policy rules and allowances.'
+              : 'Create a new leave policy with specific allowances and rules for your organization.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -451,12 +508,12 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
             {isSubmitting || leaveTypesLoading || policiesLoading ? (
               <>
                 <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Creating...
+                {editingPolicy ? 'Updating...' : 'Creating...'}
               </>
             ) : (
               <>
                 <Plus className="w-4 h-4 mr-2" />
-                Add Policy
+                {editingPolicy ? 'Update Policy' : 'Add Policy'}
               </>
             )}
           </Button>

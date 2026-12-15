@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
-import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Mail, Phone, Calendar, UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, TrendingDown, AlertTriangle, Copy, Check } from 'lucide-react';
+import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Mail, Phone, Calendar, UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, TrendingDown, AlertTriangle, Copy, Check, Save, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,6 +32,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
@@ -82,6 +83,12 @@ export default function HRManagement() {
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [bulkImportWorking, setBulkImportWorking] = useState(false);
   const [showCredentialsDialog, setShowCredentialsDialog] = useState(false);
+  const [showEditManagerDialog, setShowEditManagerDialog] = useState(false);
+  const [editManagerForm, setEditManagerForm] = useState<{ department_id: string; status: 'Active' | 'Inactive' }>({
+    department_id: '',
+    status: 'Active',
+  });
+  const [isUpdatingManager, setIsUpdatingManager] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [createdHRManagerCredentials, setCreatedHRManagerCredentials] = useState<{
     email: string;
@@ -543,12 +550,43 @@ export default function HRManagement() {
                                 <Eye className="w-4 h-4 mr-2" />
                                 View Details
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => dispatch(setSelectedHRManager(manager))}>
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  dispatch(setSelectedHRManager(manager));
+                                  setEditManagerForm({
+                                    department_id: manager.department_id ? String(manager.department_id) : '',
+                                    status: manager.status || 'Active',
+                                  });
+                                  setShowEditManagerDialog(true);
+                                }}
+                              >
                                 <Edit className="w-4 h-4 mr-2" />
                                 Edit Manager
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  const headers = ["Name", "Email", "Department", "Status", "Permissions", "Last Active"];
+                                  const row = [
+                                    manager.name,
+                                    manager.email,
+                                    manager.department,
+                                    manager.status,
+                                    (manager.permissions || []).join("; "),
+                                    manager.lastActive || "",
+                                  ];
+                                  const csv = [headers, row]
+                                    .map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+                                    .join("\n");
+                                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                                  const url = URL.createObjectURL(blob);
+                                  const a = document.createElement("a");
+                                  a.href = url;
+                                  a.download = `hr-manager-${manager.id}.csv`;
+                                  a.click();
+                                  URL.revokeObjectURL(url);
+                                }}
+                              >
                                 <Download className="w-4 h-4 mr-2" />
                                 Export Data
                               </DropdownMenuItem>
@@ -930,6 +968,118 @@ export default function HRManagement() {
               }}
             >
               Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit HR Manager Dialog */}
+      <Dialog open={showEditManagerDialog} onOpenChange={(open) => {
+        setShowEditManagerDialog(open);
+        if (!open) {
+          setIsUpdatingManager(false);
+        }
+      }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit className={`w-5 h-5 ${themeClasses.primaryIcon}`} />
+              Edit HR Manager
+            </DialogTitle>
+            <DialogDescription>
+              Update HR manager details. Name and email are managed from the user account.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>Name</Label>
+              <Input value={selectedHRManager?.name || ''} disabled />
+            </div>
+            <div className="space-y-2">
+              <Label>Email</Label>
+              <Input value={selectedHRManager?.email || ''} disabled />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-manager-department">Department</Label>
+              <Select
+                value={editManagerForm.department_id}
+                onValueChange={(value) => setEditManagerForm((prev) => ({ ...prev, department_id: value }))}
+                disabled={isLoadingDepartments}
+              >
+                <SelectTrigger id="edit-manager-department">
+                  <SelectValue placeholder={isLoadingDepartments ? "Loading departments..." : "Select department"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {fetchedDepartments.map((dept: any) => (
+                    <SelectItem key={dept.id} value={String(dept.id)}>
+                      {dept.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-manager-status">Status</Label>
+              <Select
+                value={editManagerForm.status}
+                onValueChange={(value) => setEditManagerForm((prev) => ({ ...prev, status: value as 'Active' | 'Inactive' }))}
+              >
+                <SelectTrigger id="edit-manager-status">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Active">Active</SelectItem>
+                  <SelectItem value="Inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowEditManagerDialog(false)}
+              disabled={isUpdatingManager}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                if (!selectedHRManager) return;
+                if (!editManagerForm.status) {
+                  toast({ title: "Validation error", description: "Status is required.", variant: "destructive" });
+                  return;
+                }
+                setIsUpdatingManager(true);
+                try {
+                  await dispatch(updateHRManager({
+                    id: selectedHRManager.id,
+                    data: {
+                      department_id: editManagerForm.department_id ? Number(editManagerForm.department_id) : undefined,
+                      status: editManagerForm.status,
+                    },
+                  })).unwrap();
+                  toast({
+                    title: "HR Manager Updated",
+                    description: `${selectedHRManager.name} has been updated successfully.`,
+                  });
+                  setShowEditManagerDialog(false);
+                  dispatch(fetchHRManagers({ page: hrManagersPage, pageSize: hrManagersPageSize }));
+                } catch (error: any) {
+                  toast({
+                    title: "Error",
+                    description: error?.message || "Failed to update HR Manager",
+                    variant: "destructive",
+                  });
+                } finally {
+                  setIsUpdatingManager(false);
+                }
+              }}
+              disabled={isUpdatingManager}
+            >
+              {isUpdatingManager ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+              Save Changes
             </Button>
           </DialogFooter>
         </DialogContent>

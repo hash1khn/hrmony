@@ -602,15 +602,28 @@ export default function EmployeeManagement() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => { window.location.href = `/hr-manager/employees/${employee.id}`; }}>
                               <Edit className="w-4 h-4 mr-2" />
                               Edit Details
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                const headers = ["Name", "Email", "Department", "Role", "Manager", "Salary", "Status", "Hire Date"];
+                                const row = [employee.name, employee.email, employee.department, employee.role, employee.manager, employee.salary, employee.status, employee.hireDate];
+                                const csv = [headers, row].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+                                const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement("a");
+                                a.href = url;
+                                a.download = `employee-${employee.id}.csv`;
+                                a.click();
+                                URL.revokeObjectURL(url);
+                              }}
+                            >
                               <Download className="w-4 h-4 mr-2" />
                               Export Data
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-red-600">
+                            <DropdownMenuItem className="text-red-600" disabled>
                               <Trash2 className="w-4 h-4 mr-2" />
                               Deactivate
                             </DropdownMenuItem>
@@ -825,19 +838,33 @@ export default function EmployeeManagement() {
               <div>
                 <h3 className="font-semibold mb-3">Quick Actions</h3>
                 <div className="grid grid-cols-2 gap-3">
-                  <Button variant="outline">
+                  <Button variant="outline" onClick={() => { window.location.href = `/hr-manager/employees/${selectedEmployee.id}`; }}>
                     <Edit className="w-4 h-4 mr-2" />
                     Edit Profile
                   </Button>
-                  <Button variant="outline">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const headers = ["Name", "Email", "Department", "Role", "Manager", "Salary", "Status", "Hire Date"];
+                      const row = [selectedEmployee.name, selectedEmployee.email, selectedEmployee.department, selectedEmployee.role, selectedEmployee.manager, selectedEmployee.salary, selectedEmployee.status, selectedEmployee.hireDate];
+                      const csv = [headers, row].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+                      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `employee-${selectedEmployee.id}.csv`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                  >
                     <Download className="w-4 h-4 mr-2" />
                     Export Data
                   </Button>
-                  <Button variant="outline">
+                  <Button variant="outline" onClick={() => { window.location.href = '/hr-manager/attendance'; }}>
                     <Clock className="w-4 h-4 mr-2" />
                     View Attendance
                   </Button>
-                  <Button variant="destructive">
+                  <Button variant="destructive" disabled>
                     <Trash2 className="w-4 h-4 mr-2" />
                     Deactivate
                   </Button>

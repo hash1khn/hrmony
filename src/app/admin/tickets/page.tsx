@@ -207,7 +207,33 @@ export default function AdminTickets() {
 
   const handleUpdateTicket = async () => {
     if (!selectedTicket) return;
-    const result = await dispatch(updateTicket({ id: selectedTicket.id, data: editForm }));
+    const title = editForm.title?.trim() || '';
+    const description = editForm.description?.trim() || '';
+    if (!title) {
+      toast({ title: "Validation Error", description: "Title is required.", variant: "destructive" });
+      return;
+    }
+    if (!description) {
+      toast({ title: "Validation Error", description: "Description is required.", variant: "destructive" });
+      return;
+    }
+    if (!editForm.category) {
+      toast({ title: "Validation Error", description: "Category is required.", variant: "destructive" });
+      return;
+    }
+    if (!editForm.priority) {
+      toast({ title: "Validation Error", description: "Priority is required.", variant: "destructive" });
+      return;
+    }
+
+    const result = await dispatch(updateTicket({
+      id: selectedTicket.id,
+      data: {
+        ...editForm,
+        title,
+        description,
+      },
+    }));
     if (updateTicket.rejected.match(result)) {
       toast({ title: "Error", description: result.error.message || "Failed to update ticket.", variant: "destructive" });
       return;

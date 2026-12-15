@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, AlertTriangle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,21 +11,23 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { createLeaveType } from '@/store/slices/leaveSlice';
-import { CreateLeaveTypeDto } from '@/types/leave.types';
+import { createLeaveType, updateLeaveType } from '@/store/slices/leaveSlice';
+import { CreateLeaveTypeDto, LeaveType } from '@/types/leave.types';
 
 interface AddLeaveTypeModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddLeaveType?: () => void;
   existingLeaveTypes?: Array<{ id: number; name: string }>;
+  editingLeaveType?: LeaveType | null;
 }
 
 export default function AddLeaveTypeModal({ 
   isOpen, 
   onClose, 
   onAddLeaveType,
-  existingLeaveTypes = [] 
+  existingLeaveTypes = [],
+  editingLeaveType = null,
 }: AddLeaveTypeModalProps) {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
@@ -43,6 +45,30 @@ export default function AddLeaveTypeModal({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (isOpen && editingLeaveType) {
+      setFormData({
+        name: editingLeaveType.name || '',
+        annual_allowance: editingLeaveType.annual_allowance?.toString() || '',
+        requires_approval: editingLeaveType.requires_approval ?? true,
+        carry_forward: editingLeaveType.carry_forward ?? false,
+        is_paid: (editingLeaveType as any).is_paid ?? true,
+        max_consecutive_days: editingLeaveType.max_consecutive_days?.toString() || '',
+      });
+      setErrors({});
+    } else if (isOpen && !editingLeaveType) {
+      setFormData({
+        name: '',
+        annual_allowance: '',
+        requires_approval: true,
+        carry_forward: false,
+        is_paid: true,
+        max_consecutive_days: '',
+      });
+      setErrors({});
+    }
+  }, [isOpen, editingLeaveType]);
+
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
@@ -50,7 +76,8 @@ export default function AddLeaveTypeModal({
     if (!formData.name.trim()) {
       newErrors.name = 'Leave type name is required';
     } else if (existingLeaveTypes.some(lt => 
-      lt.name.toLowerCase() === formData.name.trim().toLowerCase()
+      lt.name.toLowerCase() === formData.name.trim().toLowerCase() &&
+      (!editingLeaveType || lt.id !== editingLeaveType.id)
     )) {
       newErrors.name = 'A leave type with this name already exists';
     }
@@ -88,15 +115,25 @@ export default function AddLeaveTypeModal({
           : undefined,
       };
 
-      const result = await dispatch(createLeaveType(leaveTypeData));
-      if (createLeaveType.rejected.match(result)) {
-        throw new Error(result.error.message || 'Failed to create leave type');
+      if (editingLeaveType) {
+        const result = await dispatch(updateLeaveType({ id: editingLeaveType.id, data: leaveTypeData }));
+        if (updateLeaveType.rejected.match(result)) {
+          throw new Error(result.error.message || 'Failed to update leave type');
+        }
+        toast({
+          title: "Leave Type Updated Successfully",
+          description: `${formData.name.trim()} has been updated successfully.`,
+        });
+      } else {
+        const result = await dispatch(createLeaveType(leaveTypeData));
+        if (createLeaveType.rejected.match(result)) {
+          throw new Error(result.error.message || 'Failed to create leave type');
+        }
+        toast({
+          title: "Leave Type Created Successfully",
+          description: `${formData.name.trim()} has been created successfully.`,
+        });
       }
-      
-      toast({
-        title: "Leave Type Created Successfully",
-        description: `${formData.name.trim()} has been created successfully.`,
-      });
 
       handleClose();
       if (onAddLeaveType) {
@@ -105,7 +142,7 @@ export default function AddLeaveTypeModal({
     } catch (error) {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create leave type. Please try again.",
+        description: error instanceof Error ? error.message : (editingLeaveType ? "Failed to update leave type. Please try again." : "Failed to create leave type. Please try again."),
         variant: "destructive",
       });
     } finally {
@@ -144,10 +181,12 @@ export default function AddLeaveTypeModal({
             <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
               <Clock className="w-4 h-4 text-primary" />
             </div>
-            Add New Leave Type
+            {editingLeaveType ? 'Edit Leave Type' : 'Add New Leave Type'}
           </DialogTitle>
           <DialogDescription>
-            Create a new leave type that can be used for leave requests and policies.
+            {editingLeaveType
+              ? 'Update this leave type. Changes will apply to future leave requests and policies.'
+              : 'Create a new leave type that can be used for leave requests and policies.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -271,12 +310,12 @@ export default function AddLeaveTypeModal({
             {isSubmitting || isLoading ? (
               <>
                 <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Creating...
+                {editingLeaveType ? 'Updating...' : 'Creating...'}
               </>
             ) : (
               <>
                 <Plus className="w-4 h-4 mr-2" />
-                Create Leave Type
+                {editingLeaveType ? 'Update Leave Type' : 'Create Leave Type'}
               </>
             )}
           </Button>

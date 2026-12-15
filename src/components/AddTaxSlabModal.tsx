@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, AlertTriangle, Calculator, DollarSign, Percent } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,9 +35,10 @@ interface AddTaxSlabModalProps {
     isActive: boolean;
   }) => void;
   existingTaxSlabs?: TaxSlab[];
+  editingTaxSlab?: TaxSlab | null;
 }
 
-export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existingTaxSlabs = [] }: AddTaxSlabModalProps) {
+export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existingTaxSlabs = [], editingTaxSlab = null }: AddTaxSlabModalProps) {
   const { toast } = useToast();
   
   const [formData, setFormData] = useState({
@@ -48,6 +49,20 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && editingTaxSlab) {
+      setFormData({
+        minAmount: String(editingTaxSlab.minAmount ?? ''),
+        maxAmount: editingTaxSlab.maxAmount != null ? String(editingTaxSlab.maxAmount) : '',
+        percentage: String(editingTaxSlab.percentage ?? ''),
+      });
+      setErrors({});
+    } else if (isOpen && !editingTaxSlab) {
+      setFormData({ minAmount: '', maxAmount: '', percentage: '' });
+      setErrors({});
+    }
+  }, [isOpen, editingTaxSlab]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -106,8 +121,10 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
       await onAddTaxSlab(newTaxSlab);
       
       toast({
-        title: "Tax Slab Added Successfully",
-        description: `${newTaxSlab.name} has been created with ${newTaxSlab.percentage}% rate.`,
+        title: editingTaxSlab ? "Tax Slab Updated Successfully" : "Tax Slab Added Successfully",
+        description: editingTaxSlab
+          ? `${newTaxSlab.name} has been updated.`
+          : `${newTaxSlab.name} has been created with ${newTaxSlab.percentage}% rate.`,
       });
 
       handleClose();
@@ -162,10 +179,12 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
             <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
               <Calculator className="w-4 h-4 text-primary" />
             </div>
-            Add New Tax Slab
+            {editingTaxSlab ? 'Edit Tax Slab' : 'Add New Tax Slab'}
           </DialogTitle>
           <DialogDescription>
-            Create a new tax slab with specific income ranges and tax rates for payroll calculations.
+            {editingTaxSlab
+              ? 'Update this tax slab’s income range and rate.'
+              : 'Create a new tax slab with specific income ranges and tax rates for payroll calculations.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -258,12 +277,12 @@ export default function AddTaxSlabModal({ isOpen, onClose, onAddTaxSlab, existin
             {isSubmitting ? (
               <>
                 <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Creating...
+                {editingTaxSlab ? 'Updating...' : 'Creating...'}
               </>
             ) : (
               <>
                 <Plus className="w-4 h-4 mr-2" />
-                Add Tax Slab
+                {editingTaxSlab ? 'Update Tax Slab' : 'Add Tax Slab'}
               </>
             )}
           </Button>
