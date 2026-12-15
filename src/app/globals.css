@@ -76,6 +76,10 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
   :root {
     /* Sophisticated Gray Glassmorphism Theme */
     --background: 0 0% 100%;

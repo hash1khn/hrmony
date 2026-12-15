@@ -19,7 +19,7 @@ export default function PricingPage() {
     <MotionProvider>
       <div className="min-h-screen overflow-x-hidden bg-[#f5f6f2] text-[#0e1a20]">
         <LandingNav />
-        <main id="main" className="pt-20">
+        <main id="main" className="pt-24">
           <Pricing eyebrow="Pricing" asPage />
         </main>
         <LandingFooter />
