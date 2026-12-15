@@ -80,6 +80,20 @@
     scroll-padding-top: 5rem;
   }
 
+  html:has([data-landing-page]) {
+    scroll-snap-type: y proximity;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html:has([data-landing-page]) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  [data-landing-page] section[id] {
+    scroll-snap-align: start;
+  }
+
   :root {
     /* Sophisticated Gray Glassmorphism Theme */
     --background: 0 0% 100%;
