@@ -266,17 +266,20 @@ export interface UpdateLoanDto {
 export interface AssignAllowanceDto {
   employee_id: number;
   allowance_id: number;
-  custom_amount?: number;
+  /** Override for this employee; omit to use the allowance's default amount. */
+  amount?: number;
 }
 
 export interface EmployeeAllowance {
   id: number;
   employee_id: number;
   allowance_id: number;
-  custom_amount?: number | null;
-  is_active: boolean;
+  /** Override for this employee (decimal string); null means the allowance default. */
+  amount?: string | number | null;
+  effective_from: string;
+  effective_to?: string | null;
   created_at: string;
-  allowance?: Allowance;
+  allowance?: Pick<Allowance, 'name' | 'is_taxable'>;
   employeeName?: string;
 }
 
@@ -284,7 +287,6 @@ export interface EmployeeAllowance {
 export interface EmployeePackage {
   id?: number;
   employee_id: number;
-  base_salary: number;
   medical_insurance_amount: number;
   medical_insurance_limit: number;
   opd_amount: number;
@@ -295,7 +297,6 @@ export interface EmployeePackage {
 }
 
 export interface UpsertPackageDto {
-  base_salary?: number;
   medical_insurance_amount?: number;
   medical_insurance_limit?: number;
   opd_amount?: number;
