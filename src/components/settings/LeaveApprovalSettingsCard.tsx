@@ -22,7 +22,6 @@ export function LeaveApprovalSettingsCard() {
   const [departmentHead, setDepartmentHead] = useState(false);
   const [rule, setRule] = useState<LeaveDepartmentRule>("all");
   const [days, setDays] = useState("");
-  const [daysBadInput, setDaysBadInput] = useState(false);
   const [saved, setSaved] = useState<LeaveApprovalSettings | null>(null);
 
   const apply = (settings: LeaveApprovalSettings) => {
@@ -30,7 +29,6 @@ export function LeaveApprovalSettingsCard() {
     setDepartmentHead(settings.department_head);
     setRule(settings.rule);
     setDays(settings.escalation_days == null ? "" : String(settings.escalation_days));
-    setDaysBadInput(false);
   };
 
   const load = useCallback(async () => {
@@ -51,9 +49,10 @@ export function LeaveApprovalSettingsCard() {
     void load();
   }, [load]);
 
-  const daysNumber = days.trim() === "" ? null : Number(days);
+  const daysText = days.trim();
+  const daysNumber = daysText === "" ? null : Number(daysText);
   const daysInvalid =
-    daysBadInput || (daysNumber !== null && (!Number.isInteger(daysNumber) || daysNumber < DAYS_MIN || daysNumber > DAYS_MAX));
+    daysNumber !== null && (!/^\d+$/.test(daysText) || daysNumber < DAYS_MIN || daysNumber > DAYS_MAX);
 
   const unchanged =
     saved !== null &&
@@ -124,18 +123,13 @@ export function LeaveApprovalSettingsCard() {
             <Label htmlFor="leave-escalation-days">Escalate to HR after (days)</Label>
             <Input
               id="leave-escalation-days"
-              type="number"
-              min={DAYS_MIN}
-              max={DAYS_MAX}
-              step={1}
+              type="text"
+              inputMode="numeric"
               placeholder="Off"
               className="rounded-xl max-w-[12rem]"
               value={days}
               disabled={saving}
-              onChange={(e) => {
-                setDays(e.target.value);
-                setDaysBadInput(e.target.validity.badInput);
-              }}
+              onChange={(e) => setDays(e.target.value)}
             />
             <p className="text-sm text-muted-foreground">
               Leave empty to turn escalation off. Otherwise HR can also decide the department side of a waiting request
