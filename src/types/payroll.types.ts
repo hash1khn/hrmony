@@ -2,6 +2,8 @@ export type PayrollStatus = 'pending' | 'processed' | 'paid';
 
 export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'paid' | 'cancelled';
 
+export type RevertibleRunStatus = Extract<PayrollRunStatus, 'in_review' | 'released'>;
+
 export interface PayrollRun {
   id: number;
   organization_id: number;
@@ -15,6 +17,7 @@ export interface PayrollRun {
   released_at: string | null;
   released_by: number | null;
   cancelled_at: string | null;
+  loans_deducted_at: string | null;
   notes: string | null;
   created_at: string;
   payrolls?: PayrollRunSummaryItem[];

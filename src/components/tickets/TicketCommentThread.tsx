@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, toErrorMessage } from '@/lib/utils';
 import { TicketComment } from '@/types/ticket.types';
 
 const PAGE_SIZE = 50;
@@ -18,9 +18,6 @@ const mergeById = (current: TicketComment[], incoming: TicketComment[]) => {
     (a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id
   );
 };
-
-const errorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 interface TicketCommentThreadProps {
   ticketId: number;
@@ -68,7 +65,7 @@ export default function TicketCommentThread({ ticketId }: TicketCommentThreadPro
     } catch (error) {
       toast({
         title: 'Error',
-        description: errorMessage(error, 'Failed to load comments.'),
+        description: toErrorMessage(error, 'Failed to load comments.'),
         variant: 'destructive',
       });
     } finally {
@@ -88,7 +85,7 @@ export default function TicketCommentThread({ ticketId }: TicketCommentThreadPro
     } catch (error) {
       toast({
         title: 'Error',
-        description: errorMessage(error, 'Failed to post comment.'),
+        description: toErrorMessage(error, 'Failed to post comment.'),
         variant: 'destructive',
       });
       setPosting(false);
