@@ -19,9 +19,11 @@ import { motion } from "framer-motion";
 interface UserDropdownProps {
   className?: string;
   style?: React.CSSProperties;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-const UserDropdown: React.FC<UserDropdownProps> = ({ className, style }) => {
+const UserDropdown: React.FC<UserDropdownProps> = ({ className, style, open, onOpenChange }) => {
   const { user, logout } = useAuth();
   const { theme, cssVariables, role } = useTheme();
   const router = useRouter();
@@ -61,15 +63,15 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ className, style }) => {
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
-          className={`bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-16 h-16 transition-all duration-300 hover:scale-110 ${className}`}
+          className={className ?? "bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-11 lg:h-11 transition-all duration-300 hover:scale-110"}
           style={style}
         >
-          <User className="h-8 w-8 font-bold stroke-[2.5]" />
+          <User className="h-5 w-5 font-bold stroke-[2.5]" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent 
