@@ -51,6 +51,54 @@ export interface Ticket {
   deleted_at: string | null;
   /** Oldest first. Present on detail and status-change responses (TICKET-03). */
   status_history?: TicketStatusHistoryEntry[];
+  answers?: TicketAnswer[];
+}
+
+export enum TICKET_QUESTION_TYPE {
+  TEXT = 'text',
+  SELECT = 'select',
+}
+
+export const QUESTION_TYPE_LABELS: Record<TICKET_QUESTION_TYPE, string> = {
+  [TICKET_QUESTION_TYPE.TEXT]: 'Text',
+  [TICKET_QUESTION_TYPE.SELECT]: 'Select',
+};
+
+export const TICKET_QUESTION_LIMITS = {
+  PER_CATEGORY: 20,
+  OPTIONS: 20,
+  OPTION_LENGTH: 100,
+  LABEL_LENGTH: 200,
+  ANSWER_LENGTH: 1000,
+} as const;
+
+export interface TicketQuestion {
+  id: number;
+  category: string;
+  label: string;
+  answer_type: TICKET_QUESTION_TYPE;
+  options: string[];
+  is_required: boolean;
+}
+
+export interface TicketQuestionInput {
+  category: TICKET_CATEGORY;
+  label: string;
+  answer_type: TICKET_QUESTION_TYPE;
+  options?: string[];
+  is_required?: boolean;
+}
+
+export interface TicketAnswer {
+  id: number;
+  question_id: number;
+  question_label: string;
+  answer: string;
+}
+
+export interface TicketAnswerInput {
+  question_id: number;
+  answer: string;
 }
 
 // One status change on a ticket (TICKET-03)
@@ -81,6 +129,7 @@ export interface CreateTicketDto {
   description?: string;
   category: TICKET_CATEGORY;
   priority?: TICKET_PRIORITY;
+  answers?: TicketAnswerInput[];
 }
 
 // Update Ticket DTO
