@@ -65,6 +65,9 @@ import {
   STATUS_LABELS,
 } from '@/types/ticket.types';
 import TicketStatusPanel from '@/components/tickets/TicketStatusPanel';
+import TicketAnswerList from '@/components/tickets/TicketAnswerList';
+import TicketQuestionFields from '@/components/tickets/TicketQuestionFields';
+import { useTicketQuestions } from '@/hooks/useTicketQuestions';
 import TicketCommentThread from '@/components/tickets/TicketCommentThread';
 import KPICard from '@/components/KPICard';
 
@@ -94,6 +97,8 @@ export default function EmployeeTickets() {
     priority: TICKET_PRIORITY.MEDIUM,
   });
 
+  const questionAnswers = useTicketQuestions(createForm.category, showCreateModal);
+
   const [editForm, setEditForm] = useState<UpdateTicketDto>({
     title: '',
     description: '',
@@ -120,13 +125,19 @@ export default function EmployeeTickets() {
       toast({ title: "Validation Error", description: "Please fill in all required fields", variant: "destructive" });
       return;
     }
-    const result = await dispatch(createTicket(createForm));
+    if (questionAnswers.missingRequired) {
+      toast({ title: "Validation Error", description: `Please answer "${questionAnswers.missingRequired.label}"`, variant: "destructive" });
+      return;
+    }
+    const result = await dispatch(createTicket({ ...createForm, answers: questionAnswers.answers }));
     if (createTicket.rejected.match(result)) {
       toast({ title: "Error", description: result.error.message || "Failed to create ticket.", variant: "destructive" });
+      questionAnswers.reload();
       return;
     }
     toast({ title: "Success", description: "Ticket created successfully!" });
     setShowCreateModal(false);
+    questionAnswers.reset();
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
     dispatch(fetchMyTickets(filters));
   };
@@ -473,6 +484,7 @@ export default function EmployeeTickets() {
                 </Select>
               </div>
             </div>
+            <TicketQuestionFields questions={questionAnswers.questions} values={questionAnswers.values} onChange={questionAnswers.setValue} status={questionAnswers.status} onRetry={questionAnswers.reload} />
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
               <Textarea
@@ -486,7 +498,7 @@ export default function EmployeeTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button className={themeClasses.primaryButton} onClick={handleCreateTicket}>
+            <Button className={themeClasses.primaryButton} disabled={isLoading || questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>
@@ -547,6 +559,7 @@ export default function EmployeeTickets() {
                     )}
                   </div>
                 )}
+                <TicketAnswerList answers={selectedTicket.answers} />
                 <TicketStatusPanel ticket={selectedTicket} />
                 <TicketCommentThread key={selectedTicket.id} ticketId={selectedTicket.id} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
