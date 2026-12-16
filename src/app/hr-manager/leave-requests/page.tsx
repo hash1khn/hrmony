@@ -921,7 +921,9 @@ export default function HRManagerLeaveRequests() {
                                 }`}
                               >
                                 <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
-                                Mgr {request.approvedByManager ? "✓" : "…"}
+                                {!request.approvedByManager && !request.pendingStages.includes("manager")
+                                  ? "Mgr not required"
+                                  : `Mgr ${request.approvedByManager ? "✓" : "…"}`}
                               </Badge>
                               {(request.pendingStages.includes("department_head") || request.approvedByDepartmentHead) && (
                                 <Badge
@@ -1719,7 +1721,7 @@ export default function HRManagerLeaveRequests() {
                 </div>
                 {selectedRequest.pendingStages.some((stage) => stage !== "hr") && (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mt-1">
-                    Other approvers have not yet approved this request. Approving now will record your HR approval — the leave becomes fully approved once every required stage is approved.
+                    Other approvers have not yet approved this request. Your approval records the HR stage. The leave is approved once every required stage is approved. If department approval has been escalated to HR, your approval also completes it.
                   </p>
                 )}
               </div>

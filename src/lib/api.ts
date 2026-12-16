@@ -655,9 +655,11 @@ class ApiClient {
   async getApprovals<D>(
     type: ApprovalType,
     page: number,
-    limit: number
+    limit: number,
+    stage?: "department_head"
   ): Promise<ApiResponse<ApprovalPage<D>>> {
     const q = new URLSearchParams({ type, page: String(page), limit: String(limit) });
+    if (stage) q.set("stage", stage);
     return this.request<ApprovalPage<D>>(`/approvals?${q.toString()}`, { method: "GET" });
   }
 

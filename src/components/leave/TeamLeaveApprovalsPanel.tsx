@@ -60,7 +60,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
 import { downloadLeaveRequestRowCsv } from "@/lib/leaveCsvExport";
 
-export function TeamLeaveApprovalsPanel() {
+export function TeamLeaveApprovalsPanel({ refreshSignal = 0 }: { refreshSignal?: number }) {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((s) => s.leave.leaveTypes) ?? [];
@@ -108,6 +108,10 @@ export function TeamLeaveApprovalsPanel() {
   }, [page, selectedStatus]);
 
   const { rows, pagination, isLoading, error, refetch } = useHrLeaves(leaveQuery);
+
+  React.useEffect(() => {
+    if (refreshSignal > 0) void refetch();
+  }, [refreshSignal, refetch]);
 
   React.useEffect(() => {
     setPage(1);
@@ -372,7 +376,9 @@ export function TeamLeaveApprovalsPanel() {
                             className={`text-[10px] px-1.5 py-0 ${
                               request.approvedByManager
                                 ? "border-green-500 text-green-700 bg-green-50"
-                                : "border-yellow-400 text-yellow-700 bg-yellow-50"
+                                : request.pendingStages.includes("manager")
+                                  ? "border-yellow-400 text-yellow-700 bg-yellow-50"
+                                  : "border-gray-300 text-gray-500 bg-gray-50"
                             }`}
                           >
                             {request.approvedByManager
@@ -381,6 +387,18 @@ export function TeamLeaveApprovalsPanel() {
                                 ? "Mgr … Awaiting you"
                                 : "Mgr not required"}
                           </Badge>
+                          {(request.pendingStages.includes("department_head") || request.approvedByDepartmentHead) && (
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] px-1.5 py-0 ${
+                                request.approvedByDepartmentHead
+                                  ? "border-green-500 text-green-700 bg-green-50"
+                                  : "border-gray-300 text-gray-500 bg-gray-50"
+                              }`}
+                            >
+                              Dept head {request.approvedByDepartmentHead ? "✓" : "…"}
+                            </Badge>
+                          )}
                           <Badge
                             variant="outline"
                             className={`text-[10px] px-1.5 py-0 ${

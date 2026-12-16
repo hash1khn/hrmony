@@ -43,18 +43,15 @@ import {
   UpdatePenaltyDto,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
-import { apiClient } from '@/lib/api';
 import { personName } from '@/lib/approvals';
 import { formatDateOnly } from '@/lib/dateUtils';
 import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
+import { DepartmentHeadPicker } from '@/components/organization/DepartmentHeadPicker';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
 import AddTaxSlabModal from '@/components/AddTaxSlabModal';
 import AddShiftModal from '@/components/AddShiftModal';
-
-const HEAD_SEARCH_MIN = 2;
-const HEAD_SEARCH_DEBOUNCE_MS = 300;
 
 interface DepartmentForm {
   name: string;
@@ -216,89 +213,12 @@ export default function OrganizationSetup() {
   const [showEditDepartment, setShowEditDepartment] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
   const [departmentForm, setDepartmentForm] = useState<DepartmentForm>(EMPTY_DEPARTMENT_FORM);
-  const [headSearch, setHeadSearch] = useState('');
-  const [headResults, setHeadResults] = useState<{ id: number; name: string }[]>([]);
-  const [headSearchError, setHeadSearchError] = useState(false);
-
-  useEffect(() => {
-    const term = headSearch.trim();
-    if (term.length < HEAD_SEARCH_MIN) {
-      setHeadResults([]);
-      setHeadSearchError(false);
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      apiClient
-        .searchEmployees({ search: term, limit: 20, employment_status: 'employed' })
-        .then((res) => {
-          if (cancelled) return;
-          const options = (res.data?.items ?? [])
-            .filter((e) => {
-              const u = e.users_employees_user_idTousers;
-              return (
-                u?.account_status === 'active' &&
-                (e.ismanager === true || ['admin', 'hr_manager'].includes(u?.role ?? ''))
-              );
-            })
-            .map((e) => ({ id: Number(e.user_id), name: personName(e.users_employees_user_idTousers) }));
-          setHeadResults(options);
-          setHeadSearchError(false);
-        })
-        .catch(() => {
-          if (cancelled) return;
-          setHeadResults([]);
-          setHeadSearchError(true);
-        });
-    }, HEAD_SEARCH_DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [headSearch]);
 
   const resetDepartmentDialogs = () => {
     setShowAddDepartment(false);
     setShowEditDepartment(false);
     setEditingDepartment(null);
     setDepartmentForm(EMPTY_DEPARTMENT_FORM);
-    setHeadSearch('');
-  };
-
-  const headSelect = (id: string) => {
-    const selected = departmentForm.head_id;
-    const shown = headResults.filter((o) => o.id !== selected);
-    const choiceClass = (active: boolean) =>
-      `w-full rounded-md px-3 py-1.5 text-left text-sm hover:bg-muted ${active ? 'bg-muted font-medium' : ''}`;
-    return (
-      <div className="space-y-2">
-        <Label htmlFor={id}>Department head</Label>
-        <Input
-          id={id}
-          placeholder="Search managers by name (at least 2 characters)"
-          value={headSearch}
-          onChange={(e) => setHeadSearch(e.target.value)}
-        />
-        {headSearchError && (
-          <p role="alert" className="text-sm text-destructive">Could not load department heads. Try searching again.</p>
-        )}
-        <div role="listbox" aria-label="Department head choices" className="max-h-40 overflow-y-auto rounded-md border p-1">
-          <button type="button" role="option" aria-selected={selected === null} className={choiceClass(selected === null)} onClick={() => setDepartmentForm({ ...departmentForm, head_id: null, head_name: '' })}>
-            No department head
-          </button>
-          {selected !== null && (
-            <button type="button" role="option" aria-selected className={choiceClass(true)}>
-              {departmentForm.head_name}
-            </button>
-          )}
-          {shown.map((o) => (
-            <button key={o.id} type="button" role="option" aria-selected={false} className={choiceClass(false)} onClick={() => setDepartmentForm({ ...departmentForm, head_id: o.id, head_name: o.name })}>
-              {o.name}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
   };
 
 
@@ -308,9 +228,11 @@ export default function OrganizationSetup() {
         const departmentData: CreateDepartmentDto = {
           name: departmentForm.name,
           description: departmentForm.description || undefined,
-          head_id: departmentForm.head_id,
         };
-        
+        if (typeof departmentForm.head_id === 'number') {
+          departmentData.head_id = departmentForm.head_id;
+        }
+
         const result = await dispatch(createDepartmentThunk(departmentData));
         if (createDepartmentThunk.rejected.match(result)) {
           throw new Error(result.payload as string);
@@ -342,7 +264,6 @@ export default function OrganizationSetup() {
       head_id: department.head_id ?? null,
       head_name: department.head ? personName(department.head) : '',
     });
-    setHeadSearch('');
     setShowEditDepartment(true);
   };
 
@@ -1983,7 +1904,12 @@ export default function OrganizationSetup() {
                 onChange={(e) => setDepartmentForm({...departmentForm, description: e.target.value})}
               />
             </div>
-            {headSelect('dept-head')}
+            <DepartmentHeadPicker
+              id="dept-head"
+              selectedId={departmentForm.head_id}
+              selectedName={departmentForm.head_name}
+              onChange={(head_id, head_name) => setDepartmentForm({ ...departmentForm, head_id, head_name })}
+            />
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
@@ -2038,7 +1964,12 @@ export default function OrganizationSetup() {
                 onChange={(e) => setDepartmentForm({...departmentForm, description: e.target.value})}
               />
             </div>
-            {headSelect('edit-dept-head')}
+            <DepartmentHeadPicker
+              id="edit-dept-head"
+              selectedId={departmentForm.head_id}
+              selectedName={departmentForm.head_name}
+              onChange={(head_id, head_name) => setDepartmentForm({ ...departmentForm, head_id, head_name })}
+            />
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>

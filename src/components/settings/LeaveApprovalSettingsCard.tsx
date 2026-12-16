@@ -22,6 +22,7 @@ export function LeaveApprovalSettingsCard() {
   const [departmentHead, setDepartmentHead] = useState(false);
   const [rule, setRule] = useState<LeaveDepartmentRule>("all");
   const [days, setDays] = useState("");
+  const [daysBadInput, setDaysBadInput] = useState(false);
   const [saved, setSaved] = useState<LeaveApprovalSettings | null>(null);
 
   const apply = (settings: LeaveApprovalSettings) => {
@@ -29,6 +30,7 @@ export function LeaveApprovalSettingsCard() {
     setDepartmentHead(settings.department_head);
     setRule(settings.rule);
     setDays(settings.escalation_days == null ? "" : String(settings.escalation_days));
+    setDaysBadInput(false);
   };
 
   const load = useCallback(async () => {
@@ -50,7 +52,8 @@ export function LeaveApprovalSettingsCard() {
   }, [load]);
 
   const daysNumber = days.trim() === "" ? null : Number(days);
-  const daysInvalid = daysNumber !== null && (!Number.isInteger(daysNumber) || daysNumber < DAYS_MIN || daysNumber > DAYS_MAX);
+  const daysInvalid =
+    daysBadInput || (daysNumber !== null && (!Number.isInteger(daysNumber) || daysNumber < DAYS_MIN || daysNumber > DAYS_MAX));
 
   const unchanged =
     saved !== null &&
@@ -129,7 +132,10 @@ export function LeaveApprovalSettingsCard() {
               className="rounded-xl max-w-[12rem]"
               value={days}
               disabled={saving}
-              onChange={(e) => setDays(e.target.value)}
+              onChange={(e) => {
+                setDays(e.target.value);
+                setDaysBadInput(e.target.validity.badInput);
+              }}
             />
             <p className="text-sm text-muted-foreground">
               Leave empty to turn escalation off. Otherwise HR can also decide the department side of any waiting request
