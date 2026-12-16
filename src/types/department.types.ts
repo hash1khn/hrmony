@@ -23,7 +23,7 @@ export interface Department {
 export interface CreateDepartmentDto {
   name: string;
   description?: string;
-  head_id?: number | null;
+  head_id?: number;
 }
 
 export interface UpdateDepartmentDto {

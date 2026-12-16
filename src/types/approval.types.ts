@@ -8,7 +8,6 @@ export interface LeaveApprovalSettings {
   department_head: boolean;
   rule: LeaveDepartmentRule;
   escalation_days: number | null;
-  updated_at: string | null;
 }
 
 export type LeaveApprovalSettingsInput = Pick<LeaveApprovalSettings, "department_head" | "rule" | "escalation_days">;

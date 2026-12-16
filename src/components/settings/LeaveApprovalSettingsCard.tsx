@@ -138,8 +138,8 @@ export function LeaveApprovalSettingsCard() {
               }}
             />
             <p className="text-sm text-muted-foreground">
-              Leave empty to turn escalation off. Otherwise HR can also decide the department side of any waiting request
-              this many days after it was made or edited, or after this save, whichever is later.
+              Leave empty to turn escalation off. Otherwise HR can also decide the department side of a waiting request
+              this many days after it was made or edited, or after the escalation days were last changed, whichever is later.
             </p>
             {daysInvalid && (
               <p role="alert" className="text-sm text-destructive">Enter a whole number from {DAYS_MIN} to {DAYS_MAX}.</p>

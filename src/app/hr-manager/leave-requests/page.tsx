@@ -78,6 +78,8 @@ import { isEmployeeUserRole } from '@/lib/attendanceScope';
 import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
 import { EmployeeLeaveOverridesCard } from '@/components/leave/EmployeeLeaveOverridesCard';
 import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
+import { managerNotRequired, showDepartmentHead } from '@/lib/leaveStages';
+import { stageLabel } from '@/lib/approvals';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
 import { cn } from '@/lib/utils';
@@ -921,11 +923,11 @@ export default function HRManagerLeaveRequests() {
                                 }`}
                               >
                                 <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
-                                {!request.approvedByManager && !request.pendingStages.includes("manager")
+                                {managerNotRequired(request)
                                   ? "Mgr not required"
                                   : `Mgr ${request.approvedByManager ? "✓" : "…"}`}
                               </Badge>
-                              {(request.pendingStages.includes("department_head") || request.approvedByDepartmentHead) && (
+                              {showDepartmentHead(request) && (
                                 <Badge
                                   variant="outline"
                                   className={`text-[10px] px-1.5 py-0 ${
@@ -963,6 +965,7 @@ export default function HRManagerLeaveRequests() {
                               <Button
                                 size="sm"
                                 onClick={() => handleApprove(request)}
+                                aria-label="Approve leave"
                                 className="bg-primary hover:bg-primary/90 text-primary-foreground"
                               >
                                 <CheckCircle className="w-4 h-4" />
@@ -1687,13 +1690,15 @@ export default function HRManagerLeaveRequests() {
                     <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
                       <CheckCircle2 className="w-3 h-3 mr-1" /> Approved
                     </Badge>
+                  ) : managerNotRequired(selectedRequest) ? (
+                    <Badge variant="outline" className="text-gray-400 border-gray-300">Not required</Badge>
                   ) : (
                     <Badge variant="outline" className="text-gray-400 border-gray-300">
                       <Clock3 className="w-3 h-3 mr-1" /> Pending
                     </Badge>
                   )}
                 </div>
-                {(selectedRequest.pendingStages.includes("department_head") || selectedRequest.approvedByDepartmentHead) && (
+                {showDepartmentHead(selectedRequest) && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Department head</span>
                     {selectedRequest.approvedByDepartmentHead ? (
@@ -1721,7 +1726,7 @@ export default function HRManagerLeaveRequests() {
                 </div>
                 {selectedRequest.pendingStages.some((stage) => stage !== "hr") && (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mt-1">
-                    Other approvers have not yet approved this request. Your approval records the HR stage. The leave is approved once every required stage is approved. If department approval has been escalated to HR, your approval also completes it.
+                    Still waiting on: {selectedRequest.pendingStages.filter((stage) => stage !== "hr").map(stageLabel).join(", ")}. Your approval records the HR stage. The leave is approved once every required stage is approved. If department approval has been escalated to HR, your approval also completes it.
                   </p>
                 )}
               </div>

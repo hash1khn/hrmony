@@ -75,6 +75,7 @@ export default function EmployeeLeaveRequests() {
 
   const [mainTab, setMainTab] = useState("requests");
   const [teamRefresh, setTeamRefresh] = useState(0);
+  const [departmentRefresh, setDepartmentRefresh] = useState(0);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -461,8 +462,8 @@ export default function EmployeeLeaveRequests() {
 
         {isManager ? (
           <TabsContent value="team" className="space-y-6">
-            <DepartmentApprovalsList onDecided={() => setTeamRefresh((n) => n + 1)} />
-            <TeamLeaveApprovalsPanel refreshSignal={teamRefresh} />
+            <DepartmentApprovalsList onDecided={() => setTeamRefresh((n) => n + 1)} refreshSignal={departmentRefresh} />
+            <TeamLeaveApprovalsPanel refreshSignal={teamRefresh} onDecided={() => setDepartmentRefresh((n) => n + 1)} />
           </TabsContent>
         ) : null}
 

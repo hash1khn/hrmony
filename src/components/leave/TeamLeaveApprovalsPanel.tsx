@@ -59,8 +59,9 @@ import { apiClient } from "@/lib/api";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
 import { downloadLeaveRequestRowCsv } from "@/lib/leaveCsvExport";
+import { managerNotRequired, showDepartmentHead } from "@/lib/leaveStages";
 
-export function TeamLeaveApprovalsPanel({ refreshSignal = 0 }: { refreshSignal?: number }) {
+export function TeamLeaveApprovalsPanel({ refreshSignal = 0, onDecided }: { refreshSignal?: number; onDecided?: () => void }) {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((s) => s.leave.leaveTypes) ?? [];
@@ -171,6 +172,7 @@ export function TeamLeaveApprovalsPanel({ refreshSignal = 0 }: { refreshSignal?:
       setSelectedRequest(null);
       setApprovalComment("");
       await refetch();
+      onDecided?.();
     } catch (e) {
       toast({
         variant: "destructive",
@@ -195,6 +197,7 @@ export function TeamLeaveApprovalsPanel({ refreshSignal = 0 }: { refreshSignal?:
       setRejectionReason("");
       setSelectedRequest(null);
       await refetch();
+      onDecided?.();
     } catch (e) {
       toast({
         variant: "destructive",
@@ -376,18 +379,18 @@ export function TeamLeaveApprovalsPanel({ refreshSignal = 0 }: { refreshSignal?:
                             className={`text-[10px] px-1.5 py-0 ${
                               request.approvedByManager
                                 ? "border-green-500 text-green-700 bg-green-50"
-                                : request.pendingStages.includes("manager")
-                                  ? "border-yellow-400 text-yellow-700 bg-yellow-50"
-                                  : "border-gray-300 text-gray-500 bg-gray-50"
+                                : managerNotRequired(request)
+                                  ? "border-gray-300 text-gray-500 bg-gray-50"
+                                  : "border-yellow-400 text-yellow-700 bg-yellow-50"
                             }`}
                           >
                             {request.approvedByManager
                               ? "Mgr ✓ You approved"
-                              : request.pendingStages.includes("manager")
-                                ? "Mgr … Awaiting you"
-                                : "Mgr not required"}
+                              : managerNotRequired(request)
+                                ? "Mgr not required"
+                                : "Mgr … Awaiting you"}
                           </Badge>
-                          {(request.pendingStages.includes("department_head") || request.approvedByDepartmentHead) && (
+                          {showDepartmentHead(request) && (
                             <Badge
                               variant="outline"
                               className={`text-[10px] px-1.5 py-0 ${
@@ -581,16 +584,33 @@ export function TeamLeaveApprovalsPanel({ refreshSignal = 0 }: { refreshSignal?:
                         className={`text-xs ${
                           detailRequest.approvedByManager
                             ? "border-green-500 text-green-700 bg-green-50"
-                            : "border-yellow-400 text-yellow-700 bg-yellow-50"
+                            : managerNotRequired(detailRequest)
+                              ? "border-gray-300 text-gray-500 bg-gray-50"
+                              : "border-yellow-400 text-yellow-700 bg-yellow-50"
                         }`}
                       >
                         {detailRequest.approvedByManager
                           ? "✓ Approved (you)"
-                          : detailRequest.pendingStages.includes("manager")
-                            ? "… Pending your approval"
-                            : "Not required"}
+                          : managerNotRequired(detailRequest)
+                            ? "Not required"
+                            : "… Pending your approval"}
                       </Badge>
                     </div>
+                    {showDepartmentHead(detailRequest) && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Department head</span>
+                        <Badge
+                          variant="outline"
+                          className={`text-xs ${
+                            detailRequest.approvedByDepartmentHead
+                              ? "border-green-500 text-green-700 bg-green-50"
+                              : "border-gray-300 text-gray-500 bg-gray-50"
+                          }`}
+                        >
+                          {detailRequest.approvedByDepartmentHead ? "✓ Approved" : "… Awaiting"}
+                        </Badge>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">HR / Admin</span>
                       <Badge

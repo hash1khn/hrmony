@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { CheckCircle, Check, X, AlertCircle, MoreHorizontal, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,13 +14,14 @@ import { useToast } from '@/components/ui/use-toast';
 import KPICard from '@/components/KPICard';
 import { LeaveDecisionDialog, type LeaveDecision } from '@/components/approvals/LeaveDecisionDialog';
 import { StageBadge } from '@/components/approvals/StageBadge';
+import { ApprovalPager } from '@/components/approvals/ApprovalPager';
+import { useApprovalList } from '@/hooks/useApprovalList';
 import { apiClient } from '@/lib/api';
 import { formatMoney, periodLabel, personName, roleLabel, stageLabel } from '@/lib/approvals';
 import { formatDateOnly, toLocalDateKey } from '@/lib/dateUtils';
-import type { ApprovalHistoryEntry, ApprovalItem, ApprovalStage, ApprovalType, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
-import type { LeaveListPaginationMeta } from '@/types/leave.types';
+import { showEitherApprover, showEscalated } from '@/lib/leaveStages';
+import type { ApprovalHistoryEntry, ApprovalItem, ApprovalStage, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
 
-const PAGE_SIZE = 20;
 const EVENT_LABELS: Record<ApprovalHistoryEntry['event'], string> = {
   created: 'Created',
   requested: 'Requested',
@@ -31,41 +32,6 @@ const EVENT_LABELS: Record<ApprovalHistoryEntry['event'], string> = {
 
 type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
 type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
-
-function useApprovalList<D>(type: ApprovalType) {
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState<ApprovalItem<D>[]>([]);
-  const [pagination, setPagination] = useState<LeaveListPaginationMeta | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiClient.getApprovals<D>(type, page, PAGE_SIZE);
-      const data = res.data;
-      if (!data) throw new Error('Could not load approvals.');
-      if (data.items.length === 0 && page > 1) {
-        setPage(Math.max(1, data.pagination.pages));
-        return;
-      }
-      setItems(data.items);
-      setPagination(data.pagination);
-    } catch (e) {
-      setPagination(null);
-      setError(e instanceof Error ? e.message : 'Could not load approvals.');
-    } finally {
-      setLoading(false);
-    }
-  }, [type, page]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  return { items, pagination, loading, error, page, setPage, reload: load };
-}
 
 type ListState<D> = ReturnType<typeof useApprovalList<D>>;
 
@@ -109,17 +75,7 @@ function ListBody<D>({ list, columns, children }: { list: ListState<D>; columns:
         </TableHeader>
         <TableBody>{children}</TableBody>
       </Table>
-      {p && (
-        <div className="flex items-center justify-end gap-3 pt-4">
-          <Button variant="outline" size="sm" disabled={!p.hasPrev || list.loading} onClick={() => list.setPage(list.page - 1)}>
-            Previous
-          </Button>
-          <span className="text-sm text-foreground/70">Page {p.page} of {Math.max(p.pages, 1)}</span>
-          <Button variant="outline" size="sm" disabled={!p.hasNext || list.loading} onClick={() => list.setPage(list.page + 1)}>
-            Next
-          </Button>
-        </div>
-      )}
+      {p && <ApprovalPager pagination={p} page={list.page} loading={list.loading} setPage={list.setPage} />}
     </>
   );
 }
@@ -263,8 +219,8 @@ export default function OversightApprovals() {
                     <TableCell>{item.details.reason ?? '-'}</TableCell>
                     <TableCell>
                       <StageBadges stages={item.stages} />
-                      {item.details.escalated_at && <Badge variant="secondary" className="mt-1 w-fit">Escalated to HR</Badge>}
-                      {item.details.department_rule === 'any' && item.stages.some((s) => (s.stage === 'manager' || s.stage === 'department_head') && s.status === 'pending') && <p className="mt-1 text-xs text-foreground/70">Either approver</p>}
+                      {showEscalated(item) && <Badge variant="secondary" className="mt-1 w-fit">Escalated to HR</Badge>}
+                      {showEitherApprover(item) && <p className="mt-1 text-xs text-foreground/70">Either approver</p>}
                     </TableCell>
                     <TableCell className="text-right">
                       <ActionsMenu label={`leave request from ${personName(item.requested_by)}`}>

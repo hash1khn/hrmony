@@ -1,52 +1,24 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LeaveDecisionDialog, type LeaveDecision } from "@/components/approvals/LeaveDecisionDialog";
 import { StageBadge } from "@/components/approvals/StageBadge";
-import { apiClient } from "@/lib/api";
+import { ApprovalPager } from "@/components/approvals/ApprovalPager";
+import { useApprovalList } from "@/hooks/useApprovalList";
 import { personName } from "@/lib/approvals";
 import { formatDateOnly } from "@/lib/dateUtils";
-import type { ApprovalItem, LeaveApprovalDetails } from "@/types/approval.types";
-import type { LeaveListPaginationMeta } from "@/types/leave.types";
+import type { LeaveApprovalDetails } from "@/types/approval.types";
 
-type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
-
-const PAGE_SIZE = 10;
-
-export function DepartmentApprovalsList({ onDecided }: { onDecided?: () => void }) {
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState<LeaveItem[]>([]);
-  const [pagination, setPagination] = useState<LeaveListPaginationMeta | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function DepartmentApprovalsList({ onDecided, refreshSignal = 0 }: { onDecided?: () => void; refreshSignal?: number }) {
+  const { items, pagination, loading, error, page, setPage, reload: load } = useApprovalList<LeaveApprovalDetails>("leave", "department_head", 10);
   const [decision, setDecision] = useState<LeaveDecision | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiClient.getApprovals<LeaveApprovalDetails>("leave", page, PAGE_SIZE, "department_head");
-      const data = res.data;
-      if (!data) throw new Error("Could not load department approvals.");
-      if (data.items.length === 0 && page > 1) {
-        setPage(Math.max(1, data.pagination.pages));
-        return;
-      }
-      setItems(data.items);
-      setPagination(data.pagination);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load department approvals.");
-    } finally {
-      setLoading(false);
-    }
-  }, [page]);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (refreshSignal > 0) void load();
+  }, [refreshSignal, load]);
 
   if (!error && items.length === 0) return null;
 
@@ -94,15 +66,7 @@ export function DepartmentApprovalsList({ onDecided }: { onDecided?: () => void 
               </div>
             ))}
             {pagination && pagination.pages > 1 && (
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <Button variant="outline" size="sm" disabled={!pagination.hasPrev || loading} onClick={() => setPage(page - 1)}>
-                  Previous
-                </Button>
-                <span className="text-sm text-muted-foreground">Page {pagination.page} of {pagination.pages}</span>
-                <Button variant="outline" size="sm" disabled={!pagination.hasNext || loading} onClick={() => setPage(page + 1)}>
-                  Next
-                </Button>
-              </div>
+              <ApprovalPager pagination={pagination} page={page} loading={loading} setPage={setPage} />
             )}
           </>
         )}
