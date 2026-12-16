@@ -78,7 +78,8 @@ import { isEmployeeUserRole } from '@/lib/attendanceScope';
 import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
 import { EmployeeLeaveOverridesCard } from '@/components/leave/EmployeeLeaveOverridesCard';
 import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
-import { managerNotRequired, showDepartmentHead } from '@/lib/leaveStages';
+import { showDepartmentHead } from '@/lib/leaveStages';
+import { DepartmentHeadStageBadge, ManagerStageBadge } from '@/components/leave/LeaveStageBadges';
 import { stageLabel } from '@/lib/approvals';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
@@ -914,32 +915,8 @@ export default function HRManagerLeaveRequests() {
                           {/* Show approval chain for pending requests */}
                           {request.statusRaw === "pending" && (
                             <div className="flex gap-1 flex-wrap mt-0.5">
-                              <Badge
-                                variant="outline"
-                                className={`text-[10px] px-1.5 py-0 ${
-                                  request.approvedByManager
-                                    ? "border-green-300 text-green-700 bg-green-50"
-                                    : "border-gray-300 text-gray-400"
-                                }`}
-                              >
-                                <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
-                                {managerNotRequired(request)
-                                  ? "Mgr not required"
-                                  : `Mgr ${request.approvedByManager ? "✓" : "…"}`}
-                              </Badge>
-                              {showDepartmentHead(request) && (
-                                <Badge
-                                  variant="outline"
-                                  className={`text-[10px] px-1.5 py-0 ${
-                                    request.approvedByDepartmentHead
-                                      ? "border-green-300 text-green-700 bg-green-50"
-                                      : "border-gray-300 text-gray-400"
-                                  }`}
-                                >
-                                  <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
-                                  Dept head {request.approvedByDepartmentHead ? "✓" : "…"}
-                                </Badge>
-                              )}
+                              <ManagerStageBadge request={request} variant="hrChip" />
+                              <DepartmentHeadStageBadge request={request} variant="hrChip" />
                               <Badge
                                 variant="outline"
                                 className={`text-[10px] px-1.5 py-0 ${
@@ -1686,30 +1663,12 @@ export default function HRManagerLeaveRequests() {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Approval chain</p>
                 <div className="flex items-center justify-between">
                   <span className="text-sm">Manager ({selectedRequest.manager})</span>
-                  {selectedRequest.approvedByManager ? (
-                    <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
-                      <CheckCircle2 className="w-3 h-3 mr-1" /> Approved
-                    </Badge>
-                  ) : managerNotRequired(selectedRequest) ? (
-                    <Badge variant="outline" className="text-gray-400 border-gray-300">Not required</Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-gray-400 border-gray-300">
-                      <Clock3 className="w-3 h-3 mr-1" /> Pending
-                    </Badge>
-                  )}
+                  <ManagerStageBadge request={selectedRequest} variant="hrRow" />
                 </div>
                 {showDepartmentHead(selectedRequest) && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Department head</span>
-                    {selectedRequest.approvedByDepartmentHead ? (
-                      <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
-                        <CheckCircle2 className="w-3 h-3 mr-1" /> Approved
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-gray-400 border-gray-300">
-                        <Clock3 className="w-3 h-3 mr-1" /> Pending
-                      </Badge>
-                    )}
+                    <DepartmentHeadStageBadge request={selectedRequest} variant="hrRow" />
                   </div>
                 )}
                 <div className="flex items-center justify-between">
@@ -1726,7 +1685,7 @@ export default function HRManagerLeaveRequests() {
                 </div>
                 {selectedRequest.pendingStages.some((stage) => stage !== "hr") && (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mt-1">
-                    Still waiting on: {selectedRequest.pendingStages.filter((stage) => stage !== "hr").map(stageLabel).join(", ")}. Your approval records the HR stage. The leave is approved once every required stage is approved. If department approval has been escalated to HR, your approval also completes it.
+                    Still waiting on: {selectedRequest.pendingStages.filter((stage) => stage !== "hr").map(stageLabel).join(", ")}. The leave is approved once every required stage is approved. If department approval has been escalated to HR, your approval also completes it.
                   </p>
                 )}
               </div>

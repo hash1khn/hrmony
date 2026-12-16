@@ -10,7 +10,7 @@ export interface LeaveApprovalSettings {
   escalation_days: number | null;
 }
 
-export type LeaveApprovalSettingsInput = Pick<LeaveApprovalSettings, "department_head" | "rule" | "escalation_days">;
+export type ApprovalStageFilter = "department_head";
 
 export interface ApprovalPerson {
   id: number;

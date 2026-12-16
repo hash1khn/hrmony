@@ -112,7 +112,7 @@ import {
   UnreadCountResponse,
 } from "@/types/notification.types";
 import type { LeaveHalfDaySession } from "@/lib/leaveHalfDay";
-import type { ApprovalPage, ApprovalType, LeaveApprovalSettings, LeaveApprovalSettingsInput } from "@/types/approval.types";
+import type { ApprovalPage, ApprovalStageFilter, ApprovalType, LeaveApprovalSettings } from "@/types/approval.types";
 
 /**
  * Resolves the API origin for `fetch`.
@@ -656,7 +656,7 @@ class ApiClient {
     type: ApprovalType,
     page: number,
     limit: number,
-    stage?: "department_head"
+    stage?: ApprovalStageFilter
   ): Promise<ApiResponse<ApprovalPage<D>>> {
     const q = new URLSearchParams({ type, page: String(page), limit: String(limit) });
     if (stage) q.set("stage", stage);
@@ -668,7 +668,7 @@ class ApiClient {
   }
 
   async updateLeaveApprovalSettings(
-    data: LeaveApprovalSettingsInput
+    data: LeaveApprovalSettings
   ): Promise<ApiResponse<LeaveApprovalSettings>> {
     return this.request<LeaveApprovalSettings>("/approvals/leave-settings", {
       method: "PUT",

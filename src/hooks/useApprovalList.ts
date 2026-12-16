@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiClient } from "@/lib/api";
-import type { ApprovalItem, ApprovalType } from "@/types/approval.types";
+import type { ApprovalItem, ApprovalStageFilter, ApprovalType } from "@/types/approval.types";
 import type { LeaveListPaginationMeta } from "@/types/leave.types";
 
-export function useApprovalList<D>(type: ApprovalType, stage?: "department_head", pageSize = 20) {
+export function useApprovalList<D>(type: ApprovalType, stage?: ApprovalStageFilter, pageSize = 20) {
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<ApprovalItem<D>[]>([]);
   const [pagination, setPagination] = useState<LeaveListPaginationMeta | null>(null);

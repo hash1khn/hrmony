@@ -232,7 +232,7 @@ export default function OrganizationSetup() {
         if (typeof departmentForm.head_id === 'number') {
           departmentData.head_id = departmentForm.head_id;
         }
-
+        
         const result = await dispatch(createDepartmentThunk(departmentData));
         if (createDepartmentThunk.rejected.match(result)) {
           throw new Error(result.payload as string);

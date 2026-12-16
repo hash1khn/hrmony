@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,8 +16,11 @@ export function DepartmentApprovalsList({ onDecided, refreshSignal = 0 }: { onDe
   const { items, pagination, loading, error, page, setPage, reload: load } = useApprovalList<LeaveApprovalDetails>("leave", "department_head", 10);
   const [decision, setDecision] = useState<LeaveDecision | null>(null);
 
+  const seenSignal = useRef(refreshSignal);
   useEffect(() => {
-    if (refreshSignal > 0) void load();
+    if (refreshSignal === seenSignal.current) return;
+    seenSignal.current = refreshSignal;
+    void load();
   }, [refreshSignal, load]);
 
   if (!error && items.length === 0) return null;
