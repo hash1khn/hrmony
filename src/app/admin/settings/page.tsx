@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { User, Bell, Lock, Palette, Sparkles, Ticket } from "lucide-react";
+import { User, Bell, Lock, Palette, Sparkles, Ticket, UserCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/use-toast";
 import AiUsagePanel from "@/components/admin/AiUsagePanel";
 import { UserRole } from "@/types/auth.types";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
+import { ProbationDefaultCard } from "@/components/settings/ProbationDefaultCard";
 import { TicketQuestionsCard } from "@/components/settings/TicketQuestionsCard";
 import {
   NOTIFICATION_CATEGORIES,
@@ -25,6 +26,7 @@ export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
   const hasOrganization = user?.role !== UserRole.SUPER_ADMIN;
+  const showEmployees = user?.role === UserRole.ADMIN;
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -71,6 +73,12 @@ export default function Settings() {
               <TabsTrigger value="tickets" className="rounded-full">
                 <Ticket className="mr-2 h-4 w-4" />
                 Tickets
+              </TabsTrigger>
+            )}
+            {showEmployees && (
+              <TabsTrigger value="employees" className="rounded-full">
+                <UserCheck className="mr-2 h-4 w-4" />
+                Employees
               </TabsTrigger>
             )}
             <TabsTrigger value="security" className="rounded-full">
@@ -177,6 +185,11 @@ export default function Settings() {
           {hasOrganization && (
             <TabsContent value="tickets">
               <TicketQuestionsCard />
+            </TabsContent>
+          )}
+          {showEmployees && (
+            <TabsContent value="employees">
+              <ProbationDefaultCard />
             </TabsContent>
           )}
 

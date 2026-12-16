@@ -40,6 +40,7 @@ import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, dele
 import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreateEmployeeAddons, type EmployeeAddonsForm } from '@/components/EmployeeAddonsFields';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
+import ProbationOnHireField from '@/components/employees/ProbationOnHireField';
 
 interface EmployeeManagementProps {
   showHeader?: boolean;
@@ -81,6 +82,10 @@ export default function EmployeeManagement({
   const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedWorkModel, setSelectedWorkModel] = useState("");
   const [showAddEmployee, setShowAddEmployee] = useState(false);
+  const [probationOnHire, setProbationOnHire] = useState('');
+  useEffect(() => {
+    if (showAddEmployee) setProbationOnHire('');
+  }, [showAddEmployee]);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [bulkImportWorking, setBulkImportWorking] = useState(false);
@@ -234,6 +239,7 @@ export default function EmployeeManagement({
       if (newEmployee.work_model) {
         employeeData.work_model = newEmployee.work_model;
       }
+      if (probationOnHire !== '') employeeData.probation_duration_months = Number(probationOnHire);
       Object.assign(employeeData, toCreateEmployeeAddons(addons));
 
       const result: any = await dispatch(createEmployee(employeeData)).unwrap();
@@ -904,6 +910,9 @@ export default function EmployeeManagement({
                 ))}
               </select>
             </div>
+            {user?.role !== UserRole.SUPER_ADMIN && (
+              <ProbationOnHireField value={probationOnHire} onChange={setProbationOnHire} />
+            )}
             <EmployeeAddonsFields value={addons} onChange={setAddons} showPackage={user?.role === UserRole.ADMIN} />
           </div>
           <DialogFooter>

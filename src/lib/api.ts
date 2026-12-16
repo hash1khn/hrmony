@@ -43,6 +43,7 @@ import {
 import {
   Employee,
   CreateEmployeeDto,
+  ProbationDefault,
   UpdateEmployeeDto,
   EmployeeFilters,
   EmployeeBankDetails,
@@ -830,6 +831,17 @@ class ApiClient {
   async confirmProbation(id: number): Promise<ApiResponse<unknown>> {
     return this.request<unknown>(`/employee/probation/confirm/${id}`, {
       method: "PUT",
+    });
+  }
+
+  async getProbationDefault(): Promise<ApiResponse<ProbationDefault>> {
+    return this.request<ProbationDefault>("/employee/probation/default", { method: "GET" });
+  }
+
+  async setProbationDefault(default_duration_months: number | null): Promise<ApiResponse<ProbationDefault>> {
+    return this.request<ProbationDefault>("/employee/probation/default", {
+      method: "PUT",
+      body: JSON.stringify({ default_duration_months }),
     });
   }
 

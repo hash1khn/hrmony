@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { probationStatusLabel } from '@/constants/employee.constant';
+import { MAX_PROBATION_MONTHS, formatMonths, probationStatusLabel } from '@/constants/employee.constant';
 import type { Employee } from '@/types/employee.types';
 import { formatDateOnly, localDateString } from '@/lib/dateUtils';
 
@@ -20,11 +20,9 @@ const MAX_START = '2099-12-31';
 
 const validStart = (value: string) => value >= MIN_START && value <= MAX_START && value.length === 10;
 
-const formatMonths = (n?: number | null) => (n == null ? '-' : `${n} ${n === 1 ? 'month' : 'months'}`);
-
 const validMonths = (value: string) => {
   const n = Number(value);
-  return value !== '' && Number.isInteger(n) && n >= 1 && n <= 12;
+  return value !== '' && Number.isInteger(n) && n >= 1 && n <= MAX_PROBATION_MONTHS;
 };
 
 export default function ProbationCard({ employee, onChanged }: { employee: Employee; onChanged: () => void }) {

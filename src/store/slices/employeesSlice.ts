@@ -31,6 +31,9 @@ export function buildCreateEmployeeApiPayload(employeeData: any): any {
   if (employeeData.ismanager !== undefined) {
     apiData.ismanager = employeeData.ismanager;
   }
+  if (typeof employeeData.probation_duration_months === 'number') {
+    apiData.probation_duration_months = employeeData.probation_duration_months;
+  }
   if (employeeData.status !== undefined) {
     const statusMap: Record<string, string> = {
       Active: 'employed',
