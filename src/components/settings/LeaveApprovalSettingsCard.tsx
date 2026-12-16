@@ -22,8 +22,10 @@ export function LeaveApprovalSettingsCard() {
   const [departmentHead, setDepartmentHead] = useState(false);
   const [rule, setRule] = useState<LeaveDepartmentRule>("all");
   const [days, setDays] = useState("");
+  const [saved, setSaved] = useState<LeaveApprovalSettings | null>(null);
 
   const apply = (settings: LeaveApprovalSettings) => {
+    setSaved(settings);
     setDepartmentHead(settings.department_head);
     setRule(settings.rule);
     setDays(settings.escalation_days == null ? "" : String(settings.escalation_days));
@@ -49,6 +51,12 @@ export function LeaveApprovalSettingsCard() {
 
   const daysNumber = days.trim() === "" ? null : Number(days);
   const daysInvalid = daysNumber !== null && (!Number.isInteger(daysNumber) || daysNumber < DAYS_MIN || daysNumber > DAYS_MAX);
+
+  const unchanged =
+    saved !== null &&
+    saved.department_head === departmentHead &&
+    saved.rule === rule &&
+    saved.escalation_days === daysNumber;
 
   const handleSave = async () => {
     setSaving(true);
@@ -92,12 +100,12 @@ export function LeaveApprovalSettingsCard() {
           <div className="flex items-center justify-between">
             <div>
               <Label htmlFor="leave-dept-head">Department head approval</Label>
-              <p className="text-sm text-muted-foreground">The head of the employee's department must approve leave.</p>
+              <p className="text-sm text-muted-foreground">Add the head of the employee&apos;s department as an approver.</p>
             </div>
             <Switch id="leave-dept-head" checked={departmentHead} disabled={saving} onCheckedChange={setDepartmentHead} />
           </div>
 
-          <fieldset className="space-y-2" disabled={saving}>
+          <fieldset className="space-y-2" disabled={saving || !departmentHead}>
             <legend className="text-sm font-medium">When there is a line manager and a department head</legend>
             <label className="flex items-center gap-2 text-sm">
               <input type="radio" name="leave-rule" checked={rule === "all"} onChange={() => setRule("all")} />
@@ -134,7 +142,7 @@ export function LeaveApprovalSettingsCard() {
 
           {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
 
-          <Button className="rounded-full" disabled={saving || daysInvalid} onClick={() => void handleSave()}>
+          <Button className="rounded-full" disabled={saving || daysInvalid || unchanged} onClick={() => void handleSave()}>
             Save
           </Button>
         </div>

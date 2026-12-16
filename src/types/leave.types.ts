@@ -131,5 +131,7 @@ export interface HrLeaveRequestRow {
   approvedByManager: boolean;
   /** true when an HR / admin user has already given their approval */
   approvedByHr: boolean;
+  approvedByDepartmentHead: boolean;
+  pendingStages: string[];
 }
 

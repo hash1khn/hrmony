@@ -285,7 +285,7 @@ export default function OversightApprovals() {
                     <TableCell>
                       <StageBadges stages={item.stages} />
                       {item.details.escalated_at && <Badge variant="secondary" className="mt-1 w-fit">Escalated to HR</Badge>}
-                      {item.details.department_rule === 'any' && <p className="mt-1 text-xs text-foreground/70">Either approver</p>}
+                      {item.details.department_rule === 'any' && item.stages.some((s) => s.stage === 'manager' || s.stage === 'department_head') && <p className="mt-1 text-xs text-foreground/70">Either approver</p>}
                     </TableCell>
                     <TableCell className="text-right">
                       <ActionsMenu label={`leave request from ${personName(item.requested_by)}`}>

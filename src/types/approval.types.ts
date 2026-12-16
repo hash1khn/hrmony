@@ -39,8 +39,8 @@ export interface LeaveApprovalDetails {
   end_date: string;
   reason: string | null;
   department: string | null;
-  escalated_at?: string | null;
-  department_rule?: LeaveDepartmentRule;
+  escalated_at: string | null;
+  department_rule: LeaveDepartmentRule;
 }
 
 export interface PayrollApprovalDetails {

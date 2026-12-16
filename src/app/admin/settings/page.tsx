@@ -28,6 +28,7 @@ export default function Settings() {
   const { toast } = useToast();
   const hasOrganization = user?.role !== UserRole.SUPER_ADMIN;
   const showEmployees = user?.role === UserRole.ADMIN;
+  const showLeaveApprovals = user?.role === UserRole.ADMIN;
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -82,7 +83,7 @@ export default function Settings() {
                 Employees
               </TabsTrigger>
             )}
-            {showEmployees && (
+            {showLeaveApprovals && (
               <TabsTrigger value="leave-approvals" className="rounded-full">
                 <CalendarCheck className="mr-2 h-4 w-4" />
                 Leave approvals
@@ -199,7 +200,7 @@ export default function Settings() {
               <ProbationDefaultCard />
             </TabsContent>
           )}
-          {showEmployees && (
+          {showLeaveApprovals && (
             <TabsContent value="leave-approvals">
               <LeaveApprovalSettingsCard />
             </TabsContent>
