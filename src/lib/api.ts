@@ -111,6 +111,7 @@ import {
   NotificationPreferencesResponse,
   UnreadCountResponse,
 } from "@/types/notification.types";
+import type { LeaveHalfDaySession } from "@/lib/leaveHalfDay";
 import type { ApprovalPage, ApprovalType } from "@/types/approval.types";
 
 /**
@@ -667,6 +668,7 @@ class ApiClient {
     reason?: string;
     /** HR/Admin only — target user id (same as employees.user_id) */
     employee_id?: number;
+    half_day_session?: LeaveHalfDaySession;
   }): Promise<ApiResponse<any>> {
     return this.request<any>("/leaves/apply", {
       method: "POST",
