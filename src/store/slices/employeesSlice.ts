@@ -46,6 +46,16 @@ export function buildCreateEmployeeApiPayload(employeeData: any): any {
   if (employeeData.work_model) {
     apiData.work_model = employeeData.work_model;
   }
+  if (Array.isArray(employeeData.allowances) && employeeData.allowances.length > 0) {
+    apiData.allowances = employeeData.allowances;
+  }
+  if (
+    employeeData.package &&
+    typeof employeeData.package === 'object' &&
+    Object.keys(employeeData.package).length > 0
+  ) {
+    apiData.package = employeeData.package;
+  }
 
   Object.keys(apiData).forEach((key) => {
     if (
@@ -261,9 +271,7 @@ export const createEmployee = createAsyncThunk(
     try {
       const apiData = buildCreateEmployeeApiPayload(employeeData);
 
-      console.log('Creating employee with data:', JSON.stringify(apiData, null, 2));
       const response = await apiClient.createEmployee(apiData);
-      console.log('Create employee response:', JSON.stringify(response, null, 2));
       
       if (response && response.data) {
         const transformedEmployee = transformEmployeeFromAPI(response.data);

@@ -37,6 +37,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, deleteEmployee, setSelectedEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
+import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreateEmployeeAddons, type EmployeeAddonsForm } from '@/components/EmployeeAddonsFields';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 
@@ -101,6 +102,11 @@ export default function EmployeeManagement({
     role: 'employee' as 'employee' | 'hr_manager',
     work_model: '',
   });
+  const [addons, setAddons] = useState<EmployeeAddonsForm>(emptyEmployeeAddons);
+
+  useEffect(() => {
+    if (showAddEmployee) setAddons(emptyEmployeeAddons());
+  }, [showAddEmployee]);
 
   const statuses = ["All", "Active", "Inactive", "On Leave"];
 
@@ -199,6 +205,15 @@ export default function EmployeeManagement({
       return;
     }
 
+    if (invalidAddonAmounts(addons)) {
+      toast({
+        title: "Invalid amount",
+        description: "Add-on amounts must be numbers of 0 or more with up to 2 decimals.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const employeeData: any = {
         email: newEmployee.email,
@@ -219,10 +234,9 @@ export default function EmployeeManagement({
       if (newEmployee.work_model) {
         employeeData.work_model = newEmployee.work_model;
       }
+      Object.assign(employeeData, toCreateEmployeeAddons(addons));
 
-      console.log('Dispatching createEmployee with:', employeeData);
       const result: any = await dispatch(createEmployee(employeeData)).unwrap();
-      console.log('Create employee result:', result);
       
       // Store credentials if temporary password is provided
       if (result.temporaryPassword) {
@@ -767,7 +781,7 @@ export default function EmployeeManagement({
 
       {/* Add Employee Dialog */}
       <Dialog open={showAddEmployee} onOpenChange={setShowAddEmployee}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlus className="w-5 h-5" />
@@ -890,6 +904,7 @@ export default function EmployeeManagement({
                 ))}
               </select>
             </div>
+            <EmployeeAddonsFields value={addons} onChange={setAddons} showPackage={user?.role === UserRole.ADMIN} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
