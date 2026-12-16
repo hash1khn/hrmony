@@ -48,6 +48,7 @@ const DashboardHeader = () => {
           "Leave Requests",
           "Payroll",
           "Tickets",
+          "Recruitment",
           "Shifts",
           "Approvals",
           "Reports",
@@ -100,6 +101,7 @@ const DashboardHeader = () => {
           Shifts: "/admin/shifts",
           Payroll: "/admin/payroll",
           Tickets: "/admin/tickets",
+          Recruitment: "/admin/recruitment",
           Approvals: "/admin/approvals",
           Reports: "/admin/reports",
         };

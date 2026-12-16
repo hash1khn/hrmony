@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { User, Bell, Lock, Palette, Sparkles, UserCheck } from "lucide-react";
+import { User, Bell, Lock, Palette, Sparkles, Ticket, UserCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import AiUsagePanel from "@/components/admin/AiUsagePanel";
 import { UserRole } from "@/types/auth.types";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import { ProbationDefaultCard } from "@/components/settings/ProbationDefaultCard";
+import { TicketQuestionsCard } from "@/components/settings/TicketQuestionsCard";
 import {
   NOTIFICATION_CATEGORIES,
   type NotificationCategory,
@@ -24,7 +25,7 @@ const ADMIN_OWN_CATEGORIES: readonly NotificationCategory[] = ["tickets"];
 export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const showAiUsage = user?.role !== UserRole.SUPER_ADMIN;
+  const hasOrganization = user?.role !== UserRole.SUPER_ADMIN;
   const showEmployees = user?.role === UserRole.ADMIN;
 
   const [firstName, setFirstName] = useState("");
@@ -68,6 +69,12 @@ export default function Settings() {
               <Bell className="mr-2 h-4 w-4" />
               Notifications
             </TabsTrigger>
+            {hasOrganization && (
+              <TabsTrigger value="tickets" className="rounded-full">
+                <Ticket className="mr-2 h-4 w-4" />
+                Tickets
+              </TabsTrigger>
+            )}
             {showEmployees && (
               <TabsTrigger value="employees" className="rounded-full">
                 <UserCheck className="mr-2 h-4 w-4" />
@@ -82,7 +89,7 @@ export default function Settings() {
               <Palette className="mr-2 h-4 w-4" />
               Appearance
             </TabsTrigger>
-            {showAiUsage && (
+            {hasOrganization && (
               <TabsTrigger value="ai-usage" className="rounded-full">
                 <Sparkles className="mr-2 h-4 w-4" />
                 AI usage
@@ -175,6 +182,11 @@ export default function Settings() {
             </div>
           </TabsContent>
 
+          {hasOrganization && (
+            <TabsContent value="tickets">
+              <TicketQuestionsCard />
+            </TabsContent>
+          )}
           {showEmployees && (
             <TabsContent value="employees">
               <ProbationDefaultCard />
@@ -259,7 +271,7 @@ export default function Settings() {
             </Card>
           </TabsContent>
 
-          {showAiUsage && (
+          {hasOrganization && (
             <TabsContent value="ai-usage">
               <AiUsagePanel />
             </TabsContent>

@@ -488,7 +488,7 @@ export default function EmployeeProfilePage() {
                   const name = (b.leave_types as any)?.name ?? 'Leave';
                   const allocated = (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
                   const used = Number(b.used) || 0;
-                  return <LeaveBalanceBar key={b.id} name={name} used={used} allocated={allocated} />;
+                  return <LeaveBalanceBar key={b.id ?? `projected-${b.leave_type_id}`} name={name} used={used} allocated={allocated} />;
                 })}
               </div>
             )}

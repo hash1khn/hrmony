@@ -87,11 +87,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   const mergedMyLeaveBalances = useMemo(
     () =>
       mergeLeaveTypesWithBalanceRecords(
-        leaveTypes.map((lt) => ({
-          id: lt.id,
-          name: lt.name,
-          annual_allowance: lt.annual_allowance,
-        })),
+        leaveTypes,
         myLeaveBalances,
         balanceYear,
       ),
@@ -444,7 +440,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                         </p>
                         {b.fromPolicy ? (
                           <p className="text-xs text-muted-foreground mt-2">
-                            No balance record for {balanceYear} yet — default from leave type.
+                            No balance record for {balanceYear} yet: your entitlement for this leave type.
                           </p>
                         ) : null}
                       </CardContent>

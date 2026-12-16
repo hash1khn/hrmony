@@ -57,6 +57,9 @@ import {
   PaginatedTicketResponse,
   TicketComment,
   PaginatedTicketComments,
+  TicketAnswer,
+  TicketQuestion,
+  TicketQuestionInput,
 } from "@/types/ticket.types";
 import {
   Attendance,
@@ -71,6 +74,7 @@ import {
   Payroll,
   PayrollWithDetails,
   PayrollRun,
+  RevertibleRunStatus,
   CreatePayrollDto,
   UpdatePayrollDto,
   PayrollQueryDto,
@@ -79,6 +83,7 @@ import {
   UpdateRunEmployeeDto,
   OrgPayrollSettings,
   Allowance,
+  AllowanceList,
   CreateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
@@ -90,6 +95,7 @@ import {
   JobQueryDto,
   Candidate,
   CandidateQueryDto,
+  ApplicationStatusHistoryEntry,
 } from "@/types/job.types";
 import {
   Announcement,
@@ -140,6 +146,15 @@ const NO_REFRESH_PATHS = new Set([
   "/auth/reset-password",
   "/auth/verify-token",
 ]);
+
+export type LeaveOverride = {
+  id: number;
+  employee_id: number;
+  leave_type_id: number;
+  annual_allowance: number | null;
+  is_eligible: boolean;
+  updated_at: string;
+};
 
 interface RawTicketComment {
   id: number;
@@ -1090,7 +1105,12 @@ class ApiClient {
       }));
     }
 
+    if (Array.isArray(ticket.ticket_answers)) {
+      transformed.answers = ticket.ticket_answers as TicketAnswer[];
+    }
+
     // Remove backend-specific fields
+    delete transformed.ticket_answers;
     delete transformed.ticket_status_history;
     delete transformed.users_tickets_assigned_toTousers;
     delete transformed.users_tickets_resolved_byTousers;
@@ -1381,6 +1401,33 @@ class ApiClient {
     return this.request<null>(`/ticket/delete/${id}`, { method: "DELETE" });
   }
 
+  async getTicketQuestions(category: string): Promise<ApiResponse<TicketQuestion[]>> {
+    return this.request<TicketQuestion[]>(
+      `/ticket/questions?category=${encodeURIComponent(category)}`
+    );
+  }
+
+  async createTicketQuestion(input: TicketQuestionInput): Promise<ApiResponse<TicketQuestion>> {
+    return this.request<TicketQuestion>("/ticket/questions", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  async updateTicketQuestion(
+    id: number,
+    input: Omit<TicketQuestionInput, 'category'>
+  ): Promise<ApiResponse<TicketQuestion>> {
+    return this.request<TicketQuestion>(`/ticket/questions/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    });
+  }
+
+  async deleteTicketQuestion(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/ticket/questions/${id}`, { method: "DELETE" });
+  }
+
   private fullName(
     user: { first_name?: string | null; last_name?: string | null } | null | undefined
   ): string | null {
@@ -1594,6 +1641,10 @@ class ApiClient {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/mark-paid`, { method: "POST" });
   }
 
+  async revertRun(runId: number, reason: string, fromStatus: RevertibleRunStatus): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/revert`, { method: "POST", body: JSON.stringify({ reason, from_status: fromStatus }) });
+  }
+
   // ── Payroll Settings ────────────────────────────────────────────────────
   async getPayrollSettings(): Promise<ApiResponse<OrgPayrollSettings>> {
     return this.request<OrgPayrollSettings>(`/organization/payroll-settings`, { method: "GET" });
@@ -1607,8 +1658,12 @@ class ApiClient {
   }
 
   // ── Allowances ───────────────────────────────────────────────────────────
-  async getOrgAllowances(): Promise<ApiResponse<Allowance[]>> {
-    return this.request<Allowance[]>(`/payroll/allowances`, { method: "GET" });
+  async getOrgAllowances(params?: { is_active?: boolean; limit?: number }): Promise<ApiResponse<AllowanceList>> {
+    const qs = new URLSearchParams();
+    if (params?.is_active !== undefined) qs.set("is_active", String(params.is_active));
+    if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+    const query = qs.toString();
+    return this.request<AllowanceList>(`/payroll/allowances${query ? `?${query}` : ""}`, { method: "GET" });
   }
 
   async createAllowance(data: CreateAllowanceDto): Promise<ApiResponse<Allowance>> {
@@ -1770,6 +1825,23 @@ class ApiClient {
     });
   }
 
+  async getLeaveOverrides(employeeId: number): Promise<ApiResponse<LeaveOverride[]>> {
+    return this.request<LeaveOverride[]>(`/leaves/overrides?employee_id=${employeeId}`, {
+      method: "GET",
+    });
+  }
+
+  async upsertLeaveOverride(data: Omit<LeaveOverride, "id" | "updated_at">): Promise<ApiResponse<LeaveOverride>> {
+    return this.request<LeaveOverride>(`/leaves/overrides`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteLeaveOverride(id: number): Promise<ApiResponse<{ id: number }>> {
+    return this.request<{ id: number }>(`/leaves/overrides/${id}`, { method: "DELETE" });
+  }
+
   // ── Leave Report ────────────────────────────────────────────
   async getLeaveReport(query?: {
     year?: number;
@@ -1873,6 +1945,16 @@ class ApiClient {
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
+  }
+
+  async getApplicationStatusHistory(
+    jobId: number,
+    applicationId: number,
+  ): Promise<ApiResponse<ApplicationStatusHistoryEntry[]>> {
+    return this.request<ApplicationStatusHistoryEntry[]>(
+      `/jobs/${jobId}/candidates/${applicationId}/status-history`,
+      { method: "GET" },
+    );
   }
 
   async retryScreening(jobId: number, applicationIds: number[]): Promise<ApiResponse<any>> {

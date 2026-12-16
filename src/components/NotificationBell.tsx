@@ -36,6 +36,13 @@ function resolveLink(notif: Notification, role: string): string {
       default:            return `/employee`;
     }
   }
+  if (
+    kind === NOTIFICATION_SOURCE_KIND.EMPLOYEE &&
+    id &&
+    (role === "admin" || role === "hr_manager")
+  ) {
+    return `/hr-manager/employees/${id}`;
+  }
   return "/";
 }
 
