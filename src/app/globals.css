@@ -82,6 +82,8 @@
 
   html:has([data-landing-page]) {
     scroll-snap-type: y mandatory;
+    /* Landing sections carry their own scroll-mt-24; a page-level padding would stack on it. */
+    scroll-padding-top: 0;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -94,6 +96,11 @@
     scroll-snap-align: start;
     scroll-snap-stop: always;
     min-height: calc(100svh - 5rem);
+  }
+
+  /* The footer sits outside <main>; without a snap point of its own, mandatory snapping never lets it into view. */
+  [data-landing-page] > footer {
+    scroll-snap-align: end;
   }
 
   :root {

@@ -275,6 +275,9 @@ const DashboardHeader = () => {
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="dashboard-mobile-menu"
                 className="bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-foreground rounded-full w-10 h-10 shadow-sm"
               >
                 {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -287,6 +290,7 @@ const DashboardHeader = () => {
       {/* Mobile Navigation */}
       {isMobileMenuOpen && (
         <motion.div
+          id="dashboard-mobile-menu"
           initial={{ height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
