@@ -168,7 +168,7 @@ export default function NotificationBell({ className = "", buttonClassName = "" 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute right-0 top-14 z-[9998] w-[360px] max-w-[calc(100vw-1rem)] bg-white/80 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/30 overflow-hidden"
+            className="absolute right-0 top-14 z-[9998] w-[360px] max-w-[calc(100vw-1rem)] bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/30 overflow-hidden"
             style={{ boxShadow: "0 20px 40px -8px rgba(0,0,0,0.18), 0 0 0 1px rgba(255,255,255,0.3)" }}
           >
             {/* Header */}
