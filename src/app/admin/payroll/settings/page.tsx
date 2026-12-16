@@ -82,6 +82,7 @@ import type {
   CreateBonusDto,
   BonusType,
   UpsertPackageDto,
+  EmployeeAllowance,
 } from "@/types/payroll.types";
 import type { Employee } from "@/types/employee.types";
 
@@ -412,11 +413,17 @@ export default function PayrollSettingsPage() {
   const employeePackage = useAppSelector((state) => state.payroll.employeePackage);
   const packageLoading = useAppSelector((state) => state.payroll.packageLoading);
   const [pkgEmployeeId, setPkgEmployeeId] = useState<string>("");
-  const [pkgForm, setPkgForm] = useState<UpsertPackageDto>({ base_salary: 0, medical_insurance_amount: 0, medical_insurance_limit: 0, opd_amount: 0, opd_balance: 0 });
+  const [pkgForm, setPkgForm] = useState<UpsertPackageDto>({ medical_insurance_amount: 0, medical_insurance_limit: 0, opd_amount: 0, opd_balance: 0 });
   const [pkgSaving, setPkgSaving] = useState(false);
 
   // ── Assign Allowances section ──────────────────────────────────────────
   const employeeAllowances = useAppSelector((state) => state.payroll.employeeAllowances);
+  const defaultAmountFor = (allowanceId: number) => {
+    const allowance = allowances.find((a) => a.id === allowanceId);
+    return allowance ? fmtPKR(Number(allowance.amount)) : '—';
+  };
+  const isAssignmentActive = (ea: EmployeeAllowance) =>
+    !ea.effective_to || new Date(ea.effective_to) > new Date();
   const empAllowancesLoading = useAppSelector((state) => state.payroll.empAllowancesLoading);
   const [assignEmpId, setAssignEmpId] = useState<string>("");
   const [assignAllowanceId, setAssignAllowanceId] = useState<string>("");
@@ -631,7 +638,6 @@ export default function PayrollSettingsPage() {
   useEffect(() => {
     if (employeePackage) {
       setPkgForm({
-        base_salary: Number(employeePackage.base_salary ?? 0),
         medical_insurance_amount: Number(employeePackage.medical_insurance_amount ?? 0),
         medical_insurance_limit: Number(employeePackage.medical_insurance_limit ?? 0),
         opd_amount: Number(employeePackage.opd_amount ?? 0),
@@ -667,7 +673,7 @@ export default function PayrollSettingsPage() {
       const result = await dispatch(assignAllowanceToEmployee({
         employee_id: Number(assignEmpId),
         allowance_id: Number(assignAllowanceId),
-        custom_amount: assignCustomAmount ? Number(assignCustomAmount) : undefined,
+        amount: assignCustomAmount ? Number(assignCustomAmount) : undefined,
       }));
       if (assignAllowanceToEmployee.rejected.match(result)) throw new Error(result.payload as string);
       toast({ title: "Allowance assigned." });
@@ -1138,9 +1144,9 @@ export default function PayrollSettingsPage() {
                     {employeeAllowances.map((ea) => (
                       <TableRow key={ea.id}>
                         <TableCell className="font-medium">{ea.allowance?.name ?? `Allowance #${ea.allowance_id}`}</TableCell>
-                        <TableCell className="text-right">{ea.allowance ? fmtPKR(Number(ea.allowance.amount)) : '—'}</TableCell>
-                        <TableCell className="text-right">{ea.custom_amount != null ? fmtPKR(Number(ea.custom_amount)) : <span className="text-muted-foreground italic text-sm">default</span>}</TableCell>
-                        <TableCell><Badge variant={ea.is_active ? "default" : "secondary"}>{ea.is_active ? "Active" : "Inactive"}</Badge></TableCell>
+                        <TableCell className="text-right">{defaultAmountFor(ea.allowance_id)}</TableCell>
+                        <TableCell className="text-right">{ea.amount != null ? fmtPKR(Number(ea.amount)) : <span className="text-muted-foreground italic text-sm">default</span>}</TableCell>
+                        <TableCell><Badge variant={isAssignmentActive(ea) ? "default" : "secondary"}>{isAssignmentActive(ea) ? "Active" : "Ended"}</Badge></TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleRevokeAllowance(ea.id)} disabled={revokingId === ea.id}>
                             {revokingId === ea.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
@@ -1184,7 +1190,7 @@ export default function PayrollSettingsPage() {
               ) : (
                 <div className="space-y-4 pt-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="space-y-2"><Label>Base Salary (PKR)</Label><Input type="number" min={0} placeholder="e.g. 50000" value={pkgForm.base_salary || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, base_salary: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">Base salary is the employee&apos;s salary, edited on their profile.</p>
                     <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.medical_insurance_amount}</Label><Input type="number" min={0} placeholder="e.g. 5000" value={pkgForm.medical_insurance_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
                     <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.medical_insurance_limit}</Label><Input type="number" min={0} placeholder="e.g. 100000" value={pkgForm.medical_insurance_limit || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_limit: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
                     <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.opd_amount}</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>

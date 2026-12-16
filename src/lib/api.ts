@@ -1724,7 +1724,7 @@ class ApiClient {
   }
 
   // ── Employee Allowance Assignments ────────────────────────────────────────
-  async assignAllowance(data: { employee_id: number; allowance_id: number; custom_amount?: number }): Promise<ApiResponse<any>> {
+  async assignAllowance(data: { employee_id: number; allowance_id: number; amount?: number }): Promise<ApiResponse<any>> {
     return this.request<any>(`/payroll/allowances/assign`, {
       method: "POST",
       body: JSON.stringify(data),

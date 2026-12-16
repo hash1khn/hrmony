@@ -1,6 +1,6 @@
 import type { UpsertPackageDto } from '@/types/payroll.types';
 
-export type PackageKey = Exclude<keyof UpsertPackageDto, 'base_salary'>;
+export type PackageKey = keyof UpsertPackageDto;
 
 export const PACKAGE_FIELD_LABELS: Record<PackageKey, string> = {
   medical_insurance_amount: 'Medical Insurance Amount (PKR)',
