@@ -2,6 +2,17 @@ import type { LeaveListPaginationMeta } from "@/types/leave.types";
 
 export type ApprovalType = "leave" | "payroll_run";
 
+export type LeaveDepartmentRule = "all" | "any";
+
+export interface LeaveApprovalSettings {
+  department_head: boolean;
+  rule: LeaveDepartmentRule;
+  escalation_days: number | null;
+  updated_at: string | null;
+}
+
+export type LeaveApprovalSettingsInput = Pick<LeaveApprovalSettings, "department_head" | "rule" | "escalation_days">;
+
 export interface ApprovalPerson {
   id: number;
   first_name: string | null;
@@ -28,6 +39,8 @@ export interface LeaveApprovalDetails {
   end_date: string;
   reason: string | null;
   department: string | null;
+  escalated_at?: string | null;
+  department_rule?: LeaveDepartmentRule;
 }
 
 export interface PayrollApprovalDetails {

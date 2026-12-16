@@ -282,7 +282,11 @@ export default function OversightApprovals() {
                     <TableCell>{item.details.leave_type ?? '-'}</TableCell>
                     <TableCell>{formatDateOnly(item.details.start_date)} - {formatDateOnly(item.details.end_date)}</TableCell>
                     <TableCell>{item.details.reason ?? '-'}</TableCell>
-                    <TableCell><StageBadges stages={item.stages} /></TableCell>
+                    <TableCell>
+                      <StageBadges stages={item.stages} />
+                      {item.details.escalated_at && <Badge variant="secondary" className="mt-1 w-fit">Escalated to HR</Badge>}
+                      {item.details.department_rule === 'any' && <p className="mt-1 text-xs text-foreground/70">Either approver</p>}
+                    </TableCell>
                     <TableCell className="text-right">
                       <ActionsMenu label={`leave request from ${personName(item.requested_by)}`}>
                         <DropdownMenuItem onClick={() => openHistory(`Leave request from ${personName(item.requested_by)}`, item)}>

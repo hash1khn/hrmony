@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { User, Bell, Lock, Palette, Sparkles, Ticket, UserCheck } from "lucide-react";
+import { User, Bell, Lock, Palette, Sparkles, Ticket, UserCheck, CalendarCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import AiUsagePanel from "@/components/admin/AiUsagePanel";
 import { UserRole } from "@/types/auth.types";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import { ProbationDefaultCard } from "@/components/settings/ProbationDefaultCard";
+import { LeaveApprovalSettingsCard } from "@/components/settings/LeaveApprovalSettingsCard";
 import { TicketQuestionsCard } from "@/components/settings/TicketQuestionsCard";
 import {
   NOTIFICATION_CATEGORIES,
@@ -79,6 +80,12 @@ export default function Settings() {
               <TabsTrigger value="employees" className="rounded-full">
                 <UserCheck className="mr-2 h-4 w-4" />
                 Employees
+              </TabsTrigger>
+            )}
+            {showEmployees && (
+              <TabsTrigger value="leave-approvals" className="rounded-full">
+                <CalendarCheck className="mr-2 h-4 w-4" />
+                Leave approvals
               </TabsTrigger>
             )}
             <TabsTrigger value="security" className="rounded-full">
@@ -190,6 +197,11 @@ export default function Settings() {
           {showEmployees && (
             <TabsContent value="employees">
               <ProbationDefaultCard />
+            </TabsContent>
+          )}
+          {showEmployees && (
+            <TabsContent value="leave-approvals">
+              <LeaveApprovalSettingsCard />
             </TabsContent>
           )}
 

@@ -43,6 +43,7 @@ import {
   UpdatePenaltyDto,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
+import { apiClient } from '@/lib/api';
 import { formatDateOnly } from '@/lib/dateUtils';
 import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
 import AddPolicyModal from '@/components/AddPolicyModal';
@@ -50,6 +51,8 @@ import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
 import AddTaxSlabModal from '@/components/AddTaxSlabModal';
 import AddShiftModal from '@/components/AddShiftModal';
+
+const NO_HEAD = 'none';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -201,7 +204,47 @@ export default function OrganizationSetup() {
   const [showAddDepartment, setShowAddDepartment] = useState(false);
   const [showEditDepartment, setShowEditDepartment] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
-  const [departmentForm, setDepartmentForm] = useState({ name: '', description: '' });
+  const [departmentForm, setDepartmentForm] = useState({ name: '', description: '', head_id: NO_HEAD });
+  const [headOptions, setHeadOptions] = useState<{ id: number; name: string }[]>([]);
+
+  useEffect(() => {
+    apiClient
+      .searchEmployees({ page: 1, limit: 100, employment_status: 'employed' })
+      .then((res) => {
+        const options = (res.data?.items ?? [])
+          .filter((e) => e.ismanager === true || ['admin', 'hr_manager'].includes(e.users_employees_user_idTousers?.role ?? ''))
+          .map((e) => {
+            const u = e.users_employees_user_idTousers ?? {};
+            return { id: Number(e.user_id), name: [u.first_name, u.last_name].filter(Boolean).join(' ') || `User ${e.user_id}` };
+          });
+        setHeadOptions(options);
+      })
+      .catch(() => setHeadOptions([]));
+  }, []);
+
+  const headChoices =
+    editingDepartment?.head && !headOptions.some((o) => o.id === editingDepartment.head!.id)
+      ? [...headOptions, { id: editingDepartment.head.id, name: [editingDepartment.head.first_name, editingDepartment.head.last_name].filter(Boolean).join(' ') }]
+      : headOptions;
+
+  const headSelect = (id: string) => (
+    <div className="space-y-2">
+      <Label htmlFor={id}>Department head</Label>
+      <Select value={departmentForm.head_id} onValueChange={(value) => setDepartmentForm({ ...departmentForm, head_id: value })}>
+        <SelectTrigger id={id}>
+          <SelectValue placeholder="No department head" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NO_HEAD}>No department head</SelectItem>
+          {headChoices.map((o) => (
+            <SelectItem key={o.id} value={String(o.id)}>{o.name}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
+  const headIdValue = () => (departmentForm.head_id === NO_HEAD ? null : Number(departmentForm.head_id));
 
 
   const handleAddDepartment = async () => {
@@ -210,13 +253,14 @@ export default function OrganizationSetup() {
         const departmentData: CreateDepartmentDto = {
           name: departmentForm.name,
           description: departmentForm.description || undefined,
+          head_id: headIdValue(),
         };
-        
+
         const result = await dispatch(createDepartmentThunk(departmentData));
         if (createDepartmentThunk.rejected.match(result)) {
           throw new Error(result.payload as string);
         }
-        setDepartmentForm({ name: '', description: '' });
+        setDepartmentForm({ name: '', description: '', head_id: NO_HEAD });
         setShowAddDepartment(false);
         toast({
           title: "Department Added",
@@ -240,7 +284,8 @@ export default function OrganizationSetup() {
     setEditingDepartment(department);
     setDepartmentForm({
       name: department.name,
-      description: department.description || ''
+      description: department.description || '',
+      head_id: department.head_id != null ? String(department.head_id) : NO_HEAD,
     });
     setShowEditDepartment(true);
   };
@@ -251,15 +296,16 @@ export default function OrganizationSetup() {
         const updateData: UpdateDepartmentDto = {
           name: departmentForm.name,
           description: departmentForm.description || undefined,
+          head_id: headIdValue(),
         };
-        
+
         const result = await dispatch(updateDepartmentThunk({ id: editingDepartment.id, data: updateData }));
         if (updateDepartmentThunk.rejected.match(result)) {
           throw new Error(result.payload as string);
         }
         setShowEditDepartment(false);
         setEditingDepartment(null);
-        setDepartmentForm({ name: '', description: '' });
+        setDepartmentForm({ name: '', description: '', head_id: NO_HEAD });
         toast({
           title: "Department Updated",
           description: `${departmentForm.name} department has been updated successfully.`,
@@ -930,6 +976,11 @@ export default function OrganizationSetup() {
                                   <div className="text-sm text-muted-foreground">
                                     Created {new Date(dept.created_at).toLocaleDateString()}
                                   </div>
+                                  {dept.head && (
+                                    <div className="text-sm text-muted-foreground">
+                                      Head: {[dept.head.first_name, dept.head.last_name].filter(Boolean).join(' ')}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </TableCell>
@@ -1876,6 +1927,7 @@ export default function OrganizationSetup() {
                 onChange={(e) => setDepartmentForm({...departmentForm, description: e.target.value})}
               />
             </div>
+            {headSelect('dept-head')}
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
@@ -1930,6 +1982,7 @@ export default function OrganizationSetup() {
                 onChange={(e) => setDepartmentForm({...departmentForm, description: e.target.value})}
               />
             </div>
+            {headSelect('edit-dept-head')}
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>

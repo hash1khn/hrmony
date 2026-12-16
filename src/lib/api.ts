@@ -112,7 +112,7 @@ import {
   UnreadCountResponse,
 } from "@/types/notification.types";
 import type { LeaveHalfDaySession } from "@/lib/leaveHalfDay";
-import type { ApprovalPage, ApprovalType } from "@/types/approval.types";
+import type { ApprovalPage, ApprovalType, LeaveApprovalSettings, LeaveApprovalSettingsInput } from "@/types/approval.types";
 
 /**
  * Resolves the API origin for `fetch`.
@@ -659,6 +659,19 @@ class ApiClient {
   ): Promise<ApiResponse<ApprovalPage<D>>> {
     const q = new URLSearchParams({ type, page: String(page), limit: String(limit) });
     return this.request<ApprovalPage<D>>(`/approvals?${q.toString()}`, { method: "GET" });
+  }
+
+  async getLeaveApprovalSettings(): Promise<ApiResponse<LeaveApprovalSettings>> {
+    return this.request<LeaveApprovalSettings>("/approvals/leave-settings", { method: "GET" });
+  }
+
+  async updateLeaveApprovalSettings(
+    data: LeaveApprovalSettingsInput
+  ): Promise<ApiResponse<LeaveApprovalSettings>> {
+    return this.request<LeaveApprovalSettings>("/approvals/leave-settings", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
   }
 
   async applyLeave(data: {
