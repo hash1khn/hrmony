@@ -74,8 +74,8 @@ export function LeaveApprovalSettingsCard() {
     <Card data-testid="leave-approval-settings-card" className="glass rounded-3xl p-8 border-0">
       <h3 className="text-xl font-semibold mb-2">Leave approvals</h3>
       <p className="text-sm text-muted-foreground mb-6">
-        HR always approves leave. These settings choose who must approve first. They apply to new and edited requests;
-        requests already waiting keep the settings they were made under.
+        HR always approves leave. The department head and approval rule apply to new and edited requests; requests
+        already waiting keep the ones they were made under.
       </p>
 
       {loading ? (
@@ -124,7 +124,8 @@ export function LeaveApprovalSettingsCard() {
               onChange={(e) => setDays(e.target.value)}
             />
             <p className="text-sm text-muted-foreground">
-              Leave empty to turn escalation off. Otherwise HR can decide on the department side after this many days.
+              Leave empty to turn escalation off. Otherwise HR can also decide the department side of any waiting request
+              this many days after it was made or edited, or after this save, whichever is later.
             </p>
             {daysInvalid && (
               <p role="alert" className="text-sm text-destructive">Enter a whole number from {DAYS_MIN} to {DAYS_MAX}.</p>
