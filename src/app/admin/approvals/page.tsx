@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from 'react';
-import { CheckCircle, Users, Eye, Check, X, AlertCircle, MoreHorizontal, Clock, TrendingUp } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { CheckCircle, Check, X, AlertCircle, MoreHorizontal, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -9,662 +9,394 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Textarea } from '@/components/ui/textarea';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/components/ui/use-toast';
 import KPICard from '@/components/KPICard';
+import { apiClient } from '@/lib/api';
+import { formatMoney, periodLabel, personName, roleLabel, stageLabel } from '@/lib/approvals';
+import { formatDateOnly, toLocalDateKey } from '@/lib/dateUtils';
+import type { ApprovalHistoryEntry, ApprovalItem, ApprovalStage, ApprovalType, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
+import type { LeaveListPaginationMeta } from '@/types/leave.types';
 
-type PayrollApproval = {
-  id: number;
-  period: string;
-  totalEmployees: number;
-  totalAmount: number;
-  status: string;
-  submittedBy: string;
-  submittedDate: string;
-  dueDate: string;
+const PAGE_SIZE = 20;
+const COMMENT_MAX = 500;
+const EVENT_LABELS: Record<ApprovalHistoryEntry['event'], string> = {
+  created: 'Created',
+  requested: 'Requested',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  reset: 'Approvals reset',
 };
 
-type LeaveEscalation = {
-  id: number;
-  employee: string;
-  department: string;
-  leaveType: string;
-  startDate: string;
-  endDate: string;
-  days: number;
-  reason: string;
-  status: string;
-  escalatedBy: string;
-  escalatedDate: string;
-};
+type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
+type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
+type Decision = { kind: 'release'; item: PayrollItem } | { kind: 'approve' | 'reject'; item: LeaveItem };
 
-type ApprovalItem = PayrollApproval | LeaveEscalation;
+function useApprovalList<D>(type: ApprovalType) {
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState<ApprovalItem<D>[]>([]);
+  const [pagination, setPagination] = useState<LeaveListPaginationMeta | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-const isPayrollApproval = (item: ApprovalItem): item is PayrollApproval => 'period' in item;
-const isLeaveEscalation = (item: ApprovalItem): item is LeaveEscalation => 'leaveType' in item;
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.getApprovals<D>(type, page, PAGE_SIZE);
+      const data = res.data;
+      if (!data) throw new Error('Could not load approvals.');
+      if (data.items.length === 0 && page > 1) {
+        setPage(Math.max(1, data.pagination.pages));
+        return;
+      }
+      setItems(data.items);
+      setPagination(data.pagination);
+    } catch (e) {
+      setPagination(null);
+      setError(e instanceof Error ? e.message : 'Could not load approvals.');
+    } finally {
+      setLoading(false);
+    }
+  }, [type, page]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  return { items, pagination, loading, error, page, setPage, reload: load };
+}
+
+type ListState<D> = ReturnType<typeof useApprovalList<D>>;
+
+function StageBadges({ stages }: { stages: ApprovalStage[] }) {
+  return (
+    <div className="flex flex-col gap-1">
+      {stages.map((s) => (
+        <div key={s.stage} className="flex flex-col">
+          <Badge variant="outline" className={`w-fit ${s.status === 'approved' ? 'text-chart-2' : 'text-chart-5'}`}>
+            {stageLabel(s.stage)}: {s.status}
+          </Badge>
+          <span className="text-xs text-foreground/70">Approvers: {s.approver_roles.map(roleLabel).join(', ')}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ListBody<D>({ list, columns, children }: { list: ListState<D>; columns: string[]; children: React.ReactNode }) {
+  if (list.error) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription className="flex items-center justify-between gap-4">
+          <span>{list.error}</span>
+          <Button variant="outline" size="sm" onClick={() => list.reload()}>Retry</Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  if (list.loading && list.items.length === 0) return <p className="py-8 text-center text-foreground/70">Loading approvals...</p>;
+  if (list.items.length === 0) return <p className="py-8 text-center text-foreground/70">Nothing waiting for your approval.</p>;
+  const p = list.pagination;
+  return (
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {columns.map((c) => (
+              <TableHead key={c} className={c === 'Actions' ? 'text-right' : undefined}>{c}</TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>{children}</TableBody>
+      </Table>
+      {p && (
+        <div className="flex items-center justify-end gap-3 pt-4">
+          <Button variant="outline" size="sm" disabled={!p.hasPrev || list.loading} onClick={() => list.setPage(list.page - 1)}>
+            Previous
+          </Button>
+          <span className="text-sm text-foreground/70">Page {p.page} of {Math.max(p.pages, 1)}</span>
+          <Button variant="outline" size="sm" disabled={!p.hasNext || list.loading} onClick={() => list.setPage(list.page + 1)}>
+            Next
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function ActionsMenu({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="h-8 w-8 p-0" aria-label={`Actions for ${label}`}>
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export default function OversightApprovals() {
   const { toast } = useToast();
   const [selectedTab, setSelectedTab] = useState('payroll');
-  const [showApprovalDialog, setShowApprovalDialog] = useState(false);
-  const [showRejectionDialog, setShowRejectionDialog] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<ApprovalItem | null>(null);
-  const [approvalType, setApprovalType] = useState<'payroll' | 'leave' | null>(null);
+  const payroll = useApprovalList<PayrollApprovalDetails>('payroll_run');
+  const leave = useApprovalList<LeaveApprovalDetails>('leave');
+  const [decision, setDecision] = useState<Decision | null>(null);
+  const [decisionOpen, setDecisionOpen] = useState(false);
+  const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [historyItem, setHistoryItem] = useState<{ title: string; item: PayrollItem | LeaveItem } | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
-  const payrollApprovals: PayrollApproval[] = [
-    {
-      id: 1,
-      period: 'January 2024',
-      totalEmployees: 534,
-      totalAmount: 2850000,
-      status: 'Pending',
-      submittedBy: 'Sarah Johnson',
-      submittedDate: '2024-01-25',
-      dueDate: '2024-01-30'
-    },
-    {
-      id: 2,
-      period: 'December 2023',
-      totalEmployees: 530,
-      totalAmount: 2820000,
-      status: 'Approved',
-      submittedBy: 'Michael Chen',
-      submittedDate: '2023-12-25',
-      dueDate: '2023-12-30'
-    },
-    {
-      id: 3,
-      period: 'November 2023',
-      totalEmployees: 528,
-      totalAmount: 2790000,
-      status: 'Approved',
-      submittedBy: 'Lisa Rodriguez',
-      submittedDate: '2023-11-25',
-      dueDate: '2023-11-30'
-    }
-  ];
-
-  const leaveEscalations: LeaveEscalation[] = [
-    {
-      id: 1,
-      employee: 'John Doe',
-      department: 'Engineering',
-      leaveType: 'Annual Leave',
-      startDate: '2024-02-01',
-      endDate: '2024-02-15',
-      days: 15,
-      reason: 'Family vacation',
-      status: 'Escalated',
-      escalatedBy: 'Sarah Johnson',
-      escalatedDate: '2024-01-20'
-    },
-    {
-      id: 2,
-      employee: 'Jane Smith',
-      department: 'Design',
-      leaveType: 'Sick Leave',
-      startDate: '2024-01-28',
-      endDate: '2024-02-05',
-      days: 9,
-      reason: 'Medical treatment',
-      status: 'Pending',
-      escalatedBy: 'Mike Davis',
-      escalatedDate: '2024-01-25'
-    }
-  ];
-
-  const recruitmentPipeline = [
-    {
-      id: 1,
-      position: 'Senior Developer',
-      department: 'Engineering',
-      applicants: 24,
-      interviews: 8,
-      offers: 2,
-      hired: 1,
-      status: 'Active'
-    },
-    {
-      id: 2,
-      position: 'Marketing Manager',
-      department: 'Marketing',
-      applicants: 18,
-      interviews: 5,
-      offers: 1,
-      hired: 0,
-      status: 'Active'
-    },
-    {
-      id: 3,
-      position: 'HR Specialist',
-      department: 'Human Resources',
-      applicants: 12,
-      interviews: 3,
-      offers: 1,
-      hired: 1,
-      status: 'Completed'
-    }
-  ];
-
-  const attendanceRecords = [
-    {
-      id: 1,
-      employee: 'John Doe',
-      department: 'Engineering',
-      date: '2024-01-15',
-      checkIn: '09:15',
-      checkOut: '17:45',
-      hours: 8.5,
-      status: 'Present',
-      issues: 'Late arrival'
-    },
-    {
-      id: 2,
-      employee: 'Jane Smith',
-      department: 'Design',
-      date: '2024-01-15',
-      checkIn: '08:45',
-      checkOut: '17:30',
-      hours: 8.75,
-      status: 'Present',
-      issues: null
-    },
-    {
-      id: 3,
-      employee: 'Bob Wilson',
-      department: 'Sales',
-      date: '2024-01-15',
-      checkIn: null,
-      checkOut: null,
-      hours: 0,
-      status: 'Absent',
-      issues: 'No check-in recorded'
-    }
-  ];
-
-  const pendingPayrollCount = payrollApprovals.filter((payroll) => payroll.status === 'Pending').length;
-  const leaveEscalationCount = leaveEscalations.filter((leave) => leave.status === 'Escalated').length;
-  const activeRecruitmentCount = recruitmentPipeline.filter((recruitment) => recruitment.status === 'Active').length;
-  const presentTodayCount = attendanceRecords.filter((attendance) => attendance.status === 'Present').length;
-
-  const handleApproval = (item: ApprovalItem, type: 'payroll' | 'leave') => {
-    setSelectedItem(item);
-    setApprovalType(type);
-    setShowApprovalDialog(true);
+  const openDecision = (next: Decision) => {
+    setComment('');
+    setDecision(next);
+    setDecisionOpen(true);
   };
 
-  const handleRejection = (item: ApprovalItem, type: 'payroll' | 'leave') => {
-    setSelectedItem(item);
-    setApprovalType(type);
-    setShowRejectionDialog(true);
+  const openHistory = (title: string, item: PayrollItem | LeaveItem) => {
+    setHistoryItem({ title, item });
+    setHistoryOpen(true);
   };
 
-  const confirmApproval = () => {
-    toast({
-      title: "Approval Successful",
-      description: `${approvalType === 'payroll' ? 'Payroll' : 'Leave request'} has been approved successfully.`,
-    });
-    setShowApprovalDialog(false);
-    setSelectedItem(null);
-    setApprovalType(null);
-  };
-
-  const confirmRejection = () => {
-    toast({
-      title: "Rejection Confirmed",
-      description: `${approvalType === 'payroll' ? 'Payroll' : 'Leave request'} has been rejected.`,
-    });
-    setShowRejectionDialog(false);
-    setSelectedItem(null);
-    setApprovalType(null);
-  };
-
-  const getStatusBadge = (status: string) => {
-    const variants: Record<string, string> = {
-      'Pending': 'text-chart-5',
-      'Approved': 'text-chart-2',
-      'Rejected': 'text-destructive',
-      'Escalated': 'text-chart-5',
-      'Active': 'text-primary',
-      'Completed': 'text-muted-foreground',
-      'Present': 'text-chart-2',
-      'Absent': 'text-destructive'
-    };
-    
-    return <Badge variant="outline" className={`border-transparent bg-transparent font-bold shadow-none hover:bg-transparent ${variants[status] || 'text-muted-foreground'}`}>{status}</Badge>;
-  };
-
-  const renderSelectedItemDetails = () => {
-    if (!selectedItem) return null;
-
-    if (approvalType === 'payroll' && isPayrollApproval(selectedItem)) {
-      return (
-        <div className="space-y-1 text-sm">
-          <p><strong>Period:</strong> {selectedItem.period}</p>
-          <p><strong>Employees:</strong> {selectedItem.totalEmployees}</p>
-          <p><strong>Amount:</strong> ${selectedItem.totalAmount.toLocaleString()}</p>
-          <p><strong>Submitted by:</strong> {selectedItem.submittedBy}</p>
-        </div>
-      );
+  const confirmDecision = async () => {
+    if (!decision) return;
+    const label = decision.kind === 'release' ? 'Release' : decision.kind === 'approve' ? 'Approval' : 'Rejection';
+    try {
+      setSubmitting(true);
+      const res =
+        decision.kind === 'release'
+          ? await apiClient.releaseRun(decision.item.id)
+          : await apiClient.approveLeave(decision.item.id, {
+              status: decision.kind === 'approve' ? 'approved' : 'rejected',
+              comments: comment.trim() || undefined,
+            });
+      toast({
+        title: decision.kind === 'release' ? 'Payroll released' : 'Leave updated',
+        description: res.message || 'Done.',
+      });
+      setDecisionOpen(false);
+    } catch (e) {
+      toast({
+        variant: 'destructive',
+        title: `${label} failed`,
+        description: e instanceof Error ? e.message : 'The action could not be completed.',
+      });
+    } finally {
+      setSubmitting(false);
     }
-
-    if (approvalType === 'leave' && isLeaveEscalation(selectedItem)) {
-      return (
-        <div className="space-y-1 text-sm">
-          <p><strong>Employee:</strong> {selectedItem.employee}</p>
-          <p><strong>Leave Type:</strong> {selectedItem.leaveType}</p>
-          <p><strong>Duration:</strong> {selectedItem.days} days</p>
-          <p><strong>Reason:</strong> {selectedItem.reason}</p>
-        </div>
-      );
-    }
-
-    return null;
+    await Promise.all([payroll.reload(), leave.reload()]);
   };
+
+  const payrollDetails = decision?.kind === 'release' ? decision.item.details : null;
+  const leaveDetails = decision && decision.kind !== 'release' ? decision.item.details : null;
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Oversight & Approvals</h1>
-          <p className="text-foreground/70 mt-2">Monitor attendance, approve payroll, and oversee recruitment pipeline</p>
+          <h1 className="text-3xl font-bold text-foreground">Approvals</h1>
+          <p className="text-foreground/70 mt-2">Pending approvals you can act on</p>
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start lg:items-stretch">
         <KPICard
-          title="Pending Payroll"
-          value={pendingPayrollCount}
-          description="Awaiting approval"
+          title="Payroll awaiting release"
+          value={payroll.pagination?.total ?? '-'}
+          description="Payroll runs in review"
           interactiveImage="payroll"
           animationDelay={0}
         />
         <KPICard
-          title="Leave Escalations"
-          value={leaveEscalationCount}
-          description="Requiring admin review"
+          title="Leave awaiting you"
+          value={leave.pagination?.total ?? '-'}
+          description="Leave requests you can decide"
           interactiveImage="escalations"
           animationDelay={200}
-        />
-        <KPICard
-          title="Active Recruitments"
-          value={activeRecruitmentCount}
-          description="Recruitment pipelines open"
-          interactiveImage="users"
-          animationDelay={400}
-        />
-        <KPICard
-          title="Present Today"
-          value={presentTodayCount}
-          description="Checked in today"
-          interactiveImage="present"
-          animationDelay={600}
         />
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="payroll">Payroll Approval</TabsTrigger>
-          <TabsTrigger value="attendance">Attendance Records</TabsTrigger>
-          <TabsTrigger value="leaves">Leave Escalations</TabsTrigger>
-          <TabsTrigger value="recruitment">Recruitment Pipeline</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="payroll">Payroll</TabsTrigger>
+          <TabsTrigger value="leaves">Leave</TabsTrigger>
         </TabsList>
 
-        {/* Payroll Approval Tab */}
         <TabsContent value="payroll" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
-              <CardTitle>Payroll Approval</CardTitle>
-              <CardDescription>Review and approve payroll cycles</CardDescription>
+              <CardTitle>Payroll</CardTitle>
+              <CardDescription>Payroll runs submitted for review and waiting for release</CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Period</TableHead>
-                    <TableHead>Employees</TableHead>
-                    <TableHead>Total Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Submitted By</TableHead>
-                    <TableHead>Due Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {payrollApprovals.map((payroll) => (
-                    <TableRow key={payroll.id}>
-                      <TableCell className="font-medium">{payroll.period}</TableCell>
-                      <TableCell>{payroll.totalEmployees}</TableCell>
-                      <TableCell>${payroll.totalAmount.toLocaleString()}</TableCell>
-                      <TableCell>{getStatusBadge(payroll.status)}</TableCell>
-                      <TableCell>{payroll.submittedBy}</TableCell>
-                      <TableCell>{payroll.dueDate}</TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                              <Eye className="mr-2 h-4 w-4" />
-                              Review Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <TrendingUp className="mr-2 h-4 w-4" />
-                              View Analytics
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {payroll.status === 'Pending' && (
-                              <>
-                                <DropdownMenuItem 
-                                  onClick={() => handleApproval(payroll, 'payroll')}
-                                  className="text-chart-2"
-                                >
-                                  <Check className="mr-2 h-4 w-4" />
-                                  Approve Payroll
-                                </DropdownMenuItem>
-                                <DropdownMenuItem 
-                                  onClick={() => handleRejection(payroll, 'payroll')}
-                                  className="text-destructive"
-                                >
-                                  <X className="mr-2 h-4 w-4" />
-                                  Reject Payroll
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Attendance Records Tab */}
-        <TabsContent value="attendance" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle>Attendance Records</CardTitle>
-              <CardDescription>Monitor employee attendance and identify issues</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Check In</TableHead>
-                    <TableHead>Check Out</TableHead>
-                    <TableHead>Hours</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Issues</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {attendanceRecords.map((record) => (
-                    <TableRow key={record.id}>
-                      <TableCell className="font-medium">{record.employee}</TableCell>
-                      <TableCell>{record.department}</TableCell>
-                      <TableCell>{record.date}</TableCell>
-                      <TableCell>{record.checkIn || 'N/A'}</TableCell>
-                      <TableCell>{record.checkOut || 'N/A'}</TableCell>
-                      <TableCell>{record.hours}h</TableCell>
-                      <TableCell>{getStatusBadge(record.status)}</TableCell>
-                      <TableCell>
-                        {record.issues ? (
-                          <Badge variant="destructive" className="border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/10">
-                            {record.issues}
-                          </Badge>
-                        ) : (
-                          <span className="text-chart-2">None</span>
+              <ListBody list={payroll} columns={['Period', 'Employees', 'Total net', 'Submitted', 'Stages', 'Actions']}>
+                {payroll.items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{periodLabel(item.details)}</TableCell>
+                    <TableCell>{item.details.employee_count}</TableCell>
+                    <TableCell>{formatMoney(item.details.total_net)}</TableCell>
+                    <TableCell>{formatDateOnly(toLocalDateKey(item.requested_at))}</TableCell>
+                    <TableCell><StageBadges stages={item.stages} /></TableCell>
+                    <TableCell className="text-right">
+                      <ActionsMenu label={`payroll ${periodLabel(item.details)}`}>
+                        <DropdownMenuItem onClick={() => openHistory(`Payroll ${periodLabel(item.details)}`, item)}>
+                          <History className="mr-2 h-4 w-4" />
+                          View history
+                        </DropdownMenuItem>
+                        {item.my_stages.length > 0 && (
+                          <DropdownMenuItem onClick={() => openDecision({ kind: 'release', item })} className="text-chart-2">
+                            <Check className="mr-2 h-4 w-4" />
+                            Approve and release
+                          </DropdownMenuItem>
                         )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </ActionsMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </ListBody>
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* Leave Escalations Tab */}
         <TabsContent value="leaves" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
-              <CardTitle>Leave Escalations</CardTitle>
-              <CardDescription>Review escalated leave requests requiring admin approval</CardDescription>
+              <CardTitle>Leave</CardTitle>
+              <CardDescription>Leave requests waiting for your decision</CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Leave Type</TableHead>
-                    <TableHead>Duration</TableHead>
-                    <TableHead>Reason</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Escalated By</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+              <ListBody list={leave} columns={['Employee', 'Department', 'Leave type', 'Dates', 'Reason', 'Stages', 'Actions']}>
+                {leave.items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{personName(item.requested_by)}</TableCell>
+                    <TableCell>{item.details.department ?? '-'}</TableCell>
+                    <TableCell>{item.details.leave_type ?? '-'}</TableCell>
+                    <TableCell>{formatDateOnly(item.details.start_date)} - {formatDateOnly(item.details.end_date)}</TableCell>
+                    <TableCell>{item.details.reason ?? '-'}</TableCell>
+                    <TableCell><StageBadges stages={item.stages} /></TableCell>
+                    <TableCell className="text-right">
+                      <ActionsMenu label={`leave request from ${personName(item.requested_by)}`}>
+                        <DropdownMenuItem onClick={() => openHistory(`Leave request from ${personName(item.requested_by)}`, item)}>
+                          <History className="mr-2 h-4 w-4" />
+                          View history
+                        </DropdownMenuItem>
+                        {item.my_stages.length > 0 && (
+                          <DropdownMenuItem onClick={() => openDecision({ kind: 'approve', item })} className="text-chart-2">
+                            <Check className="mr-2 h-4 w-4" />
+                            Approve
+                          </DropdownMenuItem>
+                        )}
+                        {item.can_reject && item.my_stages.length > 0 && (
+                          <DropdownMenuItem onClick={() => openDecision({ kind: 'reject', item })} className="text-destructive">
+                            <X className="mr-2 h-4 w-4" />
+                            Reject
+                          </DropdownMenuItem>
+                        )}
+                      </ActionsMenu>
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {leaveEscalations.map((leave) => (
-                    <TableRow key={leave.id}>
-                      <TableCell className="font-medium">{leave.employee}</TableCell>
-                      <TableCell>{leave.department}</TableCell>
-                      <TableCell>{leave.leaveType}</TableCell>
-                      <TableCell>
-                        {leave.startDate} - {leave.endDate} ({leave.days} days)
-                      </TableCell>
-                      <TableCell>{leave.reason}</TableCell>
-                      <TableCell>{getStatusBadge(leave.status)}</TableCell>
-                      <TableCell>{leave.escalatedBy}</TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                              <Eye className="mr-2 h-4 w-4" />
-                              Review Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Clock className="mr-2 h-4 w-4" />
-                              View Timeline
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {leave.status === 'Escalated' && (
-                              <>
-                                <DropdownMenuItem 
-                                  onClick={() => handleApproval(leave, 'leave')}
-                                  className="text-chart-2"
-                                >
-                                  <Check className="mr-2 h-4 w-4" />
-                                  Approve Leave
-                                </DropdownMenuItem>
-                                <DropdownMenuItem 
-                                  onClick={() => handleRejection(leave, 'leave')}
-                                  className="text-destructive"
-                                >
-                                  <X className="mr-2 h-4 w-4" />
-                                  Reject Leave
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Recruitment Pipeline Tab */}
-        <TabsContent value="recruitment" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle>Recruitment Pipeline Overview</CardTitle>
-              <CardDescription>Monitor active recruitment processes and hiring progress</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Position</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Applicants</TableHead>
-                    <TableHead>Interviews</TableHead>
-                    <TableHead>Offers</TableHead>
-                    <TableHead>Hired</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recruitmentPipeline.map((position) => (
-                    <TableRow key={position.id}>
-                      <TableCell className="font-medium">{position.position}</TableCell>
-                      <TableCell>{position.department}</TableCell>
-                      <TableCell>{position.applicants}</TableCell>
-                      <TableCell>{position.interviews}</TableCell>
-                      <TableCell>{position.offers}</TableCell>
-                      <TableCell>{position.hired}</TableCell>
-                      <TableCell>{getStatusBadge(position.status)}</TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                              <Eye className="mr-2 h-4 w-4" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Users className="mr-2 h-4 w-4" />
-                              View Candidates
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <TrendingUp className="mr-2 h-4 w-4" />
-                              View Progress
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                              <Clock className="mr-2 h-4 w-4" />
-                              Schedule Interview
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                ))}
+              </ListBody>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
 
-      {/* Approval Confirmation Dialog */}
-      <Dialog open={showApprovalDialog} onOpenChange={setShowApprovalDialog}>
+      <Dialog open={decisionOpen} onOpenChange={(open) => { if (!open && !submitting) setDecisionOpen(false); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-chart-2" />
-              Confirm Approval
+              {decision?.kind === 'reject' ? <X className="w-5 h-5 text-destructive" /> : <CheckCircle className="w-5 h-5 text-chart-2" />}
+              {decision?.kind === 'release' ? 'Approve and release payroll' : decision?.kind === 'approve' ? 'Approve leave' : 'Reject leave'}
             </DialogTitle>
             <DialogDescription>
-              Are you sure you want to approve this {approvalType}?
+              {decision?.kind === 'release' ? 'Review the run before releasing it.' : 'Add an optional comment for the record.'}
             </DialogDescription>
           </DialogHeader>
-          {selectedItem && (
+          {payrollDetails && (
             <div className="space-y-4">
-              <div className="p-4 bg-muted/50 rounded-lg">
-                <h4 className="font-medium mb-2">
-                  {approvalType === 'payroll' ? 'Payroll Details' : 'Leave Request Details'}
-                </h4>
-                {renderSelectedItemDetails()}
+              <div className="p-4 bg-muted/50 rounded-lg space-y-1 text-sm">
+                <p><strong>Period:</strong> {periodLabel(payrollDetails)}</p>
+                <p><strong>Employees:</strong> {payrollDetails.employee_count}</p>
+                <p><strong>Total net:</strong> {formatMoney(payrollDetails.total_net)}</p>
               </div>
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  This action cannot be undone. The {approvalType} will be processed immediately.
+                  Release is final and cannot be undone.
                 </AlertDescription>
               </Alert>
             </div>
           )}
+          {leaveDetails && decision && (
+            <div className="space-y-4">
+              <div className="p-4 bg-muted/50 rounded-lg space-y-1 text-sm">
+                <p><strong>Employee:</strong> {personName(decision.item.requested_by)}</p>
+                <p><strong>Leave type:</strong> {leaveDetails.leave_type ?? '-'}</p>
+                <p><strong>Dates:</strong> {formatDateOnly(leaveDetails.start_date)} - {formatDateOnly(leaveDetails.end_date)}</p>
+              </div>
+              <div className="space-y-1">
+                <Textarea
+                  aria-label="Comment"
+                  placeholder="Comment (optional)"
+                  maxLength={COMMENT_MAX}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  disabled={submitting}
+                />
+                <p className="text-xs text-foreground/70 text-right">{comment.length}/{COMMENT_MAX}</p>
+              </div>
+            </div>
+          )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowApprovalDialog(false)}>
+            <Button variant="outline" onClick={() => setDecisionOpen(false)} disabled={submitting}>
               Cancel
             </Button>
-            <Button onClick={confirmApproval} className="bg-chart-2 text-primary-foreground hover:bg-chart-2/90">
-              <Check className="w-4 h-4 mr-2" />
-              Confirm Approval
-            </Button>
+            {decision?.kind === 'reject' ? (
+              <Button variant="destructive" onClick={confirmDecision} disabled={submitting}>
+                <X className="w-4 h-4 mr-2" />
+                {submitting ? 'Rejecting...' : 'Confirm rejection'}
+              </Button>
+            ) : (
+              <Button onClick={confirmDecision} disabled={submitting} className="bg-chart-2 text-primary-foreground hover:bg-chart-2/90">
+                <Check className="w-4 h-4 mr-2" />
+                {submitting ? 'Working...' : decision?.kind === 'release' ? 'Confirm release' : 'Confirm approval'}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Rejection Confirmation Dialog */}
-      <Dialog open={showRejectionDialog} onOpenChange={setShowRejectionDialog}>
-        <DialogContent className="max-w-md">
+      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <X className="w-5 h-5 text-destructive" />
-              Confirm Rejection
-            </DialogTitle>
-            <DialogDescription>
-              Are you sure you want to reject this {approvalType}?
-            </DialogDescription>
+            <DialogTitle>Approval history</DialogTitle>
+            <DialogDescription>{historyItem?.title}</DialogDescription>
           </DialogHeader>
-          {selectedItem && (
-            <div className="space-y-4">
-              <div className="p-4 bg-muted/50 rounded-lg">
-                <h4 className="font-medium mb-2">
-                  {approvalType === 'payroll' ? 'Payroll Details' : 'Leave Request Details'}
-                </h4>
-                {renderSelectedItemDetails()}
-              </div>
-              <Alert>
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  This action cannot be undone. The {approvalType} will be rejected and the submitter will be notified.
-                </AlertDescription>
-              </Alert>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowRejectionDialog(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={confirmRejection}>
-              <X className="w-4 h-4 mr-2" />
-              Confirm Rejection
-            </Button>
-          </DialogFooter>
+          <ol className="space-y-3 max-h-[60vh] overflow-y-auto">
+            {(historyItem?.item.history ?? []).map((entry, index) => (
+              <li key={`${entry.event}-${entry.at}-${index}`} className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">
+                    {EVENT_LABELS[entry.event] ?? entry.event}
+                    {entry.stage ? ` (${stageLabel(entry.stage)})` : ''}
+                  </span>
+                  <span className="text-foreground/70">{entry.at ? new Date(entry.at).toLocaleString('en-US') : 'Not recorded'}</span>
+                </div>
+                <p className="text-foreground/70">{entry.actor ? `By ${personName(entry.actor)}` : 'Actor not recorded'}</p>
+                {entry.comments && <p>{entry.comments}</p>}
+              </li>
+            ))}
+          </ol>
         </DialogContent>
       </Dialog>
     </div>
