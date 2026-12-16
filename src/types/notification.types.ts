@@ -54,4 +54,5 @@ export const NOTIFICATION_TYPE = {
 export const NOTIFICATION_SOURCE_KIND = {
   TICKET: 'ticket',
   ANNOUNCEMENT: 'announcement',
+  EMPLOYEE: 'employee',
 } as const;

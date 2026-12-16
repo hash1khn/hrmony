@@ -50,6 +50,7 @@ export interface TaxSlab {
   min_income: number;
   max_income?: number | null;
   tax_rate: number;
+  fixed_amount?: number;
   created_at?: string;
   organization_id?: number;
 }
@@ -58,12 +59,14 @@ export interface CreateTaxSlabDto {
   min_income: number;
   max_income?: number;
   tax_rate: number;
+  fixed_amount?: number;
 }
 
 export interface UpdateTaxSlabDto {
   min_income?: number;
   max_income?: number | null;
   tax_rate?: number;
+  fixed_amount?: number;
 }
 
 // ─── State ────────────────────────────────────────────────────────────────────
