@@ -11,7 +11,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { createLeaveType, updateLeaveType } from '@/store/slices/leaveSlice';
+import { createLeaveType, fetchLeavePolicies, updateLeaveType } from '@/store/slices/leaveSlice';
+import { isWholeNumber } from '@/lib/utils';
 import { CreateLeaveTypeDto, LeaveType, UpdateLeaveTypeDto } from '@/types/leave.types';
 
 interface AddLeaveTypeModalProps {
@@ -67,7 +68,7 @@ export default function AddLeaveTypeModal({
       newErrors.name = 'Leave type name is required';
     } else if (formData.name.trim().length > 100) {
       newErrors.name = 'Leave type name must be 100 characters or fewer';
-    } else if (existingLeaveTypes.some(lt =>
+    } else if (existingLeaveTypes.some(lt => 
       lt.id !== editingLeaveType?.id &&
       lt.name.toLowerCase() === formData.name.trim().toLowerCase()
     )) {
@@ -75,12 +76,12 @@ export default function AddLeaveTypeModal({
     }
 
     const allowance = formData.annual_allowance.trim();
-    if (allowance && !/^\d+$/.test(allowance)) {
+    if (allowance && !isWholeNumber(allowance)) {
       newErrors.annual_allowance = 'Annual allowance must be a whole number of 0 or more';
     }
 
     const maxDays = formData.max_consecutive_days.trim();
-    if (maxDays && !/^\d+$/.test(maxDays)) {
+    if (maxDays && !isWholeNumber(maxDays)) {
       newErrors.max_consecutive_days = 'Max consecutive days must be a whole number of 1 or more';
     } else if (maxDays && parseInt(maxDays) < 1) {
       newErrors.max_consecutive_days = 'Max consecutive days must be at least 1';
@@ -121,6 +122,7 @@ export default function AddLeaveTypeModal({
         if (updateLeaveType.rejected.match(updated)) {
           throw new Error(updated.error.message || 'Failed to update leave type');
         }
+        dispatch(fetchLeavePolicies());
         toast({
           title: "Leave Type Updated Successfully",
           description: `${formData.name.trim()} has been updated successfully.`,

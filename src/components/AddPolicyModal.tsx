@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { createLeavePolicy, updateLeavePolicy } from '@/store/slices/leaveSlice';
+import { isWholeNumber } from '@/lib/utils';
 import { CreateLeavePolicyDto, LeavePolicy as ApiLeavePolicy } from '@/types/leave.types';
 
 interface LeavePolicy {
@@ -64,7 +65,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     if (!isOpen || !editingPolicy) return;
     setFormData({
       leaveTypeId: editingPolicy.leave_type_id.toString(),
-      days: editingPolicy.leave_types?.annual_allowance?.toString() ?? '',
+      days: '',
       carryOver: editingPolicy.max_carry_forward?.toString() ?? '',
       description: '',
       sandwichEnabled: !!editingPolicy.sandwich_enabled,
@@ -99,7 +100,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     const daysLimit = isEdit ? typeAllowance : parseInt(formData.days);
     if (/^-\d+$/.test(carryOver)) {
       newErrors.carryOver = 'Carry over days cannot be negative';
-    } else if (carryOver && !/^\d+$/.test(carryOver)) {
+    } else if (carryOver && !isWholeNumber(carryOver)) {
       newErrors.carryOver = 'Carry over days must be a whole number';
     } else if (carryOver && daysLimit != null && parseInt(carryOver) > daysLimit) {
       newErrors.carryOver = 'Carry over days cannot exceed total days';
@@ -109,7 +110,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
       const minDays = formData.sandwichMinDays.trim();
       if (/^-\d+$/.test(minDays)) {
         newErrors.sandwichMinDays = 'Minimum days cannot be negative';
-      } else if (minDays && !/^\d+$/.test(minDays)) {
+      } else if (minDays && !isWholeNumber(minDays)) {
         newErrors.sandwichMinDays = 'Minimum days must be a whole number';
       }
     }
@@ -136,11 +137,11 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         leave_type_id: selectedLeaveType.id,
         max_carry_forward: parseInt(formData.carryOver) || undefined,
         sandwich_enabled: formData.sandwichEnabled && !formData.excludeFromSandwich,
-        sandwich_min_days: formData.sandwichEnabled && !formData.excludeFromSandwich && formData.sandwichMinDays.trim()
-          ? parseInt(formData.sandwichMinDays)
+        sandwich_min_days: formData.sandwichEnabled && !formData.excludeFromSandwich && formData.sandwichMinDays.trim() 
+          ? parseInt(formData.sandwichMinDays) 
           : undefined,
-        sandwich_mode: formData.sandwichEnabled && !formData.excludeFromSandwich
-          ? formData.sandwichMode
+        sandwich_mode: formData.sandwichEnabled && !formData.excludeFromSandwich 
+          ? formData.sandwichMode 
           : undefined,
         exclude_from_sandwich: formData.excludeFromSandwich,
       });
@@ -149,7 +150,11 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         const dto = buildPolicyDto();
         const updated = await dispatch(updateLeavePolicy({
           id: editingPolicy.id,
-          data: { ...dto, max_carry_forward: dto.max_carry_forward ?? 0, sandwich_min_days: dto.sandwich_min_days ?? 0 },
+          data: {
+            ...dto,
+            max_carry_forward: dto.max_carry_forward ?? 0,
+            ...(formData.sandwichEnabled && !formData.excludeFromSandwich ? { sandwich_min_days: dto.sandwich_min_days ?? 0 } : {}),
+          },
         }));
         if (updateLeavePolicy.rejected.match(updated)) {
           throw new Error(updated.error.message || 'Failed to update leave policy');

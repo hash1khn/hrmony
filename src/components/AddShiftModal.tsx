@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
+import { isWholeNumber } from '@/lib/utils';
 
 interface Shift {
   id: number;
@@ -156,11 +157,11 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
       }
     }
 
-    if (formData.breakMinutes.trim() !== '' && !/^\d+$/.test(formData.breakMinutes.trim())) {
+    if (formData.breakMinutes.trim() !== '' && !isWholeNumber(formData.breakMinutes.trim())) {
       newErrors.breakMinutes = 'Break minutes must be a whole number of 0 or more';
     }
 
-    if (formData.graceTime.trim() !== '' && !/^\d+$/.test(formData.graceTime.trim())) {
+    if (formData.graceTime.trim() !== '' && !isWholeNumber(formData.graceTime.trim())) {
       newErrors.graceTime = 'Grace time must be a whole number of 0 or more';
     }
 
