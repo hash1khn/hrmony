@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api';
 import { PayComponentLabel } from '@/components/payroll/PayComponentLabel';
+import { CUSTOM_AMOUNT_HINT } from '@/lib/pay-components';
 import { PACKAGE_FIELDS, type PackageKey } from '@/constants/payroll.constant';
 import type { Allowance } from '@/types/payroll.types';
 import type { CreateEmployeeDto } from '@/types/employee.types';
@@ -132,7 +133,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
                 )}
                 {checked && a.percentage != null && (
                   <p className="basis-full pl-7 text-xs text-muted-foreground">
-                    A custom amount replaces the percentage with a fixed PKR amount.
+                    {CUSTOM_AMOUNT_HINT}
                   </p>
                 )}
               </div>

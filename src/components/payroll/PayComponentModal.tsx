@@ -21,14 +21,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Allowance, CreateAllowanceDto, PayComponentKind } from "@/types/payroll.types";
+import type { Allowance, CreateAllowanceDto, PayComponentKind, UpdateAllowanceDto } from "@/types/payroll.types";
 
 type Calculation = "fixed" | "percent";
 
 interface PayComponentModalProps {
   open: boolean;
   editing: Allowance | null;
-  onSave: (data: CreateAllowanceDto) => Promise<void>;
+  onSave: (data: CreateAllowanceDto | UpdateAllowanceDto) => Promise<void>;
   onClose: () => void;
   isSaving: boolean;
 }

@@ -75,6 +75,7 @@ import type {
   OrgPayrollSettings,
   Allowance,
   CreateAllowanceDto,
+  UpdateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
   Bonus,
@@ -86,7 +87,7 @@ import type {
 import type { Employee } from "@/types/employee.types";
 import { PayComponentModal } from "@/components/payroll/PayComponentModal";
 import { SalaryStructuresCard } from "@/components/payroll/SalaryStructuresCard";
-import { componentValueLabel, fmtPKR } from "@/lib/pay-components";
+import { componentValueLabel, CUSTOM_AMOUNT_HINT, DEDUCTION_SUFFIX, fmtPKR } from "@/lib/pay-components";
 
 // ─── overlap detection ────────────────────────────────────────────────────────
 function hasOverlap(slabs: TaxSlab[]): boolean {
@@ -476,16 +477,25 @@ export default function PayrollSettingsPage() {
   };
 
   // ── Allowance handlers ─────────────────────────────────────────────────────
-  const handleAllowanceSave = async (data: CreateAllowanceDto) => {
+  const handleAllowanceSave = async (data: CreateAllowanceDto | UpdateAllowanceDto) => {
     try {
       setAllowanceSaving(true);
       if (editingAllowance) {
-        const r = await apiClient.updateAllowance(editingAllowance.id, data);
+        const update: UpdateAllowanceDto = {
+          name: data.name,
+          amount: data.amount,
+          percentage: data.percentage,
+          is_taxable: data.is_taxable,
+        };
+        const r = await apiClient.updateAllowance(editingAllowance.id, update);
         if (r?.data) setAllowances((prev) => prev.map((a) => (a.id === editingAllowance.id ? r.data! : a)));
         toast({ title: "Pay component updated." });
       } else {
         const r = await apiClient.createAllowance(data);
-        if (r?.data) setAllowances((prev) => [...prev, r.data!]);
+        if (r?.data) {
+          setAllowances((prev) => [...prev, r.data!]);
+          setAllowancesTotal((prev) => prev + 1);
+        }
         toast({ title: "Pay component added." });
       }
       setAllowanceModalOpen(false);
@@ -501,6 +511,7 @@ export default function PayrollSettingsPage() {
       setDeletingAllowanceId(id);
       await apiClient.deleteAllowance(id);
       setAllowances((prev) => prev.filter((a) => a.id !== id));
+      setAllowancesTotal((prev) => Math.max(0, prev - 1));
       toast({ title: "Pay component deleted." });
     } catch (err: unknown) {
       toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to delete pay component.", variant: "destructive" });
@@ -1076,14 +1087,14 @@ export default function PayrollSettingsPage() {
                     <Label>Allowance</Label>
                     <Select value={assignAllowanceId} onValueChange={setAssignAllowanceId}>
                       <SelectTrigger><SelectValue placeholder="Select allowance" /></SelectTrigger>
-                      <SelectContent>{allowances.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name} ({componentValueLabel(a)}){a.kind === "deduction" ? " (deduction)" : ""}</SelectItem>)}</SelectContent>
+                      <SelectContent>{allowances.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name} ({componentValueLabel(a)}){a.kind === "deduction" ? DEDUCTION_SUFFIX : ""}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="w-36 space-y-2">
                     <Label>Custom Amount (PKR)</Label>
                     <Input type="number" placeholder="Leave blank = default" value={assignCustomAmount} onChange={(e) => setAssignCustomAmount(e.target.value)} />
                     {allowances.find((a) => String(a.id) === assignAllowanceId)?.percentage != null && (
-                      <p className="text-xs text-muted-foreground">A custom amount replaces the percentage with a fixed PKR amount.</p>
+                      <p className="text-xs text-muted-foreground">{CUSTOM_AMOUNT_HINT}</p>
                     )}
                   </div>
                   <Button onClick={handleAssignAllowance} disabled={assigning || !assignAllowanceId}>

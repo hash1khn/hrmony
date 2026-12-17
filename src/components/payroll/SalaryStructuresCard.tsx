@@ -19,7 +19,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
-import { componentValueLabel } from "@/lib/pay-components";
+import { componentValueLabel, DEDUCTION_SUFFIX } from "@/lib/pay-components";
 import { PayComponentLabel } from "@/components/payroll/PayComponentLabel";
 import type { Allowance, SalaryStructure, SalaryStructureComponent } from "@/types/payroll.types";
 import type { Employee } from "@/types/employee.types";
@@ -117,7 +117,7 @@ function StructureDialog({ open, editing, allowances, onClose, onSaved }: Struct
               <SelectTrigger id="structure-add-component"><SelectValue placeholder="Select a pay component" /></SelectTrigger>
               <SelectContent>
                 {available.map((a) => (
-                  <SelectItem key={a.id} value={String(a.id)}>{a.name} ({componentValueLabel(a)})</SelectItem>
+                  <SelectItem key={a.id} value={String(a.id)}>{a.name} ({componentValueLabel(a)}){a.kind === "deduction" ? DEDUCTION_SUFFIX : ""}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -348,7 +348,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
             <div className="flex gap-3 flex-wrap items-end">
               <div className="flex-1 min-w-[200px] space-y-2">
                 <Label htmlFor="structure-assign-employee">Employee</Label>
-                <Select value={empId} onValueChange={selectEmployee}>
+                <Select value={empId} onValueChange={selectEmployee} disabled={assignSaving}>
                   <SelectTrigger id="structure-assign-employee"><SelectValue placeholder="Select employee" /></SelectTrigger>
                   <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}</SelectContent>
                 </Select>
