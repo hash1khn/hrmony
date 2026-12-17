@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
 import { formatDateOnly } from "@/lib/dateUtils";
 import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
-import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages } from "@/components/holidays/HolidayPager";
+import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages, pageAfterDelete } from "@/components/holidays/HolidayPager";
 import type { Holiday } from "@/types/organization.types";
 
 export default function SuperAdminHolidaysPage() {
@@ -34,20 +34,29 @@ export default function SuperAdminHolidaysPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
 
+  const [failed, setFailed] = useState(false);
+  const latestRequest = useRef(0);
+
   const loadHolidays = useCallback(async () => {
+    const request = ++latestRequest.current;
+    setLoading(true);
     try {
       const response = await apiClient.getGlobalHolidays({ page, limit: HOLIDAY_PAGE_SIZE });
+      if (request !== latestRequest.current) return;
       const items = response.data?.items ?? [];
       setHolidays(items);
       setTotal(response.data?.pagination?.total ?? items.length);
+      setFailed(false);
     } catch (err) {
+      if (request !== latestRequest.current) return;
+      setFailed(true);
       toast({
         title: "Could not load holidays",
         description: err instanceof Error ? err.message : "Please try again.",
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [toast, page]);
 
@@ -62,7 +71,8 @@ export default function SuperAdminHolidaysPage() {
     try {
       await apiClient.deleteGlobalHoliday(holiday.id);
       toast({ title: "Holiday Deleted", description: `${holiday.name} has been deleted.` });
-      if (holidays.length === 1 && page > 1) setPage(page - 1);
+      const next = pageAfterDelete(page, holidays.length);
+      if (next !== page) setPage(next);
       else await loadHolidays();
     } catch (err) {
       toast({
@@ -101,6 +111,19 @@ export default function SuperAdminHolidaysPage() {
         <CardContent className="overflow-x-auto">
           {loading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Loading holidays...</p>
+          ) : failed ? (
+            <Table>
+              <TableBody>
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
+                    <span className="mr-3">Could not load holidays</span>
+                    <Button variant="outline" size="sm" onClick={loadHolidays}>
+                      Retry
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
           ) : holidays.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">No global holidays yet</p>
           ) : (
@@ -150,7 +173,7 @@ export default function SuperAdminHolidaysPage() {
               </TableBody>
             </Table>
           )}
-          {!loading && holidays.length > 0 && <HolidayPager page={page} totalPages={holidayTotalPages(total)} onPageChange={setPage} />}
+          {!loading && !failed && holidays.length > 0 && <HolidayPager page={page} totalPages={holidayTotalPages(total)} onPageChange={setPage} />}
         </CardContent>
       </Card>
 

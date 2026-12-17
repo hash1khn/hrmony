@@ -9,6 +9,10 @@ export function holidayTotalPages(total: number) {
   return Math.max(1, Math.ceil(total / HOLIDAY_PAGE_SIZE));
 }
 
+export function pageAfterDelete(page: number, rowCount: number) {
+  return rowCount === 1 && page > 1 ? page - 1 : page;
+}
+
 interface HolidayPagerProps {
   page: number;
   totalPages: number;
@@ -16,6 +20,7 @@ interface HolidayPagerProps {
 }
 
 export function HolidayPager({ page, totalPages, onPageChange }: HolidayPagerProps) {
+  if (totalPages <= 1) return null;
   return (
     <div className="flex items-center justify-end gap-3 pt-4">
       <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>

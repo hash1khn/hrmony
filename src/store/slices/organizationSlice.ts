@@ -79,6 +79,7 @@ export interface OrganizationState {
   holidays: Holiday[];
   holidaysLoading: boolean;
   holidaysTotal: number;
+  holidaysPage: number;
   calendarFeed: CalendarFeedItem[];
   calendarFeedLoading: boolean;
   orgEvents: OrgCalendarEvent[];
@@ -95,6 +96,7 @@ const initialState: OrganizationState = {
   holidays: [],
   holidaysLoading: false,
   holidaysTotal: 0,
+  holidaysPage: 1,
   calendarFeed: [],
   calendarFeedLoading: false,
   orgEvents: [],
@@ -619,8 +621,12 @@ const organizationSlice = createSlice({
       })
 
     // ── Holidays ──────────────────────────────────────────────────────────────────
-      .addCase(fetchHolidays.pending, (state) => { state.holidaysLoading = true; })
+      .addCase(fetchHolidays.pending, (state, action) => {
+        state.holidaysLoading = true;
+        state.holidaysPage = action.meta.arg?.page ?? 1;
+      })
       .addCase(fetchHolidays.fulfilled, (state, action) => {
+        if ((action.meta.arg?.page ?? 1) !== state.holidaysPage) return;
         state.holidaysLoading = false;
         state.holidays = action.payload.items;
         state.holidaysTotal = action.payload.total;

@@ -24,7 +24,7 @@ import {
 import type { Holiday, OrgCalendarEvent } from "@/types/organization.types";
 import { formatDateOnly } from "@/lib/dateUtils";
 import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
-import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages } from "@/components/holidays/HolidayPager";
+import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages, pageAfterDelete } from "@/components/holidays/HolidayPager";
 import { GlobalHolidayActions, GlobalHolidayBadges } from "@/components/holidays/GlobalHolidayActions";
 
 export default function HRManagerCalendarEventsPage() {
@@ -60,8 +60,14 @@ export default function HRManagerCalendarEventsPage() {
     try {
       await dispatch(deleteHolidayThunk(id)).unwrap();
       toast({ title: "Holiday Deleted" });
-      if (apiHolidays.length === 1 && holidayPage > 1) setHolidayPage(holidayPage - 1);
-      else dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
+      const next = pageAfterDelete(holidayPage, apiHolidays.length);
+      if (next !== holidayPage) setHolidayPage(next);
+      else {
+        const refreshed = await dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
+        if (fetchHolidays.rejected.match(refreshed)) {
+          toast({ title: "Holiday list not refreshed", description: "The holiday was deleted. Reload the page to see every day.", variant: "destructive" });
+        }
+      }
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete holiday", variant: "destructive" });
     }

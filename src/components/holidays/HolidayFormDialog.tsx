@@ -17,7 +17,6 @@ import {
 import type { Holiday } from '@/types/organization.types';
 import { HOLIDAY_PAGE_SIZE } from '@/components/holidays/HolidayPager';
 
-
 const EMPTY_FORM = { name: '', date: '', end_date: '', description: '', is_recurring: false };
 
 interface HolidayFormDialogProps {
