@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowDown, ArrowUp, Layers, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -171,20 +171,29 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
   const { toast } = useToast();
   const [structures, setStructures] = useState<SalaryStructure[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [total, setTotal] = useState(0);
+  const loadedOnce = useRef(false);
+  const lookupId = useRef("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<SalaryStructure | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [empId, setEmpId] = useState("");
   const [structureValue, setStructureValue] = useState(NO_STRUCTURE);
   const [assignLoading, setAssignLoading] = useState(false);
+  const [assignReady, setAssignReady] = useState(false);
   const [assignSaving, setAssignSaving] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      setLoading(true);
+      if (!loadedOnce.current) setLoading(true);
       const r = await apiClient.getSalaryStructures();
       setStructures(r?.data?.items ?? []);
+      setTotal(r?.data?.pagination?.total ?? 0);
+      setLoadFailed(false);
+      loadedOnce.current = true;
     } catch (err: unknown) {
+      setLoadFailed(true);
       toast({ title: "Error", description: errorMessage(err, "Failed to load salary structures."), variant: "destructive" });
     } finally {
       setLoading(false);
@@ -193,20 +202,25 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, allowances]);
 
   const selectEmployee = async (id: string) => {
+    lookupId.current = id;
     setEmpId(id);
     setStructureValue(NO_STRUCTURE);
+    setAssignReady(false);
+    setAssignLoading(true);
     try {
-      setAssignLoading(true);
       const r = await apiClient.getEmployeeSalaryStructure(Number(id));
+      if (lookupId.current !== id) return;
       const current = r?.data?.salary_structure;
       setStructureValue(current ? String(current.id) : NO_STRUCTURE);
+      setAssignReady(true);
     } catch (err: unknown) {
+      if (lookupId.current !== id) return;
       toast({ title: "Error", description: errorMessage(err, "Failed to load the employee's structure."), variant: "destructive" });
     } finally {
-      setAssignLoading(false);
+      if (lookupId.current === id) setAssignLoading(false);
     }
   };
 
@@ -228,6 +242,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
       setDeletingId(id);
       await apiClient.deleteSalaryStructure(id);
       setStructures((prev) => prev.filter((s) => s.id !== id));
+      setStructureValue((prev) => (prev === String(id) ? NO_STRUCTURE : prev));
       toast({ title: "Salary structure deleted." });
     } catch (err: unknown) {
       toast({ title: "Error", description: errorMessage(err, "Failed to delete salary structure."), variant: "destructive" });
@@ -256,6 +271,10 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
         <CardContent className="space-y-6">
           {loading ? (
             <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          ) : loadFailed && structures.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground">
+              <p className="font-medium">Could not load salary structures.</p>
+            </div>
           ) : structures.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground">
               <Layers className="h-10 w-10 mb-3 opacity-30" />
@@ -303,6 +322,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
               </TableBody>
             </Table>
           )}
+          {total > structures.length && <p className="text-sm text-muted-foreground">Showing the first 100 structures.</p>}
 
           <div className="space-y-2 border-t pt-4">
             <p className="text-sm font-medium">Assign to employee</p>
@@ -326,7 +346,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
                       </SelectContent>
                     </Select>
                   </div>
-                  <Button onClick={handleAssign} disabled={assignSaving || assignLoading}>
+                  <Button onClick={handleAssign} disabled={assignSaving || assignLoading || !assignReady}>
                     {assignSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Save assignment
                   </Button>

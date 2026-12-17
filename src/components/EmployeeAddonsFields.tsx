@@ -115,7 +115,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
                 />
                 <Label htmlFor={`addon-allowance-${a.id}`} className="flex-1 font-normal">
                   {a.name} <span className="text-muted-foreground">({componentValueLabel(a)})</span>
-                  {a.kind === "deduction" && <span className="text-muted-foreground"> (deduction)</span>}
+                  {a.kind === 'deduction' && <span className="text-muted-foreground"> (deduction)</span>}
                 </Label>
                 {checked && (
                   <Input

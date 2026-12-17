@@ -86,7 +86,7 @@ import type {
 import type { Employee } from "@/types/employee.types";
 import { PayComponentModal } from "@/components/payroll/PayComponentModal";
 import { SalaryStructuresCard } from "@/components/payroll/SalaryStructuresCard";
-import { componentValueLabel } from "@/lib/pay-components";
+import { componentValueLabel, fmtPKR } from "@/lib/pay-components";
 
 // ─── overlap detection ────────────────────────────────────────────────────────
 function hasOverlap(slabs: TaxSlab[]): boolean {
@@ -113,8 +113,6 @@ function fixedAmountJumps(slabs: TaxSlab[]): { id: number; min: number; fixed: n
     return Math.abs(expected - fixed) >= 0.01 ? [{ id: slab.id, min, fixed, expected }] : [];
   });
 }
-
-const fmtPKR = (n: number) => new Intl.NumberFormat("en-PK").format(n);
 
 // ─── Tax Slab Modal ───────────────────────────────────────────────────────────
 interface TaxSlabModalProps {
@@ -364,7 +362,7 @@ export default function PayrollSettingsPage() {
   const employeeAllowances = useAppSelector((state) => state.payroll.employeeAllowances);
   const defaultAmountFor = (allowanceId: number) => {
     const allowance = allowances.find((a) => a.id === allowanceId);
-    return allowance ? componentValueLabel(allowance) : '—';
+    return allowance ? componentValueLabel(allowance) : '-';
   };
   const isAssignmentActive = (ea: EmployeeAllowance) =>
     !ea.effective_to || new Date(ea.effective_to) > new Date();
@@ -479,15 +477,15 @@ export default function PayrollSettingsPage() {
       if (editingAllowance) {
         const r = await apiClient.updateAllowance(editingAllowance.id, data);
         if (r?.data) setAllowances((prev) => prev.map((a) => (a.id === editingAllowance.id ? r.data! : a)));
-        toast({ title: "Allowance updated." });
+        toast({ title: "Pay component updated." });
       } else {
         const r = await apiClient.createAllowance(data);
         if (r?.data) setAllowances((prev) => [...prev, r.data!]);
-        toast({ title: "Allowance added." });
+        toast({ title: "Pay component added." });
       }
       setAllowanceModalOpen(false);
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to save allowance.", variant: "destructive" });
+      toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to save pay component.", variant: "destructive" });
     } finally {
       setAllowanceSaving(false);
     }
@@ -498,9 +496,9 @@ export default function PayrollSettingsPage() {
       setDeletingAllowanceId(id);
       await apiClient.deleteAllowance(id);
       setAllowances((prev) => prev.filter((a) => a.id !== id));
-      toast({ title: "Allowance deleted." });
+      toast({ title: "Pay component deleted." });
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to delete allowance.", variant: "destructive" });
+      toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to delete pay component.", variant: "destructive" });
     } finally {
       setDeletingAllowanceId(null);
     }

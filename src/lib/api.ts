@@ -84,6 +84,7 @@ import {
   OrgPayrollSettings,
   Allowance,
   AllowanceList,
+  UpdateAllowanceDto,
   SalaryStructure,
   SalaryStructureList,
   SaveSalaryStructureDto,
@@ -1689,7 +1690,7 @@ class ApiClient {
     });
   }
 
-  async updateAllowance(id: number, data: Partial<CreateAllowanceDto>): Promise<ApiResponse<Allowance>> {
+  async updateAllowance(id: number, data: UpdateAllowanceDto): Promise<ApiResponse<Allowance>> {
     return this.request<Allowance>(`/payroll/allowances/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
