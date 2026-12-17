@@ -84,6 +84,10 @@ import {
   OrgPayrollSettings,
   Allowance,
   AllowanceList,
+  SalaryStructure,
+  SalaryStructureList,
+  SaveSalaryStructureDto,
+  EmployeeSalaryStructure,
   CreateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
@@ -1694,6 +1698,39 @@ class ApiClient {
 
   async deleteAllowance(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/payroll/allowances/${id}`, { method: "DELETE" });
+  }
+
+  async getSalaryStructures(): Promise<ApiResponse<SalaryStructureList>> {
+    return this.request<SalaryStructureList>(`/payroll/salary-structures?page=1&limit=100`, { method: "GET" });
+  }
+
+  async createSalaryStructure(data: SaveSalaryStructureDto): Promise<ApiResponse<SalaryStructure>> {
+    return this.request<SalaryStructure>(`/payroll/salary-structures`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateSalaryStructure(id: number, data: Partial<SaveSalaryStructureDto>): Promise<ApiResponse<SalaryStructure>> {
+    return this.request<SalaryStructure>(`/payroll/salary-structures/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteSalaryStructure(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/salary-structures/${id}`, { method: "DELETE" });
+  }
+
+  async getEmployeeSalaryStructure(employeeId: number): Promise<ApiResponse<EmployeeSalaryStructure>> {
+    return this.request<EmployeeSalaryStructure>(`/payroll/salary-structures/employee/${employeeId}`, { method: "GET" });
+  }
+
+  async setEmployeeSalaryStructure(employeeId: number, salaryStructureId: number | null): Promise<ApiResponse<EmployeeSalaryStructure>> {
+    return this.request<EmployeeSalaryStructure>(`/payroll/salary-structures/employee/${employeeId}`, {
+      method: "PUT",
+      body: JSON.stringify({ salary_structure_id: salaryStructureId }),
+    });
   }
 
   // ── Loans ────────────────────────────────────────────────────────────────
