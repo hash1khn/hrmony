@@ -107,6 +107,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  /**
+   * Drops everything the service worker cached, so the next person on a shared
+   * device cannot read this user's pages offline. Best effort: never blocks logout.
+   */
+  const clearCacheStorage = (): void => {
+    if (typeof window === 'undefined' || !('caches' in window)) return;
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .catch(() => undefined);
+  };
+
   const logout = async (): Promise<void> => {
     try {
       // Revokes the session and clears the cookies server-side
@@ -117,6 +129,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       // Clear local state
       setUser(null);
+      clearCacheStorage();
       router.push('/login');
     }
   };
