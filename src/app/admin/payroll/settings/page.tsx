@@ -1179,7 +1179,8 @@ export default function PayrollSettingsPage() {
         </Card>
       </motion.div>
 
-      {/* ── Modals ───────────────────────────────────────────────────────── */}      <TaxSlabFormDialog open={taxModalOpen} editing={editingSlab} onOpenChange={setTaxModalOpen} />
+      {/* ── Modals ───────────────────────────────────────────────────────── */}
+      <TaxSlabFormDialog open={taxModalOpen} editing={editingSlab} onOpenChange={setTaxModalOpen} />
       <AllowanceModal
         open={allowanceModalOpen}
         editing={editingAllowance}

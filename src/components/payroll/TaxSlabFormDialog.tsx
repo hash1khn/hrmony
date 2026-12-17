@@ -33,7 +33,7 @@ type FieldErrors = Partial<Record<"min" | "max" | "rate" | "fixed", string>>;
 
 const MAX_FIXED = 9999999999.99;
 const DECIMALS_MESSAGE = "Use at most 2 decimal places";
-const hasValidDecimals = (value: string) => /^-?\d+(\.\d{1,2})?$/.test(value);
+const hasValidDecimals = (value: string) => /^-?(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(value);
 
 function validate(min: string, max: string, rate: string, fixed: string): FieldErrors {
   const errors: FieldErrors = {};
@@ -109,7 +109,7 @@ export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSl
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{editing ? "Edit Tax Slab" : "Add Tax Slab"}</DialogTitle>
@@ -118,12 +118,12 @@ export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSl
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="space-y-2">
             <Label htmlFor="min-income">Min Income (PKR) *</Label>
-            <Input id="min-income" type="number" min={0} step="1" placeholder="e.g. 600000" value={minIncome} onChange={(e) => setMinIncome(e.target.value)} required />
+            <Input id="min-income" type="number" min={0} step="0.01" placeholder="e.g. 600000" value={minIncome} onChange={(e) => setMinIncome(e.target.value)} required />
             {errors.min && <p className="text-xs text-destructive">{errors.min}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="max-income">Max Income (PKR)</Label>
-            <Input id="max-income" type="number" min={0} step="1" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={(e) => setMaxIncome(e.target.value)} />
+            <Input id="max-income" type="number" min={0} step="0.01" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={(e) => setMaxIncome(e.target.value)} />
             {errors.max && <p className="text-xs text-destructive">{errors.max}</p>}
           </div>
           <div className="space-y-2">
