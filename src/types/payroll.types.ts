@@ -216,7 +216,9 @@ export interface OrgPayrollSettings {
   overtime_eligible_types?: OvertimeEligibleType[];
 }
 
-export type OvertimeEligibleType = 'permanent' | 'contract' | 'intern' | 'trainee';
+export const OVERTIME_ELIGIBLE_TYPES = ['permanent', 'contract', 'intern', 'trainee'] as const;
+
+export type OvertimeEligibleType = (typeof OVERTIME_ELIGIBLE_TYPES)[number];
 
 // ── Allowances ────────────────────────────────────────────────────────────
 export interface Allowance {

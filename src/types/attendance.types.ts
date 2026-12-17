@@ -26,7 +26,6 @@ export type OvertimeStatus = "pending" | "approved" | "rejected";
 
 export interface DecideOvertimeDto {
   decision: "approved" | "rejected";
-  reason?: string;
 }
 
 // Shift Information

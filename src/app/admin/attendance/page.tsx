@@ -74,11 +74,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { formatAttendanceUserRole } from '@/lib/attendanceScope';
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
 import { OvertimeSettingsCard } from '@/components/attendance/OvertimeSettingsCard';
-import { OvertimeCell } from '@/components/attendance/OvertimeCell';
+import { OvertimeCell, OVERTIME_STATUSES, OVERTIME_STATUS_LABELS } from '@/components/attendance/OvertimeCell';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function AdminAttendance() {
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
+  const { user } = useAuth();
   const dispatch = useAppDispatch();
 
   // Redux state
@@ -606,9 +608,9 @@ export default function AdminAttendance() {
                 onChange={(e) => { setSelectedOvertime(e.target.value ? e.target.value as OvertimeStatus : undefined); setCurrentPage(1); }}
               >
                 <option value="">All Overtime</option>
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
+                {OVERTIME_STATUSES.map((s) => (
+                  <option key={s} value={s}>{OVERTIME_STATUS_LABELS[s]}</option>
+                ))}
               </select>
               <Input
                 type="date"
@@ -755,7 +757,7 @@ export default function AdminAttendance() {
                         <span className="font-mono text-sm">{hours}</span>
                       </TableCell>
                       <TableCell>
-                        <OvertimeCell record={record} onDecided={() => dispatch(fetchAttendances(attendanceQuery))} />
+                        <OvertimeCell record={record} canDecide={String(record.employee_id) !== (user?.id ?? user?.sub)} onDecided={() => dispatch(fetchAttendances(attendanceQuery))} />
                       </TableCell>
                       <TableCell>{getStatusBadge(record.status)}</TableCell>
                       <TableCell>
