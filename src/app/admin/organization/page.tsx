@@ -429,21 +429,8 @@ export default function OrganizationSetup() {
   };
 
   const addShift = async (shiftData: Omit<ShiftForm, 'id'>) => {
-    try {
-      await createShiftApi(shiftPayload(shiftData));
-      await fetchShifts();
-      toast({
-        title: "Shift Added",
-        description: `${shiftData.shiftName} has been created successfully.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create shift",
-        variant: "destructive",
-      });
-      throw error;
-    }
+    await createShiftApi(shiftPayload(shiftData));
+    await fetchShifts();
   };
 
   const handleEditPenalty = (penalty: typeof apiPenalties[0]) => {
