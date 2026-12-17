@@ -6,7 +6,6 @@ import { ArrowDown, ArrowUp, Layers, Loader2, Pencil, Plus, Trash2, X } from "lu
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -21,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
 import { componentValueLabel } from "@/lib/pay-components";
+import { PayComponentLabel } from "@/components/payroll/PayComponentLabel";
 import type { Allowance, SalaryStructure, SalaryStructureComponent } from "@/types/payroll.types";
 import type { Employee } from "@/types/employee.types";
 
@@ -35,9 +35,10 @@ const CALCULATION_ORDER = [
   "Attendance: overtime, absence, half-day and late.",
   "Unpaid leave.",
   "Penalties.",
-  "Pay components, earnings then deductions, structure order first, then individual ones. Percentages are of the basic in step 1.",
+  "Pay component earnings, structure order first, then individual ones; percentages use the basic from step 1.",
   "Loans and advances.",
   "Income tax on basic plus taxable earnings; overtime and bonuses are taxed as irregular income.",
+  "Pay component deductions, reduced so net pay never goes below zero.",
 ];
 
 const ORDER_NOTE =
@@ -130,11 +131,7 @@ function StructureDialog({ open, editing, allowances, onClose, onSaved }: Struct
                 {picked.map((p, i) => (
                   <li key={p.id} className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
                     <span className="w-5 text-muted-foreground">{i + 1}.</span>
-                    <span className="flex-1">
-                      {p.name} <span className="text-muted-foreground">{componentValueLabel(p)}</span>
-                      {p.kind === "deduction" && <span className="text-muted-foreground"> (deduction)</span>}
-                      {!p.is_active && <Badge variant="secondary" className="ml-2">Inactive</Badge>}
-                    </span>
+                    <span className="flex-1"><PayComponentLabel component={p} /></span>
                     <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>
                       <ArrowUp className="h-4 w-4" />
                     </Button>
@@ -206,9 +203,18 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
     }
   }, [toast]);
 
+  const seenAllowances = useRef(allowances);
+
   useEffect(() => {
     load();
-  }, [load, allowances]);
+  }, [load]);
+
+  useEffect(() => {
+    if (seenAllowances.current === allowances) return;
+    const hadItems = seenAllowances.current.length > 0;
+    seenAllowances.current = allowances;
+    if (hadItems) load();
+  }, [allowances, load]);
 
   const selectEmployee = async (id: string) => {
     lookupId.current = id;
@@ -253,7 +259,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
     try {
       setDeletingId(id);
       await apiClient.deleteSalaryStructure(id);
-      loadSeq.current += 1;
+      load();
       setStructures((prev) => prev.filter((s) => s.id !== id));
       setTotal((prev) => Math.max(0, prev - 1));
       if (savedValue.current === String(id)) savedValue.current = NO_STRUCTURE;
@@ -314,9 +320,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
                       <ol className="space-y-0.5 text-sm">
                         {s.components.map((c, i) => (
                           <li key={c.allowance_id}>
-                            {i + 1}. {c.allowance.name} <span className="text-muted-foreground">{componentValueLabel(c.allowance)}</span>
-                            {c.allowance.kind === "deduction" && <span className="text-muted-foreground"> (deduction)</span>}
-                            {!c.allowance.is_active && <Badge variant="secondary" className="ml-2">Inactive</Badge>}
+                            {i + 1}. <PayComponentLabel component={c.allowance} />
                           </li>
                         ))}
                       </ol>

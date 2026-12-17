@@ -33,21 +33,31 @@ interface PayComponentModalProps {
   isSaving: boolean;
 }
 
+const initialForm = (editing: Allowance | null) => ({
+  name: editing?.name ?? "",
+  kind: editing?.kind ?? ("earning" as PayComponentKind),
+  calculation: (editing?.percentage != null ? "percent" : "fixed") as Calculation,
+  amount: editing && editing.percentage == null ? String(editing.amount) : "",
+  percentage: editing?.percentage != null ? String(Number(editing.percentage)) : "",
+  isTaxable: editing?.is_taxable ?? false,
+});
+
 export function PayComponentModal({ open, editing, onSave, onClose, isSaving }: PayComponentModalProps) {
-  const [name, setName] = useState(editing?.name ?? "");
-  const [kind, setKind] = useState<PayComponentKind>(editing?.kind ?? "earning");
-  const [calculation, setCalculation] = useState<Calculation>(editing?.percentage != null ? "percent" : "fixed");
-  const [amount, setAmount] = useState(editing && editing.percentage == null ? String(editing.amount) : "");
-  const [percentage, setPercentage] = useState(editing?.percentage != null ? String(Number(editing.percentage)) : "");
-  const [isTaxable, setIsTaxable] = useState(editing?.is_taxable ?? false);
+  const [name, setName] = useState(() => initialForm(editing).name);
+  const [kind, setKind] = useState<PayComponentKind>(() => initialForm(editing).kind);
+  const [calculation, setCalculation] = useState<Calculation>(() => initialForm(editing).calculation);
+  const [amount, setAmount] = useState(() => initialForm(editing).amount);
+  const [percentage, setPercentage] = useState(() => initialForm(editing).percentage);
+  const [isTaxable, setIsTaxable] = useState(() => initialForm(editing).isTaxable);
 
   React.useEffect(() => {
-    setName(editing?.name ?? "");
-    setKind(editing?.kind ?? "earning");
-    setCalculation(editing?.percentage != null ? "percent" : "fixed");
-    setAmount(editing && editing.percentage == null ? String(editing.amount) : "");
-    setPercentage(editing?.percentage != null ? String(Number(editing.percentage)) : "");
-    setIsTaxable(editing?.is_taxable ?? false);
+    const form = initialForm(editing);
+    setName(form.name);
+    setKind(form.kind);
+    setCalculation(form.calculation);
+    setAmount(form.amount);
+    setPercentage(form.percentage);
+    setIsTaxable(form.isTaxable);
   }, [editing, open]);
 
   const taxable = kind === "earning" && isTaxable;
@@ -71,7 +81,7 @@ export function PayComponentModal({ open, editing, onSave, onClose, isSaving }: 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="space-y-2">
             <Label htmlFor="component-name">Name *</Label>
-            <Input id="component-name" placeholder="e.g. House Rent" value={name} onChange={(e) => setName(e.target.value)} required />
+            <Input id="component-name" maxLength={100} placeholder="e.g. House Rent" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="component-kind">Type</Label>
@@ -101,7 +111,7 @@ export function PayComponentModal({ open, editing, onSave, onClose, isSaving }: 
           ) : (
             <div className="space-y-2">
               <Label htmlFor="component-amount">Amount (PKR) *</Label>
-              <Input id="component-amount" type="number" min={0} step="1" placeholder="e.g. 5000" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+              <Input id="component-amount" type="number" min={0} step="0.01" placeholder="e.g. 5000" value={amount} onChange={(e) => setAmount(e.target.value)} required />
             </div>
           )}
           {kind === "earning" && (

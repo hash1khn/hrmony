@@ -219,7 +219,7 @@ export interface Allowance {
   id: number;
   organization_id: number;
   name: string;
-  amount: number;
+  amount: number | string;
   kind: PayComponentKind;
   percentage: number | string | null;
   is_taxable: boolean;
@@ -235,7 +235,6 @@ export interface CreateAllowanceDto {
   percentage?: number | null;
   kind?: PayComponentKind;
   is_taxable?: boolean;
-  is_active?: boolean;
 }
 
 export type UpdateAllowanceDto = Omit<CreateAllowanceDto, 'kind'>;

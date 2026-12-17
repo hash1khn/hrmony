@@ -75,7 +75,6 @@ import type {
   OrgPayrollSettings,
   Allowance,
   CreateAllowanceDto,
-  UpdateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
   Bonus,
@@ -325,6 +324,8 @@ export default function PayrollSettingsPage() {
   // ── Allowances ─────────────────────────────────────────────────────────────
   const [allowances, setAllowances] = useState<Allowance[]>([]);
   const [allowancesLoading, setAllowancesLoading] = useState(false);
+  const [allowancesFailed, setAllowancesFailed] = useState(false);
+  const [allowancesTotal, setAllowancesTotal] = useState(0);
   const [allowanceModalOpen, setAllowanceModalOpen] = useState(false);
   const [editingAllowance, setEditingAllowance] = useState<Allowance | null>(null);
   const [allowanceSaving, setAllowanceSaving] = useState(false);
@@ -388,8 +389,11 @@ export default function PayrollSettingsPage() {
         .finally(() => setSettingsLoading(false)),
 
       apiClient.getOrgAllowances({ limit: 100 })
-        .then((r) => setAllowances(r?.data?.items ?? []))
-        .catch(() => {})
+        .then((r) => {
+          setAllowances(r?.data?.items ?? []);
+          setAllowancesTotal(r?.data?.pagination?.total ?? 0);
+        })
+        .catch(() => setAllowancesFailed(true))
         .finally(() => setAllowancesLoading(false)),
 
       apiClient.getLoans()
@@ -476,14 +480,7 @@ export default function PayrollSettingsPage() {
     try {
       setAllowanceSaving(true);
       if (editingAllowance) {
-        const update: UpdateAllowanceDto = {
-          name: data.name,
-          amount: data.amount,
-          percentage: data.percentage,
-          is_taxable: data.is_taxable,
-          is_active: data.is_active,
-        };
-        const r = await apiClient.updateAllowance(editingAllowance.id, update);
+        const r = await apiClient.updateAllowance(editingAllowance.id, data);
         if (r?.data) setAllowances((prev) => prev.map((a) => (a.id === editingAllowance.id ? r.data! : a)));
         toast({ title: "Pay component updated." });
       } else {
@@ -787,6 +784,10 @@ export default function PayrollSettingsPage() {
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
+            ) : allowancesFailed ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
+                <p className="font-medium">Could not load pay components.</p>
+              </div>
             ) : allowances.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
                 <DollarSign className="h-10 w-10 mb-3 opacity-30" />
@@ -845,6 +846,9 @@ export default function PayrollSettingsPage() {
                   ))}
                 </TableBody>
               </Table>
+            )}
+            {allowancesTotal > allowances.length && (
+              <p className="mt-3 text-sm text-muted-foreground">Showing the first 100 pay components.</p>
             )}
           </CardContent>
         </Card>
@@ -1072,12 +1076,15 @@ export default function PayrollSettingsPage() {
                     <Label>Allowance</Label>
                     <Select value={assignAllowanceId} onValueChange={setAssignAllowanceId}>
                       <SelectTrigger><SelectValue placeholder="Select allowance" /></SelectTrigger>
-                      <SelectContent>{allowances.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}</SelectContent>
+                      <SelectContent>{allowances.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name} ({componentValueLabel(a)}){a.kind === "deduction" ? " (deduction)" : ""}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="w-36 space-y-2">
                     <Label>Custom Amount (PKR)</Label>
                     <Input type="number" placeholder="Leave blank = default" value={assignCustomAmount} onChange={(e) => setAssignCustomAmount(e.target.value)} />
+                    {allowances.find((a) => String(a.id) === assignAllowanceId)?.percentage != null && (
+                      <p className="text-xs text-muted-foreground">A custom amount replaces the percentage with a fixed PKR amount.</p>
+                    )}
                   </div>
                   <Button onClick={handleAssignAllowance} disabled={assigning || !assignAllowanceId}>
                     {assigning ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}

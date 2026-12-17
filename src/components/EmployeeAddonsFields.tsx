@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api';
-import { componentValueLabel } from '@/lib/pay-components';
+import { PayComponentLabel } from '@/components/payroll/PayComponentLabel';
 import { PACKAGE_FIELDS, type PackageKey } from '@/constants/payroll.constant';
 import type { Allowance } from '@/types/payroll.types';
 import type { CreateEmployeeDto } from '@/types/employee.types';
@@ -114,8 +114,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
                   onCheckedChange={(c) => toggle(a.id, c === true)}
                 />
                 <Label htmlFor={`addon-allowance-${a.id}`} className="flex-1 font-normal">
-                  {a.name} <span className="text-muted-foreground">({componentValueLabel(a)})</span>
-                  {a.kind === 'deduction' && <span className="text-muted-foreground"> (deduction)</span>}
+                  <PayComponentLabel component={a} />
                 </Label>
                 {checked && (
                   <Input
