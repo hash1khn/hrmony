@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/use-toast";
 import AiUsagePanel from "@/components/admin/AiUsagePanel";
 import { UserRole } from "@/types/auth.types";
+import { useFeature } from "@/lib/features";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import { ProbationDefaultCard } from "@/components/settings/ProbationDefaultCard";
 import { TicketQuestionsCard } from "@/components/settings/TicketQuestionsCard";
@@ -27,6 +28,8 @@ export default function Settings() {
   const { toast } = useToast();
   const hasOrganization = user?.role !== UserRole.SUPER_ADMIN;
   const showEmployees = user?.role === UserRole.ADMIN;
+  const ticketsOn = useFeature("tickets");
+  const showTickets = hasOrganization && ticketsOn;
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -69,7 +72,7 @@ export default function Settings() {
               <Bell className="mr-2 h-4 w-4" />
               Notifications
             </TabsTrigger>
-            {hasOrganization && (
+            {showTickets && (
               <TabsTrigger value="tickets" className="rounded-full">
                 <Ticket className="mr-2 h-4 w-4" />
                 Tickets
@@ -182,7 +185,7 @@ export default function Settings() {
             </div>
           </TabsContent>
 
-          {hasOrganization && (
+          {showTickets && (
             <TabsContent value="tickets">
               <TicketQuestionsCard />
             </TabsContent>
