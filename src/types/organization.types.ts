@@ -39,7 +39,10 @@ export interface Holiday {
   id: number;
   organization_id: number;
   name: string;
+  /** First day (YYYY-MM-DD). */
   date: string;
+  /** Last day, inclusive, for a multi-day holiday; null for a single day. */
+  end_date: string | null;
   description?: string;
   is_recurring: boolean;
   created_at: string;
@@ -56,7 +59,8 @@ export interface CreateHolidayDto {
 export interface UpdateHolidayDto {
   name?: string;
   date?: string;
-  end_date?: string;
+  /** null clears it (single day); omitted keeps the stored end date. */
+  end_date?: string | null;
   description?: string;
   is_recurring?: boolean;
 }

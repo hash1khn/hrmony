@@ -38,7 +38,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
         ? {
             name: holiday.name ?? '',
             date: (holiday.date ?? '').slice(0, 10),
-            end_date: '',
+            end_date: (holiday.end_date ?? '').slice(0, 10),
             description: holiday.description || '',
             is_recurring: !!holiday.is_recurring,
           }
@@ -55,19 +55,21 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
     }
     setSaving(true);
     try {
-      const data = { ...form, end_date: form.end_date || undefined };
       if (holiday) {
+        // An empty end date turns the holiday back into a single day.
+        const data = { ...form, end_date: form.end_date || null };
         const result = await dispatch(updateHolidayThunk({ id: holiday.id, data }));
         if (updateHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
         toast({ title: 'Holiday Updated', description: `${form.name} has been updated.` });
       } else {
+        const data = { ...form, end_date: form.end_date || undefined };
         const result = await dispatch(createHolidayThunk(data));
         if (createHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
         toast({ title: 'Holiday Added', description: `${form.name} has been added.` });
       }
       const refreshed = await dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
       if (fetchHolidays.rejected.match(refreshed)) {
-        toast({ title: 'Holiday list not refreshed', description: 'The holiday was saved. Reload the page to see every day.', variant: 'destructive' });
+        toast({ title: 'Holiday list not refreshed', description: 'The holiday was saved. Reload the page to see it.', variant: 'destructive' });
       }
       onOpenChange(false);
     } catch (error) {
@@ -126,9 +128,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
             <p id="holiday-end-date-error" role="alert" className="text-sm text-red-500">End date must be on or after the start date</p>
           )}
           <p id="holiday-end-date-hint" className="text-sm text-muted-foreground">
-            {holiday
-              ? 'Set an end date to add the following days as copies of this holiday.'
-              : 'Leave empty for a one-day holiday.'}
+            Leave empty for a one-day holiday. A multi-day holiday is saved as one entry covering every day up to the end date.
           </p>
           <div className="space-y-2">
             <Label htmlFor="holiday-description">Description</Label>

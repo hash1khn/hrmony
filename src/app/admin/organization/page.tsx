@@ -43,7 +43,7 @@ import {
   UpdatePenaltyDto,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
-import { formatDateOnly, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
+import { formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
@@ -1678,7 +1678,7 @@ export default function OrganizationSetup() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Holiday Name</TableHead>
-                        <TableHead>Date</TableHead>
+                        <TableHead>Dates</TableHead>
                         <TableHead>Description</TableHead>
                         <TableHead>Recurring</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
@@ -1717,7 +1717,7 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {formatDateOnly(holiday.date)}
+                                {formatDateOnlyRange(holiday.date, holiday.end_date)}
                               </Badge>
                             </TableCell>
                             <TableCell className="max-w-xs truncate">{holiday.description || '-'}</TableCell>

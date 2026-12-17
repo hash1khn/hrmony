@@ -22,7 +22,7 @@ import {
   deleteOrgEvent as deleteOrgEventThunk,
 } from "@/store/slices/organizationSlice";
 import type { Holiday, OrgCalendarEvent } from "@/types/organization.types";
-import { formatDateOnly } from "@/lib/dateUtils";
+import { formatDateOnlyRange } from "@/lib/dateUtils";
 import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from "@/components/holidays/HolidayFormDialog";
 
 export default function HRManagerCalendarEventsPage() {
@@ -131,7 +131,7 @@ export default function HRManagerCalendarEventsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Name</TableHead>
-                      <TableHead>Date</TableHead>
+                      <TableHead>Dates</TableHead>
                       <TableHead>Description</TableHead>
                       <TableHead>Recurring</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
@@ -145,7 +145,7 @@ export default function HRManagerCalendarEventsPage() {
                     ) : apiHolidays.map((h) => (
                       <TableRow key={h.id}>
                         <TableCell className="font-medium">{h.name}</TableCell>
-                        <TableCell><Badge variant="outline">{formatDateOnly(h.date)}</Badge></TableCell>
+                        <TableCell><Badge variant="outline">{formatDateOnlyRange(h.date, h.end_date)}</Badge></TableCell>
                         <TableCell className="max-w-xs truncate">{h.description || "-"}</TableCell>
                         <TableCell><Badge variant={h.is_recurring ? "default" : "secondary"}>{h.is_recurring ? "Yes" : "No"}</Badge></TableCell>
                         <TableCell className="text-right">
