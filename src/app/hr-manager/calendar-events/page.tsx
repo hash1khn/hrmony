@@ -14,8 +14,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  fetchHolidays,
-  deleteHoliday as deleteHolidayThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
@@ -24,18 +22,14 @@ import {
 import type { Holiday, OrgCalendarEvent } from "@/types/organization.types";
 import { formatDateOnly } from "@/lib/dateUtils";
 import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
-import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages, pageAfterDelete } from "@/components/holidays/HolidayPager";
+import { HolidayPager, holidayTotalPages, useHolidayPage } from "@/components/holidays/HolidayPager";
 import { GlobalHolidayActions, GlobalHolidayBadges } from "@/components/holidays/GlobalHolidayActions";
 
 export default function HRManagerCalendarEventsPage() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const { holidays: apiHolidays, holidaysLoading, holidaysTotal, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
-  const [holidayPage, setHolidayPage] = useState(1);
-
-  useEffect(() => {
-    dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
-  }, [dispatch, holidayPage]);
+  const { holidays: apiHolidays, holidaysLoading, holidaysTotal, holidaysError, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
+  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
 
   useEffect(() => {
     dispatch(fetchOrgEvents());
@@ -58,16 +52,8 @@ export default function HRManagerCalendarEventsPage() {
 
   const deleteHoliday = async (id: number) => {
     try {
-      await dispatch(deleteHolidayThunk(id)).unwrap();
+      await removeHoliday(id);
       toast({ title: "Holiday Deleted" });
-      const next = pageAfterDelete(holidayPage, apiHolidays.length);
-      if (next !== holidayPage) setHolidayPage(next);
-      else {
-        const refreshed = await dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
-        if (fetchHolidays.rejected.match(refreshed)) {
-          toast({ title: "Holiday list not refreshed", description: "The holiday was deleted. Reload the page to see every day.", variant: "destructive" });
-        }
-      }
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete holiday", variant: "destructive" });
     }
@@ -154,6 +140,8 @@ export default function HRManagerCalendarEventsPage() {
                   <TableBody>
                     {holidaysLoading ? (
                       <TableRow><TableCell colSpan={5} className="text-center py-8"><Loader2 className="w-4 h-4 animate-spin mx-auto" /></TableCell></TableRow>
+                    ) : holidaysError ? (
+                      <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Could not load holidays</TableCell></TableRow>
                     ) : apiHolidays.length === 0 ? (
                       <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No holidays yet</TableCell></TableRow>
                     ) : apiHolidays.map((h) => (

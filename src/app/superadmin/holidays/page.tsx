@@ -112,18 +112,12 @@ export default function SuperAdminHolidaysPage() {
           {loading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Loading holidays...</p>
           ) : failed ? (
-            <Table>
-              <TableBody>
-                <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                    <span className="mr-3">Could not load holidays</span>
-                    <Button variant="outline" size="sm" onClick={loadHolidays}>
-                      Retry
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              <span className="mr-3">Could not load holidays</span>
+              <Button variant="outline" size="sm" onClick={loadHolidays}>
+                Retry
+              </Button>
+            </div>
           ) : holidays.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">No global holidays yet</p>
           ) : (

@@ -33,8 +33,6 @@ import {
   fetchTaxSlabs,
   createTaxSlab as createTaxSlabThunk,
   deleteTaxSlab as deleteTaxSlabThunk,
-  fetchHolidays,
-  deleteHoliday as deleteHolidayThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
@@ -45,7 +43,7 @@ import {
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import { formatDateOnly } from '@/lib/dateUtils';
 import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
-import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages, pageAfterDelete } from '@/components/holidays/HolidayPager';
+import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
 import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
@@ -87,6 +85,7 @@ export default function OrganizationSetup() {
     holidays: apiHolidays,
     holidaysLoading,
     holidaysTotal,
+    holidaysError,
     orgEvents: apiOrgEvents,
     orgEventsLoading,
     isLoading: organizationLoading,
@@ -110,11 +109,7 @@ export default function OrganizationSetup() {
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
-  const [holidayPage, setHolidayPage] = useState(1);
-
-  useEffect(() => {
-    dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
-  }, [dispatch, holidayPage]);
+  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
 
   const [companyProfile, setCompanyProfile] = useState({
     name: '',
@@ -495,17 +490,8 @@ export default function OrganizationSetup() {
 
   const handleDeleteHoliday = async (holidayId: number) => {
     try {
-      const result = await dispatch(deleteHolidayThunk(holidayId));
-      if (deleteHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
+      await removeHoliday(holidayId);
       toast({ title: 'Holiday Deleted', description: 'Holiday has been removed.' });
-      const next = pageAfterDelete(holidayPage, apiHolidays.length);
-      if (next !== holidayPage) setHolidayPage(next);
-      else {
-        const refreshed = await dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
-        if (fetchHolidays.rejected.match(refreshed)) {
-          toast({ title: 'Holiday list not refreshed', description: 'The holiday was deleted. Reload the page to see every day.', variant: 'destructive' });
-        }
-      }
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to delete holiday', variant: 'destructive' });
     }
@@ -1684,6 +1670,10 @@ export default function OrganizationSetup() {
                               Loading holidays...
                             </div>
                           </TableCell>
+                        </TableRow>
+                      ) : holidaysError ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Could not load holidays</TableCell>
                         </TableRow>
                       ) : apiHolidays.length === 0 ? (
                         <TableRow>

@@ -68,10 +68,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organi
           ? await dispatch(updateHolidayThunk({ id: holiday.id, data }))
           : await dispatch(createHolidayThunk(data));
         if (result.meta.requestStatus === 'rejected') throw new Error(result.payload as string);
-        const refreshed = await dispatch(fetchHolidays({ page, limit: HOLIDAY_PAGE_SIZE }));
-        if (fetchHolidays.rejected.match(refreshed)) {
-          toast({ title: 'Holiday list not refreshed', description: 'The holiday was saved. Reload the page to see every day.', variant: 'destructive' });
-        }
+        await dispatch(fetchHolidays({ page, limit: HOLIDAY_PAGE_SIZE }));
       }
       toast({ title: holiday ? 'Holiday Updated' : 'Holiday Added', description: `${form.name} has been ${holiday ? 'updated' : 'added'}.` });
       onOpenChange(false);

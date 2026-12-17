@@ -79,7 +79,8 @@ export interface OrganizationState {
   holidays: Holiday[];
   holidaysLoading: boolean;
   holidaysTotal: number;
-  holidaysPage: number;
+  holidaysRequestId: string | null;
+  holidaysError: string | null;
   calendarFeed: CalendarFeedItem[];
   calendarFeedLoading: boolean;
   orgEvents: OrgCalendarEvent[];
@@ -96,7 +97,8 @@ const initialState: OrganizationState = {
   holidays: [],
   holidaysLoading: false,
   holidaysTotal: 0,
-  holidaysPage: 1,
+  holidaysRequestId: null,
+  holidaysError: null,
   calendarFeed: [],
   calendarFeedLoading: false,
   orgEvents: [],
@@ -623,15 +625,20 @@ const organizationSlice = createSlice({
     // ── Holidays ──────────────────────────────────────────────────────────────────
       .addCase(fetchHolidays.pending, (state, action) => {
         state.holidaysLoading = true;
-        state.holidaysPage = action.meta.arg?.page ?? 1;
+        state.holidaysRequestId = action.meta.requestId;
+        state.holidaysError = null;
       })
       .addCase(fetchHolidays.fulfilled, (state, action) => {
-        if ((action.meta.arg?.page ?? 1) !== state.holidaysPage) return;
+        if (action.meta.requestId !== state.holidaysRequestId) return;
         state.holidaysLoading = false;
         state.holidays = action.payload.items;
         state.holidaysTotal = action.payload.total;
       })
-      .addCase(fetchHolidays.rejected, (state) => { state.holidaysLoading = false; })
+      .addCase(fetchHolidays.rejected, (state, action) => {
+        if (action.meta.requestId !== state.holidaysRequestId) return;
+        state.holidaysLoading = false;
+        state.holidaysError = (action.payload as string) ?? 'Failed to fetch holidays';
+      })
 
       .addCase(createHoliday.fulfilled, (state, action) => {
         if (action.payload) state.holidays.unshift(action.payload);

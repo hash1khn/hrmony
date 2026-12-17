@@ -2,6 +2,9 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/use-toast';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchHolidays, deleteHoliday } from '@/store/slices/organizationSlice';
 
 export const HOLIDAY_PAGE_SIZE = 100;
 
@@ -11,6 +14,33 @@ export function holidayTotalPages(total: number) {
 
 export function pageAfterDelete(page: number, rowCount: number) {
   return rowCount === 1 && page > 1 ? page - 1 : page;
+}
+
+export function useHolidayPage() {
+  const dispatch = useAppDispatch();
+  const { toast } = useToast();
+  const { holidays, holidaysError } = useAppSelector((s) => s.organization);
+  const [page, setPage] = React.useState(1);
+
+  React.useEffect(() => {
+    dispatch(fetchHolidays({ page, limit: HOLIDAY_PAGE_SIZE }));
+  }, [dispatch, page]);
+
+  React.useEffect(() => {
+    if (holidaysError) {
+      toast({ title: 'Holiday list not refreshed', description: 'Reload the page to see every day.', variant: 'destructive' });
+    }
+  }, [holidaysError, toast]);
+
+  const removeHoliday = async (id: number) => {
+    const result = await dispatch(deleteHoliday(id));
+    if (deleteHoliday.rejected.match(result)) throw new Error(result.payload as string);
+    const next = pageAfterDelete(page, holidays.length);
+    if (next !== page) setPage(next);
+    else await dispatch(fetchHolidays({ page, limit: HOLIDAY_PAGE_SIZE }));
+  };
+
+  return { page, setPage, removeHoliday };
 }
 
 interface HolidayPagerProps {
