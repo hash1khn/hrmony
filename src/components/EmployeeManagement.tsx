@@ -36,7 +36,7 @@ import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
-import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, deleteEmployee, setSelectedEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
+import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreateEmployeeAddons, type EmployeeAddonsForm } from '@/components/EmployeeAddonsFields';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
@@ -163,31 +163,11 @@ export default function EmployeeManagement({
     };
   }, []);
 
-  // Navigation function - Fetch employee details and navigate
-  const handleViewEmployee = async (employeeId: number) => {
-    try {
-      // Fetch employee details from API using Redux
-      const employee = await dispatch(fetchEmployeeById(employeeId)).unwrap();
-      if (employee) {
-        dispatch(setSelectedEmployee(employee));
-        // Navigate based on user role
-        const route = `/hr-manager/employees/${employeeId}`;
-        router.push(route);
-      } else {
-        toast({
-          title: "Error",
-          description: "Employee not found",
-          variant: "destructive",
-        });
-      }
-    } catch (error: any) {
-      console.error('Fetch employee error:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to fetch employee details",
-        variant: "destructive",
-      });
-    }
+  // Open the details page straight away; it loads the employee itself.
+  // Fetching here first flipped the shared employees loading flag, so this
+  // list flashed "Loading employees..." before the page changed.
+  const handleViewEmployee = (employeeId: number) => {
+    router.push(`/hr-manager/employees/${employeeId}`);
   };
 
   // Handle create employee
