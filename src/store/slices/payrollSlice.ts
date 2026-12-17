@@ -167,14 +167,10 @@ export const fetchPayrollRuns = createAsyncThunk(
     try {
       const effective = query ?? (getState() as { payroll: PayrollState }).payroll.runsQuery;
       const response = await apiClient.getPayrollRuns(effective);
-      if (response?.data) {
-        const items = Array.isArray(response.data.items)
-          ? response.data.items
-          : Array.isArray(response.data)
-            ? response.data
-            : [];
-        const pagination: PayrollPagination | null = response.data.pagination ?? null;
-        return { items: items as PayrollRun[], pagination };
+      const data = response?.data;
+      if (data) {
+        if (Array.isArray(data)) return { items: data, pagination: null as PayrollPagination | null };
+        return { items: Array.isArray(data.items) ? data.items : [], pagination: data.pagination ?? null };
       }
       return { items: [] as PayrollRun[], pagination: null as PayrollPagination | null };
     } catch (err: unknown) {
@@ -407,6 +403,11 @@ const payrollSlice = createSlice({
     resetRunsQuery(state) {
       state.runsQuery = DEFAULT_RUNS_QUERY;
     },
+    clearRunsList(state) {
+      state.runs = [];
+      state.runsPagination = null;
+      state.runsError = null;
+    },
   },
   extraReducers: (builder) => {
     // ── Payrolls ─────────────────────────────────────────────────────────
@@ -466,11 +467,13 @@ const payrollSlice = createSlice({
 
     // ── Payroll Runs ─────────────────────────────────────────────────────
       .addCase(fetchPayrollRuns.pending, (state, action) => {
+        if (action.meta.arg !== undefined) return;
         state.runsRequestId = action.meta.requestId;
         state.runsLoading = true;
         state.error = null;
       })
       .addCase(fetchPayrollRuns.fulfilled, (state, action) => {
+        if (action.meta.arg !== undefined) return;
         if (action.meta.requestId !== state.runsRequestId) return;
         state.runsLoading = false;
         state.runs = action.payload.items;
@@ -478,6 +481,7 @@ const payrollSlice = createSlice({
         state.runsError = null;
       })
       .addCase(fetchPayrollRuns.rejected, (state, action) => {
+        if (action.meta.arg !== undefined) return;
         if (action.meta.requestId !== state.runsRequestId) return;
         state.runsLoading = false;
         state.runsError = (action.payload as string) ?? 'Failed to fetch payroll runs';
@@ -495,9 +499,6 @@ const payrollSlice = createSlice({
         state.selectedRunLoading = false;
       })
 
-      .addCase(createPayrollRun.fulfilled, (state, action) => {
-        if (action.payload) state.runs.unshift(action.payload);
-      })
       .addCase(createPayrollRun.rejected, (state, action) => {
         state.error = (action.payload as string) ?? 'Failed to create payroll run';
       })
@@ -577,5 +578,5 @@ const payrollSlice = createSlice({
   },
 });
 
-export const { clearPayrollError, setSelectedRun, setRunsQuery, resetRunsQuery } = payrollSlice.actions;
+export const { clearPayrollError, setSelectedRun, setRunsQuery, resetRunsQuery, clearRunsList } = payrollSlice.actions;
 export default payrollSlice.reducer;

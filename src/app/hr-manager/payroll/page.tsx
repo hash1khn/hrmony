@@ -63,7 +63,7 @@ import {
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
-import { canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import {
@@ -95,15 +95,15 @@ const fmt = (n: number) =>
 function RunStatusBadge({ status }: { status: PayrollRunStatus }) {
   switch (status) {
     case 'draft':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">Draft</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'in_review':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">In Review</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'released':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Released</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'paid':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">Paid</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'cancelled':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">Cancelled</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     default:
       return <Badge variant="outline">{status}</Badge>;
   }

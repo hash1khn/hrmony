@@ -80,6 +80,7 @@ import {
   PayrollQueryDto,
   PaginatedPayrollResponse,
   PayrollRunsQuery,
+  PayrollPagination,
   CreateRunDto,
   UpdateRunEmployeeDto,
   OrgPayrollSettings,
@@ -1614,7 +1615,7 @@ class ApiClient {
     });
   }
 
-  async getPayrollRuns(query?: Partial<PayrollRunsQuery>): Promise<ApiResponse<any>> {
+  async getPayrollRuns(query?: Partial<PayrollRunsQuery>): Promise<ApiResponse<{ items: PayrollRun[]; pagination?: PayrollPagination } | PayrollRun[]>> {
     const params = new URLSearchParams();
     if (query?.page) params.append("page", query.page.toString());
     if (query?.limit) params.append("limit", query.limit.toString());
@@ -1623,7 +1624,7 @@ class ApiClient {
     if (query?.sort_by) params.append("sort_by", query.sort_by);
     if (query?.sort_order) params.append("sort_order", query.sort_order);
     const endpoint = `/payroll/runs${params.toString() ? `?${params.toString()}` : ""}`;
-    return this.request<any>(endpoint, { method: "GET" });
+    return this.request<{ items: PayrollRun[]; pagination?: PayrollPagination } | PayrollRun[]>(endpoint, { method: "GET" });
   }
 
   async getPayrollRunById(runId: number): Promise<ApiResponse<PayrollRun>> {

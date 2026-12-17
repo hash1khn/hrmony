@@ -11,17 +11,17 @@ import {
   resetRunsQuery,
   setRunsQuery,
 } from '@/store/slices/payrollSlice';
-import type { PayrollRunStatus, PayrollRunsQuery } from '@/types/payroll.types';
+import { RUN_STATUS_LABELS } from '@/lib/payroll-mapper';
+import type { PayrollRunsQuery } from '@/types/payroll.types';
 
 const ALL = 'all';
 
-const STATUS_OPTIONS: { value: PayrollRunStatus; label: string }[] = [
-  { value: 'draft', label: 'Draft' },
-  { value: 'in_review', label: 'In review' },
-  { value: 'released', label: 'Released' },
-  { value: 'paid', label: 'Paid' },
-  { value: 'cancelled', label: 'Cancelled' },
-];
+type ListableStatus = NonNullable<PayrollRunsQuery['status']>;
+
+const STATUS_OPTIONS = (['draft', 'in_review', 'released', 'paid'] as const).map((value) => ({
+  value,
+  label: RUN_STATUS_LABELS[value],
+}));
 
 const SORT_OPTIONS: { value: string; label: string; sort_by: PayrollRunsQuery['sort_by']; sort_order: PayrollRunsQuery['sort_order'] }[] = [
   { value: 'period:desc', label: 'Newest period first', sort_by: 'period', sort_order: 'desc' },
@@ -94,7 +94,7 @@ export function PayrollRunsFilters({ list }: { list: PayrollRunsList }) {
     <div className="flex flex-wrap items-center gap-3">
       <Select
         value={query.status ?? ALL}
-        onValueChange={(value) => update({ status: value === ALL ? undefined : (value as PayrollRunStatus) })}
+        onValueChange={(value) => update({ status: value === ALL ? undefined : (value as ListableStatus) })}
       >
         <SelectTrigger className="w-[170px]" aria-label="Filter by status">
           <SelectValue />
@@ -160,13 +160,12 @@ export function PayrollRunsPager({ list }: { list: PayrollRunsList }) {
 }
 
 export function PayrollRunsListMessage({ list }: { list: PayrollRunsList }) {
-  if (!hasRunsListMessage(list)) return null;
   if (list.error) {
     return (
       <Card>
         <CardContent className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
           <p className="font-medium text-lg">Could not load payroll runs.</p>
-          <Button variant="outline" size="sm" onClick={list.retry}>Retry</Button>
+          <Button variant="outline" size="sm" disabled={list.loading} onClick={list.retry}>Retry</Button>
         </CardContent>
       </Card>
     );

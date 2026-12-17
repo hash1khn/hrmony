@@ -198,7 +198,7 @@ export interface PayrollPagination {
 export interface PayrollRunsQuery {
   page: number;
   limit: number;
-  status?: PayrollRunStatus;
+  status?: Exclude<PayrollRunStatus, 'cancelled'>;
   year?: number;
   sort_by: 'period' | 'created_at';
   sort_order: 'asc' | 'desc';
