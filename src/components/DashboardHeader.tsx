@@ -238,55 +238,61 @@ const DashboardHeader = () => {
 
           {/* Desktop Navigation - Centered */}
           <div className="hidden xl:flex items-center justify-center pointer-events-auto flex-1 px-3 min-w-0">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: -12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1], delay: 0.05 }}
-              className="relative bg-white/60 backdrop-blur-md border border-white/30 rounded-full flex items-center overflow-hidden min-w-0 max-w-full"
-              style={{
-                boxShadow: `0 2px 8px -2px rgba(0, 0, 0, 0.12)`
-              }}
-            >
-              <div className="relative flex items-center gap-0.5 min-w-0">
-                {navItems.map((item) => {
-                  const isActive = pathname === routeMap[item];
-                  return (
-                    <Link
-                      key={item}
-                      href={routeMap[item]}
-                      className="relative px-2.5 2xl:px-4 py-2.5 text-[13px] 2xl:text-sm font-normal rounded-full transition-all duration-300 ease-in-out group whitespace-nowrap"
-                      style={{
-                        filter: isActive ? 'drop-shadow(0 4px 8px rgba(59, 130, 246, 0.2))' : 'none'
-                      }}
-                    >
-                      {isActive && (
-                        <motion.span
-                          layoutId="navHighlight"
-                          className={`absolute inset-0 ${theme.primary} rounded-full z-0`}
-                          transition={{
-                            type: "spring",
-                            stiffness: 350,
-                            damping: 30,
+            <AnimatePresence mode="wait">
+              {showSides && (
+                <motion.div
+                  key="dashboard-nav-pill"
+                  initial={{ opacity: 0, scale: 0.96, y: -16 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: -16 }}
+                  transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }}
+                  className="relative bg-white/60 backdrop-blur-md border border-white/30 rounded-full flex items-center overflow-hidden min-w-0 max-w-full"
+                  style={{
+                    boxShadow: `0 2px 8px -2px rgba(0, 0, 0, 0.12)`
+                  }}
+                >
+                  <div className="relative flex items-center gap-0.5 min-w-0">
+                    {navItems.map((item) => {
+                      const isActive = pathname === routeMap[item];
+                      return (
+                        <Link
+                          key={item}
+                          href={routeMap[item]}
+                          className="relative px-2.5 2xl:px-4 py-2.5 text-[13px] 2xl:text-sm font-normal rounded-full transition-all duration-300 ease-in-out group whitespace-nowrap"
+                          style={{
+                            filter: isActive ? 'drop-shadow(0 4px 8px rgba(59, 130, 246, 0.2))' : 'none'
                           }}
-                        />
-                      )}
-                      {!isActive && (
-                        <span className={`absolute inset-0 ${theme.primary}/20 rounded-full z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300`}></span>
-                      )}
-                      <span
-                        className={`relative z-10 transition-colors duration-300 ${
-                          isActive
-                            ? "text-white"
-                            : `${theme.primaryText} group-hover:${theme.primaryText}`
-                        }`}
-                      >
-                        {item}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </motion.div>
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="navHighlight"
+                              className={`absolute inset-0 ${theme.primary} rounded-full z-0`}
+                              transition={{
+                                type: "spring",
+                                stiffness: 350,
+                                damping: 30,
+                              }}
+                            />
+                          )}
+                          {!isActive && (
+                            <span className={`absolute inset-0 ${theme.primary}/20 rounded-full z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300`}></span>
+                          )}
+                          <span
+                            className={`relative z-10 transition-colors duration-300 ${
+                              isActive
+                                ? "text-white"
+                                : `${theme.primaryText} group-hover:${theme.primaryText}`
+                            }`}
+                          >
+                            {item}
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Settings & Notifications */}
