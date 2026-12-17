@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, AlertTriangle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,8 +13,8 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { createLeavePolicy } from '@/store/slices/leaveSlice';
-import { CreateLeavePolicyDto } from '@/types/leave.types';
+import { createLeavePolicy, updateLeavePolicy } from '@/store/slices/leaveSlice';
+import { CreateLeavePolicyDto, LeavePolicy as ApiLeavePolicy } from '@/types/leave.types';
 
 interface LeavePolicy {
   id: number;
@@ -34,9 +34,10 @@ interface AddPolicyModalProps {
   onClose: () => void;
   onAddPolicy: (policy: Omit<LeavePolicy, 'id'>) => void;
   existingPolicies?: LeavePolicy[];
+  editingPolicy?: ApiLeavePolicy | null;
 }
 
-export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingPolicies = [] }: AddPolicyModalProps) {
+export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingPolicies = [], editingPolicy = null }: AddPolicyModalProps) {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
@@ -57,6 +58,23 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSandwichSettings, setShowSandwichSettings] = useState(false);
+  const isEdit = !!editingPolicy;
+
+  useEffect(() => {
+    if (!isOpen || !editingPolicy) return;
+    setFormData({
+      leaveTypeId: editingPolicy.leave_type_id.toString(),
+      days: editingPolicy.leave_types?.annual_allowance?.toString() ?? '',
+      carryOver: editingPolicy.max_carry_forward?.toString() ?? '',
+      description: '',
+      sandwichEnabled: !!editingPolicy.sandwich_enabled,
+      sandwichMinDays: editingPolicy.sandwich_min_days?.toString() ?? '',
+      sandwichMode: editingPolicy.sandwich_mode ?? 'company_default',
+      excludeFromSandwich: !!editingPolicy.exclude_from_sandwich,
+    });
+    setErrors({});
+    setShowSandwichSettings(true);
+  }, [isOpen, editingPolicy]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -66,25 +84,33 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
       newErrors.leaveTypeId = 'Leave type is required';
     }
 
-    if (!formData.days.trim()) {
-      newErrors.days = 'Number of days is required';
-    } else if (parseInt(formData.days) <= 0) {
-      newErrors.days = 'Days must be greater than 0';
-    } else if (parseInt(formData.days) > 365) {
-      newErrors.days = 'Days cannot exceed 365';
+    if (!isEdit) {
+      if (!formData.days.trim()) {
+        newErrors.days = 'Number of days is required';
+      } else if (parseInt(formData.days) <= 0) {
+        newErrors.days = 'Days must be greater than 0';
+      } else if (parseInt(formData.days) > 365) {
+        newErrors.days = 'Days cannot exceed 365';
+      }
     }
 
-    if (formData.carryOver.trim() && parseInt(formData.carryOver) < 0) {
+    const carryOver = formData.carryOver.trim();
+    const typeAllowance = leaveTypes.find(lt => lt.id === parseInt(formData.leaveTypeId))?.annual_allowance;
+    const daysLimit = isEdit ? typeAllowance : parseInt(formData.days);
+    if (/^-\d+$/.test(carryOver)) {
       newErrors.carryOver = 'Carry over days cannot be negative';
-    }
-
-    if (formData.carryOver.trim() && parseInt(formData.carryOver) > parseInt(formData.days)) {
+    } else if (carryOver && !/^\d+$/.test(carryOver)) {
+      newErrors.carryOver = 'Carry over days must be a whole number';
+    } else if (carryOver && daysLimit != null && parseInt(carryOver) > daysLimit) {
       newErrors.carryOver = 'Carry over days cannot exceed total days';
     }
 
     if (formData.sandwichEnabled && !formData.excludeFromSandwich) {
-      if (formData.sandwichMinDays.trim() && parseInt(formData.sandwichMinDays) < 0) {
+      const minDays = formData.sandwichMinDays.trim();
+      if (/^-\d+$/.test(minDays)) {
         newErrors.sandwichMinDays = 'Minimum days cannot be negative';
+      } else if (minDays && !/^\d+$/.test(minDays)) {
+        newErrors.sandwichMinDays = 'Minimum days must be a whole number';
       }
     }
 
@@ -106,19 +132,37 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         throw new Error('Selected leave type not found');
       }
 
-      // Create Leave Policy using the selected leave type
-      const leavePolicyData: CreateLeavePolicyDto = {
+      const buildPolicyDto = (): CreateLeavePolicyDto => ({
         leave_type_id: selectedLeaveType.id,
         max_carry_forward: parseInt(formData.carryOver) || undefined,
         sandwich_enabled: formData.sandwichEnabled && !formData.excludeFromSandwich,
-        sandwich_min_days: formData.sandwichEnabled && !formData.excludeFromSandwich && formData.sandwichMinDays.trim() 
-          ? parseInt(formData.sandwichMinDays) 
+        sandwich_min_days: formData.sandwichEnabled && !formData.excludeFromSandwich && formData.sandwichMinDays.trim()
+          ? parseInt(formData.sandwichMinDays)
           : undefined,
-        sandwich_mode: formData.sandwichEnabled && !formData.excludeFromSandwich 
-          ? formData.sandwichMode 
+        sandwich_mode: formData.sandwichEnabled && !formData.excludeFromSandwich
+          ? formData.sandwichMode
           : undefined,
         exclude_from_sandwich: formData.excludeFromSandwich,
-      };
+      });
+
+      if (editingPolicy) {
+        const dto = buildPolicyDto();
+        const updated = await dispatch(updateLeavePolicy({
+          id: editingPolicy.id,
+          data: { ...dto, max_carry_forward: dto.max_carry_forward ?? 0, sandwich_min_days: dto.sandwich_min_days ?? 0 },
+        }));
+        if (updateLeavePolicy.rejected.match(updated)) {
+          throw new Error(updated.error.message || 'Failed to update leave policy');
+        }
+        toast({
+          title: "Policy Updated Successfully",
+          description: `${selectedLeaveType.name} policy has been updated.`,
+        });
+        handleClose();
+        return;
+      }
+
+      const leavePolicyData = buildPolicyDto();
 
       const result = await dispatch(createLeavePolicy(leavePolicyData));
       if (createLeavePolicy.rejected.match(result)) {
@@ -149,7 +193,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     } catch (error) {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create policy. Please try again.",
+        description: error instanceof Error ? error.message : `Failed to ${isEdit ? "update" : "create"} policy. Please try again.`,
         variant: "destructive",
       });
     } finally {
@@ -208,10 +252,10 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
             <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
               <Clock className="w-4 h-4 text-primary" />
             </div>
-            Add New Leave Policy
+            {isEdit ? 'Edit Leave Policy' : 'Add New Leave Policy'}
           </DialogTitle>
           <DialogDescription>
-            Create a new leave policy with specific allowances and rules for your organization.
+            {isEdit ? 'Update the carry over and sandwich rules of this leave policy.' : 'Create a new leave policy with specific allowances and rules for your organization.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -268,11 +312,13 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                 min="1"
                 max="365"
                 placeholder="21"
-                value={formData.days}
+                value={isEdit ? (selectedLeaveType?.annual_allowance?.toString() ?? '') : formData.days}
                 onChange={(e) => handleInputChange('days', e.target.value)}
+                disabled={isEdit}
                 className={errors.days ? 'border-red-500' : ''}
               />
               {errors.days && <p className="text-sm text-red-500">{errors.days}</p>}
+              {isEdit && <p className="text-xs text-muted-foreground">Set on the leave type</p>}
             </div>
 
             <div className="space-y-2">
@@ -291,6 +337,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
           </div>
 
           {/* Description */}
+          {!isEdit && (
           <div className="space-y-2">
             <Label htmlFor="policy-description">Description (Optional)</Label>
             <Textarea
@@ -301,6 +348,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
               rows={3}
             />
           </div>
+          )}
 
           <Separator />
 
@@ -451,12 +499,12 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
             {isSubmitting || leaveTypesLoading || policiesLoading ? (
               <>
                 <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Creating...
+                {isEdit ? 'Saving...' : 'Creating...'}
               </>
             ) : (
               <>
                 <Plus className="w-4 h-4 mr-2" />
-                Add Policy
+                {isEdit ? 'Save Changes' : 'Add Policy'}
               </>
             )}
           </Button>

@@ -175,7 +175,9 @@ export default function OrganizationSetup() {
 
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
   const [showAddPolicyModal, setShowAddPolicyModal] = useState(false);
-  const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);  const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
+  const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);
+  const [editingPolicy, setEditingPolicy] = useState<(typeof apiLeavePolicies)[number] | null>(null);
+  const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
   const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
   const [editingTaxSlab, setEditingTaxSlab] = useState<TaxSlab | null>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
@@ -1105,7 +1107,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddPolicyModal(true)}>
+                  <Button onClick={() => { setEditingPolicy(null); setShowAddPolicyModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Policy
                   </Button>
@@ -1203,7 +1205,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { setEditingPolicy(apiLeavePolicies.find((p) => p.id === policy.id) ?? null); setShowAddPolicyModal(true); }}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Policy
                                   </DropdownMenuItem>
@@ -1934,9 +1936,10 @@ export default function OrganizationSetup() {
       {/* Add Policy Modal */}
       <AddPolicyModal
         isOpen={showAddPolicyModal}
-        onClose={() => setShowAddPolicyModal(false)}
+        onClose={() => { setShowAddPolicyModal(false); setEditingPolicy(null); }}
         onAddPolicy={addLeavePolicy}
         existingPolicies={leavePolicies}
+        editingPolicy={editingPolicy}
       />
 
       {/* Add Penalty Modal */}
