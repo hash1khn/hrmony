@@ -113,7 +113,7 @@ const LeaveManagement = () => {
                           )}
                         </div>
                         <div className="text-xs text-gray-600 mb-1">
-                          {leave.leaveType} • {leave.totalDays} day{leave.totalDays !== 1 ? "s" : ""} • {leave.startDate}
+                          {leave.leaveType} • {leave.durationLabel} • {leave.startDate}
                         </div>
                         <p className="text-xs text-gray-500 truncate">{leave.reason}</p>
                       </div>

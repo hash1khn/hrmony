@@ -31,6 +31,9 @@ export function buildCreateEmployeeApiPayload(employeeData: any): any {
   if (employeeData.ismanager !== undefined) {
     apiData.ismanager = employeeData.ismanager;
   }
+  if (typeof employeeData.probation_duration_months === 'number') {
+    apiData.probation_duration_months = employeeData.probation_duration_months;
+  }
   if (employeeData.status !== undefined) {
     const statusMap: Record<string, string> = {
       Active: 'employed',
@@ -45,6 +48,16 @@ export function buildCreateEmployeeApiPayload(employeeData: any): any {
   }
   if (employeeData.work_model) {
     apiData.work_model = employeeData.work_model;
+  }
+  if (Array.isArray(employeeData.allowances) && employeeData.allowances.length > 0) {
+    apiData.allowances = employeeData.allowances;
+  }
+  if (
+    employeeData.package &&
+    typeof employeeData.package === 'object' &&
+    Object.keys(employeeData.package).length > 0
+  ) {
+    apiData.package = employeeData.package;
   }
 
   Object.keys(apiData).forEach((key) => {
@@ -111,6 +124,11 @@ const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
     instagram_url: userData.instagram_url,
     employment_type: apiEmployee.employment_type,
     work_model: apiEmployee.work_model,
+    employment_status: apiEmployee.employment_status,
+    probation_start_date: apiEmployee.probation_start_date,
+    probation_duration_months: apiEmployee.probation_duration_months,
+    probation_end_date: apiEmployee.probation_end_date,
+    probation_status: apiEmployee.probation_status,
     dob: userData.date_of_birth,
     leave_balances: apiEmployee.leave_balances,
     employee_allowances: apiEmployee.employee_allowances,
@@ -256,9 +274,7 @@ export const createEmployee = createAsyncThunk(
     try {
       const apiData = buildCreateEmployeeApiPayload(employeeData);
 
-      console.log('Creating employee with data:', JSON.stringify(apiData, null, 2));
       const response = await apiClient.createEmployee(apiData);
-      console.log('Create employee response:', JSON.stringify(response, null, 2));
       
       if (response && response.data) {
         const transformedEmployee = transformEmployeeFromAPI(response.data);

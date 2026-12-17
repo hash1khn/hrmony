@@ -45,6 +45,8 @@ import {
   fetchMyLeaveBalances,
 } from "@/store/slices/leaveSlice";
 import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
+import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
+import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
 
 export interface MyLeaveSelfServiceProps {
   /** Shorter layout for embedding under HR/Admin leave management. */
@@ -73,6 +75,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
     startDate: "",
     endDate: "",
     reason: "",
+    halfDaySession: "" as LeaveHalfDaySession | "",
   });
 
   useEffect(() => {
@@ -87,11 +90,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   const mergedMyLeaveBalances = useMemo(
     () =>
       mergeLeaveTypesWithBalanceRecords(
-        leaveTypes.map((lt) => ({
-          id: lt.id,
-          name: lt.name,
-          annual_allowance: lt.annual_allowance,
-        })),
+        leaveTypes,
         myLeaveBalances,
         balanceYear,
       ),
@@ -199,6 +198,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
           start_date: newRequest.startDate,
           end_date: newRequest.endDate,
           reason: newRequest.reason,
+          ...(newRequest.halfDaySession ? { half_day_session: newRequest.halfDaySession } : {}),
         }),
       );
       if (submitLeaveRequest.rejected.match(result)) {
@@ -214,7 +214,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
         description: "Your leave request has been submitted for approval.",
       });
       setShowNewRequestModal(false);
-      setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "" });
+      setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "", halfDaySession: "" });
       dispatch(fetchMyLeaves(undefined));
       dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
     } finally {
@@ -373,7 +373,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                           <TableCell>
                             <div className="flex items-center gap-1">
                               <CalendarDays className="w-4 h-4 text-muted-foreground" />
-                              <span>{request.calculated_days ?? request.days_taken ?? "—"} days</span>
+                              <span>{halfDayLabel(request.half_day_session) ?? `${request.calculated_days ?? request.days_taken ?? "—"} days`}</span>
                             </div>
                           </TableCell>
                           <TableCell className="max-w-[200px] truncate" title={request.reason}>
@@ -444,7 +444,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                         </p>
                         {b.fromPolicy ? (
                           <p className="text-xs text-muted-foreground mt-2">
-                            No balance record for {balanceYear} yet — default from leave type.
+                            No balance record for {balanceYear} yet: your entitlement for this leave type.
                           </p>
                         ) : null}
                       </CardContent>
@@ -498,13 +498,30 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                 ))}
               </select>
             </div>
+            <LeaveDurationSelect
+              id="selfServiceLeaveDuration"
+              value={newRequest.halfDaySession}
+              onChange={(halfDaySession) =>
+                setNewRequest({
+                  ...newRequest,
+                  halfDaySession,
+                  endDate: halfDayEndDate(halfDaySession, newRequest.startDate, newRequest.endDate),
+                })
+              }
+            />
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Start *</Label>
                 <Input
                   type="date"
                   value={newRequest.startDate}
-                  onChange={(e) => setNewRequest({ ...newRequest, startDate: e.target.value })}
+                  onChange={(e) =>
+                    setNewRequest({
+                      ...newRequest,
+                      startDate: e.target.value,
+                      endDate: halfDayEndDate(newRequest.halfDaySession, e.target.value, newRequest.endDate),
+                    })
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -513,13 +530,19 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                   type="date"
                   value={newRequest.endDate}
                   min={newRequest.startDate}
+                  disabled={Boolean(newRequest.halfDaySession)}
+                  aria-describedby={newRequest.halfDaySession ? "selfServiceLeaveDuration-hint" : undefined}
                   onChange={(e) => setNewRequest({ ...newRequest, endDate: e.target.value })}
                 />
               </div>
             </div>
             {newRequest.startDate && newRequest.endDate ? (
               <p className="text-sm text-muted-foreground">
-                Calendar span: <strong>{calculateDays()}</strong> day(s)
+                {newRequest.halfDaySession ? (
+                  <>Duration: <strong>{halfDayLabel(newRequest.halfDaySession)}</strong></>
+                ) : (
+                  <>Calendar span: <strong>{calculateDays()}</strong> day(s)</>
+                )}
               </p>
             ) : null}
             <div className="space-y-2">

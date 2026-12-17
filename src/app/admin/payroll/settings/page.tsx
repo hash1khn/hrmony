@@ -70,6 +70,7 @@ import {
   revokeEmployeeAllowance as revokeAllowanceThunk,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from "@/lib/api";
+import { PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type {
   OrgPayrollSettings,
@@ -81,6 +82,7 @@ import type {
   CreateBonusDto,
   BonusType,
   UpsertPackageDto,
+  EmployeeAllowance,
 } from "@/types/payroll.types";
 import type { Employee } from "@/types/employee.types";
 
@@ -91,9 +93,23 @@ function hasOverlap(slabs: TaxSlab[]): boolean {
   for (let i = 0; i < sorted.length - 1; i++) {
     const cur = sorted[i];
     const next = sorted[i + 1];
-    if (cur.max_income != null && Number(cur.max_income) >= Number(next.min_income)) return true;
+    if ((cur.max_income == null ? Infinity : Number(cur.max_income)) > Number(next.min_income)) return true;
   }
   return false;
+}
+
+function fixedAmountJumps(slabs: TaxSlab[]): { id: number; min: number; fixed: number; expected: number }[] {
+  const sorted = [...slabs].sort((a, b) => Number(a.min_income) - Number(b.min_income));
+  const taxAt = (slab: TaxSlab, income: number) =>
+    Number(slab.fixed_amount ?? 0) + (Number(slab.tax_rate) / 100) * (income - Number(slab.min_income));
+  return sorted.flatMap((slab) => {
+    const min = Number(slab.min_income);
+    const covering = sorted.find((s) => min > Number(s.min_income) && (s.max_income == null || min <= Number(s.max_income)));
+    const below = sorted.filter((s) => s.max_income != null && Number(s.max_income) <= min).at(-1);
+    const expected = Math.round((covering ? taxAt(covering, min) : below ? taxAt(below, Number(below.max_income)) : 0) * 100) / 100;
+    const fixed = Number(slab.fixed_amount ?? 0);
+    return Math.abs(expected - fixed) >= 0.01 ? [{ id: slab.id, min, fixed, expected }] : [];
+  });
 }
 
 const fmtPKR = (n: number) => new Intl.NumberFormat("en-PK").format(n);
@@ -111,11 +127,13 @@ function TaxSlabModal({ open, editing, onSave, onClose, isSaving }: TaxSlabModal
   const [minIncome, setMinIncome] = useState(editing ? String(editing.min_income) : "");
   const [maxIncome, setMaxIncome] = useState(editing?.max_income != null ? String(editing.max_income) : "");
   const [taxRate, setTaxRate] = useState(editing ? String(editing.tax_rate) : "");
+  const [fixedAmount, setFixedAmount] = useState(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
 
   React.useEffect(() => {
     setMinIncome(editing ? String(editing.min_income) : "");
     setMaxIncome(editing?.max_income != null ? String(editing.max_income) : "");
     setTaxRate(editing ? String(editing.tax_rate) : "");
+    setFixedAmount(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
   }, [editing, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -123,6 +141,7 @@ function TaxSlabModal({ open, editing, onSave, onClose, isSaving }: TaxSlabModal
     await onSave({
       min_income: Number(minIncome),
       tax_rate: Number(taxRate),
+      ...(fixedAmount.trim() !== "" ? { fixed_amount: Number(fixedAmount) } : {}),
       ...(maxIncome.trim() !== "" ? { max_income: Number(maxIncome) } : {}),
     });
   };
@@ -144,12 +163,17 @@ function TaxSlabModal({ open, editing, onSave, onClose, isSaving }: TaxSlabModal
             <Input id="max-income" type="number" min={0} step="1" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={(e) => setMaxIncome(e.target.value)} />
           </div>
           <div className="space-y-2">
+            <Label htmlFor="fixed-amount">Fixed Amount (PKR)</Label>
+            <Input id="fixed-amount" type="number" min={0} max={9999999999.99} step="0.01" placeholder={editing ? "Blank = keep current" : "Blank = carry on from the slab below"} value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="tax-rate">Tax Rate (%) *</Label>
             <div className="relative">
               <Input id="tax-rate" type="number" min={0} max={100} step="0.01" placeholder="e.g. 5" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="pr-8" required />
               <Percent className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             </div>
           </div>
+          <p className="text-xs text-muted-foreground">Annual tax = fixed amount + tax rate on income above Min Income. Start each slab at the previous slab&apos;s Max Income. When adding a slab, leave Fixed Amount blank to carry on from the slab below.</p>
           <DialogFooter className="pt-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>Cancel</Button>
             <Button type="submit" disabled={isSaving}>
@@ -348,6 +372,7 @@ export default function PayrollSettingsPage() {
   const [taxSaving, setTaxSaving] = useState(false);
   const [deletingTaxId, setDeletingTaxId] = useState<number | null>(null);
   const overlap = useMemo(() => hasOverlap(taxSlabs), [taxSlabs]);
+  const jumps = fixedAmountJumps(taxSlabs);
 
   // ── Payroll Settings ───────────────────────────────────────────────────────
   const [settings, setSettings] = useState<OrgPayrollSettings | null>(null);
@@ -388,11 +413,17 @@ export default function PayrollSettingsPage() {
   const employeePackage = useAppSelector((state) => state.payroll.employeePackage);
   const packageLoading = useAppSelector((state) => state.payroll.packageLoading);
   const [pkgEmployeeId, setPkgEmployeeId] = useState<string>("");
-  const [pkgForm, setPkgForm] = useState<UpsertPackageDto>({ base_salary: 0, medical_insurance_amount: 0, medical_insurance_limit: 0, opd_amount: 0, opd_balance: 0 });
+  const [pkgForm, setPkgForm] = useState<UpsertPackageDto>({ medical_insurance_amount: 0, medical_insurance_limit: 0, opd_amount: 0, opd_balance: 0 });
   const [pkgSaving, setPkgSaving] = useState(false);
 
   // ── Assign Allowances section ──────────────────────────────────────────
   const employeeAllowances = useAppSelector((state) => state.payroll.employeeAllowances);
+  const defaultAmountFor = (allowanceId: number) => {
+    const allowance = allowances.find((a) => a.id === allowanceId);
+    return allowance ? fmtPKR(Number(allowance.amount)) : '—';
+  };
+  const isAssignmentActive = (ea: EmployeeAllowance) =>
+    !ea.effective_to || new Date(ea.effective_to) > new Date();
   const empAllowancesLoading = useAppSelector((state) => state.payroll.empAllowancesLoading);
   const [assignEmpId, setAssignEmpId] = useState<string>("");
   const [assignAllowanceId, setAssignAllowanceId] = useState<string>("");
@@ -414,10 +445,7 @@ export default function PayrollSettingsPage() {
         .finally(() => setSettingsLoading(false)),
 
       apiClient.getOrgAllowances()
-        .then((r) => {
-          const list = (r?.data as any)?.items ?? r?.data ?? [];
-          setAllowances(Array.isArray(list) ? list : []);
-        })
+        .then((r) => setAllowances(r?.data?.items ?? []))
         .catch(() => {})
         .finally(() => setAllowancesLoading(false)),
 
@@ -610,7 +638,6 @@ export default function PayrollSettingsPage() {
   useEffect(() => {
     if (employeePackage) {
       setPkgForm({
-        base_salary: Number(employeePackage.base_salary ?? 0),
         medical_insurance_amount: Number(employeePackage.medical_insurance_amount ?? 0),
         medical_insurance_limit: Number(employeePackage.medical_insurance_limit ?? 0),
         opd_amount: Number(employeePackage.opd_amount ?? 0),
@@ -646,7 +673,7 @@ export default function PayrollSettingsPage() {
       const result = await dispatch(assignAllowanceToEmployee({
         employee_id: Number(assignEmpId),
         allowance_id: Number(assignAllowanceId),
-        custom_amount: assignCustomAmount ? Number(assignCustomAmount) : undefined,
+        amount: assignCustomAmount ? Number(assignCustomAmount) : undefined,
       }));
       if (assignAllowanceToEmployee.rejected.match(result)) throw new Error(result.payload as string);
       toast({ title: "Allowance assigned." });
@@ -897,6 +924,14 @@ export default function PayrollSettingsPage() {
                 </p>
               </div>
             )}
+            {jumps.map((jump) => (
+              <div key={jump.id} className="flex items-start gap-3 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-yellow-800">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" />
+                <p className="text-sm font-medium">
+                  The slab from PKR {jump.min.toLocaleString()} has a fixed amount of PKR {jump.fixed.toLocaleString()}, but the slab below reaches PKR {jump.expected.toLocaleString()} there. Update its fixed amount so tax does not jump at this boundary.
+                </p>
+              </div>
+            ))}
             {taxLoading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -913,6 +948,7 @@ export default function PayrollSettingsPage() {
                   <TableRow>
                     <TableHead>Min Income (PKR)</TableHead>
                     <TableHead>Max Income (PKR)</TableHead>
+                    <TableHead>Fixed Amount (PKR)</TableHead>
                     <TableHead>Tax Rate (%)</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -930,6 +966,7 @@ export default function PayrollSettingsPage() {
                             ? Number(slab.max_income).toLocaleString()
                             : <span className="text-muted-foreground italic">No limit</span>}
                         </TableCell>
+                        <TableCell>{Number(slab.fixed_amount ?? 0).toLocaleString()}</TableCell>
                         <TableCell>{Number(slab.tax_rate)}%</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
@@ -1107,9 +1144,9 @@ export default function PayrollSettingsPage() {
                     {employeeAllowances.map((ea) => (
                       <TableRow key={ea.id}>
                         <TableCell className="font-medium">{ea.allowance?.name ?? `Allowance #${ea.allowance_id}`}</TableCell>
-                        <TableCell className="text-right">{ea.allowance ? fmtPKR(Number(ea.allowance.amount)) : '—'}</TableCell>
-                        <TableCell className="text-right">{ea.custom_amount != null ? fmtPKR(Number(ea.custom_amount)) : <span className="text-muted-foreground italic text-sm">default</span>}</TableCell>
-                        <TableCell><Badge variant={ea.is_active ? "default" : "secondary"}>{ea.is_active ? "Active" : "Inactive"}</Badge></TableCell>
+                        <TableCell className="text-right">{defaultAmountFor(ea.allowance_id)}</TableCell>
+                        <TableCell className="text-right">{ea.amount != null ? fmtPKR(Number(ea.amount)) : <span className="text-muted-foreground italic text-sm">default</span>}</TableCell>
+                        <TableCell><Badge variant={isAssignmentActive(ea) ? "default" : "secondary"}>{isAssignmentActive(ea) ? "Active" : "Ended"}</Badge></TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleRevokeAllowance(ea.id)} disabled={revokingId === ea.id}>
                             {revokingId === ea.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
@@ -1153,11 +1190,11 @@ export default function PayrollSettingsPage() {
               ) : (
                 <div className="space-y-4 pt-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="space-y-2"><Label>Base Salary (PKR)</Label><Input type="number" min={0} placeholder="e.g. 50000" value={pkgForm.base_salary || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, base_salary: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>Medical Insurance Amount (PKR)</Label><Input type="number" min={0} placeholder="e.g. 5000" value={pkgForm.medical_insurance_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>Medical Insurance Limit (PKR)</Label><Input type="number" min={0} placeholder="e.g. 100000" value={pkgForm.medical_insurance_limit || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_limit: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>OPD Amount (PKR)</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>OPD Balance (PKR)</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_balance || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_balance: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">Base salary is the employee&apos;s salary, edited on their profile.</p>
+                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.medical_insurance_amount}</Label><Input type="number" min={0} placeholder="e.g. 5000" value={pkgForm.medical_insurance_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.medical_insurance_limit}</Label><Input type="number" min={0} placeholder="e.g. 100000" value={pkgForm.medical_insurance_limit || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_limit: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.opd_amount}</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.opd_balance}</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_balance || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_balance: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
                   </div>
                   <div className="flex justify-end">
                     <Button onClick={handleSavePackage} disabled={pkgSaving}>

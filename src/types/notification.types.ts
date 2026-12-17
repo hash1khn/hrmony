@@ -27,13 +27,32 @@ export interface UnreadCountResponse {
   count: number;
 }
 
+export const NOTIFICATION_CATEGORIES = ['tickets', 'announcements'] as const;
+
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+export interface NotificationPreference {
+  category: NotificationCategory;
+  enabled: boolean;
+}
+
+export interface NotificationPreferenceSetting extends NotificationPreference {
+  inherited: boolean;
+}
+
+export interface NotificationPreferencesResponse {
+  preferences: NotificationPreferenceSetting[];
+}
+
 export const NOTIFICATION_TYPE = {
   TICKET_CREATED: 'TICKET_CREATED',
   TICKET_ASSIGNED: 'TICKET_ASSIGNED',
+  TICKET_COMMENT: 'TICKET_COMMENT',
   ANNOUNCEMENT_PUBLISHED: 'ANNOUNCEMENT_PUBLISHED',
 } as const;
 
 export const NOTIFICATION_SOURCE_KIND = {
   TICKET: 'ticket',
   ANNOUNCEMENT: 'announcement',
+  EMPLOYEE: 'employee',
 } as const;

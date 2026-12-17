@@ -1,4 +1,5 @@
-import type { WorkModel } from "@/constants/employee.constant";
+import type { ProbationStatus, WorkModel } from "@/constants/employee.constant";
+import type { PackageKey } from "@/constants/payroll.constant";
 
 // Employee Types for Redux Store
 
@@ -28,6 +29,11 @@ export interface Employee {
   instagram_url?: string;
   employment_type?: string;
   work_model?: WorkModel | null;
+  employment_status?: string;
+  probation_start_date?: string | null;
+  probation_duration_months?: number | null;
+  probation_end_date?: string | null;
+  probation_status?: ProbationStatus | null;
   dob?: string;
   leave_balances?: any[];
   employee_allowances?: any[];
@@ -41,6 +47,7 @@ export interface CreateEmployeeDto {
   department_id: number;
   position: string;
   salary?: number;
+  probation_duration_months?: number;
   hire_date: string;
   manager_id?: number;
   status?: 'Active' | 'Inactive' | 'On Leave' | 'Terminated';
@@ -48,6 +55,8 @@ export interface CreateEmployeeDto {
   address?: string;
   employment_type?: string;
   work_model?: WorkModel | null;
+  allowances?: { allowance_id: number; amount?: number }[];
+  package?: Partial<Record<PackageKey, number>>;
 }
 
 export interface UpdateEmployeeDto {
@@ -64,6 +73,24 @@ export interface UpdateEmployeeDto {
   employment_type?: string;
   work_model?: WorkModel | null;
   cnic?: string;
+}
+
+export interface ProbationDefault {
+  default_duration_months: number | null;
+}
+
+export interface EmployeeBankDetails {
+  employee_id: number;
+  bank_name: string;
+  account_title: string;
+  account_number_masked: string;
+  updated_at: string;
+}
+
+export interface SaveBankDetailsDto {
+  bank_name: string;
+  account_title: string;
+  account_number: string;
 }
 
 export interface EmployeeFilters {

@@ -117,11 +117,7 @@ export function MyAttendanceSelfService({
   const mergedLeaveBalances = useMemo(
     () =>
       mergeLeaveTypesWithBalanceRecords(
-        leaveTypes.map((lt) => ({
-          id: lt.id,
-          name: lt.name,
-          annual_allowance: lt.annual_allowance,
-        })),
+        leaveTypes,
         myLeaveBalances,
         balanceYear,
       ),

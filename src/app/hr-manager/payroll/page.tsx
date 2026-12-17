@@ -63,7 +63,8 @@ import {
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
-import { mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import type {
   PayrollRun,
@@ -91,6 +92,8 @@ function RunStatusBadge({ status }: { status: PayrollRunStatus }) {
       return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">In Review</Badge>;
     case 'released':
       return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Released</Badge>;
+    case 'paid':
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">Paid</Badge>;
     case 'cancelled':
       return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">Cancelled</Badge>;
     default:
@@ -347,7 +350,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
               Mark as Paid
             </Button>
           )}
-          {run.status !== 'released' && run.status !== 'cancelled' && (
+          {canCancelRun(run) && (
             <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive"
               onClick={() => onAction('cancel')} disabled={!!actionLoading}>
               {actionLoading === 'cancel' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -578,7 +581,7 @@ function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, o
                                 <DollarSign className="mr-2 h-4 w-4" /> Mark as Paid
                               </DropdownMenuItem>
                             )}
-                            {run.status !== 'released' && run.status !== 'cancelled' && (
+                            {canCancelRun(run) && (
                               <>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem className="text-destructive" onClick={() => onCancel(run.id)}>
@@ -746,15 +749,16 @@ export default function HRManagerPayroll() {
     try {
       setActionLoading(action);
       switch (action) {
-        case 'submit':  await dispatch(submitRunForReview(runId)); toast({ title: 'Run submitted for review.' }); break;
-        case 'release': await dispatch(releaseRun(runId));         toast({ title: 'Payroll released successfully.' }); break;
-        case 'cancel':  await dispatch(cancelRun(runId));          toast({ title: 'Payroll run cancelled.' }); break;
-        case 'paid':    await dispatch(markRunPaid(runId));         toast({ title: 'Run marked as paid.' }); break;
+        case 'submit': await dispatch(submitRunForReview(runId)).unwrap(); toast({ title: 'Run submitted for review.' }); break;
+        case 'release': await dispatch(releaseRun(runId)).unwrap(); toast({ title: 'Payroll released successfully.' }); break;
+        case 'cancel': await dispatch(cancelRun(runId)).unwrap(); toast({ title: 'Payroll run cancelled.' }); break;
+        case 'paid': await dispatch(markRunPaid(runId)).unwrap(); toast({ title: 'Run marked as paid.' }); break;
       }
-      if (view === 'detail' && selectedRunId) await dispatch(fetchPayrollRunById(selectedRunId));
-    } catch (err: any) {
-      toast({ title: 'Error', description: err?.message ?? 'Operation failed.', variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: toErrorMessage(err, 'Operation failed.'), variant: 'destructive' });
     } finally {
+      dispatch(fetchPayrollRuns(undefined));
+      if (view === 'detail' && selectedRunId) await dispatch(fetchPayrollRunById(selectedRunId));
       setActionLoading(null);
     }
   };
@@ -772,6 +776,7 @@ export default function HRManagerPayroll() {
     released_at: null,
     released_by: null,
     cancelled_at: null,
+    loans_deducted_at: null,
     notes: null,
     created_at: '',
     payrolls: [],

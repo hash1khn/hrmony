@@ -1,6 +1,8 @@
 export type PayrollStatus = 'pending' | 'processed' | 'paid';
 
-export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'cancelled';
+export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'paid' | 'cancelled';
+
+export type RevertibleRunStatus = Extract<PayrollRunStatus, 'in_review' | 'released'>;
 
 export interface PayrollRun {
   id: number;
@@ -15,6 +17,7 @@ export interface PayrollRun {
   released_at: string | null;
   released_by: number | null;
   cancelled_at: string | null;
+  loans_deducted_at: string | null;
   notes: string | null;
   created_at: string;
   payrolls?: PayrollRunSummaryItem[];
@@ -220,6 +223,8 @@ export interface Allowance {
   created_at: string;
 }
 
+export type AllowanceList = { items: Allowance[]; pagination?: { total: number } };
+
 export interface CreateAllowanceDto {
   name: string;
   amount: number;
@@ -261,17 +266,20 @@ export interface UpdateLoanDto {
 export interface AssignAllowanceDto {
   employee_id: number;
   allowance_id: number;
-  custom_amount?: number;
+  /** Override for this employee; omit to use the allowance's default amount. */
+  amount?: number;
 }
 
 export interface EmployeeAllowance {
   id: number;
   employee_id: number;
   allowance_id: number;
-  custom_amount?: number | null;
-  is_active: boolean;
+  /** Override for this employee (decimal string); null means the allowance default. */
+  amount?: string | number | null;
+  effective_from: string;
+  effective_to?: string | null;
   created_at: string;
-  allowance?: Allowance;
+  allowance?: Pick<Allowance, 'name' | 'is_taxable'>;
   employeeName?: string;
 }
 
@@ -279,7 +287,6 @@ export interface EmployeeAllowance {
 export interface EmployeePackage {
   id?: number;
   employee_id: number;
-  base_salary: number;
   medical_insurance_amount: number;
   medical_insurance_limit: number;
   opd_amount: number;
@@ -290,7 +297,6 @@ export interface EmployeePackage {
 }
 
 export interface UpsertPackageDto {
-  base_salary?: number;
   medical_insurance_amount?: number;
   medical_insurance_limit?: number;
   opd_amount?: number;

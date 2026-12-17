@@ -36,6 +36,13 @@ function resolveLink(notif: Notification, role: string): string {
       default:            return `/employee`;
     }
   }
+  if (
+    kind === NOTIFICATION_SOURCE_KIND.EMPLOYEE &&
+    id &&
+    (role === "admin" || role === "hr_manager")
+  ) {
+    return `/hr-manager/employees/${id}`;
+  }
   return "/";
 }
 
@@ -68,15 +75,23 @@ interface NotificationBellProps {
   /** Extra classes for the outer wrapper (e.g. for sizing) */
   className?: string;
   buttonClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export default function NotificationBell({ className = "", buttonClassName = "" }: NotificationBellProps) {
+export default function NotificationBell({ className = "", buttonClassName = "", open: controlledOpen, onOpenChange }: NotificationBellProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { role } = useTheme();
 
   const { items, unreadCount, isLoading } = useAppSelector((s) => s.notifications);
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? (controlledOpen as boolean) : internalOpen;
+  const setOpen = (next: boolean) => {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
   const [markingAll, setMarkingAll] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -137,11 +152,11 @@ export default function NotificationBell({ className = "", buttonClassName = "" 
       <Button
         variant="ghost"
         size="icon"
-        onClick={() => setOpen((v) => !v)}
-        className={buttonClassName || "bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-12 lg:h-12 transition-all duration-300 hover:scale-110"}
+        onClick={() => setOpen(!open)}
+        className={buttonClassName || "bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-11 lg:h-11 transition-all duration-300 hover:scale-110"}
         style={{ boxShadow: "0 2px 4px -1px rgba(0,0,0,0.1)" }}
       >
-        <Bell className="h-5 w-5 lg:h-6 lg:w-6 font-bold stroke-[2.5]" />
+        <Bell className="h-5 w-5 font-bold stroke-[2.5]" />
       </Button>
 
       {/* Unread badge */}
@@ -161,7 +176,7 @@ export default function NotificationBell({ className = "", buttonClassName = "" 
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute right-0 top-14 z-[9998] w-[360px] max-w-[calc(100vw-1rem)] bg-white/80 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/30 overflow-hidden"
+            className="absolute right-0 top-14 z-[9998] w-[360px] max-w-[calc(100vw-1rem)] bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/30 overflow-hidden"
             style={{ boxShadow: "0 20px 40px -8px rgba(0,0,0,0.18), 0 0 0 1px rgba(255,255,255,0.3)" }}
           >
             {/* Header */}

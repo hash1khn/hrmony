@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { User, Bell, Lock, Palette } from "lucide-react";
+import { User, Bell, Lock, Palette, Sparkles, Ticket, UserCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,15 +10,29 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/components/ui/use-toast";
+import AiUsagePanel from "@/components/admin/AiUsagePanel";
+import { UserRole } from "@/types/auth.types";
+import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
+import { ProbationDefaultCard } from "@/components/settings/ProbationDefaultCard";
+import { TicketQuestionsCard } from "@/components/settings/TicketQuestionsCard";
+import {
+  NOTIFICATION_CATEGORIES,
+  type NotificationCategory,
+} from "@/types/notification.types";
+
+const ADMIN_OWN_CATEGORIES: readonly NotificationCategory[] = ["tickets"];
 
 export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const hasOrganization = user?.role !== UserRole.SUPER_ADMIN;
+  const showEmployees = user?.role === UserRole.ADMIN;
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [orgDefaultsVersion, setOrgDefaultsVersion] = useState(0);
 
   useEffect(() => {
     if (user) {
@@ -46,7 +60,7 @@ export default function Settings() {
         </div>
 
         <Tabs defaultValue="account" className="space-y-6">
-          <TabsList className="glass rounded-full p-1">
+          <TabsList className="glass rounded-full p-1 max-w-full overflow-x-auto justify-start">
             <TabsTrigger value="account" className="rounded-full">
               <User className="mr-2 h-4 w-4" />
               Account
@@ -55,6 +69,18 @@ export default function Settings() {
               <Bell className="mr-2 h-4 w-4" />
               Notifications
             </TabsTrigger>
+            {hasOrganization && (
+              <TabsTrigger value="tickets" className="rounded-full">
+                <Ticket className="mr-2 h-4 w-4" />
+                Tickets
+              </TabsTrigger>
+            )}
+            {showEmployees && (
+              <TabsTrigger value="employees" className="rounded-full">
+                <UserCheck className="mr-2 h-4 w-4" />
+                Employees
+              </TabsTrigger>
+            )}
             <TabsTrigger value="security" className="rounded-full">
               <Lock className="mr-2 h-4 w-4" />
               Security
@@ -63,6 +89,12 @@ export default function Settings() {
               <Palette className="mr-2 h-4 w-4" />
               Appearance
             </TabsTrigger>
+            {hasOrganization && (
+              <TabsTrigger value="ai-usage" className="rounded-full">
+                <Sparkles className="mr-2 h-4 w-4" />
+                AI usage
+              </TabsTrigger>
+            )}
           </TabsList>
 
           {/* Account Settings */}
@@ -136,49 +168,30 @@ export default function Settings() {
 
           {/* Notification Settings */}
           <TabsContent value="notifications">
-            <Card className="glass rounded-3xl p-8 border-0">
-              <h3 className="text-xl font-semibold mb-6">Notification Preferences</h3>
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Email Notifications</p>
-                    <p className="text-sm text-muted-foreground">Receive email updates about important activities</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Leave Requests</p>
-                    <p className="text-sm text-muted-foreground">Get notified when employees submit leave requests</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Payroll Updates</p>
-                    <p className="text-sm text-muted-foreground">Notifications about payroll processing</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">System Alerts</p>
-                    <p className="text-sm text-muted-foreground">Important system messages and updates</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <p className="text-sm text-muted-foreground">
-                  Notification settings are local preferences only.
-                </p>
-
-                <Button className="rounded-full">Save Preferences</Button>
-              </div>
-            </Card>
+            <div className="space-y-6">
+              <NotificationPreferencesCard
+                scope="organization"
+                categories={NOTIFICATION_CATEGORIES}
+                onSaved={() => setOrgDefaultsVersion((v) => v + 1)}
+              />
+              <NotificationPreferencesCard
+                scope="user"
+                categories={ADMIN_OWN_CATEGORIES}
+                refreshKey={orgDefaultsVersion}
+              />
+            </div>
           </TabsContent>
+
+          {hasOrganization && (
+            <TabsContent value="tickets">
+              <TicketQuestionsCard />
+            </TabsContent>
+          )}
+          {showEmployees && (
+            <TabsContent value="employees">
+              <ProbationDefaultCard />
+            </TabsContent>
+          )}
 
           {/* Security Settings */}
           <TabsContent value="security">
@@ -257,6 +270,12 @@ export default function Settings() {
               </div>
             </Card>
           </TabsContent>
+
+          {hasOrganization && (
+            <TabsContent value="ai-usage">
+              <AiUsagePanel />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </div>

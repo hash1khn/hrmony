@@ -23,7 +23,6 @@ export function normalizeLeaveBalancesFromApi(response: unknown): unknown[] {
 export type LeaveTypeLite = {
   id: number;
   name: string;
-  annual_allowance?: number | null;
 };
 
 export type MergedLeaveBalanceRow = {
@@ -35,7 +34,6 @@ export type MergedLeaveBalanceRow = {
   used: number;
   leave_types?: { name?: string };
   leave_type_name?: string;
-  /** True when no DB row exists; numbers come from leave type policy defaults */
   fromPolicy?: boolean;
 };
 
@@ -44,10 +42,6 @@ function coerceYear(b: Record<string, unknown>, fallback: number): number {
   return Number.isFinite(y) ? y : fallback;
 }
 
-/**
- * Ensures every org leave type appears once for the balances list, using
- * `annual_allowance` when there is no `leave_balances` row yet.
- */
 export function mergeLeaveTypesWithBalanceRecords(
   leaveTypes: LeaveTypeLite[],
   balances: unknown[],
@@ -70,51 +64,20 @@ export function mergeLeaveTypesWithBalanceRecords(
     byLeaveTypeId.set(ltid, b);
   }
 
+  const nameById = new Map(leaveTypes.map((x) => [x.id, x.name]));
   const out: MergedLeaveBalanceRow[] = [];
-  const leaveTypeIds = new Set(leaveTypes.map((x) => x.id));
-
-  for (const lt of leaveTypes) {
-    const b = byLeaveTypeId.get(lt.id);
-    if (b) {
-      const ltName =
-        (b.leave_types as { name?: string } | undefined)?.name ?? lt.name;
-      out.push({
-        id: (b.id as number | string | undefined) ?? `b-${lt.id}-${year}`,
-        leave_type_id: lt.id,
-        year,
-        total_allocated: Number(b.total_allocated) || 0,
-        carried_forward: Number(b.carried_forward) || 0,
-        used: Number(b.used) || 0,
-        leave_types: { name: ltName },
-        fromPolicy: false,
-      });
-    } else {
-      const pool = Number(lt.annual_allowance) || 0;
-      out.push({
-        id: `policy-${lt.id}-${year}`,
-        leave_type_id: lt.id,
-        year,
-        total_allocated: pool,
-        carried_forward: 0,
-        used: 0,
-        leave_types: { name: lt.name },
-        fromPolicy: true,
-      });
-    }
-  }
-
   for (const [ltid, b] of byLeaveTypeId) {
-    if (leaveTypeIds.has(ltid)) continue;
-    const ltName = (b.leave_types as { name?: string } | undefined)?.name ?? "Leave";
+    const ltName =
+      (b.leave_types as { name?: string } | undefined)?.name ?? nameById.get(ltid) ?? "Leave";
     out.push({
-      id: (b.id as number | string | undefined) ?? `b-${ltid}-${year}`,
+      id: (b.id as number | string | null | undefined) ?? `policy-${ltid}-${year}`,
       leave_type_id: ltid,
-      year: coerceYear(b, yearFallback),
+      year,
       total_allocated: Number(b.total_allocated) || 0,
       carried_forward: Number(b.carried_forward) || 0,
       used: Number(b.used) || 0,
       leave_types: { name: ltName },
-      fromPolicy: false,
+      fromPolicy: b.is_projected === true,
     });
   }
 

@@ -75,8 +75,10 @@ import {
   JOB_STATUS_LABELS,
   APPLICATION_STATUS,
   APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUS_ACTION_LABELS,
   Candidate,
 } from "@/types/job.types";
+import ApplicationStageHistory from "@/components/recruitment/ApplicationStageHistory";
 
 export default function HRManagerRecruitment() {
   const dispatch = useAppDispatch();
@@ -274,16 +276,19 @@ export default function HRManagerRecruitment() {
     jobId: number,
     applicationId: number,
     status: APPLICATION_STATUS,
-  ): Promise<boolean> => {
+  ): Promise<void> => {
     const loadingKey = `${applicationId}:${status}`;
 
-    if (candidateActionLoading[loadingKey]) return false;
+    if (candidateActionLoading[loadingKey]) return;
 
     setCandidateActionLoading((prev) => ({ ...prev, [loadingKey]: true }));
 
     try {
       const result = await dispatch(
         updateCandidateStatus({ jobId, applicationId, status }),
+      );
+      await dispatch(
+        fetchCandidates({ jobId, query: { page: candidatePage, limit: 10 } }),
       );
 
       if (updateCandidateStatus.fulfilled.match(result)) {
@@ -293,25 +298,16 @@ export default function HRManagerRecruitment() {
             ? "Candidate shortlisted successfully."
             : status === APPLICATION_STATUS.REJECTED
               ? "Candidate rejected successfully."
-              : status === APPLICATION_STATUS.CONFIRMED_INTERVIEW
-                ? "Interview status updated successfully."
-                : `Candidate marked as ${statusLabel}.`;
+              : `Candidate marked as ${statusLabel}.`;
 
         toast({ title: successMessage });
-        dispatch(
-          fetchCandidates({ jobId, query: { page: candidatePage, limit: 10 } }),
-        );
-        setCandidateDetail((current) =>
-          current?.id === applicationId ? { ...current, status } : current,
-        );
-        return true;
+        return;
       }
 
       toast({
         title: String(result.payload ?? "Failed to update candidate status."),
         variant: "destructive",
       });
-      return false;
     } finally {
       setCandidateActionLoading((prev) => {
         const next = { ...prev };
@@ -325,6 +321,9 @@ export default function HRManagerRecruitment() {
     applicationId: number,
     status: APPLICATION_STATUS,
   ) => !!candidateActionLoading[`${applicationId}:${status}`];
+
+  const isCandidateBusy = (applicationId: number) =>
+    Object.keys(candidateActionLoading).some((k) => k.startsWith(`${applicationId}:`));
 
   const handleRetryScreening = async (applicationId: number) => {
     if (!selectedJob) return;
@@ -380,6 +379,7 @@ export default function HRManagerRecruitment() {
       [APPLICATION_STATUS.FAILED]: "text-red-700",
       [APPLICATION_STATUS.DUPLICATE_REJECTED]: "text-orange-700",
       [APPLICATION_STATUS.CONFIRMED_INTERVIEW]: "text-indigo-800",
+      [APPLICATION_STATUS.OFFERED]: "text-sky-800",
     };
     return (
       <Badge
@@ -681,7 +681,7 @@ export default function HRManagerRecruitment() {
                         c.id,
                         APPLICATION_STATUS.REJECTED,
                       );
-                      const isUpdatingCandidate = isShortlisting || isRejecting;
+                      const isUpdatingCandidate = isCandidateBusy(c.id);
                       return (
                         <TableRow key={c.id}>
                           <TableCell className="font-medium">
@@ -727,6 +727,7 @@ export default function HRManagerRecruitment() {
                                 variant="ghost"
                                 size="icon"
                                 title="View AI analysis"
+                                disabled={isUpdatingCandidate}
                                 onClick={() => setCandidateDetail(c)}
                               >
                                 <Eye className="w-4 h-4 text-muted-foreground" />
@@ -752,9 +753,7 @@ export default function HRManagerRecruitment() {
                                 title="Shortlist"
                                 disabled={
                                   isUpdatingCandidate ||
-                                  c.status === APPLICATION_STATUS.SHORTLISTED ||
-                                  c.status ===
-                                    APPLICATION_STATUS.CONFIRMED_INTERVIEW
+                                  !c.next_statuses?.includes(APPLICATION_STATUS.SHORTLISTED)
                                 }
                                 onClick={() =>
                                   handleStatusChange(
@@ -776,7 +775,7 @@ export default function HRManagerRecruitment() {
                                 title="Reject"
                                 disabled={
                                   isUpdatingCandidate ||
-                                  c.status === APPLICATION_STATUS.REJECTED
+                                  !c.next_statuses?.includes(APPLICATION_STATUS.REJECTED)
                                 }
                                 onClick={() =>
                                   handleStatusChange(
@@ -1193,15 +1192,7 @@ export default function HRManagerRecruitment() {
                 : (candidateDetail.candidate_email ??
                   candidateDetail.original_file_name ??
                   `Candidate #${candidateDetail.id}`);
-              const isRejecting = isCandidateActionLoading(
-                candidateDetail.id,
-                APPLICATION_STATUS.REJECTED,
-              );
-              const isShortlisting = isCandidateActionLoading(
-                candidateDetail.id,
-                APPLICATION_STATUS.SHORTLISTED,
-              );
-              const isUpdatingCandidate = isRejecting || isShortlisting;
+              const isUpdatingCandidate = isCandidateBusy(candidateDetail.id);
               return (
                 <>
                   <DialogHeader>
@@ -1390,56 +1381,61 @@ export default function HRManagerRecruitment() {
                       </p>
                     )}
 
+                    <ApplicationStageHistory
+                      jobId={candidateDetail.job_id}
+                      applicationId={candidateDetail.id}
+                    />
+
                     {/* Actions */}
                     <div className="flex justify-end gap-2 pt-2 border-t">
-                      <Button
-                        variant="outline"
-                        className="gap-2"
-                        disabled={
-                          isUpdatingCandidate ||
-                          candidateDetail.status === APPLICATION_STATUS.REJECTED
-                        }
-                        onClick={async () => {
-                          const updated = await handleStatusChange(
-                            selectedJob!.id,
+                      {[...(candidateDetail.next_statuses ?? [])]
+                        .sort(
+                          (a, b) =>
+                            Number(b === APPLICATION_STATUS.REJECTED) -
+                            Number(a === APPLICATION_STATUS.REJECTED),
+                        )
+                        .map((next) => {
+                          const isReject = next === APPLICATION_STATUS.REJECTED;
+                          const isActing = isCandidateActionLoading(
                             candidateDetail.id,
-                            APPLICATION_STATUS.REJECTED,
+                            next,
                           );
-                          if (updated) setCandidateDetail(null);
-                        }}
-                      >
-                        {isRejecting ? (
-                          <RefreshCw className="w-4 h-4 animate-spin text-destructive" />
-                        ) : (
-                          <XCircle className="w-4 h-4 text-destructive" />
-                        )}
-                        Reject
-                      </Button>
-                      <Button
-                        className="gap-2"
-                        disabled={
-                          isUpdatingCandidate ||
-                          candidateDetail.status ===
-                            APPLICATION_STATUS.SHORTLISTED ||
-                          candidateDetail.status ===
-                            APPLICATION_STATUS.CONFIRMED_INTERVIEW
-                        }
-                        onClick={async () => {
-                          const updated = await handleStatusChange(
-                            selectedJob!.id,
-                            candidateDetail.id,
-                            APPLICATION_STATUS.SHORTLISTED,
+                          const Icon = isActing
+                            ? RefreshCw
+                            : isReject
+                              ? XCircle
+                              : CheckCircle;
+                          return (
+                            <Button
+                              key={next}
+                              variant={isReject ? "outline" : "default"}
+                              className="gap-2"
+                              disabled={isUpdatingCandidate}
+                              onClick={async () => {
+                                if (
+                                  next === APPLICATION_STATUS.HIRED &&
+                                  !window.confirm(
+                                    "Mark this candidate as hired? This is the final stage and cannot be undone.",
+                                  )
+                                ) {
+                                  return;
+                                }
+                                await handleStatusChange(
+                                  candidateDetail.job_id,
+                                  candidateDetail.id,
+                                  next,
+                                );
+                                setCandidateDetail(null);
+                              }}
+                            >
+                              <Icon
+                                className={`w-4 h-4 ${isActing ? "animate-spin" : ""} ${isReject ? "text-destructive" : ""}`}
+                              />
+                              {APPLICATION_STATUS_ACTION_LABELS[next] ??
+                                APPLICATION_STATUS_LABELS[next]}
+                            </Button>
                           );
-                          if (updated) setCandidateDetail(null);
-                        }}
-                      >
-                        {isShortlisting ? (
-                          <RefreshCw className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <CheckCircle className="w-4 h-4" />
-                        )}
-                        Shortlist
-                      </Button>
+                        })}
                     </div>
                   </div>
                 </>

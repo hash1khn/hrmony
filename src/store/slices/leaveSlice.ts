@@ -9,6 +9,7 @@ import {
   UpdateLeavePolicyDto,
 } from '@/types/leave.types';
 import { normalizeLeaveBalancesFromApi } from '@/lib/leaveBalanceApi';
+import type { LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -278,6 +279,7 @@ export const submitLeaveRequest = createAsyncThunk(
       end_date: string;
       reason?: string;
       employee_id?: number;
+      half_day_session?: LeaveHalfDaySession;
     },
     { rejectWithValue },
   ) => {

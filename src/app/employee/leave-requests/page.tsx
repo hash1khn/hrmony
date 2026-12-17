@@ -49,6 +49,8 @@ import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { TeamLeaveApprovalsPanel } from '@/components/leave/TeamLeaveApprovalsPanel';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
+import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
+import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 
 export default function EmployeeLeaveRequests() {
   const { themeClasses, cssVariables } = useTheme();
@@ -94,6 +96,7 @@ export default function EmployeeLeaveRequests() {
     startDate: "",
     endDate: "",
     reason: "",
+    halfDaySession: "" as LeaveHalfDaySession | "",
   });
 
   React.useEffect(() => {
@@ -112,11 +115,7 @@ export default function EmployeeLeaveRequests() {
   const mergedMyLeaveBalances = useMemo(
     () =>
       mergeLeaveTypesWithBalanceRecords(
-        leaveTypes.map((lt) => ({
-          id: lt.id,
-          name: lt.name,
-          annual_allowance: lt.annual_allowance,
-        })),
+        leaveTypes,
         myLeaveBalances,
         balanceYear,
       ),
@@ -197,6 +196,7 @@ export default function EmployeeLeaveRequests() {
       start_date: newRequest.startDate,
       end_date: newRequest.endDate,
       reason: newRequest.reason,
+      ...(newRequest.halfDaySession ? { half_day_session: newRequest.halfDaySession } : {}),
     }));
     if (submitLeaveRequest.rejected.match(result)) {
       toast({ title: "Error", description: (result.payload as string) || "Failed to submit request", variant: "destructive" });
@@ -204,7 +204,7 @@ export default function EmployeeLeaveRequests() {
     }
     toast({ title: "Leave Request Submitted", description: "Your leave request has been submitted for approval" });
     setShowNewRequestModal(false);
-    setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "" });
+    setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "", halfDaySession: "" });
     dispatch(fetchMyLeaves(undefined));
     dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
   };
@@ -404,7 +404,7 @@ export default function EmployeeLeaveRequests() {
                         <TableCell>
                           <div className="flex items-center gap-1">
                             <CalendarDays className="w-4 h-4 text-foreground/50" />
-                            <span className="font-medium">{request.days_taken ?? '-'} days</span>
+                            <span className="font-medium">{halfDayLabel(request.half_day_session) ?? `${request.days_taken ?? '-'} days`}</span>
                           </div>
                         </TableCell>
                         <TableCell>
@@ -493,7 +493,7 @@ export default function EmployeeLeaveRequests() {
                         </p>
                         {b.fromPolicy ? (
                           <p className="text-xs text-muted-foreground mt-2">
-                            No balance record for {balanceYear} yet — showing default from your leave type. HR can
+                            No balance record for {balanceYear} yet: your entitlement for this leave type. HR can
                             record your official balance.
                           </p>
                         ) : null}
@@ -554,6 +554,18 @@ export default function EmployeeLeaveRequests() {
               </select>
             </div>
 
+            <LeaveDurationSelect
+              id="leaveDuration"
+              value={newRequest.halfDaySession}
+              onChange={(halfDaySession) =>
+                setNewRequest({
+                  ...newRequest,
+                  halfDaySession,
+                  endDate: halfDayEndDate(halfDaySession, newRequest.startDate, newRequest.endDate),
+                })
+              }
+            />
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="startDate">Start Date *</Label>
@@ -562,7 +574,13 @@ export default function EmployeeLeaveRequests() {
                   type="date"
                   className={glassInput}
                   value={newRequest.startDate}
-                  onChange={(e) => setNewRequest({ ...newRequest, startDate: e.target.value })}
+                  onChange={(e) =>
+                    setNewRequest({
+                      ...newRequest,
+                      startDate: e.target.value,
+                      endDate: halfDayEndDate(newRequest.halfDaySession, e.target.value, newRequest.endDate),
+                    })
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -574,6 +592,8 @@ export default function EmployeeLeaveRequests() {
                   value={newRequest.endDate}
                   onChange={(e) => setNewRequest({ ...newRequest, endDate: e.target.value })}
                   min={newRequest.startDate}
+                  disabled={Boolean(newRequest.halfDaySession)}
+                  aria-describedby={newRequest.halfDaySession ? 'leaveDuration-hint' : undefined}
                 />
               </div>
             </div>
@@ -581,7 +601,7 @@ export default function EmployeeLeaveRequests() {
             {newRequest.startDate && newRequest.endDate && (
               <div className="rounded-xl border border-[hsl(var(--theme-primary))]/25 bg-[hsl(var(--theme-primary))]/10 p-3 backdrop-blur-sm">
                 <div className={`text-sm font-medium ${themeClasses.primaryText}`}>
-                  Total Days: {calculateDays()} day{calculateDays() !== 1 ? 's' : ''}
+                  {newRequest.halfDaySession ? `Duration: ${halfDayLabel(newRequest.halfDaySession)}` : `Total Days: ${calculateDays()} day${calculateDays() !== 1 ? 's' : ''}`}
                 </div>
               </div>
             )}
