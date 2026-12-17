@@ -897,10 +897,6 @@ export default function HRManagerAttendance() {
                   <Input id="lateThreshold" placeholder="15 minutes" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="overtimeThreshold">Overtime Threshold (hours)</Label>
-                  <Input id="overtimeThreshold" placeholder="8 hours" />
-                </div>
-                <div className="space-y-2">
                   <Label htmlFor="workDays">Working Days per Week</Label>
                   <Input id="workDays" placeholder="5 days" />
                 </div>

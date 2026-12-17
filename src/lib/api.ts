@@ -69,6 +69,8 @@ import {
   AttendanceQueryDto,
   MyAttendanceResponse,
   PaginatedAttendanceResponse,
+  DecideOvertimeDto,
+  OvertimeStatus,
 } from "@/types/attendance.types";
 import {
   Payroll,
@@ -165,6 +167,17 @@ interface RawTicketComment {
   body: string;
   created_at: string;
   author: { first_name: string | null; last_name: string | null } | null;
+}
+
+/** A non-2xx API response; status is the HTTP status code. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
 }
 
 class ApiClient {
@@ -273,16 +286,20 @@ class ApiClient {
       if (!response.ok) {
         // Handle validation errors (array of messages)
         if (Array.isArray(data.message)) {
-          throw new Error(data.message.join(', '));
+          throw new ApiError(data.message.join(', '), response.status);
         }
 
         // Handle NestJS error format
         if (data.statusCode && data.message) {
-          throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message);
+          throw new ApiError(
+            Array.isArray(data.message) ? data.message.join(', ') : data.message,
+            response.status
+          );
         }
 
-        throw new Error(
-          data.message || data.error || `HTTP error! status: ${response.status}`
+        throw new ApiError(
+          data.message || data.error || `HTTP error! status: ${response.status}`,
+          response.status
         );
       }
 
@@ -1526,6 +1543,8 @@ class ApiClient {
       params.append("department_id", query.department_id.toString());
     if (query?.shift_id) params.append("shift_id", query.shift_id.toString());
     if (query?.status) params.append("status", query.status);
+    if (query?.overtime_status)
+      params.append("overtime_status", query.overtime_status);
     if (query?.from) params.append("from", query.from);
     if (query?.to) params.append("to", query.to);
     if (query?.page) params.append("page", query.page.toString());
@@ -1536,6 +1555,18 @@ class ApiClient {
     }`;
     return this.request<PaginatedAttendanceResponse>(endpoint, {
       method: "GET",
+    });
+  }
+
+  async decideOvertime(
+    id: number,
+    data: DecideOvertimeDto
+  ): Promise<
+    ApiResponse<{ id: number; overtime_minutes: number; overtime_status: OvertimeStatus }>
+  > {
+    return this.request(`/attendance/${id}/overtime`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
     });
   }
 
