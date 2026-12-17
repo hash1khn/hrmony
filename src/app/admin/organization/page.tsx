@@ -175,7 +175,7 @@ export default function OrganizationSetup() {
 
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
   const [showAddPolicyModal, setShowAddPolicyModal] = useState(false);
-  const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
+  const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);  const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
   const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
   const [editingTaxSlab, setEditingTaxSlab] = useState<TaxSlab | null>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
@@ -967,7 +967,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddLeaveTypeModal(true)}>
+                  <Button onClick={() => { setEditingLeaveType(null); setShowAddLeaveTypeModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Leave Type
                   </Button>
@@ -1065,7 +1065,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { setEditingLeaveType(leaveType); setShowAddLeaveTypeModal(true); }}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Leave Type
                                   </DropdownMenuItem>
@@ -1925,9 +1925,10 @@ export default function OrganizationSetup() {
       {/* Add Leave Type Modal */}
       <AddLeaveTypeModal
         isOpen={showAddLeaveTypeModal}
-        onClose={() => setShowAddLeaveTypeModal(false)}
+        onClose={() => { setShowAddLeaveTypeModal(false); setEditingLeaveType(null); }}
         onAddLeaveType={fetchLeaveTypes}
         existingLeaveTypes={leaveTypes}
+        editingLeaveType={editingLeaveType}
       />
 
       {/* Add Policy Modal */}

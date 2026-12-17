@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, AlertTriangle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,21 +11,23 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { createLeaveType } from '@/store/slices/leaveSlice';
-import { CreateLeaveTypeDto } from '@/types/leave.types';
+import { createLeaveType, updateLeaveType } from '@/store/slices/leaveSlice';
+import { CreateLeaveTypeDto, LeaveType, UpdateLeaveTypeDto } from '@/types/leave.types';
 
 interface AddLeaveTypeModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddLeaveType?: () => void;
   existingLeaveTypes?: Array<{ id: number; name: string }>;
+  editingLeaveType?: LeaveType | null;
 }
 
 export default function AddLeaveTypeModal({ 
   isOpen, 
   onClose, 
   onAddLeaveType,
-  existingLeaveTypes = [] 
+  existingLeaveTypes = [],
+  editingLeaveType = null,
 }: AddLeaveTypeModalProps) {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
@@ -42,6 +44,20 @@ export default function AddLeaveTypeModal({
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isEdit = !!editingLeaveType;
+
+  useEffect(() => {
+    if (!isOpen || !editingLeaveType) return;
+    setFormData({
+      name: editingLeaveType.name,
+      annual_allowance: editingLeaveType.annual_allowance?.toString() ?? '',
+      requires_approval: editingLeaveType.requires_approval ?? true,
+      carry_forward: editingLeaveType.carry_forward ?? false,
+      is_paid: editingLeaveType.is_paid ?? true,
+      max_consecutive_days: editingLeaveType.max_consecutive_days?.toString() ?? '',
+    });
+    setErrors({});
+  }, [isOpen, editingLeaveType]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -49,18 +65,25 @@ export default function AddLeaveTypeModal({
     // Required field validation
     if (!formData.name.trim()) {
       newErrors.name = 'Leave type name is required';
-    } else if (existingLeaveTypes.some(lt => 
+    } else if (formData.name.trim().length > 100) {
+      newErrors.name = 'Leave type name must be 100 characters or fewer';
+    } else if (existingLeaveTypes.some(lt =>
+      lt.id !== editingLeaveType?.id &&
       lt.name.toLowerCase() === formData.name.trim().toLowerCase()
     )) {
       newErrors.name = 'A leave type with this name already exists';
     }
 
-    if (formData.annual_allowance.trim() && parseInt(formData.annual_allowance) < 0) {
-      newErrors.annual_allowance = 'Annual allowance cannot be negative';
+    const allowance = formData.annual_allowance.trim();
+    if (allowance && !/^\d+$/.test(allowance)) {
+      newErrors.annual_allowance = 'Annual allowance must be a whole number of 0 or more';
     }
 
-    if (formData.max_consecutive_days.trim() && parseInt(formData.max_consecutive_days) < 0) {
-      newErrors.max_consecutive_days = 'Max consecutive days cannot be negative';
+    const maxDays = formData.max_consecutive_days.trim();
+    if (maxDays && !/^\d+$/.test(maxDays)) {
+      newErrors.max_consecutive_days = 'Max consecutive days must be a whole number of 1 or more';
+    } else if (maxDays && parseInt(maxDays) < 1) {
+      newErrors.max_consecutive_days = 'Max consecutive days must be at least 1';
     }
 
     setErrors(newErrors);
@@ -88,6 +111,24 @@ export default function AddLeaveTypeModal({
           : undefined,
       };
 
+      if (editingLeaveType) {
+        const updateData: UpdateLeaveTypeDto = {
+          ...leaveTypeData,
+          annual_allowance: leaveTypeData.annual_allowance ?? null,
+          max_consecutive_days: leaveTypeData.max_consecutive_days ?? null,
+        };
+        const updated = await dispatch(updateLeaveType({ id: editingLeaveType.id, data: updateData }));
+        if (updateLeaveType.rejected.match(updated)) {
+          throw new Error(updated.error.message || 'Failed to update leave type');
+        }
+        toast({
+          title: "Leave Type Updated Successfully",
+          description: `${formData.name.trim()} has been updated successfully.`,
+        });
+        handleClose();
+        return;
+      }
+
       const result = await dispatch(createLeaveType(leaveTypeData));
       if (createLeaveType.rejected.match(result)) {
         throw new Error(result.error.message || 'Failed to create leave type');
@@ -105,7 +146,7 @@ export default function AddLeaveTypeModal({
     } catch (error) {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create leave type. Please try again.",
+        description: error instanceof Error ? error.message : `Failed to ${isEdit ? "update" : "create"} leave type. Please try again.`,
         variant: "destructive",
       });
     } finally {
@@ -144,10 +185,10 @@ export default function AddLeaveTypeModal({
             <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
               <Clock className="w-4 h-4 text-primary" />
             </div>
-            Add New Leave Type
+            {isEdit ? 'Edit Leave Type' : 'Add New Leave Type'}
           </DialogTitle>
           <DialogDescription>
-            Create a new leave type that can be used for leave requests and policies.
+            {isEdit ? 'Update this leave type.' : 'Create a new leave type that can be used for leave requests and policies.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -189,7 +230,7 @@ export default function AddLeaveTypeModal({
             <Input
               id="max-consecutive-days"
               type="number"
-              min="0"
+              min="1"
               placeholder="10"
               value={formData.max_consecutive_days}
               onChange={(e) => handleInputChange('max_consecutive_days', e.target.value)}
@@ -271,12 +312,12 @@ export default function AddLeaveTypeModal({
             {isSubmitting || isLoading ? (
               <>
                 <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Creating...
+                {isEdit ? 'Saving...' : 'Creating...'}
               </>
             ) : (
               <>
                 <Plus className="w-4 h-4 mr-2" />
-                Create Leave Type
+                {isEdit ? 'Save Changes' : 'Create Leave Type'}
               </>
             )}
           </Button>
