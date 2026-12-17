@@ -76,6 +76,7 @@ import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttenda
 import { OvertimeSettingsCard } from '@/components/attendance/OvertimeSettingsCard';
 import { OvertimeCell, OVERTIME_STATUSES, OVERTIME_STATUS_LABELS } from '@/components/attendance/OvertimeCell';
 import { useViewerUserId } from '@/hooks/useViewerUserId';
+import { localDateString, localDateStringDaysAgo, toDateTimeLocalValue } from '@/lib/dateUtils';
 
 export default function AdminAttendance() {
   const { theme, themeClasses, cssVariables } = useTheme();
@@ -96,13 +97,9 @@ export default function AdminAttendance() {
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus | undefined>(undefined);
   const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
   const [selectedOvertime, setSelectedOvertime] = useState<OvertimeStatus | undefined>(undefined);
-  const [dateFrom, setDateFrom] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 30);
-    return d.toISOString().split('T')[0];
-  });
+  const [dateFrom, setDateFrom] = useState<string>(() => localDateStringDaysAgo(30));
   const [dateTo, setDateTo] = useState<string>(
-    new Date().toISOString().split('T')[0]
+    localDateString()
   );
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
@@ -232,7 +229,7 @@ export default function AdminAttendance() {
       const name = employee ? `${employee.first_name} ${employee.last_name}` : "Unknown";
       const roleLabel = formatAttendanceUserRole(employee?.role);
       const dept = getDeptName(record.employees?.department_id);
-      const date = new Date(record.date).toLocaleDateString();
+      const date = new Date(record.date).toLocaleDateString(undefined, { timeZone: 'UTC' });
       const ci = record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
       const co = record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
       const hours = calculateHours(record.check_in_time, record.check_out_time);
@@ -736,7 +733,8 @@ export default function AdminAttendance() {
                             weekday: 'short', 
                             year: 'numeric', 
                             month: 'short', 
-                            day: 'numeric' 
+                            day: 'numeric',
+                            timeZone: 'UTC'
                           })}
                         </div>
                       </TableCell>
@@ -951,7 +949,7 @@ export default function AdminAttendance() {
               <Input
                 id="checkIn"
                 type="datetime-local"
-                value={updateCheckIn ? new Date(updateCheckIn).toISOString().slice(0, 16) : ""}
+                value={updateCheckIn ? toDateTimeLocalValue(updateCheckIn) : ""}
                 onChange={(e) => setUpdateCheckIn(e.target.value ? new Date(e.target.value).toISOString() : "")}
               />
             </div>
@@ -960,7 +958,7 @@ export default function AdminAttendance() {
               <Input
                 id="checkOut"
                 type="datetime-local"
-                value={updateCheckOut ? new Date(updateCheckOut).toISOString().slice(0, 16) : ""}
+                value={updateCheckOut ? toDateTimeLocalValue(updateCheckOut) : ""}
                 onChange={(e) => setUpdateCheckOut(e.target.value ? new Date(e.target.value).toISOString() : "")}
               />
             </div>

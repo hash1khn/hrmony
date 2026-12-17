@@ -23,17 +23,32 @@ export function localDateStringDaysAgo(daysAgo: number): string {
 /**
  * Normalizes an API `date` / datetime to a calendar key `YYYY-MM-DD` for comparisons with `localDateString()`.
  * Plain `YYYY-MM-DD` is returned as-is (avoid `Date` parsing, which treats that form as UTC and can shift the local day).
- * Values with a time component are interpreted in local time via `Date`.
+ * A UTC-midnight datetime (`T00:00:00Z`) is treated as a stored date and keeps its UTC day; other datetimes are interpreted in local time via `Date`.
  */
 export function toLocalDateKey(iso: string | undefined | null): string {
   if (iso == null || iso === "") return "";
   const s = String(iso).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}T00:00:00(\.000)?Z$/.test(s)) return s.slice(0, 10);
   const d = new Date(s);
   if (Number.isNaN(d.getTime())) {
     return s.length >= 10 ? s.slice(0, 10) : s;
   }
   return localDateString(d);
+}
+
+export function formatShiftTime(value: string): string {
+  return new Date(value).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+}
+
+export function shiftTimeInputValue(value: string): string {
+  const d = new Date(value);
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+
+export function toDateTimeLocalValue(iso: string): string {
+  const d = new Date(iso);
+  return `${localDateString(d)}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 export function formatDateOnly(value: string | null | undefined): string {

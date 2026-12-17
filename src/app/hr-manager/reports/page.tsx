@@ -38,6 +38,7 @@ import { fetchPayrollRuns } from "@/store/slices/payrollSlice";
 import { fetchReport } from "@/store/slices/reportsSlice";
 import { apiClient } from "@/lib/api";
 import { REPORT_JOB_STATUSES, REPORT_LEAVE_STATUSES, type ReportSummaries, type ReportType } from "@/types/report.types";
+import type { PayrollRun } from "@/types/payroll.types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TAB_REPORTS: ReportType[] = ["attendance", "leave", "payroll", "recruitment"];
@@ -87,7 +88,6 @@ export default function HRManagerReports() {
   const departments = useAppSelector((s) => s.organization?.departments ?? []);
   const leaveTypes = useAppSelector((s) => s.leave?.leaveTypes ?? []);
   const jobs = useAppSelector((s) => s.jobs?.jobs ?? []);
-  const payrollRuns = useAppSelector((s) => s.payroll?.runs ?? []);
 
   const attendanceReport = useAppSelector((s) => s.reports.attendance);
   const leaveReport = useAppSelector((s) => s.reports.leave);
@@ -114,6 +114,8 @@ export default function HRManagerReports() {
   const [attendanceStatus, setAttendanceStatus] = useState("all");
   const [payrollStatus, setPayrollStatus] = useState("all");
   const [payrollRunId, setPayrollRunId] = useState("all");
+  // Kept out of the store: s.payroll.runs is the payroll page's filtered, paged list.
+  const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([]);
   const [recruitmentJobId, setRecruitmentJobId] = useState("all");
   const [recruitmentStatus, setRecruitmentStatus] = useState("all");
 
@@ -127,7 +129,15 @@ export default function HRManagerReports() {
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
     dispatch(fetchLeaveTypes());
     dispatch(fetchJobs({ page: 1, limit: 100 } as any));
-    dispatch(fetchPayrollRuns({ page: 1, limit: 100 } as any));
+  }, [dispatch]);
+
+  useEffect(() => {
+    let cancelled = false;
+    dispatch(fetchPayrollRuns({ page: 1, limit: 100 }))
+      .unwrap()
+      .then((result) => { if (!cancelled) setPayrollRuns(result.items); })
+      .catch(() => { if (!cancelled) setPayrollRuns([]); });
+    return () => { cancelled = true; };
   }, [dispatch]);
 
   // Async employee search (simple debounce)
