@@ -7,7 +7,7 @@ import NotificationBell from "@/components/NotificationBell";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import UserDropdown from "@/components/UserDropdown";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -17,6 +17,8 @@ const DashboardHeader = () => {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showNav, setShowNav] = useState(true);
+  const [showSides, setShowSides] = useState(true);
+  const [isDesktop, setIsDesktop] = useState(false);
   const [openMenu, setOpenMenu] = useState<"notifications" | "account" | null>(null);
   const openMenuRef = useRef<"notifications" | "account" | null>(null);
   const lastScrollY = useRef(0);
@@ -24,6 +26,14 @@ const DashboardHeader = () => {
   useEffect(() => {
     openMenuRef.current = openMenu;
   }, [openMenu]);
+
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1280px)");
+    const onChange = () => setIsDesktop(mql.matches);
+    onChange();
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
   const { theme, cssVariables, role } = useTheme();
   const dispatch = useAppDispatch();
   const rawEmployee = useAppSelector((s) => s.employees.myEmployee);
@@ -167,16 +177,20 @@ const DashboardHeader = () => {
       const currentScrollY = window.scrollY;
       if (currentScrollY <= 20) {
         setShowNav(true);
+        setShowSides(true);
       } else if (currentScrollY > lastScrollY.current + 4) {
-        // Don't hide the navbar while a dropdown is open (prevents half-visible popups)
+        // Don't hide while a dropdown is open (prevents half-visible popups)
         if (openMenuRef.current) {
           lastScrollY.current = currentScrollY;
           return;
         }
-        setShowNav(false);
+        // Scroll down: hide side portions, keep middle nav as the main element
+        setShowSides(false);
         setIsMobileMenuOpen(false);
       } else if (currentScrollY < lastScrollY.current - 4) {
+        // Scroll up: bring side portions back
         setShowNav(true);
+        setShowSides(true);
       }
       lastScrollY.current = currentScrollY;
     };
@@ -194,9 +208,9 @@ const DashboardHeader = () => {
     <>
       <motion.header 
         initial={{ y: 0, opacity: 1 }}
-        animate={{ y: showNav ? 0 : -96, opacity: showNav ? 1 : 0 }}
+        animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.28, ease: [0.25, 0.1, 0.25, 1] }}
-        className={`fixed top-0 left-0 right-0 z-[9999] w-full bg-transparent ${showNav ? "pointer-events-auto" : "pointer-events-none"}`}
+        className="fixed top-0 left-0 right-0 z-[9999] w-full bg-transparent"
         style={{ 
           ...cssVariables
         }}
@@ -204,16 +218,22 @@ const DashboardHeader = () => {
         <div className="mx-auto flex h-16 w-full items-center justify-between px-4 lg:px-6 xl:px-8">
           {/* Left Section - Logo */}
           <div className="flex items-center justify-start min-w-0">
-            <motion.div
-              initial={{ opacity: 0, x: -20, scale: 0.96 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
-              className="pointer-events-auto"
-            >
-              <Link href={routeMap["Dashboard"] || "/"} className="pointer-events-auto block">
-                <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 sm:h-12 lg:h-14 w-auto" />
-              </Link>
-            </motion.div>
+            <AnimatePresence mode="wait">
+              {(!isDesktop || showSides) && (
+                <motion.div
+                  key="dashboard-logo"
+                  initial={{ opacity: 0, x: -30, scale: 0.96 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -30, scale: 0.96 }}
+                  transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }}
+                  className="pointer-events-auto"
+                >
+                  <Link href={routeMap["Dashboard"] || "/"} className="pointer-events-auto block">
+                    <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 sm:h-12 lg:h-14 w-auto" />
+                  </Link>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Desktop Navigation - Centered */}
@@ -270,44 +290,50 @@ const DashboardHeader = () => {
           </div>
 
           {/* Settings & Notifications */}
-          <div className="flex items-center justify-end">
-            <motion.div
-              initial={{ opacity: 0, x: 20, scale: 0.96 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1], delay: 0.08 }}
-              className="hidden xl:flex items-center gap-2 lg:gap-3"
-            >
-              {settingsRoute && (
-                <Link href={settingsRoute}>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-11 lg:h-11 transition-all duration-300 hover:scale-110"
+          <div className="flex items-center justify-end min-w-0">
+            <AnimatePresence mode="wait">
+              {(!isDesktop || showSides) && (
+                <motion.div
+                  key="dashboard-right-desktop"
+                  initial={{ opacity: 0, x: 30, scale: 0.96 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 30, scale: 0.96 }}
+                  transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }}
+                  className="hidden xl:flex items-center gap-2 lg:gap-3"
+                >
+                  {settingsRoute && (
+                    <Link href={settingsRoute}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-11 lg:h-11 transition-all duration-300 hover:scale-110"
+                        style={{
+                          boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
+                        }}
+                      >
+                        <Settings className="h-5 w-5 font-bold stroke-[2.5]" />
+                      </Button>
+                    </Link>
+                  )}
+
+                  {/* Notifications are organization-scoped; the API excludes super admins */}
+                  {role !== "super_admin" && (
+                    <NotificationBell
+                      open={openMenu === "notifications"}
+                      onOpenChange={(next) => setOpenMenu(next ? "notifications" : null)}
+                    />
+                  )}
+
+                  <UserDropdown
+                    open={openMenu === "account"}
+                    onOpenChange={(next) => setOpenMenu(next ? "account" : null)}
                     style={{
                       boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
                     }}
-                  >
-                    <Settings className="h-5 w-5 font-bold stroke-[2.5]" />
-                  </Button>
-                </Link>
+                  />
+                </motion.div>
               )}
-
-              {/* Notifications are organization-scoped; the API excludes super admins */}
-              {role !== "super_admin" && (
-                <NotificationBell
-                  open={openMenu === "notifications"}
-                  onOpenChange={(next) => setOpenMenu(next ? "notifications" : null)}
-                />
-              )}
-
-              <UserDropdown
-                open={openMenu === "account"}
-                onOpenChange={(next) => setOpenMenu(next ? "account" : null)}
-                style={{
-                  boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
-                }}
-              />
-            </motion.div>
+            </AnimatePresence>
 
             <div className="flex xl:hidden items-center gap-2">
               {settingsRoute && (
