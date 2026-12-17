@@ -27,6 +27,8 @@ interface Shift {
   effectiveTo?: string;
 }
 
+export type ShiftForm = Shift;
+
 interface Department {
   id: number;
   name: string;
@@ -154,6 +156,18 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
       }
     }
 
+    if (formData.breakMinutes.trim() !== '' && !/^\d+$/.test(formData.breakMinutes.trim())) {
+      newErrors.breakMinutes = 'Break minutes must be a whole number of 0 or more';
+    }
+
+    if (formData.graceTime.trim() !== '' && !/^\d+$/.test(formData.graceTime.trim())) {
+      newErrors.graceTime = 'Grace time must be a whole number of 0 or more';
+    }
+
+    if (formData.effectiveFrom && formData.effectiveTo && formData.effectiveTo < formData.effectiveFrom) {
+      newErrors.effectiveTo = 'Effective To cannot be before Effective From';
+    }
+
     if (formData.workDays.length === 0) {
       newErrors.workDays = 'At least one work day must be selected';
     }
@@ -195,7 +209,8 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
     } catch (error) {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create shift. Please try again.",
+        description: error instanceof Error ? error.message : `Failed to ${editingShift ? 'update' : 'create'} shift. Please try again.`,
+        variant: "destructive",
       });
     } finally {
       setIsSubmitting(false);
@@ -391,7 +406,9 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
                 placeholder="e.g., 30"
                 value={formData.breakMinutes}
                 onChange={(e) => handleInputChange('breakMinutes', e.target.value)}
+                className={errors.breakMinutes ? 'border-red-500' : ''}
               />
+              {errors.breakMinutes && <p className="text-sm text-red-500">{errors.breakMinutes}</p>}
               <p className="text-xs text-gray-500">Total break time in minutes</p>
             </div>
 
@@ -404,7 +421,9 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
                 placeholder="e.g., 10"
                 value={formData.graceTime}
                 onChange={(e) => handleInputChange('graceTime', e.target.value)}
+                className={errors.graceTime ? 'border-red-500' : ''}
               />
+              {errors.graceTime && <p className="text-sm text-red-500">{errors.graceTime}</p>}
               <p className="text-xs text-gray-500">Allowed late arrival time in minutes</p>
             </div>
           </div>
@@ -430,7 +449,9 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
                 value={formData.effectiveTo}
                 onChange={(e) => handleInputChange('effectiveTo', e.target.value)}
                 min={formData.effectiveFrom || undefined}
+                className={errors.effectiveTo ? 'border-red-500' : ''}
               />
+              {errors.effectiveTo && <p className="text-sm text-red-500">{errors.effectiveTo}</p>}
               <p className="text-xs text-gray-500">Date when this shift expires</p>
             </div>
           </div>

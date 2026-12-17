@@ -36,6 +36,11 @@ export function toLocalDateKey(iso: string | undefined | null): string {
   return localDateString(d);
 }
 
+export function shiftTimeInputValue(value: string): string {
+  const d = new Date(value);
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+
 export function formatDateOnly(value: string | null | undefined): string {
   if (!value) return "-";
   const [y, m, d] = value.slice(0, 10).split("-").map(Number);

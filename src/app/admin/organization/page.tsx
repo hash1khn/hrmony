@@ -43,13 +43,13 @@ import {
   type TaxSlab,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
-import { formatDateOnly } from '@/lib/dateUtils';
+import { formatDateOnly, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
 import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
-import AddShiftModal from '@/components/AddShiftModal';
+import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -169,6 +169,7 @@ export default function OrganizationSetup() {
     error: shiftsError,
     fetchShifts,
     createShift: createShiftApi,
+    updateShift: updateShiftApi,
     deleteShift: deleteShiftApi,
   } = useShifts(shiftsQuery);
 
@@ -181,6 +182,7 @@ export default function OrganizationSetup() {
   const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
   const [editingTaxSlab, setEditingTaxSlab] = useState<TaxSlab | null>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
+  const [editingShift, setEditingShift] = useState<ShiftForm | null>(null);
 
   // Edit Penalty state
   const [showEditPenaltyModal, setShowEditPenaltyModal] = useState(false);
@@ -379,33 +381,56 @@ export default function OrganizationSetup() {
     }
   };
 
-  const addShift = async (shiftData: {
-    department: string;
-    shiftName: string;
-    startTime: string;
-    endTime: string;
-    workDays: string[];
-    description?: string;
-    isActive: boolean;
-  }) => {
+  const toShiftForm = (shift: (typeof apiShifts)[number]): ShiftForm => ({
+    id: shift.id,
+    department: shift.departments?.name || departments.find(dept => dept.id === shift.department_id)?.name || 'Unknown',
+    shiftName: shift.name,
+    startTime: shiftTimeInputValue(shift.start_time),
+    endTime: shiftTimeInputValue(shift.end_time),
+    workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    description: '',
+    isActive: shift.is_active || false,
+    breakMinutes: shift.break_minutes,
+    graceTime: shift.grace_time,
+    effectiveFrom: shift.effective_from?.slice(0, 10),
+    effectiveTo: shift.effective_to?.slice(0, 10),
+  });
+
+  const shiftPayload = (shiftData: Omit<ShiftForm, 'id'>) => {
+    const department = departments.find(dept => dept.name === shiftData.department);
+    if (!department) {
+      throw new Error('Department not found');
+    }
+    const today = new Date().toISOString().split('T')[0];
+    return {
+      name: shiftData.shiftName,
+      department_id: department.id,
+      start_time: `${today}T${shiftData.startTime}:00Z`,
+      end_time: `${today}T${shiftData.endTime}:00Z`,
+      is_active: shiftData.isActive,
+      break_minutes: shiftData.breakMinutes,
+      grace_time: shiftData.graceTime,
+      effective_from: shiftData.effectiveFrom,
+      effective_to: shiftData.effectiveTo,
+    };
+  };
+
+  const updateShiftFromForm = async (shiftData: Omit<ShiftForm, 'id'>) => {
+    if (!editingShift) return;
+    const payload = shiftPayload(shiftData);
+    await updateShiftApi(editingShift.id, {
+      ...payload,
+      break_minutes: payload.break_minutes ?? 0,
+      grace_time: payload.grace_time ?? 0,
+      effective_from: payload.effective_from || null,
+      effective_to: payload.effective_to || null,
+    });
+    await fetchShifts();
+  };
+
+  const addShift = async (shiftData: Omit<ShiftForm, 'id'>) => {
     try {
-      const department = departments.find(dept => dept.name === shiftData.department);
-      if (!department) {
-        throw new Error('Department not found');
-      }
-
-      // Convert time format from HH:MM to ISO string
-      const today = new Date().toISOString().split('T')[0];
-      const startDateTime = `${today}T${shiftData.startTime}:00Z`;
-      const endDateTime = `${today}T${shiftData.endTime}:00Z`;
-
-      await createShiftApi({
-        name: shiftData.shiftName,
-        department_id: department.id,
-        start_time: startDateTime,
-        end_time: endDateTime,
-        is_active: shiftData.isActive,
-      });
+      await createShiftApi(shiftPayload(shiftData));
       await fetchShifts();
       toast({
         title: "Shift Added",
@@ -1483,7 +1508,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddShiftModal(true)}>
+                  <Button onClick={() => { setEditingShift(null); setShowAddShiftModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Shift
                   </Button>
@@ -1562,7 +1587,7 @@ export default function OrganizationSetup() {
                                             <DropdownMenuContent align="end">
                                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                               <DropdownMenuSeparator />
-                                              <DropdownMenuItem>
+                                              <DropdownMenuItem onClick={() => { setEditingShift(toShiftForm(shift)); setShowAddShiftModal(true); }}>
                                                 <Edit className="mr-2 h-4 w-4" />
                                                 Edit Shift
                                               </DropdownMenuItem>
@@ -2070,18 +2095,10 @@ export default function OrganizationSetup() {
       {/* Add Shift Modal */}
       <AddShiftModal
         isOpen={showAddShiftModal}
-        onClose={() => setShowAddShiftModal(false)}
-        onAddShift={addShift}
-        existingShifts={apiShifts.map(shift => ({
-          id: shift.id,
-          department: shift.departments?.name || 'Unknown',
-          shiftName: shift.name,
-          startTime: new Date(shift.start_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
-          endTime: new Date(shift.end_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
-          workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], // Default, can be enhanced later
-          description: '',
-          isActive: shift.is_active || false
-        }))}
+        onClose={() => { setShowAddShiftModal(false); setEditingShift(null); }}
+        onAddShift={editingShift ? updateShiftFromForm : addShift}
+        existingShifts={apiShifts.map(toShiftForm)}
+        editingShift={editingShift}
         departments={departments}
       />
     </div>
