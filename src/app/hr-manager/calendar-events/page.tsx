@@ -23,16 +23,21 @@ import {
 } from "@/store/slices/organizationSlice";
 import type { Holiday, OrgCalendarEvent } from "@/types/organization.types";
 import { formatDateOnly } from "@/lib/dateUtils";
-import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from "@/components/holidays/HolidayFormDialog";
+import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
+import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages } from "@/components/holidays/HolidayPager";
 import { GlobalHolidayActions, GlobalHolidayBadges } from "@/components/holidays/GlobalHolidayActions";
 
 export default function HRManagerCalendarEventsPage() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const { holidays: apiHolidays, holidaysLoading, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
+  const { holidays: apiHolidays, holidaysLoading, holidaysTotal, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
+  const [holidayPage, setHolidayPage] = useState(1);
 
   useEffect(() => {
-    dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
+    dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
+  }, [dispatch, holidayPage]);
+
+  useEffect(() => {
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
@@ -55,6 +60,8 @@ export default function HRManagerCalendarEventsPage() {
     try {
       await dispatch(deleteHolidayThunk(id)).unwrap();
       toast({ title: "Holiday Deleted" });
+      if (apiHolidays.length === 1 && holidayPage > 1) setHolidayPage(holidayPage - 1);
+      else dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete holiday", variant: "destructive" });
     }
@@ -169,6 +176,9 @@ export default function HRManagerCalendarEventsPage() {
                   </TableBody>
                 </Table>
               </div>
+              {!holidaysLoading && apiHolidays.length > 0 && (
+                <HolidayPager page={holidayPage} totalPages={holidayTotalPages(holidaysTotal)} onPageChange={setHolidayPage} />
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -228,7 +238,7 @@ export default function HRManagerCalendarEventsPage() {
         </TabsContent>
       </Tabs>
 
-      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} />
+      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} page={holidayPage} />
 
       {/* Org Event Modal */}
       <Dialog open={showOrgEventModal} onOpenChange={(v) => !v && setShowOrgEventModal(false)}>

@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
 import { formatDateOnly } from "@/lib/dateUtils";
 import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
+import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages } from "@/components/holidays/HolidayPager";
 import type { Holiday } from "@/types/organization.types";
 
 export default function SuperAdminHolidaysPage() {
@@ -30,11 +31,15 @@ export default function SuperAdminHolidaysPage() {
   const [editing, setEditing] = useState<Holiday | null>(null);
   const [deleting, setDeleting] = useState<Holiday | null>(null);
 
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+
   const loadHolidays = useCallback(async () => {
     try {
-      const response = await apiClient.getGlobalHolidays({ limit: 100 });
-      const items = response.data?.items ?? response.data ?? [];
-      setHolidays(Array.isArray(items) ? (items as Holiday[]) : []);
+      const response = await apiClient.getGlobalHolidays({ page, limit: HOLIDAY_PAGE_SIZE });
+      const items = response.data?.items ?? [];
+      setHolidays(items);
+      setTotal(response.data?.pagination?.total ?? items.length);
     } catch (err) {
       toast({
         title: "Could not load holidays",
@@ -44,7 +49,7 @@ export default function SuperAdminHolidaysPage() {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, page]);
 
   useEffect(() => {
     loadHolidays();
@@ -57,7 +62,8 @@ export default function SuperAdminHolidaysPage() {
     try {
       await apiClient.deleteGlobalHoliday(holiday.id);
       toast({ title: "Holiday Deleted", description: `${holiday.name} has been deleted.` });
-      await loadHolidays();
+      if (holidays.length === 1 && page > 1) setPage(page - 1);
+      else await loadHolidays();
     } catch (err) {
       toast({
         title: "Could not delete holiday",
@@ -144,6 +150,7 @@ export default function SuperAdminHolidaysPage() {
               </TableBody>
             </Table>
           )}
+          {!loading && holidays.length > 0 && <HolidayPager page={page} totalPages={holidayTotalPages(total)} onPageChange={setPage} />}
         </CardContent>
       </Card>
 

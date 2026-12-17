@@ -15,8 +15,8 @@ import {
   updateHoliday as updateHolidayThunk,
 } from '@/store/slices/organizationSlice';
 import type { Holiday } from '@/types/organization.types';
+import { HOLIDAY_PAGE_SIZE } from '@/components/holidays/HolidayPager';
 
-export const HOLIDAY_LIST_QUERY = { limit: 100 };
 
 const EMPTY_FORM = { name: '', date: '', end_date: '', description: '', is_recurring: false };
 
@@ -26,9 +26,10 @@ interface HolidayFormDialogProps {
   onOpenChange: (open: boolean) => void;
   scope?: 'organization' | 'global';
   onSaved?: () => void;
+  page?: number;
 }
 
-export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organization', onSaved }: HolidayFormDialogProps) {
+export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organization', onSaved, page = 1 }: HolidayFormDialogProps) {
   const isGlobal = scope === 'global';
   const { toast } = useToast();
   const dispatch = useAppDispatch();
@@ -61,31 +62,19 @@ export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organi
     try {
       const data = { ...form, end_date: form.end_date || undefined };
       if (isGlobal) {
-        if (holiday) {
-          await apiClient.updateGlobalHoliday(holiday.id, data);
-          toast({ title: 'Holiday Updated', description: `${form.name} has been updated.` });
-        } else {
-          await apiClient.createGlobalHoliday(data);
-          toast({ title: 'Holiday Added', description: `${form.name} has been added.` });
-        }
+        await (holiday ? apiClient.updateGlobalHoliday(holiday.id, data) : apiClient.createGlobalHoliday(data));
         onSaved?.();
-        onOpenChange(false);
-        return;
-      }
-      if (holiday) {
-        const result = await dispatch(updateHolidayThunk({ id: holiday.id, data }));
-        if (updateHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: 'Holiday Updated', description: `${form.name} has been updated.` });
       } else {
-        const result = await dispatch(createHolidayThunk(data));
-        if (createHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: 'Holiday Added', description: `${form.name} has been added.` });
+        const result = holiday
+          ? await dispatch(updateHolidayThunk({ id: holiday.id, data }))
+          : await dispatch(createHolidayThunk(data));
+        if (result.meta.requestStatus === 'rejected') throw new Error(result.payload as string);
+        const refreshed = await dispatch(fetchHolidays({ page, limit: HOLIDAY_PAGE_SIZE }));
+        if (fetchHolidays.rejected.match(refreshed)) {
+          toast({ title: 'Holiday list not refreshed', description: 'The holiday was saved. Reload the page to see every day.', variant: 'destructive' });
+        }
       }
-      const refreshed = await dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
-      if (fetchHolidays.rejected.match(refreshed)) {
-        toast({ title: 'Holiday list not refreshed', description: 'The holiday was saved. Reload the page to see every day.', variant: 'destructive' });
-      }
-      onSaved?.();
+      toast({ title: holiday ? 'Holiday Updated' : 'Holiday Added', description: `${form.name} has been ${holiday ? 'updated' : 'added'}.` });
       onOpenChange(false);
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to save holiday', variant: 'destructive' });

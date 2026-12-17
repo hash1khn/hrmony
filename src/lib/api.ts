@@ -1809,16 +1809,12 @@ class ApiClient {
     return this.request<null>(`/organization/holiday/delete/${id}`, { method: "DELETE" });
   }
 
-  async getGlobalHolidays(query?: { page?: number; limit?: number; year?: number; search?: string; date_from?: string; date_to?: string }): Promise<ApiResponse<any>> {
+  async getGlobalHolidays(query?: { page?: number; limit?: number }): Promise<ApiResponse<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>> {
     const params = new URLSearchParams();
     if (query?.page) params.append("page", String(query.page));
     if (query?.limit) params.append("limit", String(query.limit));
-    if (query?.year) params.append("year", String(query.year));
-    if (query?.search) params.append("search", query.search);
-    if (query?.date_from) params.append("date_from", query.date_from);
-    if (query?.date_to) params.append("date_to", query.date_to);
     const qs = params.toString();
-    return this.request<any>(`/organization/global-holiday/search${qs ? `?${qs}` : ""}`, { method: "GET" });
+    return this.request<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>(`/organization/global-holiday/search${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
 
   async createGlobalHoliday(data: CreateHolidayDto): Promise<ApiResponse<Holiday>> {

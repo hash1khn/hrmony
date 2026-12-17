@@ -44,7 +44,8 @@ import {
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import { formatDateOnly } from '@/lib/dateUtils';
-import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
+import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
+import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages } from '@/components/holidays/HolidayPager';
 import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
@@ -85,6 +86,7 @@ export default function OrganizationSetup() {
     taxSlabs: apiTaxSlabs,
     holidays: apiHolidays,
     holidaysLoading,
+    holidaysTotal,
     orgEvents: apiOrgEvents,
     orgEventsLoading,
     isLoading: organizationLoading,
@@ -105,9 +107,14 @@ export default function OrganizationSetup() {
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
     dispatch(fetchPenalties(false));
     dispatch(fetchTaxSlabs());
-    dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
     dispatch(fetchOrgEvents());
   }, [dispatch]);
+
+  const [holidayPage, setHolidayPage] = useState(1);
+
+  useEffect(() => {
+    dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
+  }, [dispatch, holidayPage]);
 
   const [companyProfile, setCompanyProfile] = useState({
     name: '',
@@ -491,6 +498,8 @@ export default function OrganizationSetup() {
       const result = await dispatch(deleteHolidayThunk(holidayId));
       if (deleteHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
       toast({ title: 'Holiday Deleted', description: 'Holiday has been removed.' });
+      if (apiHolidays.length === 1 && holidayPage > 1) setHolidayPage(holidayPage - 1);
+      else dispatch(fetchHolidays({ page: holidayPage, limit: HOLIDAY_PAGE_SIZE }));
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to delete holiday', variant: 'destructive' });
     }
@@ -1739,6 +1748,9 @@ export default function OrganizationSetup() {
                     </TableBody>
                   </Table>
                 </div>
+                {!holidaysLoading && apiHolidays.length > 0 && (
+                  <HolidayPager page={holidayPage} totalPages={holidayTotalPages(holidaysTotal)} onPageChange={setHolidayPage} />
+                )}
               </div>
             </CardContent>
           </Card>
@@ -2074,7 +2086,7 @@ export default function OrganizationSetup() {
         </DialogContent>
       </Dialog>
 
-      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} />
+      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} page={holidayPage} />
 
       {/* Add / Edit Org Event Modal */}
       <Dialog open={showOrgEventModal} onOpenChange={(v) => !v && setShowOrgEventModal(false)}>
