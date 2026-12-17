@@ -96,14 +96,14 @@ export function MarkAttendanceForUserDialog({
         action: AttendanceAction;
         employeeId: number;
         eventTime: string;
-        attendanceDate: string;
         shiftId?: number;
         notes?: string;
       } = {
         action,
         employeeId: uid,
+        // No attendanceDate: the backend dates the mark from eventTime in the
+        // organization's time zone, not the browser's.
         eventTime,
-        attendanceDate: eventLocal.slice(0, 10),
       };
       const sid = shiftId ? parseInt(shiftId, 10) : NaN;
       if (shiftId && !Number.isNaN(sid)) payload.shiftId = sid;
