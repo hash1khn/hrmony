@@ -238,7 +238,7 @@ export interface CreateAllowanceDto {
   is_active?: boolean;
 }
 
-export type UpdateAllowanceDto = Omit<CreateAllowanceDto, 'kind'> & { percentage?: number | null };
+export type UpdateAllowanceDto = Omit<CreateAllowanceDto, 'kind'>;
 
 export interface SalaryStructureComponent {
   allowance_id: number;

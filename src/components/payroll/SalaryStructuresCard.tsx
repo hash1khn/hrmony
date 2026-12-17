@@ -37,7 +37,7 @@ const CALCULATION_ORDER = [
   "Penalties.",
   "Pay components, earnings then deductions, structure order first, then individual ones. Percentages are of the basic in step 1.",
   "Loans and advances.",
-  "Income tax on basic plus taxable earnings.",
+  "Income tax on basic plus taxable earnings; overtime and bonuses are taxed as irregular income.",
 ];
 
 const ORDER_NOTE =
@@ -122,11 +122,11 @@ function StructureDialog({ open, editing, allowances, onClose, onSaved }: Struct
             </Select>
           </div>
           <div className="space-y-2">
-            <p className="text-sm font-medium">Order on the payslip</p>
+            <p id="structure-order-heading" className="text-sm font-medium">Order on the payslip</p>
             {picked.length === 0 ? (
               <p className="text-sm text-muted-foreground">No components added yet.</p>
             ) : (
-              <ol className="space-y-1">
+              <ol aria-labelledby="structure-order-heading" className="space-y-1">
                 {picked.map((p, i) => (
                   <li key={p.id} className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
                     <span className="w-5 text-muted-foreground">{i + 1}.</span>
@@ -175,6 +175,8 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
   const [total, setTotal] = useState(0);
   const loadedOnce = useRef(false);
   const lookupId = useRef("");
+  const loadSeq = useRef(0);
+  const [lookupFailed, setLookupFailed] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<SalaryStructure | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -185,18 +187,21 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
   const [assignSaving, setAssignSaving] = useState(false);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     try {
       if (!loadedOnce.current) setLoading(true);
       const r = await apiClient.getSalaryStructures();
+      if (seq !== loadSeq.current) return;
       setStructures(r?.data?.items ?? []);
       setTotal(r?.data?.pagination?.total ?? 0);
       setLoadFailed(false);
       loadedOnce.current = true;
     } catch (err: unknown) {
+      if (seq !== loadSeq.current) return;
       setLoadFailed(true);
       toast({ title: "Error", description: errorMessage(err, "Failed to load salary structures."), variant: "destructive" });
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [toast]);
 
@@ -209,6 +214,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
     setEmpId(id);
     setStructureValue(NO_STRUCTURE);
     setAssignReady(false);
+    setLookupFailed(false);
     setAssignLoading(true);
     try {
       const r = await apiClient.getEmployeeSalaryStructure(Number(id));
@@ -218,6 +224,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
       setAssignReady(true);
     } catch (err: unknown) {
       if (lookupId.current !== id) return;
+      setLookupFailed(true);
       toast({ title: "Error", description: errorMessage(err, "Failed to load the employee's structure."), variant: "destructive" });
     } finally {
       if (lookupId.current === id) setAssignLoading(false);
@@ -237,11 +244,14 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: number, structureName: string) => {
+    if (!window.confirm(`Delete salary structure ${structureName}?`)) return;
     try {
       setDeletingId(id);
       await apiClient.deleteSalaryStructure(id);
+      loadSeq.current += 1;
       setStructures((prev) => prev.filter((s) => s.id !== id));
+      setTotal((prev) => Math.max(0, prev - 1));
       setStructureValue((prev) => (prev === String(id) ? NO_STRUCTURE : prev));
       toast({ title: "Salary structure deleted." });
     } catch (err: unknown) {
@@ -312,7 +322,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
                         <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Edit ${s.name}`} onClick={() => { setEditing(s); setDialogOpen(true); }}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Delete ${s.name}`} onClick={() => handleDelete(s.id)} disabled={deletingId === s.id}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Delete ${s.name}`} onClick={() => handleDelete(s.id, s.name)} disabled={deletingId === s.id}>
                           {deletingId === s.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                         </Button>
                       </div>
@@ -353,11 +363,17 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
                 </>
               )}
             </div>
+            {empId && lookupFailed && (
+              <div className="flex items-center gap-3 text-sm text-destructive">
+                <span>Could not load this employee&apos;s salary structure.</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => selectEmployee(empId)}>Retry</Button>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2 border-t pt-4">
-            <p className="text-sm font-medium">Calculation order</p>
-            <ol className="list-decimal space-y-1 pl-5 text-sm">
+            <p id="calculation-order-heading" className="text-sm font-medium">Calculation order</p>
+            <ol aria-labelledby="calculation-order-heading" className="list-decimal space-y-1 pl-5 text-sm">
               {CALCULATION_ORDER.map((step) => <li key={step}>{step}</li>)}
             </ol>
             <p className="text-xs text-muted-foreground">{ORDER_NOTE}</p>

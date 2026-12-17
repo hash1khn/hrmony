@@ -75,6 +75,7 @@ import type {
   OrgPayrollSettings,
   Allowance,
   CreateAllowanceDto,
+  UpdateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
   Bonus,
@@ -386,7 +387,7 @@ export default function PayrollSettingsPage() {
         .catch(() => {})
         .finally(() => setSettingsLoading(false)),
 
-      apiClient.getOrgAllowances()
+      apiClient.getOrgAllowances({ limit: 100 })
         .then((r) => setAllowances(r?.data?.items ?? []))
         .catch(() => {})
         .finally(() => setAllowancesLoading(false)),
@@ -475,7 +476,14 @@ export default function PayrollSettingsPage() {
     try {
       setAllowanceSaving(true);
       if (editingAllowance) {
-        const r = await apiClient.updateAllowance(editingAllowance.id, data);
+        const update: UpdateAllowanceDto = {
+          name: data.name,
+          amount: data.amount,
+          percentage: data.percentage,
+          is_taxable: data.is_taxable,
+          is_active: data.is_active,
+        };
+        const r = await apiClient.updateAllowance(editingAllowance.id, update);
         if (r?.data) setAllowances((prev) => prev.map((a) => (a.id === editingAllowance.id ? r.data! : a)));
         toast({ title: "Pay component updated." });
       } else {
