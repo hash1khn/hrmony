@@ -2,6 +2,8 @@ export type PayrollStatus = 'pending' | 'processed' | 'paid';
 
 export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'paid' | 'cancelled';
 
+export const LISTABLE_RUN_STATUSES = ['draft', 'in_review', 'released', 'paid'] as const satisfies readonly PayrollRunStatus[];
+
 export type RevertibleRunStatus = Extract<PayrollRunStatus, 'in_review' | 'released'>;
 
 export interface PayrollRun {
@@ -198,7 +200,7 @@ export interface PayrollPagination {
 export interface PayrollRunsQuery {
   page: number;
   limit: number;
-  status?: Exclude<PayrollRunStatus, 'cancelled'>;
+  status?: (typeof LISTABLE_RUN_STATUSES)[number];
   year?: number;
   sort_by: 'period' | 'created_at';
   sort_order: 'asc' | 'desc';

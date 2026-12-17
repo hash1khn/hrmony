@@ -98,7 +98,7 @@ import {
   hasRunsListMessage,
   usePayrollRunsList,
 } from '@/components/payroll/PayrollRunsListControls';
-import { canCancelRun, isRevertibleStatus, mapToPayslipViewModel, revertLabel } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, mapToPayslipViewModel, revertLabel } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
@@ -1178,7 +1178,7 @@ export default function AdminPayroll() {
                           <TableCell className="text-right">{count}</TableCell>
                           <TableCell>
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${statusColors[run.status] ?? ''}`}>
-                              {run.status.replace('_', ' ')}
+                              {RUN_STATUS_LABELS[run.status]}
                             </span>
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">

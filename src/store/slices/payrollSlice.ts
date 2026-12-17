@@ -73,6 +73,11 @@ const initialState: PayrollState = {
   empAllowancesLoading: false,
 };
 
+function toPage<T>(data: { items?: T[]; pagination?: PayrollPagination } | T[] | undefined | null) {
+  if (Array.isArray(data)) return { items: data, pagination: null as PayrollPagination | null };
+  return { items: Array.isArray(data?.items) ? data.items : [], pagination: data?.pagination ?? null };
+}
+
 // ─── Payroll Thunks ───────────────────────────────────────────────────────────
 
 export const fetchPayrolls = createAsyncThunk(
@@ -80,12 +85,7 @@ export const fetchPayrolls = createAsyncThunk(
   async (query: PayrollQueryDto | undefined, { rejectWithValue }) => {
     try {
       const response = await apiClient.getPayrolls(query);
-      if (response?.data) {
-        const items = Array.isArray(response.data.items) ? response.data.items : [];
-        const pagination = response.data.pagination ?? null;
-        return { items, pagination };
-      }
-      return { items: [] as Payroll[], pagination: null };
+      return toPage<Payroll>(response?.data);
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch payrolls');
     }
@@ -135,12 +135,7 @@ export const fetchMyPayrolls = createAsyncThunk(
   async (query: PayrollQueryDto | undefined, { rejectWithValue }) => {
     try {
       const response = await apiClient.getMyPayrolls(query);
-      if (response?.data) {
-        const items = Array.isArray(response.data.items) ? response.data.items : [];
-        const pagination = response.data.pagination ?? null;
-        return { items, pagination };
-      }
-      return { items: [] as Payroll[], pagination: null };
+      return toPage<Payroll>(response?.data);
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch payrolls');
     }
@@ -167,12 +162,7 @@ export const fetchPayrollRuns = createAsyncThunk(
     try {
       const effective = query ?? (getState() as { payroll: PayrollState }).payroll.runsQuery;
       const response = await apiClient.getPayrollRuns(effective);
-      const data = response?.data;
-      if (data) {
-        if (Array.isArray(data)) return { items: data, pagination: null as PayrollPagination | null };
-        return { items: Array.isArray(data.items) ? data.items : [], pagination: data.pagination ?? null };
-      }
-      return { items: [] as PayrollRun[], pagination: null as PayrollPagination | null };
+      return toPage<PayrollRun>(response?.data);
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch payroll runs');
     }
@@ -407,6 +397,8 @@ const payrollSlice = createSlice({
       state.runs = [];
       state.runsPagination = null;
       state.runsError = null;
+      state.runsRequestId = null;
+      state.runsLoading = false;
     },
   },
   extraReducers: (builder) => {

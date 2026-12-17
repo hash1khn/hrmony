@@ -12,13 +12,13 @@ import {
   setRunsQuery,
 } from '@/store/slices/payrollSlice';
 import { RUN_STATUS_LABELS } from '@/lib/payroll-mapper';
-import type { PayrollRunsQuery } from '@/types/payroll.types';
+import { LISTABLE_RUN_STATUSES, type PayrollRunsQuery } from '@/types/payroll.types';
 
 const ALL = 'all';
 
 type ListableStatus = NonNullable<PayrollRunsQuery['status']>;
 
-const STATUS_OPTIONS = (['draft', 'in_review', 'released', 'paid'] as const).map((value) => ({
+const STATUS_OPTIONS = LISTABLE_RUN_STATUSES.map((value) => ({
   value,
   label: RUN_STATUS_LABELS[value],
 }));
