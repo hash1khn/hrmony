@@ -454,6 +454,7 @@ export default function AdminPayroll() {
         );
       }
       toast({ title: 'Payroll run created.', description: `Run for ${['January','February','March','April','May','June','July','August','September','October','November','December'][runForm.month - 1]} ${runForm.year} is now in draft.` });
+      dispatch(fetchPayrollRuns(undefined));
       setShowRunModal(false);
       setRunForm({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
     } catch (err: unknown) {

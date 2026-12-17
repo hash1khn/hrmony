@@ -503,8 +503,6 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
 
 // ─── Runs List View ───────────────────────────────────────────────────────────
 interface RunsListProps {
-  runs: PayrollRun[];
-  isLoading: boolean;
   list: PayrollRunsList;
   onViewRun: (id: number) => void;
   onSubmit: (id: number) => void;
@@ -515,7 +513,8 @@ interface RunsListProps {
   onGenerate: () => void;
 }
 
-function RunsList({ runs, isLoading, list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
+function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
+  const { runs, loading: isLoading } = list;
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -734,7 +733,6 @@ export default function HRManagerPayroll() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const runsList = usePayrollRunsList();
-  const { runs, loading: isLoading } = runsList;
   const selectedRun = useAppSelector((state) => state.payroll.selectedRun);
   const selectedRunLoading = useAppSelector((state) => state.payroll.selectedRunLoading);
 
@@ -805,8 +803,6 @@ export default function HRManagerPayroll() {
     >
       {view === 'list' && (
         <RunsList
-          runs={runs}
-          isLoading={isLoading}
           list={runsList}
           onViewRun={navigateToRun}
           onSubmit={(id) => handleAction('submit', id)}

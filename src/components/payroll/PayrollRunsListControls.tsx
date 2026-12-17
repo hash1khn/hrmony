@@ -38,9 +38,9 @@ export function usePayrollRunsList() {
   const pagination = useAppSelector((state) => state.payroll.runsPagination);
   const query = useAppSelector((state) => state.payroll.runsQuery);
 
-  const isFiltered =
-    query.status !== DEFAULT_RUNS_QUERY.status ||
-    query.year !== DEFAULT_RUNS_QUERY.year ||
+  const isFiltered = query.status !== DEFAULT_RUNS_QUERY.status || query.year !== DEFAULT_RUNS_QUERY.year;
+  const isCustomized =
+    isFiltered ||
     query.sort_by !== DEFAULT_RUNS_QUERY.sort_by ||
     query.sort_order !== DEFAULT_RUNS_QUERY.sort_order;
 
@@ -63,14 +63,19 @@ export function usePayrollRunsList() {
 
   const handledPastEnd = useRef<string | null>(null);
   useEffect(() => {
-    if (loading || runs.length > 0 || !pagination || pagination.page <= 1 || pagination.pages < 1) return;
+    if (loading) return;
+    if (runs.length > 0) {
+      handledPastEnd.current = null;
+      return;
+    }
+    if (!pagination || pagination.page <= 1 || pagination.pages < 1) return;
     const key = `${pagination.page}/${pagination.pages}`;
     if (handledPastEnd.current === key) return;
     handledPastEnd.current = key;
     update({ page: pagination.pages });
   }, [loading, runs.length, pagination, update]);
 
-  return { runs, loading, error, pagination, query, isFiltered, update, reset, retry };
+  return { runs, loading, error, pagination, query, isFiltered, isCustomized, update, reset, retry };
 }
 
 export type PayrollRunsList = ReturnType<typeof usePayrollRunsList>;
@@ -80,7 +85,7 @@ export function hasRunsListMessage(list: PayrollRunsList) {
 }
 
 export function PayrollRunsFilters({ list }: { list: PayrollRunsList }) {
-  const { query, update, reset, isFiltered } = list;
+  const { query, update, reset, isCustomized } = list;
   const currentYear = new Date().getFullYear();
   const years: number[] = [];
   for (let y = currentYear + 1; y >= 2020; y--) years.push(y);
@@ -131,7 +136,7 @@ export function PayrollRunsFilters({ list }: { list: PayrollRunsList }) {
           ))}
         </SelectContent>
       </Select>
-      {isFiltered && (
+      {isCustomized && (
         <Button variant="ghost" size="sm" onClick={reset}>Reset</Button>
       )}
     </div>
@@ -139,8 +144,8 @@ export function PayrollRunsFilters({ list }: { list: PayrollRunsList }) {
 }
 
 export function PayrollRunsPager({ list }: { list: PayrollRunsList }) {
-  const { pagination, loading, update } = list;
-  if (!pagination || pagination.pages <= 1) return null;
+  const { pagination, loading, error, update } = list;
+  if (!pagination || pagination.pages <= 1 || error) return null;
   return (
     <div className="flex items-center justify-end gap-3">
       <Button variant="outline" size="sm" disabled={!pagination.hasPrev || loading} onClick={() => update({ page: pagination.page - 1 })}>
@@ -155,6 +160,7 @@ export function PayrollRunsPager({ list }: { list: PayrollRunsList }) {
 }
 
 export function PayrollRunsListMessage({ list }: { list: PayrollRunsList }) {
+  if (!hasRunsListMessage(list)) return null;
   if (list.error) {
     return (
       <Card>
@@ -165,15 +171,12 @@ export function PayrollRunsListMessage({ list }: { list: PayrollRunsList }) {
       </Card>
     );
   }
-  if (list.runs.length === 0 && list.isFiltered) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-          <p className="font-medium text-lg">No payroll runs match these filters</p>
-          <Button variant="outline" size="sm" onClick={list.reset}>Reset</Button>
-        </CardContent>
-      </Card>
-    );
-  }
-  return null;
+  return (
+    <Card>
+      <CardContent className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
+        <p className="font-medium text-lg">No payroll runs match these filters</p>
+        <Button variant="outline" size="sm" onClick={list.reset}>Reset</Button>
+      </CardContent>
+    </Card>
+  );
 }

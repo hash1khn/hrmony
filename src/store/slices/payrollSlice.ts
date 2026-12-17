@@ -29,6 +29,7 @@ export interface PayrollState {
   runsQuery: PayrollRunsQuery;
   runsPagination: PayrollPagination | null;
   runsError: string | null;
+  runsRequestId: string | null;
   selectedRun: PayrollRun | null;
   selectedRunLoading: boolean;
   pagination: PayrollPagination | null;
@@ -56,6 +57,7 @@ const initialState: PayrollState = {
   runsQuery: DEFAULT_RUNS_QUERY,
   runsPagination: null,
   runsError: null,
+  runsRequestId: null,
   selectedRun: null,
   selectedRunLoading: false,
   pagination: null,
@@ -463,17 +465,20 @@ const payrollSlice = createSlice({
       })
 
     // ── Payroll Runs ─────────────────────────────────────────────────────
-      .addCase(fetchPayrollRuns.pending, (state) => {
+      .addCase(fetchPayrollRuns.pending, (state, action) => {
+        state.runsRequestId = action.meta.requestId;
         state.runsLoading = true;
         state.error = null;
       })
       .addCase(fetchPayrollRuns.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.runsRequestId) return;
         state.runsLoading = false;
         state.runs = action.payload.items;
         state.runsPagination = action.payload.pagination;
         state.runsError = null;
       })
       .addCase(fetchPayrollRuns.rejected, (state, action) => {
+        if (action.meta.requestId !== state.runsRequestId) return;
         state.runsLoading = false;
         state.runsError = (action.payload as string) ?? 'Failed to fetch payroll runs';
         state.error = (action.payload as string) ?? 'Failed to fetch payroll runs';
