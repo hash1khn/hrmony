@@ -134,9 +134,10 @@ export default function OrganizationSetup() {
   }, [organization]);
 
   const timezoneOptions = useMemo(() => {
+    if (typeof organization?.timezone !== 'string') return [];
     const zones = Intl.supportedValuesOf('timeZone');
     return zones.includes(companyProfile.timezone) || !companyProfile.timezone ? zones : [companyProfile.timezone, ...zones];
-  }, [companyProfile.timezone]);
+  }, [companyProfile.timezone, organization?.timezone]);
 
   // Memoize query objects to prevent unnecessary re-renders
   const shiftsQuery = useMemo(() => ({ page: 1, limit: 100 }), []);
@@ -830,7 +831,7 @@ export default function OrganizationSetup() {
                         <Label htmlFor="company-timezone">Timezone</Label>
                         <select
                           id="company-timezone"
-                          className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
                           value={companyProfile.timezone}
                           onChange={(e) => setCompanyProfile({...companyProfile, timezone: e.target.value})}
                           disabled={organizationLoading}
