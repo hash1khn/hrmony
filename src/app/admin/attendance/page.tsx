@@ -75,12 +75,10 @@ import { formatAttendanceUserRole } from '@/lib/attendanceScope';
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
 import { OvertimeSettingsCard } from '@/components/attendance/OvertimeSettingsCard';
 import { OvertimeCell, OVERTIME_STATUSES, OVERTIME_STATUS_LABELS } from '@/components/attendance/OvertimeCell';
-import { useAuth } from '@/hooks/useAuth';
 
 export default function AdminAttendance() {
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
-  const { user } = useAuth();
   const dispatch = useAppDispatch();
 
   // Redux state
@@ -757,7 +755,7 @@ export default function AdminAttendance() {
                         <span className="font-mono text-sm">{hours}</span>
                       </TableCell>
                       <TableCell>
-                        <OvertimeCell record={record} canDecide={String(record.employee_id) !== (user?.id ?? user?.sub)} onDecided={() => dispatch(fetchAttendances(attendanceQuery))} />
+                        <OvertimeCell record={record} onDecided={() => dispatch(fetchAttendances(attendanceQuery))} />
                       </TableCell>
                       <TableCell>{getStatusBadge(record.status)}</TableCell>
                       <TableCell>

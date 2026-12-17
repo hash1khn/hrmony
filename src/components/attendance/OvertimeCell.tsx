@@ -24,11 +24,10 @@ const BADGE_COLORS: Record<OvertimeStatus, string> = {
 
 interface Props {
   record: Pick<Attendance, "id" | "overtime_minutes" | "overtime_status">;
-  canDecide: boolean;
   onDecided: () => void;
 }
 
-export function OvertimeCell({ record, canDecide, onDecided }: Props) {
+export function OvertimeCell({ record, onDecided }: Props) {
   const { toast } = useToast();
   const { themeClasses } = useTheme();
   const [busy, setBusy] = useState(false);
@@ -60,7 +59,7 @@ export function OvertimeCell({ record, canDecide, onDecided }: Props) {
           </Badge>
         )}
       </div>
-      {status === "pending" && canDecide && (
+      {status === "pending" && (
         <div className="flex gap-1">
           <Button type="button" size="sm" className={`h-6 px-2 text-xs ${themeClasses.primaryButton}`} disabled={busy} onClick={() => decide("approved")}>
             Approve
