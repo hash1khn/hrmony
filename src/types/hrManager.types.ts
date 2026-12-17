@@ -8,6 +8,7 @@ export interface HRManager {
   phone?: string;
   department: string;
   department_id?: number;
+  position?: string;
   status: 'Active' | 'Inactive';
   permissions: string[];
   lastActive?: string;
@@ -26,6 +27,7 @@ export interface CreateHRManagerDto {
 
 export interface UpdateHRManagerDto {
   department_id?: number;
+  position?: string;
   permissions?: string[];
   status?: 'Active' | 'Inactive';
 }

@@ -27,6 +27,7 @@ const transformHRManagerFromAPI = (apiEmployee: any): HRManager => {
     phone: userData.phone || apiEmployee.phone || null,
     department: departmentData.name || apiEmployee.department || '',
     department_id: apiEmployee.department_id,
+    position: apiEmployee.position ?? '',
     status: employmentStatusMap[apiEmployee.employment_status] || 'Active',
     permissions: apiEmployee.permissions || defaultPermissions,
     lastActive: apiEmployee.updated_at || userData.updated_at || new Date().toISOString().split('T')[0],
@@ -222,6 +223,9 @@ export const updateHRManager = createAsyncThunk(
 
       if (data.department_id !== undefined) {
         apiData.department_id = data.department_id;
+      }
+      if (data.position !== undefined) {
+        apiData.position = data.position;
       }
       if (data.status !== undefined) {
         const statusMap: Record<string, string> = {
