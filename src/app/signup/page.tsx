@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, User, Building, Phone } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight, User, Building, Phone, Globe } from "lucide-react";
 import { useSignup } from "@/hooks/useAuth";
+import { TENANT_BASE_DOMAIN, subdomainError } from "@/lib/tenant-host";
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
 
 const iconClass = "absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5f7079]";
@@ -25,6 +26,7 @@ export default function SignUpPage() {
     email: "",
     phone: "",
     organization: "",
+    subdomain: "",
     password: "",
     confirmPassword: "",
     agreeToTerms: false,
@@ -47,6 +49,19 @@ export default function SignUpPage() {
       return;
     }
 
+    const subdomain = formData.subdomain.trim().toLowerCase();
+    if (TENANT_BASE_DOMAIN && subdomain) {
+      if (!formData.organization.trim()) {
+        setError("An address needs an organization name");
+        return;
+      }
+      const addressError = subdomainError(subdomain);
+      if (addressError) {
+        setError(addressError);
+        return;
+      }
+    }
+
     // Plan chosen on the pricing page (?plan=<slug>); the backend ignores unknown slugs.
     const planParam = new URLSearchParams(window.location.search).get("plan");
     const planSlug =
@@ -60,6 +75,7 @@ export default function SignUpPage() {
       phone: formData.phone,
       organization_name: formData.organization,
       plan_slug: planSlug,
+      subdomain: TENANT_BASE_DOMAIN && subdomain ? subdomain : undefined,
       // Role will be assigned by backend - not sent from frontend for security
     });
 
@@ -176,6 +192,34 @@ export default function SignUpPage() {
             />
           </div>
         </div>
+
+        {TENANT_BASE_DOMAIN && (
+          <div className="space-y-2">
+            <Label htmlFor="subdomain" className={authLabelClass}>
+              Workspace address <span className="font-normal text-[#4a5b64]">(optional)</span>
+            </Label>
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Globe className={iconClass} aria-hidden="true" />
+                <Input
+                  id="subdomain"
+                  type="text"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="your-company"
+                  aria-describedby="subdomain-suffix"
+                  value={formData.subdomain}
+                  onChange={(e) => setFormData({ ...formData, subdomain: e.target.value })}
+                  className={authInputClass}
+                />
+              </div>
+              <span id="subdomain-suffix" className="shrink-0 text-sm font-semibold text-[#2c3d46]">
+                .{TENANT_BASE_DOMAIN}
+              </span>
+            </div>
+          </div>
+        )}
 
         <div className="space-y-2">
           <Label htmlFor="password" className={authLabelClass}>
