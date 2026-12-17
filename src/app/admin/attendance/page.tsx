@@ -63,7 +63,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useTheme } from '@/hooks/useTheme';
 import { useShifts } from '@/hooks/useShifts';
-import { AttendanceQueryDto, AttendanceStatus } from '@/types/attendance.types';
+import { AttendanceQueryDto, AttendanceStatus, OvertimeStatus } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchAttendances, updateAttendance as updateAttendanceThunk } from '@/store/slices/attendanceSlice';
@@ -73,6 +73,8 @@ import { fetchHRManagers } from '@/store/slices/hrManagersSlice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { formatAttendanceUserRole } from '@/lib/attendanceScope';
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
+import { OvertimeSettingsCard } from '@/components/attendance/OvertimeSettingsCard';
+import { OvertimeCell } from '@/components/attendance/OvertimeCell';
 
 export default function AdminAttendance() {
   const { theme, themeClasses, cssVariables } = useTheme();
@@ -91,6 +93,7 @@ export default function AdminAttendance() {
   const [selectedDepartment, setSelectedDepartment] = useState<number | undefined>(undefined);
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus | undefined>(undefined);
   const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
+  const [selectedOvertime, setSelectedOvertime] = useState<OvertimeStatus | undefined>(undefined);
   const [dateFrom, setDateFrom] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() - 30);
@@ -164,11 +167,12 @@ export default function AdminAttendance() {
     status: selectedStatus,
     employee_id: selectedEmployeeId,
     shift_id: selectedShiftId,
+    overtime_status: selectedOvertime,
     from: dateFrom,
     to: dateTo,
     page: currentPage,
     limit: pageLimit,
-  }), [selectedDepartment, selectedStatus, selectedEmployeeId, selectedShiftId, dateFrom, dateTo, currentPage]);
+  }), [selectedDepartment, selectedStatus, selectedEmployeeId, selectedShiftId, selectedOvertime, dateFrom, dateTo, currentPage]);
 
   // Fetch attendances via Redux
   React.useEffect(() => {
@@ -595,6 +599,17 @@ export default function AdminAttendance() {
                   <option key={shift.id} value={shift.id}>{shift.name}</option>
                 ))}
               </select>
+              <select
+                aria-label="Overtime filter"
+                className="px-3 py-2 border border-input rounded-md min-w-[140px] bg-background"
+                value={selectedOvertime || ""}
+                onChange={(e) => { setSelectedOvertime(e.target.value ? e.target.value as OvertimeStatus : undefined); setCurrentPage(1); }}
+              >
+                <option value="">All Overtime</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
               <Input
                 type="date"
                 className="px-3 py-2 border border-input rounded-md min-w-[150px]"
@@ -659,6 +674,7 @@ export default function AdminAttendance() {
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Total Hours</TableHead>
+                <TableHead className={`${themeClasses.primaryText} font-semibold`}>Overtime</TableHead>
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Location</TableHead>
                 <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
@@ -667,13 +683,13 @@ export default function AdminAttendance() {
             <TableBody>
               {listLoading ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center py-8">
+                  <TableCell colSpan={11} className="text-center py-8">
                     Loading attendance records...
                   </TableCell>
                 </TableRow>
               ) : filteredAttendance.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={11} className="text-center py-8 text-muted-foreground">
                     No attendance records found
                   </TableCell>
                 </TableRow>
@@ -737,6 +753,9 @@ export default function AdminAttendance() {
                       </TableCell>
                       <TableCell>
                         <span className="font-mono text-sm">{hours}</span>
+                      </TableCell>
+                      <TableCell>
+                        <OvertimeCell record={record} onDecided={() => dispatch(fetchAttendances(attendanceQuery))} />
                       </TableCell>
                       <TableCell>{getStatusBadge(record.status)}</TableCell>
                       <TableCell>
@@ -885,10 +904,6 @@ export default function AdminAttendance() {
                   <Input id="adminLateThreshold" placeholder="15 minutes" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="adminOvertimeThreshold">Overtime Threshold (hours)</Label>
-                  <Input id="adminOvertimeThreshold" placeholder="8 hours" />
-                </div>
-                <div className="space-y-2">
                   <Label htmlFor="adminWorkDays">Working Days per Week</Label>
                   <Input id="adminWorkDays" placeholder="5 days" />
                 </div>
@@ -899,6 +914,7 @@ export default function AdminAttendance() {
               </div>
             </CardContent>
           </Card>
+          <OvertimeSettingsCard />
         </TabsContent>
       </Tabs>
 
