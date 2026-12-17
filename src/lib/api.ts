@@ -22,6 +22,8 @@ import {
   Holiday,
   CreateHolidayDto,
   UpdateHolidayDto,
+  CreateOrgEventDto,
+  UpdateOrgEventDto,
 } from "@/types/organization.types";
 import {
   Plan,
@@ -2096,13 +2098,7 @@ class ApiClient {
 
   // ── Org Calendar Events ───────────────────────────────────────────────────────
 
-  async createOrgEvent(data: {
-    title: string;
-    description?: string;
-    start_date: string;
-    end_date?: string;
-    all_day?: boolean;
-  }): Promise<ApiResponse<any>> {
+  async createOrgEvent(data: CreateOrgEventDto): Promise<ApiResponse<any>> {
     return this.request<any>('/organization/event/create', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -2113,13 +2109,7 @@ class ApiClient {
     return this.request<any[]>('/organization/event/search', { method: 'GET' });
   }
 
-  async updateOrgEvent(id: number, data: {
-    title?: string;
-    description?: string;
-    start_date?: string;
-    end_date?: string;
-    all_day?: boolean;
-  }): Promise<ApiResponse<any>> {
+  async updateOrgEvent(id: number, data: UpdateOrgEventDto): Promise<ApiResponse<any>> {
     return this.request<any>(`/organization/event/update/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
