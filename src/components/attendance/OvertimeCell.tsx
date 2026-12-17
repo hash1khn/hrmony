@@ -8,7 +8,7 @@ import { apiClient } from "@/lib/api";
 import { useTheme } from "@/hooks/useTheme";
 import type { Attendance, DecideOvertimeDto, OvertimeStatus } from "@/types/attendance.types";
 
-export const OVERTIME_STATUSES: OvertimeStatus[] = ["pending", "approved", "rejected"];
+export const OVERTIME_STATUSES = ["pending", "approved", "rejected"] as const satisfies readonly OvertimeStatus[];
 
 export const OVERTIME_STATUS_LABELS: Record<OvertimeStatus, string> = {
   pending: "Pending",
@@ -44,6 +44,7 @@ export function OvertimeCell({ record, onDecided }: Props) {
       onDecided();
     } catch (err: unknown) {
       toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to update overtime.", variant: "destructive" });
+      onDecided();
     } finally {
       setBusy(false);
     }

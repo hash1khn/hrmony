@@ -25,7 +25,7 @@ export enum AttendanceStatus {
 export type OvertimeStatus = "pending" | "approved" | "rejected";
 
 export interface DecideOvertimeDto {
-  decision: "approved" | "rejected";
+  decision: Exclude<OvertimeStatus, "pending">;
 }
 
 // Shift Information
