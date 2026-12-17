@@ -4,14 +4,13 @@ import { tenantSubdomainOf } from "@/lib/tenant-host";
 
 export async function middleware(request: NextRequest) {
   const label = tenantSubdomainOf(request.headers.get("host"));
-  if (!label || request.headers.has("rsc") || request.headers.has("next-router-prefetch")) {
-    return NextResponse.next();
-  }
+  if (!label) return NextResponse.next();
   try {
     const res = await fetch(`${serverApiBase()}/organization/subdomain/${label}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(1500),
     });
+    await res.body?.cancel();
     if (res.status === 404) {
       return NextResponse.rewrite(new URL("/org-not-found", request.url), { status: 404 });
     }
@@ -23,5 +22,13 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|api/|org-not-found|.*\\..*).*)"],
+  matcher: [
+    {
+      source: "/((?!_next/|api/|org-not-found(?:/|$)|.*\\..*).*)",
+      missing: [
+        { type: "header", key: "rsc" },
+        { type: "header", key: "next-router-prefetch" },
+      ],
+    },
+  ],
 };
