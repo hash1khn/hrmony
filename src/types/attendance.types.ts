@@ -22,6 +22,13 @@ export enum AttendanceStatus {
   WEEKEND = "weekend",
 }
 
+export type OvertimeStatus = "pending" | "approved" | "rejected";
+
+export interface DecideOvertimeDto {
+  decision: "approved" | "rejected";
+  reason?: string;
+}
+
 // Shift Information
 export interface Shift {
   id: number;
@@ -53,6 +60,8 @@ export interface Attendance {
   check_out_time: string | null;
   status: AttendanceStatus;
   late_minutes: number;
+  overtime_minutes: number;
+  overtime_status: OvertimeStatus | null;
   notes: string | null;
   updated_by?: number;
   shifts?: Shift;
@@ -94,6 +103,7 @@ export interface AttendanceQueryDto {
   department_id?: number;
   shift_id?: number;
   status?: AttendanceStatus;
+  overtime_status?: OvertimeStatus;
   from?: string; // YYYY-MM-DD
   to?: string; // YYYY-MM-DD
   page?: number;

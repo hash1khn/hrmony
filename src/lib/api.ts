@@ -69,6 +69,8 @@ import {
   AttendanceQueryDto,
   MyAttendanceResponse,
   PaginatedAttendanceResponse,
+  DecideOvertimeDto,
+  OvertimeStatus,
 } from "@/types/attendance.types";
 import {
   Payroll,
@@ -1524,6 +1526,8 @@ class ApiClient {
       params.append("department_id", query.department_id.toString());
     if (query?.shift_id) params.append("shift_id", query.shift_id.toString());
     if (query?.status) params.append("status", query.status);
+    if (query?.overtime_status)
+      params.append("overtime_status", query.overtime_status);
     if (query?.from) params.append("from", query.from);
     if (query?.to) params.append("to", query.to);
     if (query?.page) params.append("page", query.page.toString());
@@ -1534,6 +1538,18 @@ class ApiClient {
     }`;
     return this.request<PaginatedAttendanceResponse>(endpoint, {
       method: "GET",
+    });
+  }
+
+  async decideOvertime(
+    id: number,
+    data: DecideOvertimeDto
+  ): Promise<
+    ApiResponse<{ id: number; overtime_minutes: number; overtime_status: OvertimeStatus }>
+  > {
+    return this.request(`/attendance/${id}/overtime`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
     });
   }
 

@@ -210,7 +210,13 @@ export interface OrgPayrollSettings {
   late_deduction_type: 'per_occurrence' | 'threshold';
   late_deduction_amount: number;
   late_threshold_count: number;
+  overtime_enabled?: boolean;
+  overtime_threshold_minutes?: number;
+  overtime_requires_approval?: boolean;
+  overtime_eligible_types?: OvertimeEligibleType[];
 }
+
+export type OvertimeEligibleType = 'permanent' | 'contract' | 'intern' | 'trainee';
 
 // ── Allowances ────────────────────────────────────────────────────────────
 export interface Allowance {
