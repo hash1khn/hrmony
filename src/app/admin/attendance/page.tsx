@@ -75,11 +75,13 @@ import { formatAttendanceUserRole } from '@/lib/attendanceScope';
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
 import { OvertimeSettingsCard } from '@/components/attendance/OvertimeSettingsCard';
 import { OvertimeCell, OVERTIME_STATUSES, OVERTIME_STATUS_LABELS } from '@/components/attendance/OvertimeCell';
+import { useViewerUserId } from '@/hooks/useViewerUserId';
 
 export default function AdminAttendance() {
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
+  const viewerUserId = useViewerUserId();
 
   // Redux state
   const attendances = useAppSelector((state) => state.attendance.attendances) ?? [];
@@ -755,7 +757,12 @@ export default function AdminAttendance() {
                         <span className="font-mono text-sm">{hours}</span>
                       </TableCell>
                       <TableCell>
-                        <OvertimeCell record={record} onDecided={() => dispatch(fetchAttendances(attendanceQuery))} />
+                        <OvertimeCell
+                          record={record}
+                          // Hidden on the viewer's own row (the API answers 403) and while the viewer is unknown; shown if the lookup failed, the API still refuses.
+                          canDecide={viewerUserId === null || (viewerUserId !== undefined && record.employee_id !== viewerUserId)}
+                          onDecided={() => dispatch(fetchAttendances(attendanceQuery))}
+                        />
                       </TableCell>
                       <TableCell>{getStatusBadge(record.status)}</TableCell>
                       <TableCell>

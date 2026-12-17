@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/components/ui/use-toast";
-import { apiClient } from "@/lib/api";
+import { ApiError, apiClient } from "@/lib/api";
 import { useTheme } from "@/hooks/useTheme";
 import type { Attendance, DecideOvertimeDto, OvertimeStatus } from "@/types/attendance.types";
 
@@ -24,10 +25,12 @@ const BADGE_COLORS: Record<OvertimeStatus, string> = {
 
 interface Props {
   record: Pick<Attendance, "id" | "overtime_minutes" | "overtime_status">;
+  /** False on the viewer's own row: the API refuses self-decisions with 403. */
+  canDecide: boolean;
   onDecided: () => void;
 }
 
-export function OvertimeCell({ record, onDecided }: Props) {
+export function OvertimeCell({ record, canDecide, onDecided }: Props) {
   const { toast } = useToast();
   const { themeClasses } = useTheme();
   const [busy, setBusy] = useState(false);
@@ -39,11 +42,24 @@ export function OvertimeCell({ record, onDecided }: Props) {
   const decide = async (decision: DecideOvertimeDto["decision"]) => {
     setBusy(true);
     try {
-      await apiClient.decideOvertime(record.id, { decision });
+      await apiClient.decideOvertime(record.id, { decision, overtime_minutes: minutes });
       toast({ title: `Overtime ${decision}.` });
       onDecided();
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to update overtime.", variant: "destructive" });
+      if (err instanceof ApiError && err.status === 409) {
+        toast({
+          title: "Overtime changed",
+          description: err.message,
+          variant: "destructive",
+          action: (
+            <ToastAction altText="Refresh the attendance list" onClick={onDecided}>
+              Refresh
+            </ToastAction>
+          ),
+        });
+      } else {
+        toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to update overtime.", variant: "destructive" });
+      }
       onDecided();
     } finally {
       setBusy(false);
@@ -60,7 +76,7 @@ export function OvertimeCell({ record, onDecided }: Props) {
           </Badge>
         )}
       </div>
-      {status === "pending" && (
+      {status === "pending" && canDecide && (
         <div className="flex gap-1">
           <Button type="button" size="sm" className={`h-6 px-2 text-xs ${themeClasses.primaryButton}`} disabled={busy} onClick={() => decide("approved")}>
             Approve

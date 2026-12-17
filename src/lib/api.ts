@@ -167,6 +167,17 @@ interface RawTicketComment {
   author: { first_name: string | null; last_name: string | null } | null;
 }
 
+/** A non-2xx API response; status is the HTTP status code. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
 
@@ -273,16 +284,20 @@ class ApiClient {
       if (!response.ok) {
         // Handle validation errors (array of messages)
         if (Array.isArray(data.message)) {
-          throw new Error(data.message.join(', '));
+          throw new ApiError(data.message.join(', '), response.status);
         }
 
         // Handle NestJS error format
         if (data.statusCode && data.message) {
-          throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message);
+          throw new ApiError(
+            Array.isArray(data.message) ? data.message.join(', ') : data.message,
+            response.status
+          );
         }
 
-        throw new Error(
-          data.message || data.error || `HTTP error! status: ${response.status}`
+        throw new ApiError(
+          data.message || data.error || `HTTP error! status: ${response.status}`,
+          response.status
         );
       }
 

@@ -26,6 +26,8 @@ export type OvertimeStatus = "pending" | "approved" | "rejected";
 
 export interface DecideOvertimeDto {
   decision: Exclude<OvertimeStatus, "pending">;
+  /** The minutes the approver saw; the API answers 409 when they changed. */
+  overtime_minutes: number;
 }
 
 // Shift Information
