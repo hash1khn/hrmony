@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
+import { fmtPKR } from "@/lib/format-pkr";
 import type { PenaltyAssignment } from "@/types/payroll.types";
 
 interface CatalogPenalty {
@@ -26,7 +27,8 @@ interface Props {
 
 const PAGE_SIZE = 10;
 const today = () => new Date().toISOString().slice(0, 10);
-const fmtPKR = (n: number) => n.toLocaleString("en-PK", { maximumFractionDigits: 2 });
+const monthStart = () => `${new Date().toISOString().slice(0, 7)}-01`;
+const dateOf = (row: PenaltyAssignment) => (row.date_applied ? row.date_applied.slice(0, 10) : "-");
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
 
 export function PenaltyAssignmentsCard({ employees }: Props) {
@@ -43,47 +45,54 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
   const [dateApplied, setDateApplied] = useState(today());
   const [remarks, setRemarks] = useState("");
   const [saving, setSaving] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const latest = useRef(0);
+  const empRef = useRef("");
 
   const load = useCallback(
     async (employeeId: string, nextPage: number) => {
       const ticket = ++latest.current;
       setLoading(true);
+      setLoadFailed(false);
       try {
         const res = await apiClient.getEmployeePenalties(Number(employeeId), nextPage, PAGE_SIZE);
         if (ticket !== latest.current) return;
         setRows(res?.data?.items ?? []);
         setPages(res?.data?.pagination?.pages ?? 1);
         setPage(nextPage);
-      } catch (e) {
+      } catch {
         if (ticket !== latest.current) return;
         setRows([]);
         setPages(1);
-        toast({ title: "Error", description: messageOf(e), variant: "destructive" });
+        setLoadFailed(true);
       } finally {
         if (ticket === latest.current) setLoading(false);
       }
     },
-    [toast]
+    []
   );
 
   useEffect(() => {
     if (empId) load(empId, 1);
   }, [empId, load]);
 
-  const openDialog = async () => {
+  useEffect(() => {
+    apiClient
+      .getPenalties()
+      .then((res) => setCatalog(((res?.data ?? []) as CatalogPenalty[]).filter((p) => Number(p.amount) > 0)))
+      .catch((e) => toast({ title: "Error", description: messageOf(e), variant: "destructive" }));
+  }, [toast]);
+
+  const changeEmployee = (value: string) => {
+    empRef.current = value;
+    setEmpId(value);
+  };
+
+  const openDialog = () => {
     setPenaltyId("");
     setDateApplied(today());
     setRemarks("");
     setOpen(true);
-    try {
-      const res = await apiClient.getPenalties();
-      const list = res?.data as unknown;
-      const items = Array.isArray(list) ? list : ((list as { items?: CatalogPenalty[] })?.items ?? []);
-      setCatalog(items as CatalogPenalty[]);
-    } catch (e) {
-      toast({ title: "Error", description: messageOf(e), variant: "destructive" });
-    }
   };
 
   const handleAssign = async () => {
@@ -97,7 +106,7 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
       });
       toast({ title: "Penalty assigned." });
       setOpen(false);
-      await load(empId, 1);
+      await load(empRef.current, 1);
     } catch (e) {
       toast({ title: "Error", description: messageOf(e), variant: "destructive" });
     } finally {
@@ -110,7 +119,7 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
     try {
       await apiClient.removePenaltyAssignment(id);
       toast({ title: "Penalty removed." });
-      await load(empId, 1);
+      await load(empRef.current, 1);
     } catch (e) {
       toast({ title: "Error", description: messageOf(e), variant: "destructive" });
     } finally {
@@ -133,7 +142,7 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
         <div className="flex gap-3 flex-wrap items-end">
           <div className="flex-1 min-w-[200px] space-y-2">
             <Label htmlFor="penalty-employee">Employee</Label>
-            <Select value={empId} onValueChange={setEmpId}>
+            <Select value={empId} onValueChange={changeEmployee}>
               <SelectTrigger id="penalty-employee"><SelectValue placeholder="Select employee" /></SelectTrigger>
               <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}</SelectContent>
             </Select>
@@ -145,7 +154,12 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
         </div>
         {empId && (
           loading ? (
-            <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+            <div className="flex justify-center py-6"><Loader2 aria-label="Loading" className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          ) : loadFailed ? (
+            <div className="flex flex-col items-center gap-2 py-6">
+              <p className="text-sm text-destructive">Could not load penalties.</p>
+              <Button variant="outline" size="sm" onClick={() => load(empId, page)}>Retry</Button>
+            </div>
           ) : rows.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-6">No penalties assigned to this employee.</p>
           ) : (
@@ -164,18 +178,18 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
                   <TableRow key={row.id} data-testid="penalty-row">
                     <TableCell className="font-medium">{row.penalties?.name ?? `Penalty #${row.penalty_id}`}</TableCell>
                     <TableCell className="text-right">{fmtPKR(Number(row.penalties?.amount ?? 0))}</TableCell>
-                    <TableCell>{String(row.date_applied).slice(0, 10)}</TableCell>
+                    <TableCell>{dateOf(row)}</TableCell>
                     <TableCell>{row.remarks ?? ""}</TableCell>
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-destructive hover:text-destructive"
-                        aria-label="Remove penalty"
+                        aria-label={`Remove ${row.penalties.name} on ${dateOf(row)}`}
                         onClick={() => handleRemove(row.id)}
-                        disabled={removingId === row.id}
+                        disabled={removingId !== null}
                       >
-                        {removingId === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                        {removingId === row.id ? <Loader2 aria-label="Loading" className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -208,7 +222,7 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="penalty-date">Date</Label>
-              <Input id="penalty-date" type="date" value={dateApplied} onChange={(e) => setDateApplied(e.target.value)} />
+              <Input id="penalty-date" type="date" min={monthStart()} value={dateApplied} onChange={(e) => setDateApplied(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="penalty-remarks">Remarks</Label>

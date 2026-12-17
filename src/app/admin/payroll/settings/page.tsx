@@ -71,6 +71,7 @@ import {
 } from '@/store/slices/payrollSlice';
 import { apiClient } from "@/lib/api";
 import { formatLoanEnd } from "@/lib/loan-end";
+import { fmtPKR } from "@/lib/format-pkr";
 import { PenaltyAssignmentsCard } from "@/components/payroll/PenaltyAssignmentsCard";
 import { PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
@@ -114,7 +115,6 @@ function fixedAmountJumps(slabs: TaxSlab[]): { id: number; min: number; fixed: n
   });
 }
 
-const fmtPKR = (n: number) => new Intl.NumberFormat("en-PK").format(n);
 
 // ─── Tax Slab Modal ───────────────────────────────────────────────────────────
 interface TaxSlabModalProps {

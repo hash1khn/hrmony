@@ -254,9 +254,9 @@ export interface PenaltyAssignment {
   id: number;
   employee_id: number;
   penalty_id: number;
-  date_applied: string;
+  date_applied: string | null;
   remarks: string | null;
-  penalties: { id: number; name: string; description: string | null; amount: number };
+  penalties: { id: number; name: string; description: string | null; amount: string | number | null };
 }
 
 export interface AssignPenaltyDto {
