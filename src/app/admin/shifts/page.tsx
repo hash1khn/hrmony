@@ -353,7 +353,6 @@ export default function ShiftManagement() {
   };
 
   // ── Helpers ────────────────────────────────────────────────────────────────
-  const formatTime = formatShiftTime;
 
   const formatDate = (dateString: string) =>
     new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -480,7 +479,7 @@ export default function ShiftManagement() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {formatTime(shift.start_time)} - {formatTime(shift.end_time)}
+                                {formatShiftTime(shift.start_time)} - {formatShiftTime(shift.end_time)}
                               </Badge>
                             </TableCell>
                             <TableCell>
@@ -618,7 +617,7 @@ export default function ShiftManagement() {
                           <TableCell>
                             {assignment.shifts ? (
                               <Badge variant="secondary">
-                                {formatTime(assignment.shifts.start_time)} - {formatTime(assignment.shifts.end_time)}
+                                {formatShiftTime(assignment.shifts.start_time)} - {formatShiftTime(assignment.shifts.end_time)}
                               </Badge>
                             ) : (
                               <span className="text-muted-foreground">-</span>
@@ -740,7 +739,7 @@ export default function ShiftManagement() {
                           <TableCell>
                             {schedule.shifts ? (
                               <Badge variant="secondary">
-                                {formatTime(schedule.shifts.start_time)} - {formatTime(schedule.shifts.end_time)}
+                                {formatShiftTime(schedule.shifts.start_time)} - {formatShiftTime(schedule.shifts.end_time)}
                               </Badge>
                             ) : '-'}
                           </TableCell>

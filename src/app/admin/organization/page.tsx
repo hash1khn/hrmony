@@ -135,7 +135,7 @@ export default function OrganizationSetup() {
 
   const timezoneOptions = useMemo(() => {
     if (typeof organization?.timezone !== 'string') return [];
-    const zones = Intl.supportedValuesOf('timeZone');
+    const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [companyProfile.timezone];
     return zones.includes(companyProfile.timezone) || !companyProfile.timezone ? zones : [companyProfile.timezone, ...zones];
   }, [companyProfile.timezone, organization?.timezone]);
 

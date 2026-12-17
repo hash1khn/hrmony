@@ -18,6 +18,7 @@ import { markAttendance } from "@/store/slices/attendanceSlice";
 import { AttendanceAction } from "@/types/attendance.types";
 import { useTheme } from "@/hooks/useTheme";
 import { useShifts } from "@/hooks/useShifts";
+import { toDateTimeLocalValue } from "@/lib/dateUtils";
 
 export type MarkAttendanceUserOption = {
   id: number;
@@ -57,10 +58,7 @@ export function MarkAttendanceForUserDialog({
 
   useEffect(() => {
     if (open) {
-      const d = new Date();
-      const pad = (n: number) => String(n).padStart(2, "0");
-      const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      setEventLocal(local);
+      setEventLocal(toDateTimeLocalValue(new Date().toISOString()));
       setShiftId("");
       setNotes("");
       setAction(AttendanceAction.CHECK_IN);

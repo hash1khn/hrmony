@@ -23,7 +23,7 @@ export function localDateStringDaysAgo(daysAgo: number): string {
 /**
  * Normalizes an API `date` / datetime to a calendar key `YYYY-MM-DD` for comparisons with `localDateString()`.
  * Plain `YYYY-MM-DD` is returned as-is (avoid `Date` parsing, which treats that form as UTC and can shift the local day).
- * A UTC-midnight datetime (`T00:00:00Z`) is a stored date and keeps its UTC day; other datetimes are interpreted in local time via `Date`.
+ * A UTC-midnight datetime (`T00:00:00Z`) is treated as a stored date and keeps its UTC day; other datetimes are interpreted in local time via `Date`.
  */
 export function toLocalDateKey(iso: string | undefined | null): string {
   if (iso == null || iso === "") return "";
