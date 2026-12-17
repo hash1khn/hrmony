@@ -96,6 +96,7 @@ const DashboardHeader = () => {
           "Dashboard",
           "Organizations",
           "Plans",
+          "Holidays",
           // System Settings, Audit Log and Reports have no super-admin pages yet (UI-10)
         ];
       default:
@@ -147,6 +148,7 @@ const DashboardHeader = () => {
           Dashboard: "/superadmin",
           Organizations: "/superadmin/organizations",
           Plans: "/superadmin/plans",
+          Holidays: "/superadmin/holidays",
         };
       default:
         return { Dashboard: "/" };
