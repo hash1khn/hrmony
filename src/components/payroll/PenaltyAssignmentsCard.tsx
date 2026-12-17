@@ -19,6 +19,7 @@ interface CatalogPenalty {
   id: number;
   name: string;
   amount: number | string;
+  is_active?: boolean | null;
 }
 
 interface Props {
@@ -46,12 +47,15 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
   const [remarks, setRemarks] = useState("");
   const [saving, setSaving] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [catalogFailed, setCatalogFailed] = useState(false);
   const latest = useRef(0);
+  const requested = useRef(1);
   const empRef = useRef("");
 
   const load = useCallback(
     async (employeeId: string, nextPage: number) => {
       const ticket = ++latest.current;
+      requested.current = nextPage;
       setLoading(true);
       setLoadFailed(false);
       try {
@@ -76,12 +80,21 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
     if (empId) load(empId, 1);
   }, [empId, load]);
 
+  const loadCatalog = useCallback(async () => {
+    setCatalogFailed(false);
+    try {
+      const res = await apiClient.getPenalties(true);
+      const list: CatalogPenalty[] = Array.isArray(res?.data) ? res.data : [];
+      setCatalog(list.filter((p) => p.is_active !== false && Number(p.amount) > 0));
+    } catch {
+      setCatalog([]);
+      setCatalogFailed(true);
+    }
+  }, []);
+
   useEffect(() => {
-    apiClient
-      .getPenalties()
-      .then((res) => setCatalog(((res?.data ?? []) as CatalogPenalty[]).filter((p) => Number(p.amount) > 0)))
-      .catch((e) => toast({ title: "Error", description: messageOf(e), variant: "destructive" }));
-  }, [toast]);
+    loadCatalog();
+  }, [loadCatalog]);
 
   const changeEmployee = (value: string) => {
     empRef.current = value;
@@ -158,7 +171,7 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
           ) : loadFailed ? (
             <div className="flex flex-col items-center gap-2 py-6">
               <p className="text-sm text-destructive">Could not load penalties.</p>
-              <Button variant="outline" size="sm" onClick={() => load(empId, page)}>Retry</Button>
+              <Button variant="outline" size="sm" onClick={() => load(empId, requested.current)}>Retry</Button>
             </div>
           ) : rows.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-6">No penalties assigned to this employee.</p>
@@ -176,8 +189,8 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
               <TableBody>
                 {rows.map((row) => (
                   <TableRow key={row.id} data-testid="penalty-row">
-                    <TableCell className="font-medium">{row.penalties?.name ?? `Penalty #${row.penalty_id}`}</TableCell>
-                    <TableCell className="text-right">{fmtPKR(Number(row.penalties?.amount ?? 0))}</TableCell>
+                    <TableCell className="font-medium">{row.penalties.name}</TableCell>
+                    <TableCell className="text-right">{fmtPKR(Number(row.penalties.amount))}</TableCell>
                     <TableCell>{dateOf(row)}</TableCell>
                     <TableCell>{row.remarks ?? ""}</TableCell>
                     <TableCell className="text-right">
@@ -213,12 +226,21 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="penalty-choice">Penalty</Label>
-              <Select value={penaltyId} onValueChange={setPenaltyId}>
-                <SelectTrigger id="penalty-choice"><SelectValue placeholder="Select penalty" /></SelectTrigger>
-                <SelectContent>
-                  {catalog.map((p) => <SelectItem key={p.id} value={String(p.id)}>{`${p.name} (PKR ${fmtPKR(Number(p.amount))})`}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              {catalogFailed ? (
+                <div className="flex items-center gap-3">
+                  <p className="text-sm text-destructive">Could not load penalties.</p>
+                  <Button variant="outline" size="sm" onClick={loadCatalog}>Retry</Button>
+                </div>
+              ) : catalog.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No penalties with an amount are available.</p>
+              ) : (
+                <Select value={penaltyId} onValueChange={setPenaltyId}>
+                  <SelectTrigger id="penalty-choice"><SelectValue placeholder="Select penalty" /></SelectTrigger>
+                  <SelectContent>
+                    {catalog.map((p) => <SelectItem key={p.id} value={String(p.id)}>{`${p.name} (PKR ${fmtPKR(Number(p.amount))})`}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="penalty-date">Date</Label>

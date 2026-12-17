@@ -115,7 +115,6 @@ function fixedAmountJumps(slabs: TaxSlab[]): { id: number; min: number; fixed: n
   });
 }
 
-
 // ─── Tax Slab Modal ───────────────────────────────────────────────────────────
 interface TaxSlabModalProps {
   open: boolean;

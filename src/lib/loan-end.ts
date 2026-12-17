@@ -1,6 +1,6 @@
 import type { EmployeeLoan } from "@/types/payroll.types";
 
-const MIDDLE_DOT =String.fromCharCode(183);
+const MIDDLE_DOT = String.fromCharCode(183);
 
 export function formatLoanEnd(loan: EmployeeLoan): string {
   if (loan.status !== "active" || !loan.expected_end_month) return "-";
