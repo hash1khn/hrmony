@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
@@ -7,7 +7,7 @@ import NotificationBell from "@/components/NotificationBell";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import UserDropdown from "@/components/UserDropdown";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -16,10 +16,14 @@ import { fetchMyEmployee } from "@/store/slices/employeesSlice";
 const DashboardHeader = () => {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const lastScrollYRef = useRef(0);
-  const hasMountedRef = useRef(false);
   const [showNav, setShowNav] = useState(true);
+  const [openMenu, setOpenMenu] = useState<"notifications" | "account" | null>(null);
+  const openMenuRef = useRef<"notifications" | "account" | null>(null);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    openMenuRef.current = openMenu;
+  }, [openMenu]);
   const { theme, cssVariables, role } = useTheme();
   const dispatch = useAppDispatch();
   const rawEmployee = useAppSelector((s) => s.employees.myEmployee);
@@ -49,6 +53,7 @@ const DashboardHeader = () => {
           "Leave Requests",
           "Payroll",
           "Tickets",
+          "Recruitment",
           "Shifts",
           "Approvals",
           "Reports",
@@ -101,6 +106,7 @@ const DashboardHeader = () => {
           Shifts: "/admin/shifts",
           Payroll: "/admin/payroll",
           Tickets: "/admin/tickets",
+          Recruitment: "/admin/recruitment",
           Approvals: "/admin/approvals",
           Reports: "/admin/reports",
         };
@@ -159,30 +165,21 @@ const DashboardHeader = () => {
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      const lastScrollY = lastScrollYRef.current;
-      const delta = currentScrollY - lastScrollY;
-
-      // Hysteresis prevents flicker around the threshold
-      setIsScrolled((prev) => {
-        if (prev) return currentScrollY > 10;
-        return currentScrollY > 30;
-      });
-
-      if (currentScrollY <= 10) {
+      if (currentScrollY <= 20) {
         setShowNav(true);
-      } else if (delta > 2) {
-        // Scrolling down
+      } else if (currentScrollY > lastScrollY.current + 4) {
+        // Don't hide the navbar while a dropdown is open (prevents half-visible popups)
+        if (openMenuRef.current) {
+          lastScrollY.current = currentScrollY;
+          return;
+        }
         setShowNav(false);
-      } else if (delta < -2) {
-        // Scrolling up
+        setIsMobileMenuOpen(false);
+      } else if (currentScrollY < lastScrollY.current - 4) {
         setShowNav(true);
       }
-
-      lastScrollYRef.current = currentScrollY;
+      lastScrollY.current = currentScrollY;
     };
-
-    // Sync initial position (e.g. browser restores scroll on refresh)
-    handleScroll();
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -190,177 +187,174 @@ const DashboardHeader = () => {
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setOpenMenu(null);
   }, [pathname]);
-
-  useEffect(() => {
-    hasMountedRef.current = true;
-  }, []);
 
   return (
     <>
-      <header 
-        className="fixed top-0 left-0 right-0 z-[9999] w-full bg-transparent"
+      <motion.header 
+        initial={{ y: 0, opacity: 1 }}
+        animate={{ y: showNav ? 0 : -96, opacity: showNav ? 1 : 0 }}
+        transition={{ duration: 0.28, ease: [0.25, 0.1, 0.25, 1] }}
+        className={`fixed top-0 left-0 right-0 z-[9999] w-full bg-transparent ${showNav ? "pointer-events-auto" : "pointer-events-none"}`}
         style={{ 
           ...cssVariables
         }}
       >
         <div className="mx-auto flex h-16 w-full items-center justify-between px-4 lg:px-6 xl:px-8">
-          {/* Left Section - Logo - Visible only at top */}
-          <div className="flex items-center justify-start">
-            <AnimatePresence>
-              {!isScrolled && (
-                <motion.div
-                  key="dashboard-logo"
-                  initial={hasMountedRef.current ? { opacity: 0, x: -20, scale: 0.96 } : false}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: -20, scale: 0.96 }}
-                  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-                  className="pointer-events-auto"
-                >
-                  <Image src="/logo.svg" alt="HRMony" width={218} height={116} priority className="h-10 sm:h-12 lg:h-14 w-auto" />
-                </motion.div>
-              )}
-            </AnimatePresence>
+          {/* Left Section - Logo */}
+          <div className="flex items-center justify-start min-w-0">
+            <motion.div
+              initial={{ opacity: 0, x: -20, scale: 0.96 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
+              className="pointer-events-auto"
+            >
+              <Link href={routeMap["Dashboard"] || "/"} className="pointer-events-auto block">
+                <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 sm:h-12 lg:h-14 w-auto" />
+              </Link>
+            </motion.div>
           </div>
 
           {/* Desktop Navigation - Centered */}
-          <div className="hidden xl:flex items-center justify-center pointer-events-auto flex-1 px-4">
-            <AnimatePresence>
-              {showNav && (
-                <motion.div
-                  key="dashboard-nav"
-                  initial={hasMountedRef.current ? { opacity: 0, scale: 0.96, y: -12 } : false}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, y: -12 }}
-                  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-                  className="relative bg-white/10 backdrop-blur-md border border-white/10 rounded-full flex items-center overflow-hidden min-w-fit"
-                  style={{
-                    boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
-                  }}
-                >
-                <div className="relative flex items-center gap-1 max-w-[60vw] overflow-x-auto whitespace-nowrap">
-                  {navItems.map((item) => {
-                    const isActive = pathname === routeMap[item];
-                    return (
-                      <Link
-                        key={item}
-                        href={routeMap[item]}
-                        className="relative px-4 py-4 text-sm font-normal rounded-full transition-all duration-300 ease-in-out group whitespace-nowrap"
-                        style={{
-                          filter: isActive ? 'drop-shadow(0 4px 8px rgba(59, 130, 246, 0.2))' : 'none'
-                        }}
+          <div className="hidden xl:flex items-center justify-center pointer-events-auto flex-1 px-3 min-w-0">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: -12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1], delay: 0.05 }}
+              className="relative bg-white/60 backdrop-blur-md border border-white/30 rounded-full flex items-center overflow-hidden min-w-0 max-w-full"
+              style={{
+                boxShadow: `0 2px 8px -2px rgba(0, 0, 0, 0.12)`
+              }}
+            >
+              <div className="relative flex items-center gap-0.5 min-w-0">
+                {navItems.map((item) => {
+                  const isActive = pathname === routeMap[item];
+                  return (
+                    <Link
+                      key={item}
+                      href={routeMap[item]}
+                      className="relative px-2.5 2xl:px-4 py-2.5 text-[13px] 2xl:text-sm font-normal rounded-full transition-all duration-300 ease-in-out group whitespace-nowrap"
+                      style={{
+                        filter: isActive ? 'drop-shadow(0 4px 8px rgba(59, 130, 246, 0.2))' : 'none'
+                      }}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="navHighlight"
+                          className={`absolute inset-0 ${theme.primary} rounded-full z-0`}
+                          transition={{
+                            type: "spring",
+                            stiffness: 350,
+                            damping: 30,
+                          }}
+                        />
+                      )}
+                      {!isActive && (
+                        <span className={`absolute inset-0 ${theme.primary}/20 rounded-full z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300`}></span>
+                      )}
+                      <span
+                        className={`relative z-10 transition-colors duration-300 ${
+                          isActive
+                            ? "text-white"
+                            : `${theme.primaryText} group-hover:${theme.primaryText}`
+                        }`}
                       >
-                        {isActive && (
-                          <motion.span
-                            layoutId="navHighlight"
-                            className={`absolute inset-0 ${theme.primary} rounded-full z-0`}
-                            transition={{
-                              type: "spring",
-                              stiffness: 350,
-                              damping: 30,
-                            }}
-                          />
-                        )}
-                        {!isActive && (
-                          <span className={`absolute inset-0 ${theme.primary}/20 rounded-full z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300`}></span>
-                        )}
-                        <span
-                          className={`relative z-10 transition-colors duration-300 ${
-                            isActive
-                              ? "text-white"
-                              : `${theme.primaryText} group-hover:${theme.primaryText}`
-                          }`}
-                        >
-                          {item}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-                </motion.div>
-            )}
-            </AnimatePresence>
+                        {item}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </motion.div>
           </div>
 
           {/* Settings & Notifications */}
           <div className="flex items-center justify-end">
-            <AnimatePresence>
-              {showNav && (
-                <motion.div
-                  key="dashboard-actions"
-                  initial={hasMountedRef.current ? { opacity: 0, scale: 0.96, x: 20 } : false}
-                  animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, x: 20 }}
-                  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-                  className="hidden sm:flex items-center gap-2 lg:gap-3"
-                >
-            {settingsRoute && (
-              <Link href={settingsRoute}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="bg-white/10 backdrop-blur-md border border-white/10 hover:bg-white/20 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-12 lg:h-12 transition-all duration-300 hover:scale-110"
-                  style={{
-                    boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
-                  }}
-                >
-                  <Settings className="h-5 w-5 lg:h-6 lg:w-6 font-bold stroke-[2.5]" />
-                </Button>
-              </Link>
-            )}
-
-            {/* Notifications are organization-scoped; the API excludes super admins */}
-            {role !== "super_admin" && <NotificationBell />}
-
-            <UserDropdown
-              style={{
-                boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
-              }}
-            />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <div className="flex sm:hidden items-center gap-2">
-            {settingsRoute && (
-              <Link href={settingsRoute}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
-                >
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </Link>
-            )}
-
-            {role !== "super_admin" && (
-              <NotificationBell
-                buttonClassName="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
-              />
-            )}
-
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-10 h-10 shadow-sm"
+            <motion.div
+              initial={{ opacity: 0, x: 20, scale: 0.96 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1], delay: 0.08 }}
+              className="hidden xl:flex items-center gap-2 lg:gap-3"
             >
-              {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </Button>
-          </div>
+              {settingsRoute && (
+                <Link href={settingsRoute}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-11 lg:h-11 transition-all duration-300 hover:scale-110"
+                    style={{
+                      boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
+                    }}
+                  >
+                    <Settings className="h-5 w-5 font-bold stroke-[2.5]" />
+                  </Button>
+                </Link>
+              )}
+
+              {/* Notifications are organization-scoped; the API excludes super admins */}
+              {role !== "super_admin" && (
+                <NotificationBell
+                  open={openMenu === "notifications"}
+                  onOpenChange={(next) => setOpenMenu(next ? "notifications" : null)}
+                />
+              )}
+
+              <UserDropdown
+                open={openMenu === "account"}
+                onOpenChange={(next) => setOpenMenu(next ? "account" : null)}
+                style={{
+                  boxShadow: `0 2px 4px -1px rgba(0, 0, 0, 0.1)`
+                }}
+              />
+            </motion.div>
+
+            <div className="flex xl:hidden items-center gap-2">
+              {settingsRoute && (
+                <Link href={settingsRoute}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-foreground rounded-full w-10 h-10 shadow-sm"
+                  >
+                    <Settings className="h-4 w-4" />
+                  </Button>
+                </Link>
+              )}
+
+              {role !== "super_admin" && (
+                <NotificationBell
+                  buttonClassName="bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-foreground rounded-full w-10 h-10 shadow-sm"
+                  open={openMenu === "notifications"}
+                  onOpenChange={(next) => setOpenMenu(next ? "notifications" : null)}
+                />
+              )}
+
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="dashboard-mobile-menu"
+                className="bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-foreground rounded-full w-10 h-10 shadow-sm"
+              >
+                {isMobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </Button>
+            </div>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       {/* Mobile Navigation */}
       {isMobileMenuOpen && (
         <motion.div
+          id="dashboard-mobile-menu"
           initial={{ height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.3, ease: "easeInOut" }}
-          className="xl:hidden fixed top-16 left-0 right-0 z-40 bg-white/95 backdrop-blur-sm border-b border-gray-200/50 shadow-sm overflow-hidden"
+          className="xl:hidden fixed top-16 left-0 right-0 z-[9998] bg-white/95 backdrop-blur-md border-b border-gray-200/50 shadow-sm overflow-hidden"
         >
           <div className="px-4 py-4 space-y-2">
             {navItems.map((item) => {
@@ -385,6 +379,8 @@ const DashboardHeader = () => {
             <div className="pt-4 border-t border-gray-200/50">
               <div className="flex items-center justify-center">
                 <UserDropdown 
+                  open={openMenu === "account"}
+                  onOpenChange={(next) => setOpenMenu(next ? "account" : null)}
                   className="bg-muted/20 backdrop-blur-sm border border-white/20 hover:bg-muted/30 text-foreground rounded-full w-12 h-12 shadow-sm"
                 />
               </div>

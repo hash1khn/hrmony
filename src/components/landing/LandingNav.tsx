@@ -26,27 +26,66 @@ export function LandingNav() {
 
   // Highlight the pill for the section currently in view.
   useEffect(() => {
-    const sections = links
-      .map((l) => document.getElementById(l.id))
-      .filter((el): el is HTMLElement => el !== null);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]) setActive(visible[0].target.id);
-      },
-      { rootMargin: "-30% 0px -55% 0px", threshold: [0, 0.25, 0.5, 1] },
-    );
-    sections.forEach((s) => observer.observe(s));
+    const getActiveSection = () => {
+      const y = window.scrollY;
+      if (y < 120) return null;
+
+      const viewportTop = 96; // below fixed nav
+      const viewportBottom = window.innerHeight;
+      const viewportHeight = Math.max(1, viewportBottom - viewportTop);
+
+      let bestId: string | null = null;
+      let bestVisible = 0;
+
+      for (const link of links) {
+        const el = document.getElementById(link.id);
+        if (!el) continue;
+
+        const rect = el.getBoundingClientRect();
+        const visibleTop = Math.max(rect.top, viewportTop);
+        const visibleBottom = Math.min(rect.bottom, viewportBottom);
+        const visible = Math.max(0, visibleBottom - visibleTop);
+
+        if (visible > bestVisible) {
+          bestVisible = visible;
+          bestId = link.id;
+        }
+      }
+
+      // Fallback for cases where no section is meaningfully visible (e.g. during fast jumps).
+      if (!bestId) {
+        const anchorLine = viewportTop + viewportHeight * 0.25;
+        let closestId: string | null = null;
+        let closestDistance = Number.POSITIVE_INFINITY;
+
+        for (const link of links) {
+          const el = document.getElementById(link.id);
+          if (!el) continue;
+          const rect = el.getBoundingClientRect();
+          const distance = Math.abs(rect.top - anchorLine);
+          if (distance < closestDistance) {
+            closestDistance = distance;
+            closestId = link.id;
+          }
+        }
+
+        bestId = closestId;
+      }
+
+      return bestId;
+    };
 
     const onScroll = () => {
       setScrolled(window.scrollY > 8);
-      if (window.scrollY < 200) setActive(null);
+      setActive(getActiveSection());
     };
+
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     return () => {
-      observer.disconnect();
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
     };
   }, []);
 

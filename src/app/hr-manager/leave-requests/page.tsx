@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   CheckCircle,
@@ -63,7 +63,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useTheme } from '@/hooks/useTheme';
-import { useHrLeaves, inclusiveCalendarDays } from '@/hooks/useHrLeaves';
+import { useHrLeaves, leaveRowDays } from '@/hooks/useHrLeaves';
+import { halfDayEndDate, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
+import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import type { HrLeaveRequestRow } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api';
@@ -74,6 +76,7 @@ import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { fetchHRManagers } from '@/store/slices/hrManagersSlice';
 import { isEmployeeUserRole } from '@/lib/attendanceScope';
 import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
+import { EmployeeLeaveOverridesCard } from '@/components/leave/EmployeeLeaveOverridesCard';
 import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
@@ -127,6 +130,12 @@ export default function HRManagerLeaveRequests() {
 
   const [balanceEmployeeId, setBalanceEmployeeId] = useState<string>('');
   const [balanceYear, setBalanceYear] = useState(new Date().getFullYear());
+  const balanceEmployeeIdRef = useRef(balanceEmployeeId);
+  const balanceYearRef = useRef(balanceYear);
+  useEffect(() => {
+    balanceEmployeeIdRef.current = balanceEmployeeId;
+    balanceYearRef.current = balanceYear;
+  }, [balanceEmployeeId, balanceYear]);
 
   const [approvalComment, setApprovalComment] = useState('');
 
@@ -136,6 +145,7 @@ export default function HRManagerLeaveRequests() {
     start_date: '',
     end_date: '',
     reason: '',
+    half_day_session: '' as LeaveHalfDaySession | '',
   });
   const [delegatedSubmitting, setDelegatedSubmitting] = useState(false);
 
@@ -247,11 +257,7 @@ export default function HRManagerLeaveRequests() {
   const hrBalanceDisplayRows = useMemo(() => {
     if (!balanceEmployeeId) return [];
     return mergeLeaveTypesWithBalanceRecords(
-      leaveTypes.map((lt) => ({
-        id: lt.id,
-        name: lt.name,
-        annual_allowance: lt.annual_allowance,
-      })),
+      leaveTypes,
       leaveBalances,
       balanceYear,
     );
@@ -517,13 +523,14 @@ export default function HRManagerLeaveRequests() {
           end_date: delegatedApply.end_date,
           reason: delegatedApply.reason.trim() || undefined,
           employee_id: Number(delegatedApply.employee_id),
+          ...(delegatedApply.half_day_session ? { half_day_session: delegatedApply.half_day_session } : {}),
         }),
       );
       if (submitLeaveRequest.rejected.match(result)) {
         throw new Error(result.payload as string);
       }
       toast({ title: 'Leave submitted', description: 'Leave was submitted for the selected employee.' });
-      setDelegatedApply({ employee_id: '', leave_type_id: '', start_date: '', end_date: '', reason: '' });
+      setDelegatedApply({ employee_id: '', leave_type_id: '', start_date: '', end_date: '', reason: '', half_day_session: '' });
       await refetch();
     } catch (e) {
       toast({
@@ -777,18 +784,37 @@ export default function HRManagerLeaveRequests() {
                   </SelectContent>
                 </Select>
               </div>
+              <LeaveDurationSelect
+                id="delegatedLeaveDuration"
+                value={delegatedApply.half_day_session}
+                onChange={(half_day_session) =>
+                  setDelegatedApply((p) => ({
+                    ...p,
+                    half_day_session,
+                    end_date: halfDayEndDate(half_day_session, p.start_date, p.end_date),
+                  }))
+                }
+              />
               <div className="space-y-2">
                 <Label>Start date</Label>
                 <Input
                   type="date"
                   value={delegatedApply.start_date}
-                  onChange={(e) => setDelegatedApply((p) => ({ ...p, start_date: e.target.value }))}
+                  onChange={(e) =>
+                    setDelegatedApply((p) => ({
+                      ...p,
+                      start_date: e.target.value,
+                      end_date: halfDayEndDate(p.half_day_session, e.target.value, p.end_date),
+                    }))
+                  }
                 />
               </div>
               <div className="space-y-2">
                 <Label>End date</Label>
                 <Input
                   type="date"
+                  disabled={Boolean(delegatedApply.half_day_session)}
+                  aria-describedby={delegatedApply.half_day_session ? 'delegatedLeaveDuration-hint' : undefined}
                   value={delegatedApply.end_date}
                   onChange={(e) => setDelegatedApply((p) => ({ ...p, end_date: e.target.value }))}
                 />
@@ -877,7 +903,7 @@ export default function HRManagerLeaveRequests() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <CalendarDays className="w-4 h-4 text-foreground/50" />
-                          <span className="font-medium">{request.totalDays} days</span>
+                          <span className="font-medium">{request.durationLabel}</span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -1042,7 +1068,7 @@ export default function HRManagerLeaveRequests() {
                       </div>
                       <div className="text-right text-xs text-muted-foreground">
                         <p>{req.startDate} — {req.endDate}</p>
-                        <p>{req.totalDays} days · {req.status}</p>
+                        <p>{req.durationLabel} · {req.status}</p>
                       </div>
                     </div>
                   ))}
@@ -1203,7 +1229,7 @@ export default function HRManagerLeaveRequests() {
                         <TableHead>Employee</TableHead>
                         <TableHead>Leave Type</TableHead>
                         <TableHead>Dates</TableHead>
-                        <TableHead>Calendar days (inclusive)</TableHead>
+                        <TableHead>Days (calendar, half day = 0.5)</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -1224,7 +1250,7 @@ export default function HRManagerLeaveRequests() {
                               ? row.end_date.slice(0, 10)
                               : '';
                           const days =
-                            sd && ed ? inclusiveCalendarDays(sd, ed) : '—';
+                            sd && ed ? leaveRowDays(sd, ed, parseHalfDaySession(row.half_day_session)) : '—';
                           const st = String(row.status ?? '—');
                           const id = typeof row.id === 'number' ? row.id : idx;
                           return (
@@ -1358,7 +1384,7 @@ export default function HRManagerLeaveRequests() {
                               <span>{bal.leave_types?.name ?? bal.leave_type_id ?? "—"}</span>
                               {bal.fromPolicy ? (
                                 <span className="text-xs text-muted-foreground">
-                                  No balance row yet — default from leave type. Use Adjust Balance to record.
+                                  No balance record yet: entitlement from this employee&apos;s override or the leave type default.
                                 </span>
                               ) : null}
                             </div>
@@ -1384,6 +1410,20 @@ export default function HRManagerLeaveRequests() {
               </div>
             </CardContent>
           </Card>
+
+          <EmployeeLeaveOverridesCard
+            employeeId={balanceEmployeeId ? Number(balanceEmployeeId) : null}
+            leaveTypes={leaveTypes}
+            onChanged={(id) => {
+              if (id !== Number(balanceEmployeeIdRef.current)) return;
+              void dispatch(
+                fetchLeaveBalances({
+                  employee_id: id,
+                  year: balanceYearRef.current,
+                }),
+              );
+            }}
+          />
         </TabsContent>
 
       </Tabs>
@@ -1510,7 +1550,7 @@ export default function HRManagerLeaveRequests() {
               <p><span className="text-muted-foreground">Leave type:</span> {detailRequest.leaveType}</p>
               <p>
                 <span className="text-muted-foreground">Dates:</span>{" "}
-                {detailRequest.startDate} → {detailRequest.endDate} ({detailRequest.totalDays} days)
+                {detailRequest.startDate} → {detailRequest.endDate} ({detailRequest.durationLabel})
               </p>
               <p><span className="text-muted-foreground">Status:</span> {detailRequest.status}</p>
               <p><span className="text-muted-foreground">Submitted:</span> {detailRequest.submittedDate}</p>
@@ -1618,7 +1658,7 @@ export default function HRManagerLeaveRequests() {
               <div className="p-4 bg-primary/5 rounded-lg space-y-1">
                 <div className="font-medium">{selectedRequest.leaveType}</div>
                 <div className="text-sm text-primary">
-                  {selectedRequest.startDate} to {selectedRequest.endDate} ({selectedRequest.totalDays} days)
+                  {selectedRequest.startDate} to {selectedRequest.endDate} ({selectedRequest.durationLabel})
                 </div>
                 <div className="text-sm text-primary/80">{selectedRequest.reason}</div>
               </div>
@@ -1713,7 +1753,7 @@ export default function HRManagerLeaveRequests() {
               <div className="p-4 bg-red-50 rounded-lg">
                 <div className="font-medium">{selectedRequest.leaveType}</div>
                 <div className="text-sm text-red-700">
-                  {selectedRequest.startDate} to {selectedRequest.endDate} ({selectedRequest.totalDays} days)
+                  {selectedRequest.startDate} to {selectedRequest.endDate} ({selectedRequest.durationLabel})
                 </div>
                 <div className="text-sm text-red-600 mt-1">{selectedRequest.reason}</div>
               </div>

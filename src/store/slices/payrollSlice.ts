@@ -4,6 +4,7 @@ import type {
   Payroll,
   PayrollWithDetails,
   PayrollRun,
+  RevertibleRunStatus,
   CreatePayrollDto,
   UpdatePayrollDto,
   PayrollQueryDto,
@@ -241,6 +242,18 @@ export const markRunPaid = createAsyncThunk(
     }
   },
 );
+
+export const revertRun = createAsyncThunk(
+  'payroll/revertRun',
+  async ({ id, reason, fromStatus }: { id: number; reason: string; fromStatus: RevertibleRunStatus }, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.revertRun(id, reason, fromStatus);
+      return (response?.data as PayrollRun) ?? null;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to revert run');
+    }
+  },
+);
 // ─── Calculate Payroll ────────────────────────────────────────────────────────────────────
 export const calculatePayroll = createAsyncThunk(
   'payroll/calculatePayroll',
@@ -356,8 +369,8 @@ export const revokeEmployeeAllowance = createAsyncThunk(
 
 const updateRunInState = (state: PayrollState, updated: PayrollRun | null) => {
   if (!updated) return;
-  state.runs = state.runs.map((r) => (r.id === updated.id ? updated : r));
-  if (state.selectedRun?.id === updated.id) state.selectedRun = updated;
+  state.runs = state.runs.map((r) => (r.id === updated.id ? { ...r, ...updated } : r));
+  if (state.selectedRun?.id === updated.id) state.selectedRun = { ...state.selectedRun, ...updated };
 };
 
 // ─── Slice ────────────────────────────────────────────────────────────────────
@@ -471,7 +484,7 @@ const payrollSlice = createSlice({
       .addCase(cancelRun.fulfilled, (state, action) => {
         updateRunInState(state, action.payload);
       })
-      .addCase(markRunPaid.fulfilled, (state, action) => {
+      .addCase(revertRun.fulfilled, (state, action) => {
         updateRunInState(state, action.payload);
       })
 
