@@ -107,7 +107,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
           {allowances.map((a) => {
             const checked = a.id in value.allowances;
             return (
-              <div key={a.id} className="flex items-center gap-3">
+              <div key={a.id} className="flex flex-wrap items-center gap-3">
                 <Checkbox
                   id={`addon-allowance-${a.id}`}
                   checked={checked}
@@ -124,12 +124,17 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
                     type="text"
                     inputMode="decimal"
                     className="w-32"
-                    placeholder="Default"
+                    placeholder="Custom PKR"
                     value={value.allowances[a.id]}
                     onChange={(e) =>
                       onChange({ ...value, allowances: { ...value.allowances, [a.id]: e.target.value } })
                     }
                   />
+                )}
+                {checked && a.percentage != null && (
+                  <p className="basis-full pl-7 text-xs text-muted-foreground">
+                    A custom amount replaces the percentage with a fixed PKR amount.
+                  </p>
                 )}
               </div>
             );
