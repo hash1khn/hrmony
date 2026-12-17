@@ -10,6 +10,9 @@
 
 ### 🎯 Key Features
 
+
+
+
 #### 🤖 AI-Enhanced Modules
 - **NLP-Powered Resume Screening**: Automated parsing and ranking of candidates using advanced natural language processing
 - **AI Recruitment Coordinator Agent**: Intelligent automation of candidate communications and interview scheduling
