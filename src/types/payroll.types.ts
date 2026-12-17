@@ -195,6 +195,15 @@ export interface PayrollPagination {
   hasPrev: boolean;
 }
 
+export interface PayrollRunsQuery {
+  page: number;
+  limit: number;
+  status?: PayrollRunStatus;
+  year?: number;
+  sort_by: 'period' | 'created_at';
+  sort_order: 'asc' | 'desc';
+}
+
 export interface PaginatedPayrollResponse {
   items: Payroll[];
   pagination: PayrollPagination;

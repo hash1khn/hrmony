@@ -66,6 +66,14 @@ import { apiClient } from '@/lib/api';
 import { canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
+import {
+  PayrollRunsFilters,
+  PayrollRunsListMessage,
+  PayrollRunsPager,
+  hasRunsListMessage,
+  usePayrollRunsList,
+  type PayrollRunsList,
+} from '@/components/payroll/PayrollRunsListControls';
 import type {
   PayrollRun,
   PayrollRunSummaryItem,
@@ -497,6 +505,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
 interface RunsListProps {
   runs: PayrollRun[];
   isLoading: boolean;
+  list: PayrollRunsList;
   onViewRun: (id: number) => void;
   onSubmit: (id: number) => void;
   onRelease: (id: number) => void;
@@ -506,7 +515,7 @@ interface RunsListProps {
   onGenerate: () => void;
 }
 
-function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
+function RunsList({ runs, isLoading, list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -517,8 +526,12 @@ function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, o
         <Button onClick={onGenerate}><Plus className="mr-2 h-4 w-4" /> Generate Payroll</Button>
       </div>
 
+      <PayrollRunsFilters list={list} />
+
       {isLoading && runs.length === 0 ? (
         <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+      ) : hasRunsListMessage(list) ? (
+        <PayrollRunsListMessage list={list} />
       ) : runs.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
@@ -600,6 +613,7 @@ function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, o
           </CardContent>
         </Card>
       )}
+      <PayrollRunsPager list={list} />
     </div>
   );
 }
@@ -719,8 +733,8 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
 export default function HRManagerPayroll() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const runs = useAppSelector((state) => state.payroll.runs) ?? [];
-  const isLoading = useAppSelector((state) => state.payroll.runsLoading);
+  const runsList = usePayrollRunsList();
+  const { runs, loading: isLoading } = runsList;
   const selectedRun = useAppSelector((state) => state.payroll.selectedRun);
   const selectedRunLoading = useAppSelector((state) => state.payroll.selectedRunLoading);
 
@@ -793,6 +807,7 @@ export default function HRManagerPayroll() {
         <RunsList
           runs={runs}
           isLoading={isLoading}
+          list={runsList}
           onViewRun={navigateToRun}
           onSubmit={(id) => handleAction('submit', id)}
           onRelease={(id) => handleAction('release', id)}

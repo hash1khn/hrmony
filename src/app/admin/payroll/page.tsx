@@ -91,6 +91,13 @@ import {
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
+import {
+  PayrollRunsFilters,
+  PayrollRunsListMessage,
+  PayrollRunsPager,
+  hasRunsListMessage,
+  usePayrollRunsList,
+} from '@/components/payroll/PayrollRunsListControls';
 import { canCancelRun, isRevertibleStatus, mapToPayslipViewModel, revertLabel } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
@@ -102,8 +109,8 @@ export default function AdminPayroll() {
   const dispatch = useAppDispatch();
   const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
   const isLoading = useAppSelector((state) => state.payroll.isLoading);
-  const payrollRuns = useAppSelector((state) => state.payroll.runs) ?? [];
-  const runsLoading = useAppSelector((state) => state.payroll.runsLoading);
+  const runsList = usePayrollRunsList();
+  const { runs: payrollRuns, loading: runsLoading } = runsList;
 
   const employees = useAppSelector((state) => state.employees.employees) ?? [];
 
@@ -1127,8 +1134,11 @@ export default function AdminPayroll() {
               <Plus className="w-4 h-4 mr-2" /> Create Payroll Run
             </Button>
           </div>
+          <PayrollRunsFilters list={runsList} />
           {runsLoading && payrollRuns.length === 0 ? (
             <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+          ) : hasRunsListMessage(runsList) ? (
+            <PayrollRunsListMessage list={runsList} />
           ) : payrollRuns.length === 0 ? (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
@@ -1220,6 +1230,7 @@ export default function AdminPayroll() {
               </CardContent>
             </Card>
           )}
+          <PayrollRunsPager list={runsList} />
         </TabsContent>
 
         {/* ── Tab: Settings ────────────────────────────────────────────── */}

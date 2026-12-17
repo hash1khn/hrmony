@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, type PayloadAction } from '@reduxjs/toolkit';
 import { apiClient } from '@/lib/api';
 import type {
   Payroll,
@@ -9,6 +9,7 @@ import type {
   UpdatePayrollDto,
   PayrollQueryDto,
   PayrollPagination,
+  PayrollRunsQuery,
   CreateRunDto,
   Bonus,
   CreateBonusDto,
@@ -25,6 +26,9 @@ export interface PayrollState {
   payrolls: Payroll[];
   myPayrolls: Payroll[];
   runs: PayrollRun[];
+  runsQuery: PayrollRunsQuery;
+  runsPagination: PayrollPagination | null;
+  runsError: string | null;
   selectedRun: PayrollRun | null;
   selectedRunLoading: boolean;
   pagination: PayrollPagination | null;
@@ -43,10 +47,15 @@ export interface PayrollState {
   empAllowancesLoading: boolean;
 }
 
+export const DEFAULT_RUNS_QUERY: PayrollRunsQuery = { page: 1, limit: 10, sort_by: 'period', sort_order: 'desc' };
+
 const initialState: PayrollState = {
   payrolls: [],
   myPayrolls: [],
   runs: [],
+  runsQuery: DEFAULT_RUNS_QUERY,
+  runsPagination: null,
+  runsError: null,
   selectedRun: null,
   selectedRunLoading: false,
   pagination: null,
@@ -152,18 +161,20 @@ export const fetchMyPayrollById = createAsyncThunk(
 
 export const fetchPayrollRuns = createAsyncThunk(
   'payroll/fetchPayrollRuns',
-  async (query: { page?: number; limit?: number; status?: string } | undefined, { rejectWithValue }) => {
+  async (query: Partial<PayrollRunsQuery> | undefined, { rejectWithValue, getState }) => {
     try {
-      const response = await apiClient.getPayrollRuns(query);
+      const effective = query ?? (getState() as { payroll: PayrollState }).payroll.runsQuery;
+      const response = await apiClient.getPayrollRuns(effective);
       if (response?.data) {
         const items = Array.isArray(response.data.items)
           ? response.data.items
           : Array.isArray(response.data)
             ? response.data
             : [];
-        return items as PayrollRun[];
+        const pagination: PayrollPagination | null = response.data.pagination ?? null;
+        return { items: items as PayrollRun[], pagination };
       }
-      return [] as PayrollRun[];
+      return { items: [] as PayrollRun[], pagination: null as PayrollPagination | null };
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch payroll runs');
     }
@@ -385,6 +396,15 @@ const payrollSlice = createSlice({
     setSelectedRun(state, action) {
       state.selectedRun = action.payload;
     },
+    setRunsQuery(state, action: PayloadAction<Partial<PayrollRunsQuery>>) {
+      const merged = { ...state.runsQuery, ...action.payload };
+      state.runsQuery = Object.fromEntries(
+        Object.entries(merged).filter(([, value]) => value !== undefined),
+      ) as unknown as PayrollRunsQuery;
+    },
+    resetRunsQuery(state) {
+      state.runsQuery = DEFAULT_RUNS_QUERY;
+    },
   },
   extraReducers: (builder) => {
     // ── Payrolls ─────────────────────────────────────────────────────────
@@ -449,10 +469,13 @@ const payrollSlice = createSlice({
       })
       .addCase(fetchPayrollRuns.fulfilled, (state, action) => {
         state.runsLoading = false;
-        state.runs = action.payload;
+        state.runs = action.payload.items;
+        state.runsPagination = action.payload.pagination;
+        state.runsError = null;
       })
       .addCase(fetchPayrollRuns.rejected, (state, action) => {
         state.runsLoading = false;
+        state.runsError = (action.payload as string) ?? 'Failed to fetch payroll runs';
         state.error = (action.payload as string) ?? 'Failed to fetch payroll runs';
       })
 
@@ -549,5 +572,5 @@ const payrollSlice = createSlice({
   },
 });
 
-export const { clearPayrollError, setSelectedRun } = payrollSlice.actions;
+export const { clearPayrollError, setSelectedRun, setRunsQuery, resetRunsQuery } = payrollSlice.actions;
 export default payrollSlice.reducer;
