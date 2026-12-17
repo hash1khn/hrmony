@@ -125,7 +125,6 @@ const DashboardHeader = () => {
           Dashboard: "/hr-manager",
           "Employee Management": "/hr-manager/employee-management",
           Attendance: "/hr-manager/attendance",
-          Shifts: "/hr-manager/shifts",
           "Leave Requests": "/hr-manager/leave-requests",
           Payroll: "/hr-manager/payroll",
           Reports: "/hr-manager/reports",
