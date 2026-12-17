@@ -176,6 +176,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
   const loadedOnce = useRef(false);
   const lookupId = useRef("");
   const loadSeq = useRef(0);
+  const savedValue = useRef(NO_STRUCTURE);
   const [lookupFailed, setLookupFailed] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<SalaryStructure | null>(null);
@@ -211,6 +212,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
 
   const selectEmployee = async (id: string) => {
     lookupId.current = id;
+    savedValue.current = NO_STRUCTURE;
     setEmpId(id);
     setStructureValue(NO_STRUCTURE);
     setAssignReady(false);
@@ -220,7 +222,8 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
       const r = await apiClient.getEmployeeSalaryStructure(Number(id));
       if (lookupId.current !== id) return;
       const current = r?.data?.salary_structure;
-      setStructureValue(current ? String(current.id) : NO_STRUCTURE);
+      savedValue.current = current ? String(current.id) : NO_STRUCTURE;
+      setStructureValue(savedValue.current);
       setAssignReady(true);
     } catch (err: unknown) {
       if (lookupId.current !== id) return;
@@ -235,6 +238,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
     try {
       setAssignSaving(true);
       await apiClient.setEmployeeSalaryStructure(Number(empId), structureValue === NO_STRUCTURE ? null : Number(structureValue));
+      savedValue.current = structureValue;
       toast({ title: "Salary structure assigned." });
       load();
     } catch (err: unknown) {
@@ -252,7 +256,8 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
       loadSeq.current += 1;
       setStructures((prev) => prev.filter((s) => s.id !== id));
       setTotal((prev) => Math.max(0, prev - 1));
-      setStructureValue((prev) => (prev === String(id) ? NO_STRUCTURE : prev));
+      if (savedValue.current === String(id)) savedValue.current = NO_STRUCTURE;
+      setStructureValue((prev) => (prev === String(id) ? savedValue.current : prev));
       toast({ title: "Salary structure deleted." });
     } catch (err: unknown) {
       toast({ title: "Error", description: errorMessage(err, "Failed to delete salary structure."), variant: "destructive" });
