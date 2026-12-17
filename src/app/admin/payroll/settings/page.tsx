@@ -52,13 +52,10 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchTaxSlabs,
-  createTaxSlab as createTaxSlabThunk,
-  updateTaxSlab as updateTaxSlabThunk,
   deleteTaxSlab as deleteTaxSlabThunk,
   type TaxSlab,
-  type CreateTaxSlabDto,
-  type UpdateTaxSlabDto,
 } from '@/store/slices/organizationSlice';
+import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
 import {
   fetchEmployeeBonuses,
   createBonus as createBonusThunk,
@@ -113,79 +110,6 @@ function fixedAmountJumps(slabs: TaxSlab[]): { id: number; min: number; fixed: n
 }
 
 const fmtPKR = (n: number) => new Intl.NumberFormat("en-PK").format(n);
-
-// ─── Tax Slab Modal ───────────────────────────────────────────────────────────
-interface TaxSlabModalProps {
-  open: boolean;
-  editing: TaxSlab | null;
-  onSave: (data: CreateTaxSlabDto | UpdateTaxSlabDto) => Promise<void>;
-  onClose: () => void;
-  isSaving: boolean;
-}
-
-function TaxSlabModal({ open, editing, onSave, onClose, isSaving }: TaxSlabModalProps) {
-  const [minIncome, setMinIncome] = useState(editing ? String(editing.min_income) : "");
-  const [maxIncome, setMaxIncome] = useState(editing?.max_income != null ? String(editing.max_income) : "");
-  const [taxRate, setTaxRate] = useState(editing ? String(editing.tax_rate) : "");
-  const [fixedAmount, setFixedAmount] = useState(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
-
-  React.useEffect(() => {
-    setMinIncome(editing ? String(editing.min_income) : "");
-    setMaxIncome(editing?.max_income != null ? String(editing.max_income) : "");
-    setTaxRate(editing ? String(editing.tax_rate) : "");
-    setFixedAmount(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
-  }, [editing, open]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await onSave({
-      min_income: Number(minIncome),
-      tax_rate: Number(taxRate),
-      ...(fixedAmount.trim() !== "" ? { fixed_amount: Number(fixedAmount) } : {}),
-      ...(maxIncome.trim() !== "" ? { max_income: Number(maxIncome) } : {}),
-    });
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{editing ? "Edit Tax Slab" : "Add Tax Slab"}</DialogTitle>
-          <DialogDescription>Configure an income tax bracket for payroll calculation.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="min-income">Min Income (PKR) *</Label>
-            <Input id="min-income" type="number" min={0} step="1" placeholder="e.g. 600000" value={minIncome} onChange={(e) => setMinIncome(e.target.value)} required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="max-income">Max Income (PKR)</Label>
-            <Input id="max-income" type="number" min={0} step="1" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={(e) => setMaxIncome(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="fixed-amount">Fixed Amount (PKR)</Label>
-            <Input id="fixed-amount" type="number" min={0} max={9999999999.99} step="0.01" placeholder={editing ? "Blank = keep current" : "Blank = carry on from the slab below"} value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tax-rate">Tax Rate (%) *</Label>
-            <div className="relative">
-              <Input id="tax-rate" type="number" min={0} max={100} step="0.01" placeholder="e.g. 5" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="pr-8" required />
-              <Percent className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">Annual tax = fixed amount + tax rate on income above Min Income. Start each slab at the previous slab&apos;s Max Income. When adding a slab, leave Fixed Amount blank to carry on from the slab below.</p>
-          <DialogFooter className="pt-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>Cancel</Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {editing ? "Save Changes" : "Add Slab"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 // ─── Allowance Modal ──────────────────────────────────────────────────────────
 interface AllowanceModalProps {
@@ -369,7 +293,6 @@ export default function PayrollSettingsPage() {
   }, [dispatch]);
   const [taxModalOpen, setTaxModalOpen] = useState(false);
   const [editingSlab, setEditingSlab] = useState<TaxSlab | null>(null);
-  const [taxSaving, setTaxSaving] = useState(false);
   const [deletingTaxId, setDeletingTaxId] = useState<number | null>(null);
   const overlap = useMemo(() => hasOverlap(taxSlabs), [taxSlabs]);
   const jumps = fixedAmountJumps(taxSlabs);
@@ -495,26 +418,6 @@ export default function PayrollSettingsPage() {
   };
 
   // ── Tax slab handlers ──────────────────────────────────────────────────────
-  const handleTaxSave = async (data: CreateTaxSlabDto | UpdateTaxSlabDto) => {
-    try {
-      setTaxSaving(true);
-      if (editingSlab) {
-        const result = await dispatch(updateTaxSlabThunk({ id: editingSlab.id, data: data as UpdateTaxSlabDto }));
-        if (updateTaxSlabThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: "Tax slab updated." });
-      } else {
-        const result = await dispatch(createTaxSlabThunk(data as CreateTaxSlabDto));
-        if (createTaxSlabThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: "Tax slab added." });
-      }
-      setTaxModalOpen(false);
-    } catch {
-      toast({ title: "Error", description: "Failed to save tax slab.", variant: "destructive" });
-    } finally {
-      setTaxSaving(false);
-    }
-  };
-
   const handleDeleteTax = async (id: number) => {
     try {
       setDeletingTaxId(id);
@@ -1276,13 +1179,7 @@ export default function PayrollSettingsPage() {
         </Card>
       </motion.div>
 
-      {/* ── Modals ───────────────────────────────────────────────────────── */}      <TaxSlabModal
-        open={taxModalOpen}
-        editing={editingSlab}
-        onSave={handleTaxSave}
-        onClose={() => setTaxModalOpen(false)}
-        isSaving={taxSaving}
-      />
+      {/* ── Modals ───────────────────────────────────────────────────────── */}      <TaxSlabFormDialog open={taxModalOpen} editing={editingSlab} onOpenChange={setTaxModalOpen} />
       <AllowanceModal
         open={allowanceModalOpen}
         editing={editingAllowance}

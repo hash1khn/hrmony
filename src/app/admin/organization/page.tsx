@@ -31,7 +31,6 @@ import {
   updatePenalty as updatePenaltyThunk,
   deletePenalty as deletePenaltyThunk,
   fetchTaxSlabs,
-  createTaxSlab as createTaxSlabThunk,
   deleteTaxSlab as deleteTaxSlabThunk,
   fetchHolidays,
   deleteHoliday as deleteHolidayThunk,
@@ -41,6 +40,7 @@ import {
   deleteOrgEvent as deleteOrgEventThunk,
   CreatePenaltyDto,
   UpdatePenaltyDto,
+  type TaxSlab,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import { formatDateOnly } from '@/lib/dateUtils';
@@ -48,7 +48,7 @@ import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/Hol
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
-import AddTaxSlabModal from '@/components/AddTaxSlabModal';
+import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
 import AddShiftModal from '@/components/AddShiftModal';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
@@ -177,6 +177,7 @@ export default function OrganizationSetup() {
   const [showAddPolicyModal, setShowAddPolicyModal] = useState(false);
   const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
   const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
+  const [editingTaxSlab, setEditingTaxSlab] = useState<TaxSlab | null>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
 
   // Edit Penalty state
@@ -370,38 +371,6 @@ export default function OrganizationSetup() {
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to create penalty",
-        variant: "destructive",
-      });
-      throw error;
-    }
-  };
-
-  const addTaxSlab = async (taxSlabData: {
-    name: string;
-    type: 'Income Tax' | 'Social Security' | 'Medicare' | 'State Tax' | 'Local Tax' | 'Other Deduction' | 'Other';
-    minAmount: number;
-    maxAmount: number | null;
-    percentage: number;
-    description: string;
-    isActive: boolean;
-  }) => {
-    try {
-      const result = await dispatch(createTaxSlabThunk({
-        min_income: taxSlabData.minAmount,
-        max_income: taxSlabData.maxAmount || undefined,
-        tax_rate: taxSlabData.percentage,
-      }));
-      if (createTaxSlabThunk.rejected.match(result)) {
-        throw new Error(result.payload as string);
-      }
-      toast({
-        title: "Tax Slab Added",
-        description: `${taxSlabData.name} has been created successfully.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create tax slab",
         variant: "destructive",
       });
       throw error;
@@ -1401,7 +1370,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddTaxSlabModal(true)}>
+                  <Button onClick={() => { setEditingTaxSlab(null); setShowAddTaxSlabModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Tax Slab
                   </Button>
@@ -1471,7 +1440,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { setEditingTaxSlab(slab); setShowAddTaxSlabModal(true); }}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Tax Slab
                                   </DropdownMenuItem>
@@ -1977,21 +1946,10 @@ export default function OrganizationSetup() {
         existingPenalties={apiPenalties}
       />
 
-      {/* Add Tax Slab Modal */}
-      <AddTaxSlabModal
-        isOpen={showAddTaxSlabModal}
-        onClose={() => setShowAddTaxSlabModal(false)}
-        onAddTaxSlab={addTaxSlab}
-        existingTaxSlabs={apiTaxSlabs.map(slab => ({
-          id: slab.id,
-          name: `Income Tax - ${Number(slab.min_income).toLocaleString()}${slab.max_income ? `-${Number(slab.max_income).toLocaleString()}` : '+'}`,
-          type: 'Income Tax' as const,
-          minAmount: Number(slab.min_income),
-          maxAmount: slab.max_income ? Number(slab.max_income) : null,
-          percentage: Number(slab.tax_rate),
-          description: `Tax rate of ${Number(slab.tax_rate)}%`,
-          isActive: true
-        }))}
+      <TaxSlabFormDialog
+        open={showAddTaxSlabModal}
+        editing={editingTaxSlab}
+        onOpenChange={setShowAddTaxSlabModal}
       />
 
       {/* Edit Penalty Modal */}

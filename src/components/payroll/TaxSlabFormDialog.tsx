@@ -1,0 +1,154 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Loader2, Percent } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/use-toast";
+import { useAppDispatch } from "@/store/hooks";
+import {
+  createTaxSlab,
+  updateTaxSlab,
+  type CreateTaxSlabDto,
+  type TaxSlab,
+  type UpdateTaxSlabDto,
+} from "@/store/slices/organizationSlice";
+
+interface TaxSlabFormDialogProps {
+  open: boolean;
+  editing: TaxSlab | null;
+  onOpenChange: (open: boolean) => void;
+}
+
+type FieldErrors = Partial<Record<"min" | "max" | "rate" | "fixed", string>>;
+
+const MAX_FIXED = 9999999999.99;
+const DECIMALS_MESSAGE = "Use at most 2 decimal places";
+const hasValidDecimals = (value: string) => /^-?\d+(\.\d{1,2})?$/.test(value);
+
+function validate(min: string, max: string, rate: string, fixed: string): FieldErrors {
+  const errors: FieldErrors = {};
+  if (min.trim() === "") errors.min = "Min income is required";
+  else if (Number(min) < 0) errors.min = "Min income cannot be negative";
+  else if (!hasValidDecimals(min.trim())) errors.min = DECIMALS_MESSAGE;
+
+  if (max.trim() !== "") {
+    if (!hasValidDecimals(max.trim())) errors.max = DECIMALS_MESSAGE;
+    else if (!errors.min && Number(max) <= Number(min)) errors.max = "Max income must be greater than min income";
+  }
+
+  if (rate.trim() === "") errors.rate = "Tax rate is required";
+  else if (Number(rate) < 0 || Number(rate) > 100) errors.rate = "Tax rate must be between 0 and 100";
+  else if (!hasValidDecimals(rate.trim())) errors.rate = DECIMALS_MESSAGE;
+
+  if (fixed.trim() !== "") {
+    if (Number(fixed) < 0 || Number(fixed) > MAX_FIXED) errors.fixed = "Fixed amount must be between 0 and 9,999,999,999.99";
+    else if (!hasValidDecimals(fixed.trim())) errors.fixed = DECIMALS_MESSAGE;
+  }
+  return errors;
+}
+
+export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSlabFormDialogProps) {
+  const dispatch = useAppDispatch();
+  const { toast } = useToast();
+  const [minIncome, setMinIncome] = useState("");
+  const [maxIncome, setMaxIncome] = useState("");
+  const [taxRate, setTaxRate] = useState("");
+  const [fixedAmount, setFixedAmount] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setMinIncome(editing ? String(editing.min_income) : "");
+    setMaxIncome(editing?.max_income != null ? String(editing.max_income) : "");
+    setTaxRate(editing ? String(editing.tax_rate) : "");
+    setFixedAmount(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
+    setErrors({});
+  }, [editing, open]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const found = validate(minIncome, maxIncome, taxRate, fixedAmount);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    const data: CreateTaxSlabDto | UpdateTaxSlabDto = {
+      min_income: Number(minIncome),
+      tax_rate: Number(taxRate),
+      ...(fixedAmount.trim() !== "" ? { fixed_amount: Number(fixedAmount) } : {}),
+      ...(maxIncome.trim() !== ""
+        ? { max_income: Number(maxIncome) }
+        : editing?.max_income != null
+          ? { max_income: null }
+          : {}),
+    };
+
+    setSaving(true);
+    try {
+      const result = editing
+        ? await dispatch(updateTaxSlab({ id: editing.id, data: data as UpdateTaxSlabDto }))
+        : await dispatch(createTaxSlab(data as CreateTaxSlabDto));
+      if (result.meta.requestStatus === "rejected") {
+        toast({ title: "Error", description: result.payload as string, variant: "destructive" });
+        return;
+      }
+      toast({ title: editing ? "Tax slab updated." : "Tax slab added." });
+      onOpenChange(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{editing ? "Edit Tax Slab" : "Add Tax Slab"}</DialogTitle>
+          <DialogDescription>Configure an income tax bracket for payroll calculation.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4 py-2">
+          <div className="space-y-2">
+            <Label htmlFor="min-income">Min Income (PKR) *</Label>
+            <Input id="min-income" type="number" min={0} step="1" placeholder="e.g. 600000" value={minIncome} onChange={(e) => setMinIncome(e.target.value)} required />
+            {errors.min && <p className="text-xs text-destructive">{errors.min}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="max-income">Max Income (PKR)</Label>
+            <Input id="max-income" type="number" min={0} step="1" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={(e) => setMaxIncome(e.target.value)} />
+            {errors.max && <p className="text-xs text-destructive">{errors.max}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="fixed-amount">Fixed Amount (PKR)</Label>
+            <Input id="fixed-amount" type="number" min={0} max={MAX_FIXED} step="0.01" placeholder={editing ? "Blank = keep current" : "Blank = carry on from the slab below"} value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
+            {errors.fixed && <p className="text-xs text-destructive">{errors.fixed}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="tax-rate">Tax Rate (%) *</Label>
+            <div className="relative">
+              <Input id="tax-rate" type="number" min={0} max={100} step="0.01" placeholder="e.g. 5" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="pr-8" required />
+              <Percent className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            </div>
+            {errors.rate && <p className="text-xs text-destructive">{errors.rate}</p>}
+          </div>
+          <p className="text-xs text-muted-foreground">Annual tax = fixed amount + tax rate on income above Min Income. Start each slab at the previous slab&apos;s Max Income. When adding a slab, leave Fixed Amount blank to carry on from the slab below.</p>
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" disabled={saving}>
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {editing ? "Save Changes" : "Add Slab"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
