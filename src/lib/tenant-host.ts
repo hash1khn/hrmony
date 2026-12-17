@@ -5,7 +5,9 @@ export const TENANT_BASE_DOMAIN: string | null =
     .replace(/^\./, "")
     .replace(/\.$/, "") || null;
 
-export const RESERVED_SUBDOMAINS: readonly string[] = [
+export const SUBDOMAIN_REQUIRES_ORGANIZATION = "An address needs an organization name";
+
+const RESERVED_SUBDOMAINS: readonly string[] = [
   "www",
   "api",
   "admin",
@@ -34,7 +36,7 @@ export const RESERVED_SUBDOMAINS: readonly string[] = [
   "hrmony",
 ];
 
-export const SUBDOMAIN_PATTERN = /^(?=.{3,63}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SUBDOMAIN_PATTERN = /^(?=.{3,63}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function subdomainError(label: string): string | null {
   if (!SUBDOMAIN_PATTERN.test(label)) {

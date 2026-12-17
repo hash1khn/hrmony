@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, User, Building, Phone, Globe } from "lucide-react";
 import { useSignup } from "@/hooks/useAuth";
-import { TENANT_BASE_DOMAIN, subdomainError } from "@/lib/tenant-host";
+import { SUBDOMAIN_REQUIRES_ORGANIZATION, TENANT_BASE_DOMAIN, subdomainError } from "@/lib/tenant-host";
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
 
 const iconClass = "absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5f7079]";
@@ -52,7 +52,7 @@ export default function SignUpPage() {
     const subdomain = formData.subdomain.trim().toLowerCase();
     if (TENANT_BASE_DOMAIN && subdomain) {
       if (!formData.organization.trim()) {
-        setError("An address needs an organization name");
+        setError(SUBDOMAIN_REQUIRES_ORGANIZATION);
         return;
       }
       const addressError = subdomainError(subdomain);
