@@ -33,6 +33,19 @@ type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
 type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
 type Decision = { kind: 'release' | 'reject_run'; item: PayrollItem } | { kind: 'approve' | 'reject'; item: LeaveItem };
 
+const REASON_RE = /(?:[\p{L}\p{N}][^\p{L}\p{N}]*){3}/u;
+const DECISION_TEXT: Record<Decision['kind'], { label: string; toast: string; title: string; blurb: string }> = {
+  release: { label: 'Release', toast: 'Payroll released', title: 'Approve and release payroll', blurb: 'Review the run before releasing it.' },
+  reject_run: {
+    label: 'Rejection',
+    toast: 'Payroll run rejected',
+    title: 'Reject payroll run',
+    blurb: 'The run goes back to draft. The person who submitted it is notified if they are on record. Say why you are rejecting it.',
+  },
+  approve: { label: 'Approval', toast: 'Leave updated', title: 'Approve leave', blurb: 'Add an optional comment for the record.' },
+  reject: { label: 'Rejection', toast: 'Leave updated', title: 'Reject leave', blurb: 'Add an optional comment for the record.' },
+};
+
 function useApprovalList<D>(type: ApprovalType) {
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<ApprovalItem<D>[]>([]);
@@ -169,7 +182,7 @@ export default function OversightApprovals() {
 
   const confirmDecision = async () => {
     if (!decision) return;
-    const label = decision.kind === 'release' ? 'Release' : decision.kind === 'approve' ? 'Approval' : 'Rejection';
+    const text = DECISION_TEXT[decision.kind];
     try {
       setSubmitting(true);
       const res =
@@ -182,14 +195,14 @@ export default function OversightApprovals() {
               comments: comment.trim() || undefined,
             });
       toast({
-        title: decision.kind === 'release' ? 'Payroll released' : decision.kind === 'reject_run' ? 'Payroll run rejected' : 'Leave updated',
+        title: text.toast,
         description: res.message || 'Done.',
       });
       setDecisionOpen(false);
     } catch (e) {
       toast({
         variant: 'destructive',
-        title: `${label} failed`,
+        title: `${text.label} failed`,
         description: e instanceof Error ? e.message : 'The action could not be completed.',
       });
     } finally {
@@ -198,11 +211,11 @@ export default function OversightApprovals() {
     await Promise.all([payroll.reload(), leave.reload()]);
   };
 
-  const isPayrollDecision = decision?.kind === 'release' || decision?.kind === 'reject_run';
-  const payrollDetails = decision && isPayrollDecision ? (decision.item as PayrollItem).details : null;
-  const leaveDetails = decision && !isPayrollDecision ? (decision.item as LeaveItem).details : null;
+  const payrollDetails = decision?.kind === 'release' || decision?.kind === 'reject_run' ? decision.item.details : null;
+  const leaveDetails = decision?.kind === 'approve' || decision?.kind === 'reject' ? decision.item.details : null;
   const isRejection = decision?.kind === 'reject' || decision?.kind === 'reject_run';
-  const reasonMissing = decision?.kind === 'reject_run' && comment.trim().length < 3;
+  const trimmedComment = comment.trim();
+  const reasonMissing = decision?.kind === 'reject_run' && (trimmedComment.length > COMMENT_MAX || !REASON_RE.test(trimmedComment));
 
   return (
     <div className="space-y-8">
@@ -327,15 +340,9 @@ export default function OversightApprovals() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {isRejection ? <X className="w-5 h-5 text-destructive" /> : <CheckCircle className="w-5 h-5 text-chart-2" />}
-              {decision?.kind === 'release' ? 'Approve and release payroll' : decision?.kind === 'reject_run' ? 'Reject payroll run' : decision?.kind === 'approve' ? 'Approve leave' : 'Reject leave'}
+              {decision && DECISION_TEXT[decision.kind].title}
             </DialogTitle>
-            <DialogDescription>
-              {decision?.kind === 'release'
-                ? 'Review the run before releasing it.'
-                : decision?.kind === 'reject_run'
-                ? 'The run goes back to draft and the submitter is notified. Say why you are rejecting it.'
-                : 'Add an optional comment for the record.'}
-            </DialogDescription>
+            <DialogDescription>{decision && DECISION_TEXT[decision.kind].blurb}</DialogDescription>
           </DialogHeader>
           {payrollDetails && (
             <div className="space-y-4">
@@ -368,12 +375,14 @@ export default function OversightApprovals() {
               <Textarea
                 aria-label={decision.kind === 'reject_run' ? 'Reason' : 'Comment'}
                 placeholder={decision.kind === 'reject_run' ? 'Reason (required)' : 'Comment (optional)'}
+                aria-required={decision.kind === 'reject_run'}
                 maxLength={COMMENT_MAX}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 disabled={submitting}
               />
               <p className="text-xs text-foreground/70 text-right">{comment.length}/{COMMENT_MAX}</p>
+              {decision.kind === 'reject_run' && <p className="text-xs text-foreground/70">At least 3 letters or digits</p>}
             </div>
           )}
           <DialogFooter>

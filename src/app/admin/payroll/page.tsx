@@ -99,7 +99,7 @@ import { apiClient } from '@/lib/api';
 export default function AdminPayroll() {
   const { user } = useAuth();
   const currentUserId = user?.user_id ?? user?.id;
-  const isOwnRun = (submittedBy: unknown) =>
+  const isOwnRun = (submittedBy: number | null) =>
     currentUserId != null && submittedBy != null && String(submittedBy) === String(currentUserId);
   const { theme, themeClasses, cssVariables } = useTheme();
   const dispatch = useAppDispatch();
