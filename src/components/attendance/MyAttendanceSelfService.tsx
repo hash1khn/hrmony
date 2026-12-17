@@ -299,7 +299,7 @@ export function MyAttendanceSelfService({
   const exportToCSV = () => {
     const headers = ["Date", "Check In", "Check Out", "Hours", "Status", "Late Minutes", "Notes"];
     const rows = attendances.map((record) => {
-      const date = new Date(record.date).toLocaleDateString();
+      const date = new Date(record.date).toLocaleDateString(undefined, { timeZone: 'UTC' });
       const ci = record.check_in_time
         ? new Date(record.check_in_time).toLocaleTimeString("en-US", {
             hour: "2-digit",
@@ -409,6 +409,7 @@ export function MyAttendanceSelfService({
       year: "numeric",
       month: "short",
       day: "numeric",
+      timeZone: "UTC",
     });
   };
 
@@ -731,8 +732,8 @@ export function MyAttendanceSelfService({
                 {viewInfo && (
                   <p className="text-sm text-muted-foreground">
                     Showing {attendances.length} records from{" "}
-                    {new Date(viewInfo.dateFrom).toLocaleDateString()} to{" "}
-                    {new Date(viewInfo.dateTo).toLocaleDateString()}
+                    {new Date(viewInfo.dateFrom).toLocaleDateString(undefined, { timeZone: "UTC" })} to{" "}
+                    {new Date(viewInfo.dateTo).toLocaleDateString(undefined, { timeZone: "UTC" })}
                   </p>
                 )}
                 {error && <p className="text-sm text-red-600">{error}</p>}

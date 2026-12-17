@@ -37,6 +37,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchAttendances } from '@/store/slices/attendanceSlice';
 import { fetchLeaveReport, fetchLeaveBalances } from '@/store/slices/leaveSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
+import { localDateString } from '@/lib/dateUtils';
 
 export default function HRManagerReports() {
   const { themeClasses, cssVariables } = useTheme();
@@ -63,7 +64,7 @@ export default function HRManagerReports() {
   }, [dispatch]);
 
   // Derive attendance stats from real data
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateString();
   const todayAttendances = attendances.filter((a: any) => {
     const d = a.date || a.check_in_time || '';
     return d.startsWith(today);
