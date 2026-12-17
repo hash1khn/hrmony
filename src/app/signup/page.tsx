@@ -75,7 +75,7 @@ export default function SignUpPage() {
       phone: formData.phone,
       organization_name: formData.organization,
       plan_slug: planSlug,
-      subdomain: TENANT_BASE_DOMAIN && subdomain ? subdomain : undefined,
+      subdomain: subdomain || undefined,
       // Role will be assigned by backend - not sent from frontend for security
     });
 

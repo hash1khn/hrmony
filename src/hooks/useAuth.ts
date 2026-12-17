@@ -1,5 +1,5 @@
 import { useAuth as useAuthContext } from "@/contexts/AuthContext";
-import { UserRole } from "@/types/auth.types";
+import type { SignupCredentials } from "@/types/auth.types";
 
 export const useAuth = useAuthContext;
 
@@ -29,17 +29,7 @@ export function useLogin() {
 export function useSignup() {
   const { signup, isLoading } = useAuth();
 
-  const handleSignup = async (credentials: {
-    email: string;
-    password: string;
-    first_name: string;
-    last_name: string;
-    phone?: string;
-    organization_name?: string;
-    plan_slug?: string;
-    subdomain?: string;
-    role?: UserRole;
-  }) => {
+  const handleSignup = async (credentials: SignupCredentials) => {
     try {
       await signup(credentials);
       return { success: true };

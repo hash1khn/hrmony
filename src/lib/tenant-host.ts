@@ -6,6 +6,9 @@ export const TENANT_BASE_DOMAIN: string | null =
     .replace(/\.$/, "") || null;
 
 export const SUBDOMAIN_REQUIRES_ORGANIZATION = "An address needs an organization name";
+const SUBDOMAIN_INVALID =
+  "Use 3 to 63 lowercase letters, numbers or single hyphens, starting and ending with a letter or number";
+const SUBDOMAIN_RESERVED = "This address is reserved";
 
 const RESERVED_SUBDOMAINS: readonly string[] = [
   "www",
@@ -40,9 +43,9 @@ const SUBDOMAIN_PATTERN = /^(?=.{3,63}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function subdomainError(label: string): string | null {
   if (!SUBDOMAIN_PATTERN.test(label)) {
-    return "Use 3 to 63 lowercase letters, numbers or single hyphens, starting and ending with a letter or number";
+    return SUBDOMAIN_INVALID;
   }
-  if (RESERVED_SUBDOMAINS.includes(label)) return "This address is reserved";
+  if (RESERVED_SUBDOMAINS.includes(label)) return SUBDOMAIN_RESERVED;
   return null;
 }
 

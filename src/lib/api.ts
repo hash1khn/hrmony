@@ -113,6 +113,7 @@ import {
 } from "@/types/notification.types";
 import type { LeaveHalfDaySession } from "@/lib/leaveHalfDay";
 import type { ApprovalPage, ApprovalType } from "@/types/approval.types";
+import { serverApiBase } from "@/lib/server-api-base";
 
 /**
  * Resolves the API origin for `fetch`.
@@ -126,11 +127,7 @@ function resolveApiBaseUrl(fixedFromEnv?: string | null): string {
   if (typeof window !== "undefined") {
     return `${window.location.origin.replace(/\/$/, "")}/api/backend`;
   }
-  const serverFallback =
-    (typeof process !== "undefined" &&
-      process.env.BACKEND_URL?.trim().replace(/\/$/, "")) ||
-    "http://127.0.0.1:8080";
-  return serverFallback;
+  return serverApiBase();
 }
 
 /** Same base URL logic as `apiClient` (for raw `fetch` outside the client). */
