@@ -375,6 +375,30 @@ export const deleteHoliday = createAsyncThunk(
     }
   },
 );
+
+export const excludeGlobalHoliday = createAsyncThunk(
+  'organization/excludeGlobalHoliday',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      await apiClient.excludeGlobalHoliday(id);
+      return id;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to exclude holiday');
+    }
+  },
+);
+
+export const includeGlobalHoliday = createAsyncThunk(
+  'organization/includeGlobalHoliday',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      await apiClient.includeGlobalHoliday(id);
+      return id;
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to include holiday');
+    }
+  },
+);
 // ─── Calendar Feed Thunks ──────────────────────────────────────────────────────
 
 export const fetchCalendarFeed = createAsyncThunk(
@@ -620,6 +644,15 @@ const organizationSlice = createSlice({
       })
       .addCase(deleteHoliday.rejected, (state, action) => {
         state.error = (action.payload as string) ?? 'Failed to delete holiday';
+      })
+
+      .addCase(excludeGlobalHoliday.fulfilled, (state, action) => {
+        const holiday = state.holidays.find((h) => h.id === action.payload);
+        if (holiday) holiday.excluded = true;
+      })
+      .addCase(includeGlobalHoliday.fulfilled, (state, action) => {
+        const holiday = state.holidays.find((h) => h.id === action.payload);
+        if (holiday) holiday.excluded = false;
       })
 
       // Calendar Feed

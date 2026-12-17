@@ -45,6 +45,7 @@ import {
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import { formatDateOnly } from '@/lib/dateUtils';
 import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
+import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
@@ -1687,7 +1688,10 @@ export default function OrganizationSetup() {
                                 <div className="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center">
                                   <CalendarDays className="w-4 h-4 text-amber-600" />
                                 </div>
-                                {holiday.name}
+                                <span>
+                                  {holiday.name}
+                                  {holiday.organization_id === null && <GlobalHolidayBadges holiday={holiday} />}
+                                </span>
                               </div>
                             </TableCell>
                             <TableCell>
@@ -1702,6 +1706,9 @@ export default function OrganizationSetup() {
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">
+                              {holiday.organization_id === null ? (
+                                <GlobalHolidayActions holiday={holiday} />
+                              ) : (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button variant="ghost" className="h-8 w-8 p-0">
@@ -1724,6 +1731,7 @@ export default function OrganizationSetup() {
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))

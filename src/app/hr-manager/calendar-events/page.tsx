@@ -24,6 +24,7 @@ import {
 import type { Holiday, OrgCalendarEvent } from "@/types/organization.types";
 import { formatDateOnly } from "@/lib/dateUtils";
 import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from "@/components/holidays/HolidayFormDialog";
+import { GlobalHolidayActions, GlobalHolidayBadges } from "@/components/holidays/GlobalHolidayActions";
 
 export default function HRManagerCalendarEventsPage() {
   const { toast } = useToast();
@@ -144,11 +145,14 @@ export default function HRManagerCalendarEventsPage() {
                       <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No holidays yet</TableCell></TableRow>
                     ) : apiHolidays.map((h) => (
                       <TableRow key={h.id}>
-                        <TableCell className="font-medium">{h.name}</TableCell>
+                        <TableCell className="font-medium">{h.name}{h.organization_id === null && <GlobalHolidayBadges holiday={h} />}</TableCell>
                         <TableCell><Badge variant="outline">{formatDateOnly(h.date)}</Badge></TableCell>
                         <TableCell className="max-w-xs truncate">{h.description || "-"}</TableCell>
                         <TableCell><Badge variant={h.is_recurring ? "default" : "secondary"}>{h.is_recurring ? "Yes" : "No"}</Badge></TableCell>
                         <TableCell className="text-right">
+                          {h.organization_id === null ? (
+                            <GlobalHolidayActions holiday={h} />
+                          ) : (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -158,6 +162,7 @@ export default function HRManagerCalendarEventsPage() {
                               <DropdownMenuItem onClick={() => deleteHoliday(h.id)} className="text-red-600"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}

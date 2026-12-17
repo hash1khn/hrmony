@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
+import { apiClient } from '@/lib/api';
 import { useAppDispatch } from '@/store/hooks';
 import {
   fetchHolidays,
@@ -23,9 +24,12 @@ interface HolidayFormDialogProps {
   open: boolean;
   holiday: Holiday | null;
   onOpenChange: (open: boolean) => void;
+  scope?: 'organization' | 'global';
+  onSaved?: () => void;
 }
 
-export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDialogProps) {
+export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organization', onSaved }: HolidayFormDialogProps) {
+  const isGlobal = scope === 'global';
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const [saving, setSaving] = useState(false);
@@ -56,6 +60,18 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
     setSaving(true);
     try {
       const data = { ...form, end_date: form.end_date || undefined };
+      if (isGlobal) {
+        if (holiday) {
+          await apiClient.updateGlobalHoliday(holiday.id, data);
+          toast({ title: 'Holiday Updated', description: `${form.name} has been updated.` });
+        } else {
+          await apiClient.createGlobalHoliday(data);
+          toast({ title: 'Holiday Added', description: `${form.name} has been added.` });
+        }
+        onSaved?.();
+        onOpenChange(false);
+        return;
+      }
       if (holiday) {
         const result = await dispatch(updateHolidayThunk({ id: holiday.id, data }));
         if (updateHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
@@ -69,6 +85,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
       if (fetchHolidays.rejected.match(refreshed)) {
         toast({ title: 'Holiday list not refreshed', description: 'The holiday was saved. Reload the page to see every day.', variant: 'destructive' });
       }
+      onSaved?.();
       onOpenChange(false);
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to save holiday', variant: 'destructive' });
@@ -86,7 +103,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
             {holiday ? 'Edit Holiday' : 'Add Holiday'}
           </DialogTitle>
           <DialogDescription>
-            {holiday ? 'Update holiday details' : 'Add a new public holiday'}
+            {holiday ? 'Update holiday details' : isGlobal ? 'Add a holiday for every organization' : 'Add a new public holiday'}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

@@ -1,0 +1,177 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/components/ui/use-toast";
+import { apiClient } from "@/lib/api";
+import { formatDateOnly } from "@/lib/dateUtils";
+import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
+import type { Holiday } from "@/types/organization.types";
+
+export default function SuperAdminHolidaysPage() {
+  const { toast } = useToast();
+  const [holidays, setHolidays] = useState<Holiday[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Holiday | null>(null);
+  const [deleting, setDeleting] = useState<Holiday | null>(null);
+
+  const loadHolidays = useCallback(async () => {
+    try {
+      const response = await apiClient.getGlobalHolidays({ limit: 100 });
+      const items = response.data?.items ?? response.data ?? [];
+      setHolidays(Array.isArray(items) ? (items as Holiday[]) : []);
+    } catch (err) {
+      toast({
+        title: "Could not load holidays",
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    loadHolidays();
+  }, [loadHolidays]);
+
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    const holiday = deleting;
+    setDeleting(null);
+    try {
+      await apiClient.deleteGlobalHoliday(holiday.id);
+      toast({ title: "Holiday Deleted", description: `${holiday.name} has been deleted.` });
+      await loadHolidays();
+    } catch (err) {
+      toast({
+        title: "Could not delete holiday",
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Global Holidays</h1>
+          <p className="text-sm text-muted-foreground">
+            Global holidays apply to every organization unless an organization excludes them.
+          </p>
+        </div>
+        <Button
+          onClick={() => {
+            setEditing(null);
+            setModalOpen(true);
+          }}
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Add Holiday
+        </Button>
+      </div>
+
+      <Card className="frosted-glass">
+        <CardHeader>
+          <CardTitle>All global holidays</CardTitle>
+          <CardDescription>Changes here reach every organization.</CardDescription>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          {loading ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">Loading holidays...</p>
+          ) : holidays.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">No global holidays yet</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Holiday Name</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead>Recurring</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {holidays.map((holiday) => (
+                  <TableRow key={holiday.id}>
+                    <TableCell className="font-medium">{holiday.name}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{formatDateOnly(holiday.date)}</Badge>
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate">{holiday.description || "-"}</TableCell>
+                    <TableCell>
+                      <Badge variant={holiday.is_recurring ? "default" : "secondary"}>
+                        {holiday.is_recurring ? "Yes" : "No"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Edit ${holiday.name}`}
+                          onClick={() => {
+                            setEditing(holiday);
+                            setModalOpen(true);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label={`Delete ${holiday.name}`} onClick={() => setDeleting(holiday)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <HolidayFormDialog
+        open={modalOpen}
+        holiday={editing}
+        onOpenChange={(open) => {
+          setModalOpen(open);
+          if (!open) setEditing(null);
+        }}
+        scope="global"
+        onSaved={loadHolidays}
+      />
+
+      <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deleting?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the holiday for every organization.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
