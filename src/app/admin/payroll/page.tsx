@@ -98,6 +98,9 @@ import { apiClient } from '@/lib/api';
 
 export default function AdminPayroll() {
   const { user } = useAuth();
+  const currentUserId = user?.user_id ?? user?.id;
+  const isOwnRun = (submittedBy: unknown) =>
+    currentUserId != null && submittedBy != null && String(submittedBy) === String(currentUserId);
   const { theme, themeClasses, cssVariables } = useTheme();
   const dispatch = useAppDispatch();
   const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
@@ -1187,8 +1190,12 @@ export default function AdminPayroll() {
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'in_review' && (
-                                  <DropdownMenuItem onClick={() => runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.')}>
-                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
+                                  <DropdownMenuItem
+                                    disabled={isOwnRun(run.submitted_by)}
+                                    onClick={() => runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.')}
+                                  >
+                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                                    {isOwnRun(run.submitted_by) ? 'Release (needs another approver)' : 'Release'}
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (

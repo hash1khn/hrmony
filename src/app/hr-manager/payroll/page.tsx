@@ -773,6 +773,7 @@ export default function HRManagerPayroll() {
     status: 'draft',
     created_by: 0,
     submitted_at: null,
+    submitted_by: null,
     released_at: null,
     released_by: null,
     cancelled_at: null,

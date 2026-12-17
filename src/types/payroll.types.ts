@@ -14,6 +14,7 @@ export interface PayrollRun {
   status: PayrollRunStatus;
   created_by: number;
   submitted_at: string | null;
+  submitted_by: number | null;
   released_at: string | null;
   released_by: number | null;
   cancelled_at: string | null;

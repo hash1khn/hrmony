@@ -31,7 +31,7 @@ const EVENT_LABELS: Record<ApprovalHistoryEntry['event'], string> = {
 
 type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
 type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
-type Decision = { kind: 'release'; item: PayrollItem } | { kind: 'approve' | 'reject'; item: LeaveItem };
+type Decision = { kind: 'release' | 'reject_run'; item: PayrollItem } | { kind: 'approve' | 'reject'; item: LeaveItem };
 
 function useApprovalList<D>(type: ApprovalType) {
   const [page, setPage] = useState(1);
@@ -174,13 +174,15 @@ export default function OversightApprovals() {
       setSubmitting(true);
       const res =
         decision.kind === 'release'
-          ? await apiClient.releaseRun(decision.item.id)
+          ? await apiClient.releaseRun(decision.item.id, comment)
+          : decision.kind === 'reject_run'
+          ? await apiClient.rejectRun(decision.item.id, comment.trim())
           : await apiClient.approveLeave(decision.item.id, {
               status: decision.kind === 'approve' ? 'approved' : 'rejected',
               comments: comment.trim() || undefined,
             });
       toast({
-        title: decision.kind === 'release' ? 'Payroll released' : 'Leave updated',
+        title: decision.kind === 'release' ? 'Payroll released' : decision.kind === 'reject_run' ? 'Payroll run rejected' : 'Leave updated',
         description: res.message || 'Done.',
       });
       setDecisionOpen(false);
@@ -196,8 +198,11 @@ export default function OversightApprovals() {
     await Promise.all([payroll.reload(), leave.reload()]);
   };
 
-  const payrollDetails = decision?.kind === 'release' ? decision.item.details : null;
-  const leaveDetails = decision && decision.kind !== 'release' ? decision.item.details : null;
+  const isPayrollDecision = decision?.kind === 'release' || decision?.kind === 'reject_run';
+  const payrollDetails = decision && isPayrollDecision ? (decision.item as PayrollItem).details : null;
+  const leaveDetails = decision && !isPayrollDecision ? (decision.item as LeaveItem).details : null;
+  const isRejection = decision?.kind === 'reject' || decision?.kind === 'reject_run';
+  const reasonMissing = decision?.kind === 'reject_run' && comment.trim().length < 3;
 
   return (
     <div className="space-y-8">
@@ -258,6 +263,12 @@ export default function OversightApprovals() {
                             Approve and release
                           </DropdownMenuItem>
                         )}
+                        {item.can_reject && item.my_stages.length > 0 && (
+                          <DropdownMenuItem onClick={() => openDecision({ kind: 'reject_run', item })} className="text-destructive">
+                            <X className="mr-2 h-4 w-4" />
+                            Reject
+                          </DropdownMenuItem>
+                        )}
                       </ActionsMenu>
                     </TableCell>
                   </TableRow>
@@ -315,11 +326,15 @@ export default function OversightApprovals() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {decision?.kind === 'reject' ? <X className="w-5 h-5 text-destructive" /> : <CheckCircle className="w-5 h-5 text-chart-2" />}
-              {decision?.kind === 'release' ? 'Approve and release payroll' : decision?.kind === 'approve' ? 'Approve leave' : 'Reject leave'}
+              {isRejection ? <X className="w-5 h-5 text-destructive" /> : <CheckCircle className="w-5 h-5 text-chart-2" />}
+              {decision?.kind === 'release' ? 'Approve and release payroll' : decision?.kind === 'reject_run' ? 'Reject payroll run' : decision?.kind === 'approve' ? 'Approve leave' : 'Reject leave'}
             </DialogTitle>
             <DialogDescription>
-              {decision?.kind === 'release' ? 'Review the run before releasing it.' : 'Add an optional comment for the record.'}
+              {decision?.kind === 'release'
+                ? 'Review the run before releasing it.'
+                : decision?.kind === 'reject_run'
+                ? 'The run goes back to draft and the submitter is notified. Say why you are rejecting it.'
+                : 'Add an optional comment for the record.'}
             </DialogDescription>
           </DialogHeader>
           {payrollDetails && (
@@ -329,12 +344,14 @@ export default function OversightApprovals() {
                 <p><strong>Employees:</strong> {payrollDetails.employee_count}</p>
                 <p><strong>Total net:</strong> {formatMoney(payrollDetails.total_net)}</p>
               </div>
-              <Alert>
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  Release is final and cannot be undone.
-                </AlertDescription>
-              </Alert>
+              {decision?.kind === 'release' && (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    Release is final and cannot be undone.
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           )}
           {leaveDetails && decision && (
@@ -344,25 +361,27 @@ export default function OversightApprovals() {
                 <p><strong>Leave type:</strong> {leaveDetails.leave_type ?? '-'}</p>
                 <p><strong>Dates:</strong> {formatDateOnly(leaveDetails.start_date)} - {formatDateOnly(leaveDetails.end_date)}</p>
               </div>
-              <div className="space-y-1">
-                <Textarea
-                  aria-label="Comment"
-                  placeholder="Comment (optional)"
-                  maxLength={COMMENT_MAX}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  disabled={submitting}
-                />
-                <p className="text-xs text-foreground/70 text-right">{comment.length}/{COMMENT_MAX}</p>
-              </div>
+            </div>
+          )}
+          {decision && (
+            <div className="space-y-1">
+              <Textarea
+                aria-label={decision.kind === 'reject_run' ? 'Reason' : 'Comment'}
+                placeholder={decision.kind === 'reject_run' ? 'Reason (required)' : 'Comment (optional)'}
+                maxLength={COMMENT_MAX}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                disabled={submitting}
+              />
+              <p className="text-xs text-foreground/70 text-right">{comment.length}/{COMMENT_MAX}</p>
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDecisionOpen(false)} disabled={submitting}>
               Cancel
             </Button>
-            {decision?.kind === 'reject' ? (
-              <Button variant="destructive" onClick={confirmDecision} disabled={submitting}>
+            {isRejection ? (
+              <Button variant="destructive" onClick={confirmDecision} disabled={submitting || reasonMissing}>
                 <X className="w-4 h-4 mr-2" />
                 {submitting ? 'Rejecting...' : 'Confirm rejection'}
               </Button>
