@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from "framer-motion";
 import {
   Download,
@@ -37,10 +37,17 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchAttendances } from '@/store/slices/attendanceSlice';
 import { fetchLeaveReport, fetchLeaveBalances } from '@/store/slices/leaveSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
+import { useFeature } from '@/lib/features';
+
+const MD_COLS: Record<number, string> = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' };
+const GRID_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' };
 
 export default function HRManagerReports() {
   const { themeClasses, cssVariables } = useTheme();
   const dispatch = useAppDispatch();
+  const attendanceOn = useFeature('attendance');
+  const leaveOn = useFeature('leave');
+  const payrollOn = useFeature('payroll');
 
   // Redux state
   const attendances = useAppSelector((state) => state.attendance?.attendances ?? []);
@@ -53,14 +60,22 @@ export default function HRManagerReports() {
   // State management
   const [selectedPeriod, setSelectedPeriod] = useState("this-month");
   const [selectedDepartment, setSelectedDepartment] = useState("all");
-  const [selectedReportType, setSelectedReportType] = useState("attendance");
+  const firstTab = attendanceOn ? "attendance" : leaveOn ? "leave" : "performance";
+  const [selectedReportType, setSelectedReportType] = useState(firstTab);
+
+  // Modules switched off for the organization answer 403, so skip their requests
+  const loadReports = useCallback(() => {
+    if (attendanceOn) dispatch(fetchAttendances({ page: 1, limit: 100 }));
+    if (leaveOn) {
+      dispatch(fetchLeaveReport());
+      dispatch(fetchLeaveBalances());
+    }
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
+  }, [dispatch, attendanceOn, leaveOn]);
 
   useEffect(() => {
-    dispatch(fetchAttendances({ page: 1, limit: 100 }));
-    dispatch(fetchLeaveReport());
-    dispatch(fetchLeaveBalances());
-    dispatch(fetchDepartments({ page: 1, limit: 100 }));
-  }, [dispatch]);
+    loadReports();
+  }, [loadReports]);
 
   // Derive attendance stats from real data
   const today = new Date().toISOString().split('T')[0];
@@ -105,17 +120,15 @@ export default function HRManagerReports() {
   ];
 
   const reportTypes = [
-    { value: "attendance", label: "Attendance Reports", icon: Clock },
-    { value: "leave", label: "Leave Reports", icon: Calendar },
+    ...(attendanceOn ? [{ value: "attendance", label: "Attendance Reports", icon: Clock }] : []),
+    ...(leaveOn ? [{ value: "leave", label: "Leave Reports", icon: Calendar }] : []),
     { value: "performance", label: "Performance Reports (coming soon)", icon: Activity },
-    { value: "payroll", label: "Payroll Reports (coming soon)", icon: Award },
+    ...(payrollOn ? [{ value: "payroll", label: "Payroll Reports (coming soon)", icon: Award }] : []),
   ];
+  const tabCount = Number(attendanceOn) + Number(leaveOn) + 1 + Number(payrollOn);
 
   const handleRefresh = () => {
-    dispatch(fetchAttendances({ page: 1, limit: 100 }));
-    dispatch(fetchLeaveReport());
-    dispatch(fetchLeaveBalances());
-    dispatch(fetchDepartments({ page: 1, limit: 100 }));
+    loadReports();
   };
 
   const noData = (label: string) => (
@@ -141,8 +154,8 @@ export default function HRManagerReports() {
       </div>
 
       {/* Quick Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.5 }}>
+      <div className={`grid grid-cols-1 ${MD_COLS[Number(attendanceOn) + 1 + (leaveOn ? 2 : 0)]} gap-6`}>
+        {attendanceOn && <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.5 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
@@ -159,9 +172,9 @@ export default function HRManagerReports() {
               </div>
             </CardContent>
           </Card>
-        </motion.div>
+        </motion.div>}
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
+        {leaveOn && <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
@@ -178,7 +191,7 @@ export default function HRManagerReports() {
               </div>
             </CardContent>
           </Card>
-        </motion.div>
+        </motion.div>}
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
@@ -199,7 +212,7 @@ export default function HRManagerReports() {
           </Card>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.5 }}>
+        {leaveOn && <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.5 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
@@ -216,7 +229,7 @@ export default function HRManagerReports() {
               </div>
             </CardContent>
           </Card>
-        </motion.div>
+        </motion.div>}
       </div>
 
       {/* Filters and Controls */}
@@ -286,16 +299,16 @@ export default function HRManagerReports() {
       </Card>
 
       {/* Report Tabs */}
-      <Tabs defaultValue="attendance" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="leave">Leave</TabsTrigger>
+      <Tabs defaultValue={firstTab} className="space-y-6">
+        <TabsList className={`grid w-full ${GRID_COLS[tabCount]}`}>
+          {attendanceOn && <TabsTrigger value="attendance">Attendance</TabsTrigger>}
+          {leaveOn && <TabsTrigger value="leave">Leave</TabsTrigger>}
           <TabsTrigger value="performance">Performance</TabsTrigger>
-          <TabsTrigger value="payroll">Payroll</TabsTrigger>
+          {payrollOn && <TabsTrigger value="payroll">Payroll</TabsTrigger>}
         </TabsList>
 
         {/* Attendance Reports */}
-        <TabsContent value="attendance" className="space-y-6">
+        {attendanceOn && <TabsContent value="attendance" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }}>
               <Card className="frosted-glass hover:shadow-lg transition-all duration-300">
@@ -394,10 +407,10 @@ export default function HRManagerReports() {
               </Card>
             </motion.div>
           </div>
-        </TabsContent>
+        </TabsContent>}
 
         {/* Leave Reports */}
-        <TabsContent value="leave" className="space-y-6">
+        {leaveOn && <TabsContent value="leave" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }}>
               <Card className="frosted-glass hover:shadow-lg transition-all duration-300">
@@ -502,7 +515,7 @@ export default function HRManagerReports() {
               </Card>
             </motion.div>
           </div>
-        </TabsContent>
+        </TabsContent>}
 
         {/* Performance — No backend data */}
         <TabsContent value="performance" className="space-y-6">
@@ -517,7 +530,7 @@ export default function HRManagerReports() {
         </TabsContent>
 
         {/* Payroll — No backend data */}
-        <TabsContent value="payroll" className="space-y-6">
+        {payrollOn && <TabsContent value="payroll" className="space-y-6">
           <div className="text-center py-12">
             <div className="w-16 h-16 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-full flex items-center justify-center mx-auto mb-4">
               <Award className="w-8 h-8 text-white" />
@@ -526,7 +539,7 @@ export default function HRManagerReports() {
             <p className="text-foreground/70 mb-2">Payroll report aggregation is not yet available.</p>
             <p className="text-sm text-muted-foreground">No data available — this feature is coming soon.</p>
           </div>
-        </TabsContent>
+        </TabsContent>}
       </Tabs>
     </div>
   );

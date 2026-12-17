@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from "framer-motion";
 import { BarChart3, TrendingUp, Download, Users, DollarSign, Calendar, AlertCircle, Building2, Clock, PieChart, MoreHorizontal, FileText, Share2, Filter, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,10 +19,17 @@ import { fetchAttendances } from '@/store/slices/attendanceSlice';
 import { fetchPayrolls } from '@/store/slices/payrollSlice';
 import { TICKET_STATUS } from '@/types/ticket.types';
 import KPICard from '@/components/KPICard';
+import { useFeature } from '@/lib/features';
+
+const GRID_COLS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' };
+const LG_COLS: Record<number, string> = { 1: 'lg:grid-cols-1', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4' };
 
 export default function Reports() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
+  const attendanceOn = useFeature('attendance');
+  const ticketsOn = useFeature('tickets');
+  const payrollOn = useFeature('payroll');
 
   const [selectedPeriod, setSelectedPeriod] = useState('monthly');
   const [showExportDialog, setShowExportDialog] = useState(false);
@@ -37,13 +44,18 @@ export default function Reports() {
   const attendances = useAppSelector((state) => state.attendance.attendances) ?? [];
   const payrolls = useAppSelector((state) => state.payroll?.payrolls ?? []);
 
+  // Modules switched off for the organization answer 403, so skip their requests
+  const loadReports = useCallback(() => {
+    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
+    if (ticketsOn) dispatch(fetchTickets({ limit: 100 }));
+    if (attendanceOn) dispatch(fetchAttendances({ limit: 100 }));
+    if (payrollOn) dispatch(fetchPayrolls({ page: 1, limit: 100 }));
+  }, [dispatch, ticketsOn, attendanceOn, payrollOn]);
+
   // Load data on mount
   useEffect(() => {
-    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
-    dispatch(fetchTickets({ limit: 100 }));
-    dispatch(fetchAttendances({ limit: 100 }));
-    dispatch(fetchPayrolls({ page: 1, limit: 100 }));
-  }, [dispatch]);
+    loadReports();
+  }, [loadReports]);
 
   // Derived stats
   const resolvedTickets = tickets.filter((t) => t.status === TICKET_STATUS.CLOSED).length;
@@ -85,10 +97,7 @@ export default function Reports() {
   };
 
   const handleRefresh = () => {
-    dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
-    dispatch(fetchTickets({ limit: 100 }));
-    dispatch(fetchAttendances({ limit: 100 }));
-    dispatch(fetchPayrolls({ page: 1, limit: 100 }));
+    loadReports();
     toast({
       title: "Data Refreshed",
       description: "All reports have been updated with the latest data.",
@@ -156,10 +165,12 @@ export default function Reports() {
                     <Users className="mr-2 h-4 w-4" />
                     Workforce Analytics
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleExport('Attendance Report')}>
-                    <Calendar className="mr-2 h-4 w-4" />
-                    Attendance Report
-                  </DropdownMenuItem>
+                  {attendanceOn && (
+                    <DropdownMenuItem onClick={() => handleExport('Attendance Report')}>
+                      <Calendar className="mr-2 h-4 w-4" />
+                      Attendance Report
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => handleExport('Custom Report')}>
                     <Filter className="mr-2 h-4 w-4" />
@@ -173,7 +184,7 @@ export default function Reports() {
       </motion.div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
+      <div className={`grid grid-cols-2 ${LG_COLS[1 + Number(attendanceOn) + (ticketsOn ? 2 : 0)]} gap-3 sm:gap-6 items-start lg:items-stretch`}>
         <KPICard
           title="Total Employees"
           value={totalEmployees}
@@ -181,27 +192,27 @@ export default function Reports() {
           interactiveImage="users"
           animationDelay={100}
         />
-        <KPICard
+        {attendanceOn && <KPICard
           title="Present Today"
           value={presentCount}
           description="Checked in today"
           interactiveImage="calendar"
           animationDelay={200}
-        />
-        <KPICard
+        />}
+        {ticketsOn && <KPICard
           title="Open Tickets"
           value={pendingTickets}
           description="Awaiting resolution"
           interactiveImage="requests"
           animationDelay={300}
-        />
-        <KPICard
+        />}
+        {ticketsOn && <KPICard
           title="Resolved Tickets"
           value={resolvedTickets}
           description="Closed tickets"
           interactiveImage="leave-requests"
           animationDelay={400}
-        />
+        />}
       </div>
 
       <Tabs defaultValue="workforce" className="space-y-6">
@@ -210,7 +221,7 @@ export default function Reports() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.5 }}
         >
-          <TabsList className="grid h-auto min-h-11 w-full grid-cols-4 items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg backdrop-blur-sm sm:p-2">
+          <TabsList className={`grid h-auto min-h-11 w-full ${GRID_COLS[2 + Number(attendanceOn) + Number(ticketsOn)]} items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg backdrop-blur-sm sm:p-2`}>
             <TabsTrigger
               value="workforce"
               className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300"
@@ -225,20 +236,20 @@ export default function Reports() {
               <Building2 className="h-4 w-4 shrink-0" />
               <span className="truncate">Departments</span>
             </TabsTrigger>
-            <TabsTrigger
+            {attendanceOn && <TabsTrigger
               value="attendance"
               className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300"
             >
               <Calendar className="h-4 w-4 shrink-0" />
               <span className="truncate">Attendance</span>
-            </TabsTrigger>
-            <TabsTrigger
+            </TabsTrigger>}
+            {ticketsOn && <TabsTrigger
               value="tickets"
               className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300"
             >
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span className="truncate">Tickets</span>
-            </TabsTrigger>
+            </TabsTrigger>}
           </TabsList>
         </motion.div>
 
@@ -369,7 +380,7 @@ export default function Reports() {
         </TabsContent>
 
         {/* Attendance Reports */}
-        <TabsContent value="attendance" className="space-y-6">
+        {attendanceOn && <TabsContent value="attendance" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="frosted-glass">
               <CardHeader>
@@ -454,10 +465,10 @@ export default function Reports() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
+        </TabsContent>}
 
         {/* Ticket Statistics */}
-        <TabsContent value="tickets" className="space-y-6">
+        {ticketsOn && <TabsContent value="tickets" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="frosted-glass">
               <CardHeader>
@@ -531,7 +542,7 @@ export default function Reports() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
+        </TabsContent>}
       </Tabs>
 
       {/* Export Confirmation Dialog */}
