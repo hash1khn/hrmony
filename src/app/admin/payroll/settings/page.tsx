@@ -70,6 +70,8 @@ import {
   revokeEmployeeAllowance as revokeAllowanceThunk,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from "@/lib/api";
+import { formatLoanEnd } from "@/lib/loan-end";
+import { PenaltyAssignmentsCard } from "@/components/payroll/PenaltyAssignmentsCard";
 import { PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type {
@@ -1052,6 +1054,7 @@ export default function PayrollSettingsPage() {
                     <TableHead className="text-right">Total (PKR)</TableHead>
                     <TableHead className="text-right">Remaining (PKR)</TableHead>
                     <TableHead className="text-right">Monthly (PKR)</TableHead>
+                    <TableHead>Expected end</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -1066,6 +1069,7 @@ export default function PayrollSettingsPage() {
                       <TableCell className="text-right">{fmtPKR(Number(loan.total_amount))}</TableCell>
                       <TableCell className="text-right">{fmtPKR(Number(loan.remaining_amount))}</TableCell>
                       <TableCell className="text-right">{fmtPKR(Number(loan.monthly_deduction))}</TableCell>
+                      <TableCell>{formatLoanEnd(loan)}</TableCell>
                       <TableCell><LoanStatusBadge status={loan.status} /></TableCell>
                       <TableCell className="text-right">
                         {loan.status === "active" && (
@@ -1160,6 +1164,10 @@ export default function PayrollSettingsPage() {
             )}
           </CardContent>
         </Card>
+      </motion.div>
+
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22, duration: 0.4 }}>
+        <PenaltyAssignmentsCard employees={employees} />
       </motion.div>
 
       {/* ── Section 5: Employee Packages ─────────────────────────────────── */}

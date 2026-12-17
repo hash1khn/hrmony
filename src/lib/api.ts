@@ -87,6 +87,9 @@ import {
   CreateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
+  PenaltyAssignment,
+  PenaltyAssignmentList,
+  AssignPenaltyDto,
 } from "@/types/payroll.types";
 import {
   Job,
@@ -1749,6 +1752,21 @@ class ApiClient {
 
   async revokeEmployeeAllowance(assignmentId: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/payroll/allowances/assignment/${assignmentId}`, { method: "DELETE" });
+  }
+
+  async assignPenalty(data: AssignPenaltyDto): Promise<ApiResponse<PenaltyAssignment>> {
+    return this.request<PenaltyAssignment>(`/payroll/penalties/assign`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getEmployeePenalties(employeeId: number, page = 1, limit = 10): Promise<ApiResponse<PenaltyAssignmentList>> {
+    return this.request<PenaltyAssignmentList>(`/payroll/penalties/employee/${employeeId}?page=${page}&limit=${limit}`, { method: "GET" });
+  }
+
+  async removePenaltyAssignment(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/penalties/assignment/${id}`, { method: "DELETE" });
   }
 
   // ── Bonuses ───────────────────────────────────────────────────────────────
