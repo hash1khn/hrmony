@@ -2212,7 +2212,8 @@ class ApiClient {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(objectUrl);
+    // Revoking right after click() can cancel the download in Safari.
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
 }
 

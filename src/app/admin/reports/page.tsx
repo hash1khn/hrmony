@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -35,7 +35,7 @@ import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { fetchReport } from "@/store/slices/reportsSlice";
 import { apiClient } from "@/lib/api";
 import { TICKET_STATUS } from "@/types/ticket.types";
-import type { ReportType } from "@/types/report.types";
+import type { ReportSummaries, ReportType } from "@/types/report.types";
 import KPICard from "@/components/KPICard";
 
 type DatePreset = "this-week" | "this-month" | "this-quarter" | "this-year" | "custom";
@@ -133,30 +133,30 @@ export default function Reports() {
   const resolvedTickets = tickets.filter((t) => t.status === TICKET_STATUS.CLOSED).length;
   const pendingTickets = tickets.filter((t) => t.status === TICKET_STATUS.OPEN).length;
 
-  const empSummary = (employeesReport.data?.summary || {}) as any;
-  const attSummary = (attendanceReport.data?.summary || {}) as any;
-  const leaveSummary = (leaveReport.data?.summary || {}) as any;
-  const payrollSummary = (payrollReport.data?.summary || {}) as any;
-  const recruitSummary = (recruitmentReport.data?.summary || {}) as any;
+  const empSummary = employeesReport.data?.summary as ReportSummaries["employees"] | undefined;
+  const attSummary = attendanceReport.data?.summary as ReportSummaries["attendance"] | undefined;
+  const leaveSummary = leaveReport.data?.summary as ReportSummaries["leave"] | undefined;
+  const payrollSummary = payrollReport.data?.summary as ReportSummaries["payroll"] | undefined;
+  const recruitSummary = recruitmentReport.data?.summary as ReportSummaries["recruitment"] | undefined;
 
-  const totalEmployees = num(empSummary.total ?? empSummary.totalEmployees ?? empSummary.headcount ?? empSummary.total_employees);
-  const presentCount = num(attSummary.present ?? attSummary.presentCount ?? attSummary.total_present);
-  const attendanceRate = num(attSummary.attendanceRate ?? attSummary.attendance_rate ?? attSummary.rate);
-  const totalAttendance = num(attSummary.total ?? attSummary.totalRecords ?? attSummary.total_records);
+  const attByStatus = attSummary?.by_status ?? {};
+  const totalEmployees = num(empSummary?.total_headcount);
+  const presentCount = num(attByStatus.present) + num(attByStatus.late);
+  const attendanceRate = num(attSummary?.attendance_rate);
+  const totalAttendance = num(attSummary?.total_records);
+  const totalJobs = Object.values(recruitSummary?.jobs_by_status ?? {}).reduce((sum, n) => sum + num(n), 0);
+  const leaveTypeCount = Object.keys(leaveSummary?.by_leave_type ?? {}).length;
+  const employeesOnLeave = leaveSummary?.by_employee.length ?? 0;
+  const money = (v: string | undefined) => num(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-  const deptDistribution: Array<{ name: string; count: number }> = useMemo(() => {
-    const raw = empSummary.byDepartment || empSummary.by_department || empSummary.departments || [];
-    if (Array.isArray(raw)) {
-      return raw.map((d: any) => ({
-        name: d.name || d.department || d.department_name || `Department ${d.department_id ?? ""}`,
-        count: num(d.count ?? d.total ?? d.headcount ?? d.employees),
-      })).filter((d) => d.name);
-    }
-    if (raw && typeof raw === "object") {
-      return Object.entries(raw).map(([name, count]) => ({ name, count: num(count) }));
-    }
-    return [];
-  }, [empSummary]);
+  const deptDistribution: Array<{ name: string; count: number }> = useMemo(
+    () =>
+      (empSummary?.by_department ?? []).map((d) => ({
+        name: d.department_name ?? `Department ${d.department_id ?? ""}`,
+        count: num(d.headcount),
+      })),
+    [empSummary],
+  );
 
   const deptTotal = deptDistribution.reduce((s, d) => s + d.count, 0) || totalEmployees || 0;
 
@@ -269,7 +269,7 @@ export default function Reports() {
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
         <KPICard title="Total Employees" value={totalEmployees} description="In selected scope" interactiveImage="users" animationDelay={100} />
-        <KPICard title="Present (period)" value={presentCount} description={attendanceRate ? `${attendanceRate}% attendance rate` : "From attendance report"} interactiveImage="calendar" animationDelay={200} />
+        <KPICard title="Present (period)" value={presentCount} description={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} interactiveImage="calendar" animationDelay={200} />
         <KPICard title="Open Tickets" value={pendingTickets} description="Awaiting resolution (tickets module)" interactiveImage="requests" animationDelay={300} />
         <KPICard title="Resolved Tickets" value={resolvedTickets} description="Closed tickets (tickets module)" interactiveImage="leave-requests" animationDelay={400} />
       </div>
@@ -308,9 +308,9 @@ export default function Reports() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{totalEmployees}</p><p className="text-sm text-muted-foreground">Total employees</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(empSummary.newJoiners ?? empSummary.new_joiners ?? empSummary.joiners)}</p><p className="text-sm text-muted-foreground">New joiners in range</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(empSummary.onProbation ?? empSummary.on_probation ?? empSummary.probation)}</p><p className="text-sm text-muted-foreground">On probation</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{deptDistribution.length || num(empSummary.departmentCount ?? empSummary.department_count)}</p><p className="text-sm text-muted-foreground">Departments</p></div>
+                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(empSummary?.new_joiners_in_range)}</p><p className="text-sm text-muted-foreground">New joiners in range</p></div>
+                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(empSummary?.employees_in_probation)}</p><p className="text-sm text-muted-foreground">On probation</p></div>
+                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{deptDistribution.length}</p><p className="text-sm text-muted-foreground">Departments</p></div>
                   </div>
                   <div>
                     <h4 className="font-medium mb-3">By department</h4>
@@ -354,13 +354,13 @@ export default function Reports() {
                 {attendanceReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : attendanceReport.error ? <p className="text-sm text-destructive">{attendanceReport.error}</p> : (
                   <div className="space-y-4">
                     {[
-                      { label: "Present", value: num(attSummary.present ?? attSummary.presentCount), color: "bg-chart-2" },
-                      { label: "Late", value: num(attSummary.late ?? attSummary.lateCount), color: "bg-chart-5" },
-                      { label: "Absent", value: num(attSummary.absent ?? attSummary.absentCount), color: "bg-destructive" },
-                      { label: "On leave", value: num(attSummary.onLeave ?? attSummary.on_leave ?? attSummary.leaveCount), color: "bg-primary" },
+                      { label: "Present", value: num(attByStatus.present), color: "bg-chart-2" },
+                      { label: "Late", value: num(attByStatus.late), color: "bg-chart-5" },
+                      { label: "Half day", value: num(attByStatus.half_day), color: "bg-chart-4" },
+                      { label: "Absent", value: num(attByStatus.absent), color: "bg-destructive" },
+                      { label: "On leave", value: num(attByStatus.on_leave), color: "bg-primary" },
                     ].map(({ label, value, color }) => {
-                      const total = totalAttendance || (num(attSummary.present) + num(attSummary.late) + num(attSummary.absent) + num(attSummary.onLeave ?? attSummary.on_leave));
-                      const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+                      const pct = totalAttendance > 0 ? Math.round((value / totalAttendance) * 100) : 0;
                       return (
                         <div key={label} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
                           <span className="font-medium">{label}</span>
@@ -382,16 +382,16 @@ export default function Reports() {
                 <CardDescription>Overall rate for selected period</CardDescription>
               </CardHeader>
               <CardContent>
-                {attendanceReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : (
+                {attendanceReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : attendanceReport.error ? <p className="text-sm text-destructive">{attendanceReport.error}</p> : (
                   <div className="space-y-4">
                     <div className="text-center">
                       <div className="text-5xl font-bold text-foreground mb-2">{attendanceRate ? `${attendanceRate}%` : "—"}</div>
-                      <p className="text-sm text-muted-foreground">Overall attendance rate</p>
+                      <p className="text-sm text-muted-foreground">Attended working days (holidays, weekends and leave not counted)</p>
                     </div>
                     <div className="p-4 bg-muted/20 rounded-xl space-y-1 text-sm">
                       <div className="flex justify-between"><span>Total records</span><span className="font-bold">{totalAttendance}</span></div>
-                      <div className="flex justify-between"><span>Average late minutes</span><span className="font-bold">{num(attSummary.averageLateMinutes ?? attSummary.average_late_minutes ?? attSummary.avg_late_minutes)}</span></div>
-                      <div className="flex justify-between"><span>Total late minutes</span><span className="font-bold">{num(attSummary.totalLateMinutes ?? attSummary.total_late_minutes)}</span></div>
+                      <div className="flex justify-between"><span>Average late minutes</span><span className="font-bold">{num(attSummary?.average_late_minutes)}</span></div>
+                      <div className="flex justify-between"><span>Total late minutes</span><span className="font-bold">{num(attSummary?.total_late_minutes)}</span></div>
                     </div>
                   </div>
                 )}
@@ -406,7 +406,7 @@ export default function Reports() {
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
                   <CardTitle>Leave report</CardTitle>
-                  <CardDescription>Leave requests overlapping the selected period</CardDescription>
+                  <CardDescription>Approved leave overlapping the selected period; days are counted inside the period only</CardDescription>
                 </div>
                 <Button variant="outline" onClick={() => handleExport("leave")}><Download className="w-4 h-4 mr-2" />Export</Button>
               </div>
@@ -414,10 +414,10 @@ export default function Reports() {
             <CardContent>
               {leaveReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : leaveReport.error ? <p className="text-sm text-destructive">{leaveReport.error}</p> : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary.total ?? leaveSummary.totalRequests ?? leaveSummary.total_requests ?? (leaveReport.data?.items || []).length)}</p><p className="text-sm text-muted-foreground">Total requests</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary.approved ?? leaveSummary.approvedCount)}</p><p className="text-sm text-muted-foreground">Approved</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary.pending ?? leaveSummary.pendingCount)}</p><p className="text-sm text-muted-foreground">Pending</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary.rejected ?? leaveSummary.rejectedCount)}</p><p className="text-sm text-muted-foreground">Rejected</p></div>
+                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary?.total_leaves)}</p><p className="text-sm text-muted-foreground">Approved leaves</p></div>
+                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary?.total_days)}</p><p className="text-sm text-muted-foreground">Leave days</p></div>
+                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{employeesOnLeave}</p><p className="text-sm text-muted-foreground">Employees on leave</p></div>
+                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{leaveTypeCount}</p><p className="text-sm text-muted-foreground">Leave types used</p></div>
                 </div>
               )}
             </CardContent>
@@ -430,7 +430,7 @@ export default function Reports() {
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
                   <CardTitle>Payroll report</CardTitle>
-                  <CardDescription>Payroll totals for runs overlapping the selected period</CardDescription>
+                  <CardDescription>Payroll totals for pay periods overlapping the selected period</CardDescription>
                 </div>
                 <Button variant="outline" onClick={() => handleExport("payroll")}><Download className="w-4 h-4 mr-2" />Export</Button>
               </div>
@@ -439,12 +439,22 @@ export default function Reports() {
               {payrollReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : payrollReport.error ? <p className="text-sm text-destructive">{payrollReport.error}</p> : (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(payrollSummary.totalGross ?? payrollSummary.gross_salary ?? payrollSummary.total_gross).toLocaleString()}</p><p className="text-sm text-muted-foreground">Gross salary</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(payrollSummary.totalDeductions ?? payrollSummary.total_deductions ?? payrollSummary.deductions).toLocaleString()}</p><p className="text-sm text-muted-foreground">Deductions</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(payrollSummary.totalTax ?? payrollSummary.tax_amount ?? payrollSummary.total_tax).toLocaleString()}</p><p className="text-sm text-muted-foreground">Tax</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(payrollSummary.totalNet ?? payrollSummary.net_salary ?? payrollSummary.total_net).toLocaleString()}</p><p className="text-sm text-muted-foreground">Net salary</p></div>
+                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_gross_salary)}</p><p className="text-sm text-muted-foreground">Gross salary</p></div>
+                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_deductions)}</p><p className="text-sm text-muted-foreground">Deductions</p></div>
+                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_tax_amount)}</p><p className="text-sm text-muted-foreground">Tax</p></div>
+                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_net_salary)}</p><p className="text-sm text-muted-foreground">Net salary</p></div>
                   </div>
-                  <p className="text-xs text-muted-foreground">Department-level payroll totals/headcount are included in this report summary for downstream charts (PAY-10).</p>
+                  {(payrollSummary?.by_department.length ?? 0) > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="font-medium">By department</h4>
+                      {payrollSummary?.by_department.map((d) => (
+                        <div key={d.department_id ?? "none"} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg gap-4 text-sm">
+                          <span className="font-medium">{d.department_name}</span>
+                          <span className="text-foreground/70">{d.headcount} employees · net {money(d.net_salary)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -465,10 +475,10 @@ export default function Reports() {
             <CardContent>
               {recruitmentReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : recruitmentReport.error ? <p className="text-sm text-destructive">{recruitmentReport.error}</p> : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary.totalJobs ?? recruitSummary.total_jobs ?? recruitSummary.jobs)}</p><p className="text-sm text-muted-foreground">Jobs</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary.totalApplications ?? recruitSummary.total_applications ?? recruitSummary.applications)}</p><p className="text-sm text-muted-foreground">Applications</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary.shortlisted ?? recruitSummary.shortlistedCount)}</p><p className="text-sm text-muted-foreground">Shortlisted</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary.interviewsScheduled ?? recruitSummary.interviews_scheduled ?? recruitSummary.interviews)}</p><p className="text-sm text-muted-foreground">Interviews scheduled</p></div>
+                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{totalJobs}</p><p className="text-sm text-muted-foreground">Jobs</p></div>
+                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary?.applications_received_in_range)}</p><p className="text-sm text-muted-foreground">Applications</p></div>
+                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary?.conversion.shortlisted)}</p><p className="text-sm text-muted-foreground">Shortlisted or further</p></div>
+                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary?.interviews_scheduled_in_range)}</p><p className="text-sm text-muted-foreground">Interviews scheduled</p></div>
                 </div>
               )}
             </CardContent>
