@@ -16,6 +16,7 @@ import KPICard from '@/components/KPICard';
 import { apiClient } from '@/lib/api';
 import { formatMoney, periodLabel, personName, roleLabel, stageLabel } from '@/lib/approvals';
 import { formatDateOnly, toLocalDateKey } from '@/lib/dateUtils';
+import { isValidReason } from '@/lib/payroll-reason';
 import type { ApprovalHistoryEntry, ApprovalItem, ApprovalStage, ApprovalType, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
 import type { LeaveListPaginationMeta } from '@/types/leave.types';
 
@@ -33,7 +34,6 @@ type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
 type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
 type Decision = { kind: 'release' | 'reject_run'; item: PayrollItem } | { kind: 'approve' | 'reject'; item: LeaveItem };
 
-const REASON_RE = /(?:[\p{L}\p{N}][^\p{L}\p{N}]*){3}/u;
 const DECISION_TEXT: Record<Decision['kind'], { label: string; toast: string; title: string; blurb: string }> = {
   release: { label: 'Release', toast: 'Payroll released', title: 'Approve and release payroll', blurb: 'Review the run before releasing it.' },
   reject_run: {
@@ -214,8 +214,7 @@ export default function OversightApprovals() {
   const payrollDetails = decision?.kind === 'release' || decision?.kind === 'reject_run' ? decision.item.details : null;
   const leaveDetails = decision?.kind === 'approve' || decision?.kind === 'reject' ? decision.item.details : null;
   const isRejection = decision?.kind === 'reject' || decision?.kind === 'reject_run';
-  const trimmedComment = comment.trim();
-  const reasonMissing = decision?.kind === 'reject_run' && (trimmedComment.length > COMMENT_MAX || !REASON_RE.test(trimmedComment));
+  const reasonMissing = decision?.kind === 'reject_run' && !isValidReason(comment);
 
   return (
     <div className="space-y-8">

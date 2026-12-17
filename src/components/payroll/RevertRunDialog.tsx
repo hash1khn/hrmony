@@ -18,15 +18,8 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchPayrollRuns, fetchPayrolls, revertRun } from '@/store/slices/payrollSlice';
 import { toErrorMessage } from '@/lib/utils';
 import { isRevertibleStatus, revertLabel } from '@/lib/payroll-mapper';
+import { isValidReason } from '@/lib/payroll-reason';
 import type { RevertibleRunStatus } from '@/types/payroll.types';
-
-const variationSelectors = new RegExp(`[${String.fromCharCode(0xfe0e, 0xfe0f)}]`, 'g');
-const reasonLength = (value: string) => [...value.trim().replace(variationSelectors, '')].length;
-
-const isValidReason = (value: string) => {
-  const length = reasonLength(value);
-  return length >= 3 && length <= 500 && (value.match(/[\p{L}\p{N}]/gu) ?? []).length >= 3;
-};
 
 interface RevertRunDialogProps {
   runId: number | null;

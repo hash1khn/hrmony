@@ -61,23 +61,15 @@ function timeAgo(iso: string): string {
 }
 
 function NotifIcon({ kind }: { kind?: string | null }) {
-  if (kind === NOTIFICATION_SOURCE_KIND.TICKET) {
-    return (
-      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[hsl(var(--theme-accent))]/20 to-[hsl(var(--theme-primary))]/10 flex items-center justify-center flex-shrink-0">
-        <Ticket className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
-      </div>
-    );
-  }
-  if (kind === NOTIFICATION_SOURCE_KIND.PAYROLL_RUN) {
-    return (
-      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[hsl(var(--theme-accent))]/20 to-[hsl(var(--theme-primary))]/10 flex items-center justify-center flex-shrink-0">
-        <Wallet className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
-      </div>
-    );
-  }
+  const Icon =
+    kind === NOTIFICATION_SOURCE_KIND.TICKET ? Ticket : kind === NOTIFICATION_SOURCE_KIND.PAYROLL_RUN ? Wallet : Megaphone;
+  const gradient =
+    Icon === Megaphone
+      ? "from-[hsl(var(--theme-primary))]/20 to-[hsl(var(--theme-accent))]/10"
+      : "from-[hsl(var(--theme-accent))]/20 to-[hsl(var(--theme-primary))]/10";
   return (
-    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[hsl(var(--theme-primary))]/20 to-[hsl(var(--theme-accent))]/10 flex items-center justify-center flex-shrink-0">
-      <Megaphone className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
+    <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0`}>
+      <Icon className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
     </div>
   );
 }
