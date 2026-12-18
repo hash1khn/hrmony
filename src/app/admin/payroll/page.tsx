@@ -1690,7 +1690,7 @@ export default function AdminPayroll() {
                   )}
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2 border-t">
+              <div className="flex justify-end gap-2 pt-2 border-t" data-payslip-modal-actions>
                 <Button variant="outline" onClick={() => setShowPayslipModal(false)}>Close</Button>
                 <Button onClick={() => window.print()}>
                   <Printer className="w-4 h-4 mr-2" />

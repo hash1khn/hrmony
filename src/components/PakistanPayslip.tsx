@@ -40,9 +40,9 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
       </div>
 
       {/* Employee Info */}
-      <div className="border-b border-border px-6 py-5">
+      <div className="border-b border-border px-6 py-5 print:break-inside-avoid print:px-4 print:py-3">
         <SectionHeading title="Employee Information" />
-        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
+        <div className="mt-3 grid grid-cols-2 print:mt-2 gap-x-6 gap-y-4 print:gap-y-2 md:grid-cols-3">
           <InfoCell label="Employee Name" value={data.employeeName} />
           <InfoCell label="Employee ID" value={data.employeeId} />
           <InfoCell label="Designation" value={data.designation || '—'} />
@@ -53,9 +53,9 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
       </div>
 
       {/* Attendance Summary */}
-      <div className="border-b border-border px-6 py-5">
+      <div className="border-b border-border px-6 py-5 print:break-inside-avoid print:px-4 print:py-3">
         <SectionHeading title="Attendance Summary" />
-        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+        <dl className="mt-3 grid grid-cols-2 print:mt-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
           <AttendanceStat label="Total Days" value={data.attendanceSummary.totalDays} />
           <AttendanceStat label="Present" value={data.attendanceSummary.present} />
           <AttendanceStat label="Absent" value={data.attendanceSummary.absent} tone="negative" />
@@ -70,9 +70,9 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
 
       {/* Leave Balance */}
       {data.leaveBalances.length > 0 && (
-        <div className="border-b border-border px-6 py-5">
+        <div className="border-b border-border px-6 py-5 print:break-inside-avoid print:px-4 print:py-3">
           <SectionHeading title="Leave Balance" />
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto print:mt-2">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -100,9 +100,9 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
       {/* Employee Package */}
       {(data.employeePackage.medicalInsuranceAmount > 0 ||
         data.employeePackage.opdAmount > 0) && (
-        <div className="border-b border-border px-6 py-5">
+        <div className="border-b border-border px-6 py-5 print:break-inside-avoid print:px-4 print:py-3">
           <SectionHeading title="Employee Package" />
-          <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 print:mt-2 gap-x-6 gap-y-4 print:gap-y-2 md:grid-cols-4">
             <InfoCell label="Medical Insurance" value={fmt(data.employeePackage.medicalInsuranceAmount)} />
             <InfoCell label="Insurance Limit" value={fmt(data.employeePackage.medicalInsuranceLimit)} />
             <InfoCell label="OPD Amount" value={fmt(data.employeePackage.opdAmount)} />
@@ -113,9 +113,9 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
 
       {/* Allowances */}
       {data.allowances.length > 0 && (
-        <div className="border-b border-border px-6 py-5">
+        <div className="border-b border-border px-6 py-5 print:break-inside-avoid print:px-4 print:py-3">
           <SectionHeading title="Allowances" />
-          <div className="mt-4 space-y-2">
+          <div className="mt-3 space-y-2 print:mt-2">
             {data.allowances.map((a, i) => (
               <div key={i} className="flex items-baseline justify-between gap-4">
                 <span className="text-muted-foreground">{a.name}</span>
@@ -123,7 +123,7 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
               </div>
             ))}
           </div>
-          <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border pt-3 font-semibold">
+          <div className="mt-3 flex print:mt-2 items-baseline justify-between gap-4 border-t border-border pt-3 font-semibold">
             <span className="text-foreground">Total Allowances</span>
             <span className="tabular-nums text-foreground">{fmt(data.totalAllowances)}</span>
           </div>
@@ -131,10 +131,10 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
       )}
 
       {/* Earnings & Deductions */}
-      <div className="grid grid-cols-1 gap-6 border-b border-border px-6 py-5 md:grid-cols-2 md:gap-8">
+      <div className="grid grid-cols-1 gap-6 border-b border-border px-6 py-5 print:break-inside-avoid print:px-4 print:py-3 md:grid-cols-2 md:gap-8">
         <div>
           <SectionHeading title="Earnings" />
-          <div className="mt-4 space-y-2">
+          <div className="mt-3 space-y-2 print:mt-2">
             <div className="flex items-baseline justify-between gap-4">
               <span className="text-muted-foreground">Basic Salary</span>
               <span className="tabular-nums font-medium text-foreground">{fmt(data.basicSalary)}</span>
@@ -146,7 +146,7 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
               </div>
             ))}
           </div>
-          <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border pt-3 font-semibold">
+          <div className="mt-3 flex print:mt-2 items-baseline justify-between gap-4 border-t border-border pt-3 font-semibold">
             <span className="text-foreground">Total Earnings</span>
             <span className="tabular-nums text-green-700 dark:text-green-400">
               {fmt(data.totalEarnings)}
@@ -156,7 +156,7 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
 
         <div>
           <SectionHeading title="Deductions" />
-          <div className="mt-4 space-y-2">
+          <div className="mt-3 space-y-2 print:mt-2">
             {data.deductions.length === 0 ? (
               <p className="text-sm text-muted-foreground">No deductions</p>
             ) : (
@@ -168,7 +168,7 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
               ))
             )}
           </div>
-          <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border pt-3 font-semibold">
+          <div className="mt-3 flex print:mt-2 items-baseline justify-between gap-4 border-t border-border pt-3 font-semibold">
             <span className="text-foreground">Total Deductions</span>
             <span className="tabular-nums text-red-600 dark:text-red-400">
               {fmt(data.totalDeductions)}
@@ -178,7 +178,7 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
       </div>
 
       {/* Net Salary */}
-      <div className="px-6 py-5">
+      <div className="px-6 py-5 print:break-inside-avoid print:px-4 print:py-3">
         <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 px-5 py-4 sm:flex-row sm:items-center sm:justify-between print:bg-transparent">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -255,3 +255,5 @@ function AttendanceStat({
     </div>
   );
 }
+
+

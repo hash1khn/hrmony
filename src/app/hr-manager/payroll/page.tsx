@@ -314,7 +314,7 @@ function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
             <div id="payslip-print-area">
               <PakistanPayslip data={payslip} />
             </div>
-            <div className="flex justify-end gap-2 border-t pt-4">
+            <div className="flex justify-end gap-2 border-t pt-4" data-payslip-modal-actions>
               <Button variant="outline" onClick={onClose}>Close</Button>
               <Button onClick={() => window.print()}>
                 <Printer className="mr-2 h-4 w-4" />
