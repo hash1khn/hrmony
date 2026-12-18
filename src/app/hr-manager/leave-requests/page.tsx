@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
@@ -151,7 +152,7 @@ export default function HRManagerLeaveRequests() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
-  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [selectedStatus, setSelectedStatus] = useState(useSearchParams().get("status") === "Pending" ? "Pending" : "All");
   const [selectedType, setSelectedType] = useState("All");
   const [page, setPage] = useState(1);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
@@ -614,7 +615,7 @@ export default function HRManagerLeaveRequests() {
       ) : null}
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue={isAdminConsole ? "team-requests" : "my-leave"} className="space-y-6">
+      <Tabs defaultValue={useSearchParams().get("tab") === "team-requests" || isAdminConsole ? "team-requests" : "my-leave"} className="space-y-6">
         <TabsList
           className={cn(
             "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
