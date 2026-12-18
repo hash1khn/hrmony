@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Download, Calendar, Search, Eye, AlertTriangle, CheckCircle, XCircle, Clock, User, Activity } from "lucide-react";
+import { Download, Calendar, Search, AlertTriangle, CheckCircle, XCircle, Clock, User, Activity } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -315,7 +315,6 @@ export default function AuditLog() {
                 <TableHead>Status</TableHead>
                 <TableHead>Timestamp</TableHead>
                 <TableHead>IP Address</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -348,12 +347,6 @@ export default function AuditLog() {
                   </TableCell>
                   <TableCell>
                     <div className="text-sm font-mono">{log.ipAddress}</div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="outline" size="sm">
-                      <Eye className="w-4 h-4 mr-2" />
-                      View Details
-                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
