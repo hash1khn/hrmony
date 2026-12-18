@@ -288,12 +288,20 @@ function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
   const payslip = useMemo(() => {
     if (!payslipData) return null;
     const nameParts = (employee.employeeName ?? '').split(' ');
-    return mapToPayslipViewModel(payslipData, {
-      firstName: nameParts[0] ?? '',
-      lastName: nameParts.slice(1).join(' '),
-      designation: employee.position,
-      department: employee.department,
-    });
+    return mapToPayslipViewModel(
+      payslipData,
+      {
+        firstName: nameParts[0] ?? '',
+        lastName: nameParts.slice(1).join(' '),
+        designation: employee.position,
+        department: employee.department,
+      },
+      {
+        attendanceSummary: payslipData.attendance_summary ?? payslipData.attendanceSummary,
+        leaveBalances: payslipData.leave_balances ?? payslipData.leaveBalances,
+        employeePackage: payslipData.employee_package ?? payslipData.employeePackage,
+      },
+    );
   }, [payslipData, employee]);
 
   return (

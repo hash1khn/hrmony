@@ -1687,6 +1687,11 @@ export default function AdminPayroll() {
                         department: (payslipRecord as any).department ?? payslipSourcePayroll?.department ?? '',
                       };
                     })(),
+                    {
+                      attendanceSummary: (payslipRecord as any).attendance_summary ?? (payslipRecord as any).attendanceSummary,
+                      leaveBalances: (payslipRecord as any).leave_balances ?? (payslipRecord as any).leaveBalances,
+                      employeePackage: (payslipRecord as any).employee_package ?? (payslipRecord as any).employeePackage,
+                    },
                   )}
                 />
               </div>
