@@ -256,8 +256,8 @@ export const fetchEmployeeById = createAsyncThunk(
       if (response.data) {
         return transformEmployeeFromAPI(response.data);
       }
-
-      throw new Error('Employee not found');
+      
+      return null;
     } catch (error: any) {
       throw new Error(error.message || 'Failed to fetch employee');
     }
@@ -497,6 +497,7 @@ const employeesSlice = createSlice({
         if (action.meta.requestId !== state.selectedEmployeeRequestId) return;
         state.isLoading = false;
         state.selectedEmployee = action.payload;
+        if (!action.payload) state.error = 'Employee not found';
       })
       .addCase(fetchEmployeeById.rejected, (state, action) => {
         if (action.meta.requestId !== state.selectedEmployeeRequestId) return;
