@@ -321,6 +321,14 @@ interface RunDetailProps {
   onRefresh: () => void;
 }
 
+function BackToRunsButton({ onBack }: { onBack: () => void }) {
+  return <Button variant="ghost" onClick={onBack} className="gap-1.5"><ArrowLeft className="h-4 w-4" /> Back to Runs</Button>;
+}
+
+function RunSpinner() {
+  return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+}
+
 function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh }: RunDetailProps) {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [payslipModalOpen, setPayslipModalOpen] = useState(false);
@@ -335,9 +343,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <Button variant="ghost" onClick={onBack} className="gap-1.5">
-          <ArrowLeft className="h-4 w-4" /> Back to Runs
-        </Button>
+        <BackToRunsButton onBack={onBack} />
         <div className="flex items-center gap-2 flex-wrap">
           {run.status === 'draft' && (
             <Button size="sm" variant="outline" onClick={() => onAction('submit')} disabled={!!actionLoading}>
@@ -411,9 +417,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
       </Card>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </div>
+        <RunSpinner />
       ) : payrolls.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
           <DollarSign className="h-10 w-10 mx-auto mb-3 opacity-30" />
@@ -748,12 +752,14 @@ export default function HRManagerPayroll() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   useEffect(() => {
+    viewedRunIdRef.current = selectedRunId;
     if (selectedRunId) dispatch(fetchPayrollRunById(selectedRunId));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRunId]);
 
+  const refetchIfViewed = (id: number) => viewedRunIdRef.current === id ? dispatch(fetchPayrollRunById(id)) : undefined;
+
   const navigateToRun = (id: number) => {
-    viewedRunIdRef.current = id;
     setSelectedRunId(id);
     setView('detail');
   };
@@ -773,12 +779,12 @@ export default function HRManagerPayroll() {
       toast({ title: 'Error', description: toErrorMessage(err, 'Operation failed.'), variant: 'destructive' });
     } finally {
       dispatch(fetchPayrollRuns(undefined));
-      if (viewedRunIdRef.current === runId) await dispatch(fetchPayrollRunById(runId));
+      await refetchIfViewed(runId);
       setActionLoading(null);
     }
   };
 
-  const backToRuns = () => { viewedRunIdRef.current = null; setView('list'); setSelectedRunId(null); dispatch(fetchPayrollRuns(undefined)); };
+  const backToRuns = () => { setView('list'); setSelectedRunId(null); dispatch(fetchPayrollRuns(undefined)); };
   const runFailed = selectedRunError?.runId === selectedRunId;
 
   return (
@@ -808,18 +814,12 @@ export default function HRManagerPayroll() {
           onBack={backToRuns}
           onAction={(action) => handleAction(action)}
           actionLoading={actionLoading}
-          onRefresh={() => { if (viewedRunIdRef.current === selectedRunId) dispatch(fetchPayrollRunById(selectedRunId)); }}
+          onRefresh={() => refetchIfViewed(selectedRunId)}
         />
       ) : (
         <div className="space-y-6">
-          <Button variant="ghost" onClick={backToRuns} className="gap-1.5">
-            <ArrowLeft className="h-4 w-4" /> Back to Runs
-          </Button>
-          {!runFailed && (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          )}
+          <BackToRunsButton onBack={backToRuns} />
+          {!runFailed && <RunSpinner />}
         </div>
       ))}
       <GenerateModal
