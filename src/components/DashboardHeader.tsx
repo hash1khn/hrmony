@@ -181,7 +181,6 @@ const DashboardHeader = () => {
           lastScrollY.current = currentScrollY;
           return;
         }
-        // Scroll down: hide side portions, keep middle nav as the main element
         setShowSides(false);
         setIsMobileMenuOpen(false);
       } else if (currentScrollY < lastScrollY.current - 4) {
@@ -384,7 +383,7 @@ const DashboardHeader = () => {
           transition={{ duration: 0.3, ease: "easeInOut" }}
           className="xl:hidden fixed top-16 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200/50 shadow-sm overflow-hidden"
         >
-          <div className="max-h-[calc(100dvh-4rem-1px)] overflow-y-auto overscroll-contain px-4 py-4 space-y-2">
+          <div className="max-h-[calc(100vh-4rem-1px)] supports-[height:100dvh]:max-h-[calc(100dvh-4rem-1px)] overflow-y-auto overscroll-contain px-4 py-4 space-y-2">
             {navItems.map((item) => {
               const isActive = pathname === routeMap[item];
               return (
