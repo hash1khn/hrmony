@@ -349,7 +349,7 @@ export default function HRManagerAttendance() {
       <Tabs defaultValue="self" className="space-y-6">
         <TabsList className={cn(
           "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
-          "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 min-h-10",
+          "grid grid-cols-2 lg:grid-cols-4 min-h-10",
         )}>
           <TabsTrigger value="self" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
             My attendance
