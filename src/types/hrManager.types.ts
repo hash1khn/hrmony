@@ -27,7 +27,7 @@ export interface CreateHRManagerDto {
 
 export interface UpdateHRManagerDto {
   department_id?: number;
-  position?: string;
+  position?: string | null;
   permissions?: string[];
   status?: 'Active' | 'Inactive';
 }

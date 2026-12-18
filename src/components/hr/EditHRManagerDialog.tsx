@@ -44,7 +44,7 @@ export default function EditHRManagerDialog({ manager, departments, onClose }: E
     setSaving(true);
     const result = await dispatch(updateHRManager({
       id: manager.id,
-      data: { department_id: parseInt(departmentId), position: position.trim() },
+      data: { department_id: parseInt(departmentId), position: position.trim() || null },
     }));
     setSaving(false);
     if (updateHRManager.rejected.match(result)) {

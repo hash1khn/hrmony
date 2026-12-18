@@ -133,7 +133,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         throw new Error('Selected leave type not found');
       }
 
-      const buildPolicyDto = (): CreateLeavePolicyDto => ({
+      const dto: CreateLeavePolicyDto = {
         leave_type_id: selectedLeaveType.id,
         max_carry_forward: parseInt(formData.carryOver) || undefined,
         sandwich_enabled: formData.sandwichEnabled && !formData.excludeFromSandwich,
@@ -144,10 +144,9 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
           ? formData.sandwichMode 
           : undefined,
         exclude_from_sandwich: formData.excludeFromSandwich,
-      });
+      };
 
       if (editingPolicy) {
-        const dto = buildPolicyDto();
         const updated = await dispatch(updateLeavePolicy({
           id: editingPolicy.id,
           data: {
@@ -167,9 +166,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
         return;
       }
 
-      const leavePolicyData = buildPolicyDto();
-
-      const result = await dispatch(createLeavePolicy(leavePolicyData));
+      const result = await dispatch(createLeavePolicy(dto));
       if (createLeavePolicy.rejected.match(result)) {
         throw new Error(result.error.message || 'Failed to create leave policy');
       }
@@ -310,7 +307,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
           {/* Days Allocation */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="policy-days">Days Per Year *</Label>
+              <Label htmlFor="policy-days">Days Per Year{isEdit ? '' : ' *'}</Label>
               <Input
                 id="policy-days"
                 type="number"
@@ -343,16 +340,16 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
 
           {/* Description */}
           {!isEdit && (
-          <div className="space-y-2">
-            <Label htmlFor="policy-description">Description (Optional)</Label>
-            <Textarea
-              id="policy-description"
-              placeholder="Describe the policy rules, eligibility, and any special conditions..."
-              value={formData.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-              rows={3}
-            />
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="policy-description">Description (Optional)</Label>
+              <Textarea
+                id="policy-description"
+                placeholder="Describe the policy rules, eligibility, and any special conditions..."
+                value={formData.description}
+                onChange={(e) => handleInputChange('description', e.target.value)}
+                rows={3}
+              />
+            </div>
           )}
 
           <Separator />
