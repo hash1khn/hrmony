@@ -33,26 +33,28 @@ type FieldErrors = Partial<Record<"min" | "max" | "rate" | "fixed", string>>;
 
 const MAX_FIXED = 9999999999.99;
 const DECIMALS_MESSAGE = "Use at most 2 decimal places";
+const NUMBER_MESSAGE = "Enter a valid number";
 const hasValidDecimals = (value: string) => /^-?(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(value);
+const formatError = (value: string) => (/^-?(\d+(\.\d*)?|\.\d+)$/.test(value) ? DECIMALS_MESSAGE : NUMBER_MESSAGE);
 
 function validate(min: string, max: string, rate: string, fixed: string): FieldErrors {
   const errors: FieldErrors = {};
   if (min.trim() === "") errors.min = "Min income is required";
   else if (Number(min) < 0) errors.min = "Min income cannot be negative";
-  else if (!hasValidDecimals(min.trim())) errors.min = DECIMALS_MESSAGE;
+  else if (!hasValidDecimals(min.trim())) errors.min = formatError(min.trim());
 
   if (max.trim() !== "") {
-    if (!hasValidDecimals(max.trim())) errors.max = DECIMALS_MESSAGE;
+    if (!hasValidDecimals(max.trim())) errors.max = formatError(max.trim());
     else if (!errors.min && Number(max) <= Number(min)) errors.max = "Max income must be greater than min income";
   }
 
   if (rate.trim() === "") errors.rate = "Tax rate is required";
   else if (Number(rate) < 0 || Number(rate) > 100) errors.rate = "Tax rate must be between 0 and 100";
-  else if (!hasValidDecimals(rate.trim())) errors.rate = DECIMALS_MESSAGE;
+  else if (!hasValidDecimals(rate.trim())) errors.rate = formatError(rate.trim());
 
   if (fixed.trim() !== "") {
     if (Number(fixed) < 0 || Number(fixed) > MAX_FIXED) errors.fixed = "Fixed amount must be between 0 and 9,999,999,999.99";
-    else if (!hasValidDecimals(fixed.trim())) errors.fixed = DECIMALS_MESSAGE;
+    else if (!hasValidDecimals(fixed.trim())) errors.fixed = formatError(fixed.trim());
   }
   return errors;
 }
@@ -75,9 +77,20 @@ export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSl
     setErrors({});
   }, [editing, open]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const edit = (key: keyof FieldErrors, set: (value: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    set(e.target.value);
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    const badInput = (id: string) => (form.elements.namedItem(id) as HTMLInputElement).validity.badInput;
     const found = validate(minIncome, maxIncome, taxRate, fixedAmount);
+    if (badInput("min-income")) found.min = NUMBER_MESSAGE;
+    if (badInput("max-income")) found.max = NUMBER_MESSAGE;
+    if (badInput("fixed-amount")) found.fixed = NUMBER_MESSAGE;
+    if (badInput("tax-rate")) found.rate = NUMBER_MESSAGE;
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -118,23 +131,23 @@ export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSl
         <form onSubmit={handleSubmit} noValidate className="space-y-4 py-2">
           <div className="space-y-2">
             <Label htmlFor="min-income">Min Income (PKR) *</Label>
-            <Input id="min-income" type="number" min={0} step="0.01" placeholder="e.g. 600000" value={minIncome} onChange={(e) => setMinIncome(e.target.value)} required />
+            <Input id="min-income" type="number" min={0} step="0.01" placeholder="e.g. 600000" value={minIncome} onChange={edit("min", setMinIncome)} required />
             {errors.min && <p className="text-xs text-destructive">{errors.min}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="max-income">Max Income (PKR)</Label>
-            <Input id="max-income" type="number" min={0} step="0.01" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={(e) => setMaxIncome(e.target.value)} />
+            <Input id="max-income" type="number" min={0} step="0.01" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={edit("max", setMaxIncome)} />
             {errors.max && <p className="text-xs text-destructive">{errors.max}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="fixed-amount">Fixed Amount (PKR)</Label>
-            <Input id="fixed-amount" type="number" min={0} max={MAX_FIXED} step="0.01" placeholder={editing ? "Blank = keep current" : "Blank = carry on from the slab below"} value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
+            <Input id="fixed-amount" type="number" min={0} max={MAX_FIXED} step="0.01" placeholder={editing ? "Blank = keep current" : "Blank = carry on from the slab below"} value={fixedAmount} onChange={edit("fixed", setFixedAmount)} />
             {errors.fixed && <p className="text-xs text-destructive">{errors.fixed}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="tax-rate">Tax Rate (%) *</Label>
             <div className="relative">
-              <Input id="tax-rate" type="number" min={0} max={100} step="0.01" placeholder="e.g. 5" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="pr-8" required />
+              <Input id="tax-rate" type="number" min={0} max={100} step="0.01" placeholder="e.g. 5" value={taxRate} onChange={edit("rate", setTaxRate)} className="pr-8" required />
               <Percent className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             </div>
             {errors.rate && <p className="text-xs text-destructive">{errors.rate}</p>}

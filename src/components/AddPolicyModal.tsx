@@ -57,6 +57,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [badInputs, setBadInputs] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSandwichSettings, setShowSandwichSettings] = useState(false);
   const isEdit = !!editingPolicy;
@@ -74,6 +75,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
       excludeFromSandwich: !!editingPolicy.exclude_from_sandwich,
     });
     setErrors({});
+    setBadInputs({});
     setShowSandwichSettings(true);
   }, [isOpen, editingPolicy]);
 
@@ -98,7 +100,9 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     const carryOver = formData.carryOver.trim();
     const typeAllowance = leaveTypes.find(lt => lt.id === parseInt(formData.leaveTypeId))?.annual_allowance;
     const daysLimit = isEdit ? typeAllowance : parseInt(formData.days);
-    if (/^-\d+$/.test(carryOver)) {
+    if (badInputs.carryOver) {
+      newErrors.carryOver = 'Enter a valid number';
+    } else if (/^-\d+$/.test(carryOver)) {
       newErrors.carryOver = 'Carry over days cannot be negative';
     } else if (carryOver && !isWholeNumber(carryOver)) {
       newErrors.carryOver = 'Carry over days must be a whole number';
@@ -108,7 +112,9 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
 
     if (formData.sandwichEnabled && !formData.excludeFromSandwich) {
       const minDays = formData.sandwichMinDays.trim();
-      if (/^-\d+$/.test(minDays)) {
+      if (badInputs.sandwichMinDays) {
+        newErrors.sandwichMinDays = 'Enter a valid number';
+      } else if (/^-\d+$/.test(minDays)) {
         newErrors.sandwichMinDays = 'Minimum days cannot be negative';
       } else if (minDays && !isWholeNumber(minDays)) {
         newErrors.sandwichMinDays = 'Minimum days must be a whole number';
@@ -215,6 +221,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
       excludeFromSandwich: false
     });
     setErrors({});
+    setBadInputs({});
     setIsSubmitting(false);
     setShowSandwichSettings(false);
     onClose();
@@ -244,10 +251,15 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
     }
   };
 
+  const handleNumberChange = (field: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    setBadInputs(prev => ({ ...prev, [field]: e.target.validity.badInput }));
+    handleInputChange(field, e.target.value);
+  };
+
   const selectedLeaveType = leaveTypes.find(lt => lt.id === parseInt(formData.leaveTypeId));
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={() => { if (!isSubmitting) handleClose(); }}>
       <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -331,7 +343,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                 min="0"
                 placeholder="5"
                 value={formData.carryOver}
-                onChange={(e) => handleInputChange('carryOver', e.target.value)}
+                onChange={(e) => handleNumberChange('carryOver', e)}
                 className={errors.carryOver ? 'border-red-500' : ''}
               />
               {errors.carryOver && <p className="text-sm text-red-500">{errors.carryOver}</p>}
@@ -466,7 +478,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                             min="0"
                             placeholder="2"
                             value={formData.sandwichMinDays}
-                            onChange={(e) => handleInputChange('sandwichMinDays', e.target.value)}
+                            onChange={(e) => handleNumberChange('sandwichMinDays', e)}
                             className={errors.sandwichMinDays ? 'border-red-500' : ''}
                           />
                           {errors.sandwichMinDays && (

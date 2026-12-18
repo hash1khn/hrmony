@@ -44,6 +44,7 @@ export default function AddLeaveTypeModal({
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [badInputs, setBadInputs] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isEdit = !!editingLeaveType;
 
@@ -58,6 +59,7 @@ export default function AddLeaveTypeModal({
       max_consecutive_days: editingLeaveType.max_consecutive_days?.toString() ?? '',
     });
     setErrors({});
+    setBadInputs({});
   }, [isOpen, editingLeaveType]);
 
   const validateForm = () => {
@@ -76,12 +78,16 @@ export default function AddLeaveTypeModal({
     }
 
     const allowance = formData.annual_allowance.trim();
-    if (allowance && !isWholeNumber(allowance)) {
+    if (badInputs.annual_allowance) {
+      newErrors.annual_allowance = 'Enter a valid number';
+    } else if (allowance && !isWholeNumber(allowance)) {
       newErrors.annual_allowance = 'Annual allowance must be a whole number of 0 or more';
     }
 
     const maxDays = formData.max_consecutive_days.trim();
-    if (maxDays && !isWholeNumber(maxDays)) {
+    if (badInputs.max_consecutive_days) {
+      newErrors.max_consecutive_days = 'Enter a valid number';
+    } else if (maxDays && !isWholeNumber(maxDays)) {
       newErrors.max_consecutive_days = 'Max consecutive days must be a whole number of 1 or more';
     } else if (maxDays && parseInt(maxDays) < 1) {
       newErrors.max_consecutive_days = 'Max consecutive days must be at least 1';
@@ -166,6 +172,7 @@ export default function AddLeaveTypeModal({
       max_consecutive_days: '',
     });
     setErrors({});
+    setBadInputs({});
     setIsSubmitting(false);
     onClose();
   };
@@ -179,8 +186,13 @@ export default function AddLeaveTypeModal({
     }
   };
 
+  const handleNumberChange = (field: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    setBadInputs(prev => ({ ...prev, [field]: e.target.validity.badInput }));
+    handleInputChange(field, e.target.value);
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen} onOpenChange={() => { if (!isSubmitting) handleClose(); }}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -217,7 +229,7 @@ export default function AddLeaveTypeModal({
               min="0"
               placeholder="21"
               value={formData.annual_allowance}
-              onChange={(e) => handleInputChange('annual_allowance', e.target.value)}
+              onChange={(e) => handleNumberChange('annual_allowance', e)}
               className={errors.annual_allowance ? 'border-red-500' : ''}
             />
             {errors.annual_allowance && <p className="text-sm text-red-500">{errors.annual_allowance}</p>}
@@ -235,7 +247,7 @@ export default function AddLeaveTypeModal({
               min="1"
               placeholder="10"
               value={formData.max_consecutive_days}
-              onChange={(e) => handleInputChange('max_consecutive_days', e.target.value)}
+              onChange={(e) => handleNumberChange('max_consecutive_days', e)}
               className={errors.max_consecutive_days ? 'border-red-500' : ''}
             />
             {errors.max_consecutive_days && <p className="text-sm text-red-500">{errors.max_consecutive_days}</p>}
