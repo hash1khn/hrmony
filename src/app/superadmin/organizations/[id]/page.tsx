@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrganizationProfileCard } from "@/components/superadmin/OrganizationProfileCard";
+import { OrganizationStatusActions } from "@/components/superadmin/OrganizationStatusActions";
 import { OrganizationStatusDialog } from "@/components/superadmin/OrganizationStatusDialog";
 import { OrganizationSubscriptionCard } from "@/components/superadmin/OrganizationSubscriptionCard";
 import { ApiError, apiClient } from "@/lib/api";
@@ -14,7 +15,6 @@ import { useToast } from "@/components/ui/use-toast";
 import { formatDateOnly, toLocalDateKey } from "@/lib/dateUtils";
 import {
   ORGANIZATION_STATUS_LABELS,
-  organizationStatusActions,
   organizationStatusBadgeVariant,
   type StatusAction,
 } from "@/lib/organization-status";
@@ -103,11 +103,7 @@ export default function SuperAdminOrganizationDetailPage() {
           </div>
         </div>
         <div className="flex gap-2">
-          {organizationStatusActions(details.status).map((a) => (
-            <Button key={a.label} variant={a.target === "inactive" ? "destructive" : "default"} size="sm" onClick={() => setAction(a)}>
-              {a.label}
-            </Button>
-          ))}
+          <OrganizationStatusActions status={details.status} idleVariant="default" onSelect={setAction} />
         </div>
       </div>
 

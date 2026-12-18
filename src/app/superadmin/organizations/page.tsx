@@ -10,12 +10,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
+import { OrganizationStatusActions } from "@/components/superadmin/OrganizationStatusActions";
 import { OrganizationStatusDialog } from "@/components/superadmin/OrganizationStatusDialog";
 import { apiClient } from "@/lib/api";
 import {
   describeSubscription,
   ORGANIZATION_STATUS_LABELS,
-  organizationStatusActions,
   organizationStatusBadgeVariant,
   type StatusAction,
 } from "@/lib/organization-status";
@@ -89,10 +89,18 @@ export default function SuperAdminOrganizationsPage() {
   }, [page, query, statusFilter, planFilter, reload, showError]);
 
   useEffect(() => {
+    let ignore = false;
     apiClient
       .searchOrganizations({ status: "pending", limit: 1 })
-      .then((res) => setPendingCount(res.data?.pagination?.total ?? 0))
-      .catch(() => setPendingCount(0));
+      .then((res) => {
+        if (!ignore) setPendingCount(res.data?.pagination?.total ?? 0);
+      })
+      .catch(() => {
+        if (!ignore) setPendingCount(0);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [reload]);
 
   const assignPlan = async (org: Organization, value: string) => {
@@ -238,16 +246,11 @@ export default function SuperAdminOrganizationsPage() {
                     <TableCell>{describeSubscription(org.organization_subscription)}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-2">
-                        {organizationStatusActions(org.status).map((action) => (
-                          <Button
-                            key={action.label}
-                            size="sm"
-                            variant={action.target === "inactive" ? "destructive" : "outline"}
-                            onClick={() => setTarget({ org, action })}
-                          >
-                            {action.label}
-                          </Button>
-                        ))}
+                        <OrganizationStatusActions
+                          status={org.status}
+                          idleVariant="outline"
+                          onSelect={(action) => setTarget({ org, action })}
+                        />
                         <Button asChild size="sm" variant="ghost">
                           <Link href={`/superadmin/organizations/${org.id}`}>View</Link>
                         </Button>

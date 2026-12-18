@@ -9,7 +9,6 @@ export interface OrganizationSubscriptionSummary {
 
 export interface OrganizationSubscription extends OrganizationSubscriptionSummary {
   started_at: string;
-  updated_at: string;
 }
 
 export interface OrganizationStatusChange {
@@ -28,12 +27,10 @@ export interface OrganizationDetails {
   phone: string | null;
   address: string | null;
   website: string | null;
-  logo_url: string | null;
   timezone: string | null;
   status: OrganizationStatus;
   created_at: string;
-  updated_at: string;
-  plan: { id: number; name: string; trial_days: number } | null;
+  plan: { id: number; name: string } | null;
   subdomain: string | null;
   user_count: number;
   department_count: number;
