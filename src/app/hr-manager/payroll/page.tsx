@@ -800,7 +800,7 @@ export default function HRManagerPayroll() {
           onGenerate={() => setIsGenerateModalOpen(true)}
         />
       )}
-      {view === 'detail' && selectedRunId && runFailed && <p role="alert" className="text-center py-12 text-destructive">{selectedRunError?.message}</p>}
+      {view === 'detail' && selectedRunId && runFailed && <p role="alert" className="text-center py-3 text-destructive">{selectedRunError?.message}</p>}
       {view === 'detail' && selectedRunId && (selectedRun?.id === selectedRunId ? (
         <RunDetail
           run={selectedRun}
@@ -808,7 +808,7 @@ export default function HRManagerPayroll() {
           onBack={backToRuns}
           onAction={(action) => handleAction(action)}
           actionLoading={actionLoading}
-          onRefresh={() => dispatch(fetchPayrollRunById(selectedRunId))}
+          onRefresh={() => { if (viewedRunIdRef.current === selectedRunId) dispatch(fetchPayrollRunById(selectedRunId)); }}
         />
       ) : (
         <div className="space-y-6">
