@@ -368,7 +368,7 @@ export default function EmployeeDetailPage() {
   }, [employeeId, dispatch]);
 
   // Handle loading state
-  if (isLoading || (!error && !Number.isNaN(employeeId) && selectedEmployee != null && selectedEmployee.id !== employeeId)) {
+  if (isLoading || (!error && !Number.isNaN(employeeId) && selectedEmployee?.id !== employeeId)) {
     return (
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
