@@ -95,6 +95,7 @@ function leaveBalanceRemainingDays(bal: {
 
 export default function HRManagerLeaveRequests() {
   const { themeClasses, cssVariables, role } = useTheme();
+  const searchParams = useSearchParams();
   const isAdminConsole = role === "admin";
   const { toast } = useToast();
   const dispatch = useAppDispatch();
@@ -152,7 +153,7 @@ export default function HRManagerLeaveRequests() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
-  const [selectedStatus, setSelectedStatus] = useState(useSearchParams().get("status") === "Pending" ? "Pending" : "All");
+  const [selectedStatus, setSelectedStatus] = useState(searchParams.get("status") === "Pending" ? "Pending" : "All");
   const [selectedType, setSelectedType] = useState("All");
   const [page, setPage] = useState(1);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
@@ -615,7 +616,7 @@ export default function HRManagerLeaveRequests() {
       ) : null}
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue={useSearchParams().get("tab") === "team-requests" || isAdminConsole ? "team-requests" : "my-leave"} className="space-y-6">
+      <Tabs defaultValue={searchParams.get("tab") === "team-requests" || isAdminConsole ? "team-requests" : "my-leave"} className="space-y-6">
         <TabsList
           className={cn(
             "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
