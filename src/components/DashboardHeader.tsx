@@ -382,9 +382,9 @@ const DashboardHeader = () => {
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.3, ease: "easeInOut" }}
-          className="xl:hidden fixed top-16 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200/50 shadow-sm max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain"
+          className="xl:hidden fixed top-16 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200/50 shadow-sm overflow-hidden"
         >
-          <div className="px-4 py-4 space-y-2">
+          <div className="max-h-[calc(100dvh-4rem-1px)] overflow-y-auto overscroll-contain px-4 py-4 space-y-2">
             {navItems.map((item) => {
               const isActive = pathname === routeMap[item];
               return (

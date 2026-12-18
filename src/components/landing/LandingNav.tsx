@@ -128,7 +128,7 @@ export function LandingNav() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="ml-auto hidden items-center gap-2 md:flex lg:ml-0">
           <Link
             href="/login"
             className={`rounded-full border border-[#d9dcd4] bg-white/70 px-5 py-3 text-sm font-bold text-[#0e1a20] backdrop-blur-md transition-colors hover:bg-white ${focusRing}`}
