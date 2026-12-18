@@ -735,6 +735,7 @@ export default function HRManagerPayroll() {
   const runsList = usePayrollRunsList();
   const selectedRun = useAppSelector((state) => state.payroll.selectedRun);
   const selectedRunLoading = useAppSelector((state) => state.payroll.selectedRunLoading);
+  const selectedRunError = useAppSelector((state) => state.payroll.selectedRunError);
 
   useEffect(() => {
     dispatch(fetchPayrollRuns(undefined));
@@ -775,24 +776,7 @@ export default function HRManagerPayroll() {
     }
   };
 
-  const emptyRun: PayrollRun = {
-    id: selectedRunId ?? 0,
-    organization_id: 0,
-    year: 0,
-    month: 0,
-    period_start: '',
-    period_end: '',
-    status: 'draft',
-    created_by: 0,
-    submitted_at: null,
-    released_at: null,
-    released_by: null,
-    cancelled_at: null,
-    loans_deducted_at: null,
-    notes: null,
-    created_at: '',
-    payrolls: [],
-  };
+  const backToRuns = () => { setView('list'); setSelectedRunId(null); dispatch(fetchPayrollRuns(undefined)); };
 
   return (
     <motion.div
@@ -813,16 +797,29 @@ export default function HRManagerPayroll() {
           onGenerate={() => setIsGenerateModalOpen(true)}
         />
       )}
-      {view === 'detail' && selectedRunId && (
+      {view === 'detail' && selectedRunId && (selectedRun?.id === selectedRunId ? (
         <RunDetail
-          run={selectedRun ?? emptyRun}
+          run={selectedRun}
           isLoading={selectedRunLoading}
-          onBack={() => { setView('list'); setSelectedRunId(null); dispatch(fetchPayrollRuns(undefined)); }}
+          onBack={backToRuns}
           onAction={(action) => handleAction(action)}
           actionLoading={actionLoading}
           onRefresh={() => dispatch(fetchPayrollRunById(selectedRunId))}
         />
-      )}
+      ) : (
+        <div className="space-y-6">
+          <Button variant="ghost" onClick={backToRuns} className="gap-1.5">
+            <ArrowLeft className="h-4 w-4" /> Back to Runs
+          </Button>
+          {selectedRunError?.runId === selectedRunId ? (
+            <p role="alert" className="text-center py-12 text-destructive">{selectedRunError.message}</p>
+          ) : (
+            <div className="flex justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          )}
+        </div>
+      ))}
       <GenerateModal
         open={isGenerateModalOpen}
         onClose={() => setIsGenerateModalOpen(false)}

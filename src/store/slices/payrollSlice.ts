@@ -32,6 +32,8 @@ export interface PayrollState {
   runsRequestId: string | null;
   selectedRun: PayrollRun | null;
   selectedRunLoading: boolean;
+  selectedRunRequestId: string | null;
+  selectedRunError: { runId: number; message: string } | null;
   pagination: PayrollPagination | null;
   myPagination: PayrollPagination | null;
   isLoading: boolean;
@@ -60,6 +62,8 @@ const initialState: PayrollState = {
   runsRequestId: null,
   selectedRun: null,
   selectedRunLoading: false,
+  selectedRunRequestId: null,
+  selectedRunError: null,
   pagination: null,
   myPagination: null,
   isLoading: false,
@@ -480,15 +484,21 @@ const payrollSlice = createSlice({
         state.error = (action.payload as string) ?? 'Failed to fetch payroll runs';
       })
 
-      .addCase(fetchPayrollRunById.pending, (state) => {
+      .addCase(fetchPayrollRunById.pending, (state, action) => {
         state.selectedRunLoading = true;
+        state.selectedRunRequestId = action.meta.requestId;
+        state.selectedRunError = null;
       })
       .addCase(fetchPayrollRunById.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.selectedRunRequestId) return;
         state.selectedRunLoading = false;
         state.selectedRun = action.payload;
+        if (!action.payload) state.selectedRunError = { runId: action.meta.arg, message: 'Payroll run not found' };
       })
-      .addCase(fetchPayrollRunById.rejected, (state) => {
+      .addCase(fetchPayrollRunById.rejected, (state, action) => {
+        if (action.meta.requestId !== state.selectedRunRequestId) return;
         state.selectedRunLoading = false;
+        state.selectedRunError = { runId: action.meta.arg, message: (action.payload as string) ?? 'Failed to fetch payroll run' };
       })
 
       .addCase(createPayrollRun.rejected, (state, action) => {
