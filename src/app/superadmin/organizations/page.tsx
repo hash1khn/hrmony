@@ -60,6 +60,7 @@ export default function SuperAdminOrganizationsPage() {
   }, [showError]);
 
   useEffect(() => {
+    let ignore = false;
     setLoading(true);
     apiClient
       .searchOrganizations({
@@ -70,11 +71,21 @@ export default function SuperAdminOrganizationsPage() {
         plan_id: planFilter === ALL ? undefined : Number(planFilter),
       })
       .then((res) => {
+        if (ignore) return;
+        const total = res.data?.pagination?.pages ?? 1;
         setOrganizations(res.data?.items ?? []);
-        setPages(res.data?.pagination?.pages ?? 1);
+        setPages(total);
+        if (total < page) setPage(Math.max(1, total));
       })
-      .catch((err) => showError("Could not load organizations", err))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (!ignore) showError("Could not load organizations", err);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [page, query, statusFilter, planFilter, reload, showError]);
 
   useEffect(() => {
@@ -117,7 +128,12 @@ export default function SuperAdminOrganizationsPage() {
           <span>
             {pendingCount} {pendingCount === 1 ? "organization" : "organizations"} awaiting approval
           </span>
-          <Button size="sm" onClick={() => changeFilter(setStatusFilter)("pending")}>
+          <Button size="sm" onClick={() => {
+              setSearch("");
+              setQuery("");
+              setPlanFilter(ALL);
+              changeFilter(setStatusFilter)("pending");
+            }}>
             Review
           </Button>
         </div>

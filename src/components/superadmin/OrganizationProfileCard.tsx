@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
-import { formatDateOnly } from "@/lib/dateUtils";
+import { formatDateOnly, toLocalDateKey } from "@/lib/dateUtils";
 import type { OrganizationDetails } from "@/types/organization.types";
 
 interface Props {
@@ -122,7 +122,7 @@ export function OrganizationProfileCard({ organization, onSaved }: Props) {
               ["Website", organization.website],
               ["Timezone", organization.timezone],
               ["Subdomain", organization.subdomain],
-              ["Created", formatDateOnly(organization.created_at)],
+              ["Created", formatDateOnly(toLocalDateKey(organization.created_at))],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-muted-foreground">{label}</dt>

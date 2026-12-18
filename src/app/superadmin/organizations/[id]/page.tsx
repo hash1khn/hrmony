@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,8 @@ import { OrganizationProfileCard } from "@/components/superadmin/OrganizationPro
 import { OrganizationStatusDialog } from "@/components/superadmin/OrganizationStatusDialog";
 import { OrganizationSubscriptionCard } from "@/components/superadmin/OrganizationSubscriptionCard";
 import { ApiError, apiClient } from "@/lib/api";
-import { formatDateOnly } from "@/lib/dateUtils";
+import { useToast } from "@/components/ui/use-toast";
+import { formatDateOnly, toLocalDateKey } from "@/lib/dateUtils";
 import {
   ORGANIZATION_STATUS_LABELS,
   organizationStatusActions,
@@ -34,6 +35,8 @@ export default function SuperAdminOrganizationDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(id === null);
   const [action, setAction] = useState<StatusAction | null>(null);
+  const { toast } = useToast();
+  const loaded = useRef(false);
 
   const load = useCallback(async () => {
     if (id === null) return;
@@ -41,14 +44,17 @@ export default function SuperAdminOrganizationDetailPage() {
     try {
       const res = await apiClient.getOrganizationDetails(id);
       setDetails(res.data ?? null);
+      loaded.current = !!res.data;
       setNotFound(false);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) setNotFound(true);
-      else setError(err instanceof Error ? err.message : "Could not load organization");
+      const message = err instanceof Error ? err.message : "Could not load organization";
+      if (loaded.current) toast({ title: "Could not refresh organization", description: message, variant: "destructive" });
+      else if (err instanceof ApiError && err.status === 404) setNotFound(true);
+      else setError(message);
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, toast]);
 
   useEffect(() => {
     load();
@@ -140,7 +146,7 @@ export default function SuperAdminOrganizationDetailPage() {
             <ul className="space-y-3 text-sm">
               {details.status_history.map((h) => (
                 <li key={h.id} className="flex flex-wrap gap-x-3 gap-y-1">
-                  <span className="text-muted-foreground">{formatDateOnly(h.changed_at)}</span>
+                  <span className="text-muted-foreground">{formatDateOnly(toLocalDateKey(h.changed_at))}</span>
                   <span className="font-medium">{`${ORGANIZATION_STATUS_LABELS[h.from_status]} → ${ORGANIZATION_STATUS_LABELS[h.to_status]}`}</span>
                   <span>{h.reason || "-"}</span>
                   <span className="text-muted-foreground">{`by ${changedBy(h.changed_by)}`}</span>
