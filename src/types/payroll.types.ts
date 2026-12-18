@@ -159,6 +159,11 @@ export interface PayslipViewModel {
   /* Section 8 – Net Salary */
   grossSalary: number;
   netSalary: number;
+
+  /* Optional metadata */
+  status?: PayrollStatus;
+  paidDate?: string | null;
+  notes?: string | null;
 }
 
 export interface CreatePayrollDto {

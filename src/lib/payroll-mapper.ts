@@ -179,5 +179,8 @@ export function mapToPayslipViewModel(
     totalDeductions: payroll.total_deductions ?? payroll.deductions,
     grossSalary: payroll.gross_salary,
     netSalary: payroll.net_salary,
+    status: payroll.status,
+    paidDate: payroll.paid_date ?? null,
+    notes: payroll.notes ?? null,
   };
 }

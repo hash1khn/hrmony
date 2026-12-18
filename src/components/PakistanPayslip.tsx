@@ -102,8 +102,9 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
       </div>
 
       {/* Attendance Summary */}
-      <div className="border-b border-border px-6 py-5 print:break-inside-avoid print:px-4 print:py-3">
-        <SectionHeading title="Attendance Summary" />
+      {hasAttendanceData(data) && (
+        <div className="border-b border-border px-6 py-5 print:break-inside-avoid print:px-4 print:py-3">
+          <SectionHeading title="Attendance Summary" />
         <dl className="mt-3 grid grid-cols-2 print:mt-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
           <AttendanceStat label="Total Days" value={data.attendanceSummary.totalDays} />
           <AttendanceStat label="Present" value={data.attendanceSummary.present} />
@@ -115,7 +116,8 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
           <AttendanceStat label="Paid Leaves" value={data.attendanceSummary.paidLeaves} />
           <AttendanceStat label="Unpaid Leaves" value={data.attendanceSummary.unpaidLeaves} tone="negative" />
         </dl>
-      </div>
+        </div>
+      )}
 
       {/* Leave Balance */}
       {data.leaveBalances.length > 0 && (
@@ -250,11 +252,51 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
         </div>
       </div>
 
+      {(data.paidDate || data.status || data.notes) && (
+        <div className="border-t border-border px-6 py-4 print:break-inside-avoid print:px-4 print:py-3">
+          <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+            {data.status && (
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Status</p>
+                <p className="mt-1 font-medium capitalize text-foreground">{data.status}</p>
+              </div>
+            )}
+            {data.paidDate && (
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Paid Date</p>
+                <p className="mt-1 font-medium text-foreground">{new Date(data.paidDate).toLocaleDateString()}</p>
+              </div>
+            )}
+            {data.notes && (
+              <div className={data.status || data.paidDate ? 'sm:col-span-3' : ''}>
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Notes</p>
+                <p className="mt-1 text-foreground">{data.notes}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="border-t border-border px-6 py-4 text-center text-xs text-muted-foreground print:py-3">
         This is a computer-generated payslip and does not require a signature.
       </div>
     </div>
   );
+}
+
+function hasAttendanceData(data: PayslipViewModel): boolean {
+  const a = data.attendanceSummary;
+  return [
+    a.totalDays,
+    a.present,
+    a.absent,
+    a.late,
+    a.halfDay,
+    a.onLeave,
+    a.paidHalfDays,
+    a.paidLeaves,
+    a.unpaidLeaves,
+  ].some((v) => v > 0);
 }
 
 /* Helper sub-components */
@@ -304,5 +346,6 @@ function AttendanceStat({
     </div>
   );
 }
+
 
 
