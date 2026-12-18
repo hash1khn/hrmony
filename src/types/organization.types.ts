@@ -6,6 +6,7 @@ export interface Organization {
   phone?: string;
   email?: string;
   website?: string;
+  timezone?: string;
   plan_id?: number | null;
   status?: 'active' | 'inactive' | 'pending';
   created_at: string;
@@ -23,6 +24,7 @@ export interface UpdateOrganizationDto {
   phone?: string;
   email?: string;
   website?: string;
+  timezone?: string;
   plan_id?: number | null;
 }
 

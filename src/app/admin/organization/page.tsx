@@ -114,7 +114,8 @@ export default function OrganizationSetup() {
     address: '',
     phone: '',
     email: '',
-    website: ''
+    website: '',
+    timezone: ''
   });
 
   // Update company profile when organization data is loaded
@@ -126,10 +127,17 @@ export default function OrganizationSetup() {
         address: organization.address || '',
         phone: organization.phone || '',
         email: organization.email || '',
-        website: organization.website || ''
+        website: organization.website || '',
+        timezone: organization.timezone || ''
       });
     }
   }, [organization]);
+
+  const timezoneOptions = useMemo(() => {
+    if (typeof organization?.timezone !== 'string') return [];
+    const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [companyProfile.timezone];
+    return zones.includes(companyProfile.timezone) || !companyProfile.timezone ? zones : [companyProfile.timezone, ...zones];
+  }, [companyProfile.timezone, organization?.timezone]);
 
   // Memoize query objects to prevent unnecessary re-renders
   const shiftsQuery = useMemo(() => ({ page: 1, limit: 100 }), []);
@@ -601,6 +609,7 @@ export default function OrganizationSetup() {
         phone: companyProfile.phone,
         email: companyProfile.email,
         website: companyProfile.website,
+        ...(typeof organization.timezone === 'string' && { timezone: companyProfile.timezone }),
       }}));
       if (updateOrganizationThunk.rejected.match(result)) {
         throw new Error(result.payload as string);
@@ -800,6 +809,22 @@ export default function OrganizationSetup() {
                         disabled={organizationLoading}
                       />
                     </div>
+                    {typeof organization?.timezone === 'string' && (
+                      <div className="space-y-2">
+                        <Label htmlFor="company-timezone">Timezone</Label>
+                        <select
+                          id="company-timezone"
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                          value={companyProfile.timezone}
+                          onChange={(e) => setCompanyProfile({...companyProfile, timezone: e.target.value})}
+                          disabled={organizationLoading}
+                        >
+                          {timezoneOptions.map((tz) => (
+                            <option key={tz} value={tz}>{tz}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="company-address">Address</Label>

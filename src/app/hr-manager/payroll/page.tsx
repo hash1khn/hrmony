@@ -63,9 +63,17 @@ import {
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
-import { canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
+import {
+  PayrollRunsFilters,
+  PayrollRunsListMessage,
+  PayrollRunsPager,
+  hasRunsListMessage,
+  usePayrollRunsList,
+  type PayrollRunsList,
+} from '@/components/payroll/PayrollRunsListControls';
 import type {
   PayrollRun,
   PayrollRunSummaryItem,
@@ -87,15 +95,15 @@ const fmt = (n: number) =>
 function RunStatusBadge({ status }: { status: PayrollRunStatus }) {
   switch (status) {
     case 'draft':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">Draft</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'in_review':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">In Review</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'released':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Released</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'paid':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">Paid</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'cancelled':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">Cancelled</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     default:
       return <Badge variant="outline">{status}</Badge>;
   }
@@ -495,8 +503,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
 
 // ─── Runs List View ───────────────────────────────────────────────────────────
 interface RunsListProps {
-  runs: PayrollRun[];
-  isLoading: boolean;
+  list: PayrollRunsList;
   onViewRun: (id: number) => void;
   onSubmit: (id: number) => void;
   onRelease: (id: number) => void;
@@ -506,7 +513,8 @@ interface RunsListProps {
   onGenerate: () => void;
 }
 
-function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
+function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
+  const { runs, loading: isLoading } = list;
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -517,8 +525,12 @@ function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, o
         <Button onClick={onGenerate}><Plus className="mr-2 h-4 w-4" /> Generate Payroll</Button>
       </div>
 
+      <PayrollRunsFilters list={list} />
+
       {isLoading && runs.length === 0 ? (
         <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+      ) : hasRunsListMessage(list) ? (
+        <PayrollRunsListMessage list={list} />
       ) : runs.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
@@ -600,6 +612,7 @@ function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, o
           </CardContent>
         </Card>
       )}
+      <PayrollRunsPager list={list} />
     </div>
   );
 }
@@ -719,8 +732,7 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
 export default function HRManagerPayroll() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const runs = useAppSelector((state) => state.payroll.runs) ?? [];
-  const isLoading = useAppSelector((state) => state.payroll.runsLoading);
+  const runsList = usePayrollRunsList();
   const selectedRun = useAppSelector((state) => state.payroll.selectedRun);
   const selectedRunLoading = useAppSelector((state) => state.payroll.selectedRunLoading);
 
@@ -791,8 +803,7 @@ export default function HRManagerPayroll() {
     >
       {view === 'list' && (
         <RunsList
-          runs={runs}
-          isLoading={isLoading}
+          list={runsList}
           onViewRun={navigateToRun}
           onSubmit={(id) => handleAction('submit', id)}
           onRelease={(id) => handleAction('release', id)}
