@@ -15,6 +15,7 @@ import {
   MoreHorizontal,
   Trash2,
   RefreshCw,
+  Printer,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -298,13 +299,31 @@ function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Payslip Preview</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>Payslip Preview</DialogTitle>
+          <DialogDescription>
+            {employee.employeeName ?? `Employee #${employee.employee_id}`}
+          </DialogDescription>
+        </DialogHeader>
         {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          <div className="flex justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
         ) : payslip ? (
-          <PakistanPayslip data={payslip} />
+          <>
+            <div id="payslip-print-area">
+              <PakistanPayslip data={payslip} />
+            </div>
+            <div className="flex justify-end gap-2 border-t pt-4">
+              <Button variant="outline" onClick={onClose}>Close</Button>
+              <Button onClick={() => window.print()}>
+                <Printer className="mr-2 h-4 w-4" />
+                Print / Download PDF
+              </Button>
+            </div>
+          </>
         ) : (
-          <p className="text-center text-muted-foreground py-8">Could not load payslip data.</p>
+          <p className="py-8 text-center text-muted-foreground">Could not load payslip data.</p>
         )}
       </DialogContent>
     </Dialog>
