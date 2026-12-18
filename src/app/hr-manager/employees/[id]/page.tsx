@@ -362,13 +362,13 @@ export default function EmployeeDetailPage() {
 
   // Fetch employee data when component mounts
   useEffect(() => {
-    if (employeeId && !isNaN(employeeId)) {
+    if (!Number.isNaN(employeeId)) {
       dispatch(fetchEmployeeById(employeeId));
     }
   }, [employeeId, dispatch]);
 
   // Handle loading state
-  if (isLoading || (!error && !Number.isNaN(employeeId) && selectedEmployee?.id !== employeeId)) {
+  if (isLoading || (!error && !Number.isNaN(employeeId) && selectedEmployee != null && selectedEmployee.id !== employeeId)) {
     return (
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
@@ -382,7 +382,7 @@ export default function EmployeeDetailPage() {
   }
 
   // Handle error state
-  if (error || !selectedEmployee) {
+  if (error || !selectedEmployee || selectedEmployee.id !== employeeId) {
     return (
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
