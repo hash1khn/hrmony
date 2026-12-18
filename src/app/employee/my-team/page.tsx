@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { motion } from "framer-motion";
 import {
   Card,
@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/data-states";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiClient } from "@/lib/api";
+import { toErrorMessage } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyEmployee } from "@/store/slices/employeesSlice";
@@ -220,20 +221,25 @@ export default function MyTeamPage() {
     dispatch(fetchMyEmployee());
   }, [dispatch]);
 
+  const latestCall = useRef(0);
+
   const fetchTeam = async () => {
+    const call = ++latestCall.current;
     setLoading(true);
     setLoadError(null);
     try {
       const res = await apiClient.getMyTeamAttendance();
+      if (call !== latestCall.current) return;
       setMembers((res.data as any)?.members ?? []);
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Could not fetch team attendance.";
+      if (call !== latestCall.current) return;
+      const message = toErrorMessage(e, "Could not fetch team attendance.");
       setLoadError(message);
       if (members.length > 0) {
         toast({ title: "Failed to load team", description: message, variant: "destructive" });
       }
     } finally {
-      setLoading(false);
+      if (call === latestCall.current) setLoading(false);
     }
   };
 

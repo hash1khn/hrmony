@@ -44,7 +44,7 @@ export function ErrorState({
       <AlertCircle className="h-10 w-10 text-destructive" aria-hidden="true" />
       <p className="font-medium text-foreground">{title}</p>
       {description && <p className="text-sm text-muted-foreground">{description}</p>}
-      <Button variant="outline" size="sm" onClick={onRetry}>
+      <Button variant="outline" size="sm" className="rounded-full" onClick={onRetry}>
         Retry
       </Button>
     </div>

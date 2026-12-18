@@ -126,11 +126,9 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       typeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (request.reason ?? "").toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus =
-      !selectedStatus ||
       selectedStatus === "All" ||
       (request.status ?? "").toLowerCase() === selectedStatus.toLowerCase();
-    const matchesType =
-      !selectedType || selectedType === "All" || typeName === selectedType;
+    const matchesType = selectedType === "All" || typeName === selectedType;
     return matchesSearch && matchesStatus && matchesType;
   });
 
@@ -282,7 +280,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
             New request
           </Button>
         </CardHeader>
-        {compact ? (
+        {compact && !(myLeavesError && myLeaveBalancesError) ? (
           <CardContent className="flex flex-wrap gap-4 border-t border-white/20 bg-white/25 pt-4 text-sm text-muted-foreground backdrop-blur-sm">
             {!myLeavesError && (
               <>
@@ -334,7 +332,10 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                     />
                   </div>
                   <Select value={selectedType} onValueChange={setSelectedType} disabled={leaveTypesLoading}>
-                    <SelectTrigger aria-label="Filter by leave type" className="w-full sm:w-[180px]">
+                    <SelectTrigger
+                      aria-label="Filter by leave type"
+                      className="w-full rounded-xl border-white/30 bg-white/50 shadow-sm backdrop-blur-sm sm:w-[180px]"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -346,7 +347,10 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                     </SelectContent>
                   </Select>
                   <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                    <SelectTrigger aria-label="Filter by status" className="w-full sm:w-[180px]">
+                    <SelectTrigger
+                      aria-label="Filter by status"
+                      className="w-full rounded-xl border-white/30 bg-white/50 shadow-sm backdrop-blur-sm sm:w-[180px]"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -358,9 +362,11 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                     </SelectContent>
                   </Select>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Showing {filteredRequests.length} of {totalRequests} requests
-                </p>
+                {!myLeavesError && (
+                  <p className="text-sm text-muted-foreground">
+                    Showing {filteredRequests.length} of {totalRequests} requests
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>

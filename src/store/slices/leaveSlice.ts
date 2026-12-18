@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { apiClient } from '@/lib/api';
+import { toErrorMessage } from '@/lib/utils';
 import {
   LeaveType,
   CreateLeaveTypeDto,
@@ -569,7 +570,7 @@ const leaveSlice = createSlice({
       })
       .addCase(fetchMyLeaves.rejected, (state, action) => {
         state.myLeavesLoading = false;
-        state.myLeavesError = (action.payload as string) ?? action.error.message ?? 'Failed to fetch leaves';
+        state.myLeavesError = toErrorMessage(action.payload, 'Failed to fetch leaves');
       });
 
     // submitLeaveRequest
@@ -601,8 +602,7 @@ const leaveSlice = createSlice({
       })
       .addCase(fetchMyLeaveBalances.rejected, (state, action) => {
         state.myLeaveBalancesLoading = false;
-        state.myLeaveBalancesError =
-          (action.payload as string) ?? action.error.message ?? 'Failed to fetch leave balances';
+        state.myLeaveBalancesError = toErrorMessage(action.payload, 'Failed to fetch leave balances');
       });
 
     // approveLeaveRequest — no state mutation needed; component refetches after dispatch
