@@ -14,7 +14,7 @@ import { Organization, UpdateOrganizationDto } from '@/types/organization.types'
 const LEAVE_MESSAGE = 'You have unsaved changes to the company profile. Leave without saving?';
 
 const toProfile = (org: Organization | null) => ({
-  name: org?.name ?? '',
+  name: (org?.name ?? '').trim(),
   address: org?.address ?? '',
   phone: org?.phone ?? '',
   email: org?.email ?? '',
@@ -25,7 +25,7 @@ const toProfile = (org: Organization | null) => ({
 export function CompanyProfileCard() {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
-  const { organization } = useAppSelector((state) => state.organization);
+  const organization = useAppSelector((state) => state.organization.organization);
   const saved = useMemo(() => toProfile(organization), [organization]);
   const [profile, setProfile] = useState(saved);
   const [saving, setSaving] = useState(false);
@@ -242,7 +242,7 @@ export function CompanyProfileCard() {
               <Button
                 className="bg-primary hover:bg-primary/90"
                 onClick={handleSave}
-                disabled={!organization || saving || !dirty || nameInvalid}
+                disabled={saving || !dirty || nameInvalid}
               >
                 {saving ? (
                   <>
