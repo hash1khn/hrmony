@@ -27,9 +27,11 @@ export interface LeaveState {
   // Employee own leaves
   myLeaves: any[];
   myLeavesLoading: boolean;
+  myLeavesError: string | null;
   myLeavesPagination: { page: number; limit: number; total: number; pages: number };
   myLeaveBalances: any[];
   myLeaveBalancesLoading: boolean;
+  myLeaveBalancesError: string | null;
 }
 
 const initialState: LeaveState = {
@@ -45,9 +47,11 @@ const initialState: LeaveState = {
   error: null,
   myLeaves: [],
   myLeavesLoading: false,
+  myLeavesError: null,
   myLeavesPagination: { page: 1, limit: 10, total: 0, pages: 0 },
   myLeaveBalances: [],
   myLeaveBalancesLoading: false,
+  myLeaveBalancesError: null,
 };
 
 // ─── Leave Type Thunks ────────────────────────────────────────────────────────
@@ -551,15 +555,22 @@ const leaveSlice = createSlice({
 
     // fetchMyLeaves
     builder
-      .addCase(fetchMyLeaves.pending, (state) => { state.myLeavesLoading = true; })
+      .addCase(fetchMyLeaves.pending, (state) => {
+        state.myLeavesLoading = true;
+        state.myLeavesError = null;
+      })
       .addCase(fetchMyLeaves.fulfilled, (state, action) => {
         state.myLeavesLoading = false;
+        state.myLeavesError = null;
         state.myLeaves = action.payload.items ?? [];
         if (action.payload.pagination) {
           state.myLeavesPagination = action.payload.pagination;
         }
       })
-      .addCase(fetchMyLeaves.rejected, (state) => { state.myLeavesLoading = false; });
+      .addCase(fetchMyLeaves.rejected, (state, action) => {
+        state.myLeavesLoading = false;
+        state.myLeavesError = (action.payload as string) ?? action.error.message ?? 'Failed to fetch leaves';
+      });
 
     // submitLeaveRequest
     builder
@@ -579,12 +590,20 @@ const leaveSlice = createSlice({
 
     // fetchMyLeaveBalances
     builder
-      .addCase(fetchMyLeaveBalances.pending, (state) => { state.myLeaveBalancesLoading = true; })
+      .addCase(fetchMyLeaveBalances.pending, (state) => {
+        state.myLeaveBalancesLoading = true;
+        state.myLeaveBalancesError = null;
+      })
       .addCase(fetchMyLeaveBalances.fulfilled, (state, action) => {
         state.myLeaveBalancesLoading = false;
+        state.myLeaveBalancesError = null;
         state.myLeaveBalances = action.payload;
       })
-      .addCase(fetchMyLeaveBalances.rejected, (state) => { state.myLeaveBalancesLoading = false; });
+      .addCase(fetchMyLeaveBalances.rejected, (state, action) => {
+        state.myLeaveBalancesLoading = false;
+        state.myLeaveBalancesError =
+          (action.payload as string) ?? action.error.message ?? 'Failed to fetch leave balances';
+      });
 
     // approveLeaveRequest — no state mutation needed; component refetches after dispatch
     builder

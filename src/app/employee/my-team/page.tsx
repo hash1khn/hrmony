@@ -23,12 +23,13 @@ import {
   CalendarOff,
   Moon,
   HelpCircle,
-  Loader2,
   LogIn,
   LogOut,
   Timer,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/data-states";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiClient } from "@/lib/api";
 import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -205,6 +206,7 @@ export default function MyTeamPage() {
 
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -220,15 +222,16 @@ export default function MyTeamPage() {
 
   const fetchTeam = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await apiClient.getMyTeamAttendance();
       setMembers((res.data as any)?.members ?? []);
     } catch (e) {
-      toast({
-        title: "Failed to load team",
-        description: e instanceof Error ? e.message : "Could not fetch team attendance.",
-        variant: "destructive",
-      });
+      const message = e instanceof Error ? e.message : "Could not fetch team attendance.";
+      setLoadError(message);
+      if (members.length > 0) {
+        toast({ title: "Failed to load team", description: message, variant: "destructive" });
+      }
     } finally {
       setLoading(false);
     }
@@ -280,11 +283,7 @@ export default function MyTeamPage() {
   }, [members, search, statusFilter]);
 
   if (myEmployeeLoading || (loading && members.length === 0)) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <LoadingState label="Loading your team..." />;
   }
 
   return (
@@ -312,14 +311,20 @@ export default function MyTeamPage() {
         </Button>
       </motion.div>
 
-      {members.length === 0 && !loading ? (
+      {loadError && members.length === 0 ? (
         <Card>
-          <CardContent className="py-16 text-center">
-            <Users className="h-12 w-12 mx-auto mb-3 opacity-30" />
-            <p className="text-muted-foreground">No direct reports found.</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Employees assigned to you as manager will appear here.
-            </p>
+          <CardContent>
+            <ErrorState title="Could not load your team." description={loadError} onRetry={() => void fetchTeam()} />
+          </CardContent>
+        </Card>
+      ) : members.length === 0 && !loading ? (
+        <Card>
+          <CardContent>
+            <EmptyState
+              icon={Users}
+              title="No direct reports yet"
+              description="Employees assigned to you as manager will appear here."
+            />
           </CardContent>
         </Card>
       ) : (
@@ -353,22 +358,27 @@ export default function MyTeamPage() {
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
-                <select
-                  className="rounded-md border border-input bg-background px-3 py-2 text-sm min-w-[150px]"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  {statusOptions.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger aria-label="Filter by status" className="w-full sm:w-[180px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {statusOptions.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </CardContent>
           </Card>
 
           {/* Member cards grid */}
           {filtered.length === 0 ? (
-            <p className="text-center text-muted-foreground py-10">No team members match your filter.</p>
+            <EmptyState
+              icon={Search}
+              title="No team members match your filter"
+              description="Change the search or the status filter."
+            />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {filtered.map((member, i) => (
