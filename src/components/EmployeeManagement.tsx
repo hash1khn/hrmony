@@ -164,14 +164,14 @@ export default function EmployeeManagement({
   }, []);
 
   // Navigation function - Fetch employee details and navigate
-  const handleViewEmployee = async (employeeId: number) => {
+  const handleViewEmployee = async (employeeId: number, edit = false) => {
     try {
       // Fetch employee details from API using Redux
       const employee = await dispatch(fetchEmployeeById(employeeId)).unwrap();
       if (employee) {
         dispatch(setSelectedEmployee(employee));
         // Navigate based on user role
-        const route = `/hr-manager/employees/${employeeId}`;
+        const route = `/hr-manager/employees/${employeeId}${edit ? '?edit=1' : ''}`;
         router.push(route);
       } else {
         toast({
@@ -756,14 +756,9 @@ export default function EmployeeManagement({
                             <Eye className="w-4 h-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleViewEmployee(employee.id, true)}>
                             <Edit className="w-4 h-4 mr-2" />
                             Edit Details
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem>
-                            <Download className="w-4 h-4 mr-2" />
-                            Export Data
                           </DropdownMenuItem>
                           <DropdownMenuItem 
                             className="text-red-600"

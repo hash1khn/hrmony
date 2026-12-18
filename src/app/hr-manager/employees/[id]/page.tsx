@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchEmployeeById, setSelectedEmployee, updateEmployee, deleteEmployee } from '@/store/slices/employeesSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
@@ -306,6 +306,7 @@ const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.Com
 export default function EmployeeDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const { user } = useAuth();
@@ -366,6 +367,13 @@ export default function EmployeeDetailPage() {
       dispatch(fetchEmployeeById(employeeId));
     }
   }, [employeeId, dispatch]);
+
+  useEffect(() => {
+    if (searchParams.get('edit') === '1' && selectedEmployee?.id === employeeId) {
+      setShowEditDialog(true);
+      router.replace(`/hr-manager/employees/${employeeId}`);
+    }
+  }, [searchParams, selectedEmployee?.id, employeeId, router]);
 
   // Handle loading state
   if (isLoading) {
