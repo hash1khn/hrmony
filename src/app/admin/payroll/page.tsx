@@ -100,7 +100,7 @@ import {
 } from '@/components/payroll/PayrollRunsListControls';
 import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, mapToPayslipViewModel, revertLabel } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
-import PakistanPayslip from '@/components/PakistanPayslip';
+import PakistanPayslip, { printPayslipElement } from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
 
 export default function AdminPayroll() {
@@ -1692,7 +1692,7 @@ export default function AdminPayroll() {
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t" data-payslip-modal-actions>
                 <Button variant="outline" onClick={() => setShowPayslipModal(false)}>Close</Button>
-                <Button onClick={() => window.print()}>
+                <Button onClick={() => printPayslipElement('payslip-print-area')}>
                   <Printer className="w-4 h-4 mr-2" />
                   Print / Download PDF
                 </Button>

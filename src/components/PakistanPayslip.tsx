@@ -15,14 +15,63 @@ function fmt(amount: number): string {
   })}`;
 }
 
+export function printPayslipElement(elementId = 'payslip-print-area') {
+  const el = document.getElementById(elementId);
+  if (!el) {
+    window.print();
+    return;
+  }
+
+  const printWindow = window.open('', '_blank', 'width=900,height=700');
+  if (!printWindow) {
+    window.print();
+    return;
+  }
+
+  const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+    .map((node) => node.outerHTML)
+    .join('\n');
+
+  printWindow.document.write(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Payslip</title>
+    ${styles}
+    <style>
+      @page { size: A4; margin: 12mm; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    </style>
+  </head>
+  <body>${el.innerHTML}</body>
+</html>`);
+  printWindow.document.close();
+
+  setTimeout(() => {
+    printWindow.focus();
+    printWindow.print();
+    printWindow.close();
+  }, 600);
+}
+
 export default function PakistanPayslip({ data }: PakistanPayslipProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-background text-foreground text-sm print:rounded-none print:border-0 print:shadow-none">
+    <div className="overflow-hidden rounded-xl border border-border border-t-4 border-t-primary bg-background text-foreground text-sm print:rounded-none print:shadow-none print:[print-color-adjust:exact] print:[-webkit-print-color-adjust:exact]">
       {/* Header */}
       <div className="border-b border-border bg-muted/30 px-6 py-5 print:bg-transparent">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               Pay Slip
             </p>
             <h1 className="mt-1 text-xl font-semibold tracking-tight text-foreground">
@@ -179,9 +228,9 @@ export default function PakistanPayslip({ data }: PakistanPayslipProps) {
 
       {/* Net Salary */}
       <div className="px-6 py-5 print:break-inside-avoid print:px-4 print:py-3">
-        <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 px-5 py-4 sm:flex-row sm:items-center sm:justify-between print:bg-transparent">
+        <div className="flex flex-col gap-4 rounded-lg border border-primary/20 bg-primary/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between print:bg-transparent">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
               Net Salary
             </p>
             <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-foreground">

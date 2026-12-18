@@ -66,7 +66,7 @@ import {
 import { apiClient } from '@/lib/api';
 import { RUN_STATUS_LABELS, canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
-import PakistanPayslip from '@/components/PakistanPayslip';
+import PakistanPayslip, { printPayslipElement } from '@/components/PakistanPayslip';
 import {
   PayrollRunsFilters,
   PayrollRunsListMessage,
@@ -316,7 +316,7 @@ function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
             </div>
             <div className="flex justify-end gap-2 border-t pt-4" data-payslip-modal-actions>
               <Button variant="outline" onClick={onClose}>Close</Button>
-              <Button onClick={() => window.print()}>
+              <Button onClick={() => printPayslipElement('payslip-print-area')}>
                 <Printer className="mr-2 h-4 w-4" />
                 Print / Download PDF
               </Button>
