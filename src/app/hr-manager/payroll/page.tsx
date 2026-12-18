@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from "framer-motion";
 import {
   Plus,
@@ -743,6 +743,7 @@ export default function HRManagerPayroll() {
 
   const [view, setView] = useState<'list' | 'detail'>('list');
   const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
+  const viewedRunIdRef = useRef<number | null>(null);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
@@ -752,6 +753,7 @@ export default function HRManagerPayroll() {
   }, [selectedRunId]);
 
   const navigateToRun = (id: number) => {
+    viewedRunIdRef.current = id;
     setSelectedRunId(id);
     setView('detail');
   };
@@ -771,12 +773,13 @@ export default function HRManagerPayroll() {
       toast({ title: 'Error', description: toErrorMessage(err, 'Operation failed.'), variant: 'destructive' });
     } finally {
       dispatch(fetchPayrollRuns(undefined));
-      if (view === 'detail' && selectedRunId) await dispatch(fetchPayrollRunById(selectedRunId));
+      if (viewedRunIdRef.current === runId) await dispatch(fetchPayrollRunById(runId));
       setActionLoading(null);
     }
   };
 
-  const backToRuns = () => { setView('list'); setSelectedRunId(null); dispatch(fetchPayrollRuns(undefined)); };
+  const backToRuns = () => { viewedRunIdRef.current = null; setView('list'); setSelectedRunId(null); dispatch(fetchPayrollRuns(undefined)); };
+  const runFailed = selectedRunError?.runId === selectedRunId;
 
   return (
     <motion.div
@@ -797,6 +800,7 @@ export default function HRManagerPayroll() {
           onGenerate={() => setIsGenerateModalOpen(true)}
         />
       )}
+      {view === 'detail' && selectedRunId && runFailed && <p role="alert" className="text-center py-12 text-destructive">{selectedRunError?.message}</p>}
       {view === 'detail' && selectedRunId && (selectedRun?.id === selectedRunId ? (
         <RunDetail
           run={selectedRun}
@@ -811,9 +815,7 @@ export default function HRManagerPayroll() {
           <Button variant="ghost" onClick={backToRuns} className="gap-1.5">
             <ArrowLeft className="h-4 w-4" /> Back to Runs
           </Button>
-          {selectedRunError?.runId === selectedRunId ? (
-            <p role="alert" className="text-center py-12 text-destructive">{selectedRunError.message}</p>
-          ) : (
+          {!runFailed && (
             <div className="flex justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
