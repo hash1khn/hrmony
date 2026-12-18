@@ -1,15 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Building2, Loader2, Save, Upload } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Building2, Loader2, Save, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { updateOrganization } from '@/store/slices/organizationSlice';
+import { fetchOrganization, updateOrganization } from '@/store/slices/organizationSlice';
 import { Organization, UpdateOrganizationDto } from '@/types/organization.types';
 
 const LEAVE_MESSAGE = 'You have unsaved changes to the company profile. Leave without saving?';
@@ -26,10 +25,24 @@ const toProfile = (org: Organization | null) => ({
 export function CompanyProfileCard() {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
-  const { organization, isLoading, error } = useAppSelector((state) => state.organization);
+  const { organization } = useAppSelector((state) => state.organization);
   const saved = useMemo(() => toProfile(organization), [organization]);
   const [profile, setProfile] = useState(saved);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
+    const result = await dispatch(fetchOrganization());
+    setLoadFailed(fetchOrganization.rejected.match(result));
+    setLoading(false);
+  }, [dispatch]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   useEffect(() => {
     setProfile(saved);
@@ -39,7 +52,7 @@ export function CompanyProfileCard() {
 
   const changes = useMemo(() => {
     const result: UpdateOrganizationDto = {};
-    if (profile.name !== saved.name) result.name = profile.name;
+    if (profile.name.trim() !== saved.name) result.name = profile.name.trim();
     if (hasTimezone && profile.timezone !== saved.timezone) result.timezone = profile.timezone;
     for (const key of ['address', 'phone', 'email', 'website'] as const) {
       if (profile[key] !== saved[key]) result[key] = profile[key] === '' ? null : profile[key];
@@ -111,21 +124,17 @@ export function CompanyProfileCard() {
         <CardDescription>Basic company information and branding</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {error && (
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>
-              {error}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {!organization && isLoading ? (
+        {loading ? (
           <div className="flex items-center justify-center py-8">
             <div className="flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" />
               Loading organization data...
             </div>
+          </div>
+        ) : loadFailed || !organization ? (
+          <div className="space-y-4">
+            <p role="alert" className="text-sm text-destructive">Could not load the company profile.</p>
+            <Button variant="outline" onClick={() => void load()}>Retry</Button>
           </div>
         ) : (
           <>

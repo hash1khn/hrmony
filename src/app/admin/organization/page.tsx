@@ -20,7 +20,6 @@ import { Department, CreateDepartmentDto, UpdateDepartmentDto } from '@/types/de
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchLeaveTypes, fetchLeavePolicies, deleteLeaveType as deleteLeaveTypeThunk, deleteLeavePolicy as deleteLeavePolicyThunk } from '@/store/slices/leaveSlice';
 import {
-  fetchOrganization,
   fetchDepartments,
   createDepartment as createDepartmentThunk,
   updateDepartment as updateDepartmentThunk,
@@ -99,7 +98,6 @@ export default function OrganizationSetup() {
   const taxSlabsError = organizationError;
 
   useEffect(() => {
-    dispatch(fetchOrganization());
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
     dispatch(fetchPenalties(false));
     dispatch(fetchTaxSlabs());
@@ -679,7 +677,7 @@ export default function OrganizationSetup() {
           <Tabs value={currentStep} onValueChange={setCurrentStep} className="space-y-6">
 
         {/* Company Profile Tab */}
-        <TabsContent value="profile" forceMount className="space-y-6 data-[state=inactive]:hidden">
+        <TabsContent value="profile" forceMount hidden={currentStep !== 'profile'} className="space-y-6">
           <CompanyProfileCard />
         </TabsContent>
 
