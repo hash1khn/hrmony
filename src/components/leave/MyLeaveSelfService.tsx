@@ -74,6 +74,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [selectedType, setSelectedType] = useState("All");
   const [cancelTarget, setCancelTarget] = useState<any | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
   const [newRequest, setNewRequest] = useState({
@@ -232,7 +233,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
     if (!cancelTarget || cancellingId !== null) return;
     const id = cancelTarget.id;
     setCancellingId(id);
-    setCancelTarget(null);
+    setCancelOpen(false);
     try {
       const result = await dispatch(cancelMyLeave(id));
       if (cancelMyLeave.rejected.match(result)) {
@@ -283,12 +284,16 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
         </CardHeader>
         {compact ? (
           <CardContent className="flex flex-wrap gap-4 border-t border-white/20 bg-white/25 pt-4 text-sm text-muted-foreground backdrop-blur-sm">
-            <span>
-              <strong className="text-foreground">{totalRequests}</strong> total
-            </span>
-            <span>
-              <strong className="text-foreground">{pendingRequests}</strong> pending
-            </span>
+            {!myLeavesError && (
+              <>
+                <span>
+                  <strong className="text-foreground">{totalRequests}</strong> total
+                </span>
+                <span>
+                  <strong className="text-foreground">{pendingRequests}</strong> pending
+                </span>
+              </>
+            )}
             {!myLeaveBalancesError && (
               <span>
                 <strong className="text-foreground">{leaveBalance.totalRemaining}</strong> days remaining (all types)
@@ -439,8 +444,11 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                                 size="sm"
                                 aria-label="Cancel leave request"
                                 title="Cancel leave request"
-                                disabled={cancellingId === request.id}
-                                onClick={() => setCancelTarget(request)}
+                                disabled={cancellingId !== null}
+                                onClick={() => {
+                                  setCancelTarget(request);
+                                  setCancelOpen(true);
+                                }}
                               >
                                 <X className="w-4 h-4" />
                               </Button>
@@ -636,8 +644,8 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       </Dialog>
 
       <ConfirmDialog
-        open={cancelTarget !== null}
-        onOpenChange={(o) => !o && setCancelTarget(null)}
+        open={cancelOpen}
+        onOpenChange={(o) => !o && setCancelOpen(false)}
         title="Cancel this leave request?"
         description={
           cancelTarget
