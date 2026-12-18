@@ -67,7 +67,6 @@ const DashboardHeader = () => {
           "Shifts",
           "Approvals",
           "Reports",
-          // "Audit Log",
         ];
       case 'hr_manager':
         return [
