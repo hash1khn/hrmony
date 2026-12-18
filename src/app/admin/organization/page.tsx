@@ -43,7 +43,7 @@ import {
   type TaxSlab,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
-import { formatDateOnly, shiftTimeInputValue } from '@/lib/dateUtils';
+import { formatDateOnly, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
@@ -1542,8 +1542,8 @@ export default function OrganizationSetup() {
                                 </TableHeader>
                                 <TableBody>
                                   {deptShifts.map((shift) => {
-                                    const startTime = new Date(shift.start_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-                                    const endTime = new Date(shift.end_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                                    const startTime = formatShiftTime(shift.start_time);
+                                    const endTime = formatShiftTime(shift.end_time);
                                     return (
                                       <TableRow key={shift.id}>
                                         <TableCell className="font-medium">

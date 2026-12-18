@@ -36,6 +36,10 @@ export function toLocalDateKey(iso: string | undefined | null): string {
   return localDateString(d);
 }
 
+export function formatShiftTime(value: string): string {
+  return new Date(value).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+}
+
 export function shiftTimeInputValue(value: string): string {
   const d = new Date(value);
   return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;

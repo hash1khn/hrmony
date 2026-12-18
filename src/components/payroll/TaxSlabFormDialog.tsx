@@ -115,7 +115,7 @@ export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSl
           <DialogTitle>{editing ? "Edit Tax Slab" : "Add Tax Slab"}</DialogTitle>
           <DialogDescription>Configure an income tax bracket for payroll calculation.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-2">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 py-2">
           <div className="space-y-2">
             <Label htmlFor="min-income">Min Income (PKR) *</Label>
             <Input id="min-income" type="number" min={0} step="0.01" placeholder="e.g. 600000" value={minIncome} onChange={(e) => setMinIncome(e.target.value)} required />
