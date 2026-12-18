@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Building2, Loader2, Save, Upload } from 'lucide-react';
+import { Building2, Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -205,22 +205,9 @@ export function CompanyProfileCard() {
                 disabled={saving}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="company-logo">Company Logo</Label>
-              <div className="flex items-center gap-4">
-                <Input
-                  id="company-logo"
-                  type="file"
-                  accept="image/*"
-                  className="flex-1"
-                  disabled={saving}
-                />
-                <Button variant="outline" disabled={saving}>
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload
-                </Button>
-              </div>
-              {organization?.logo_url && (
+            {organization?.logo_url && (
+              <div className="space-y-2">
+                <Label>Company Logo</Label>
                 <div className="mt-2">
                   <img
                     src={organization.logo_url}
@@ -228,8 +215,8 @@ export function CompanyProfileCard() {
                     className="h-20 w-20 object-contain rounded"
                   />
                 </div>
-              )}
-            </div>
+              </div>
+            )}
             <div className="flex items-center justify-end gap-3">
               {dirty && (
                 <>
