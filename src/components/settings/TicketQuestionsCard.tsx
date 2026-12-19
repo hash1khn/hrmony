@@ -23,16 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
 import { useTicketQuestions } from "@/hooks/useTicketQuestions";
@@ -274,20 +265,15 @@ export function TicketQuestionsCard() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this question?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Remove &quot;{removing?.label}&quot;? Existing tickets keep their answers; new tickets will not ask it.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void handleRemove()}>Remove</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title="Remove this question?"
+        description={`Remove "${removing?.label ?? ""}"? Existing tickets keep their answers; new tickets will not ask it.`}
+        confirmLabel="Remove"
+        cancelLabel="Cancel"
+        onConfirm={() => void handleRemove()}
+      />
     </Card>
   );
 }

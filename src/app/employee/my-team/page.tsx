@@ -320,10 +320,10 @@ export default function MyTeamPage() {
       {loadError && members.length === 0 ? (
         <Card>
           <CardContent>
-            <ErrorState title="Could not load your team." description={loadError} onRetry={() => void fetchTeam()} />
+            <ErrorState title="Could not load your team." onRetry={() => void fetchTeam()} />
           </CardContent>
         </Card>
-      ) : members.length === 0 && !loading ? (
+      ) : members.length === 0 ? (
         <Card>
           <CardContent>
             <EmptyState

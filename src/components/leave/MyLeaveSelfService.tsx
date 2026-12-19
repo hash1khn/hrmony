@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Plus,
@@ -46,6 +46,7 @@ import {
   cancelMyLeave,
   fetchMyLeaveBalances,
 } from "@/store/slices/leaveSlice";
+import { toErrorMessage } from "@/lib/utils";
 import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
 import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
@@ -66,6 +67,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   const myLeaves = useAppSelector((state) => state.leave.myLeaves) ?? [];
   const myLeavesLoading = useAppSelector((state) => state.leave.myLeavesLoading);
   const myLeavesError = useAppSelector((state) => state.leave.myLeavesError);
+  const myLeavesPagination = useAppSelector((state) => state.leave.myLeavesPagination);
   const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
   const myLeaveBalancesLoading = useAppSelector((state) => state.leave.myLeaveBalancesLoading);
   const myLeaveBalancesError = useAppSelector((state) => state.leave.myLeaveBalancesError);
@@ -73,7 +75,12 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [selectedType, setSelectedType] = useState("All");
-  const [cancelTarget, setCancelTarget] = useState<any | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<{
+    id: number;
+    start_date: string;
+    end_date: string;
+    leave_types?: { name?: string } | null;
+  } | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
@@ -85,14 +92,17 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
     halfDaySession: "" as LeaveHalfDaySession | "",
   });
 
-  useEffect(() => {
-    const year = new Date().getFullYear();
-    dispatch(fetchLeaveTypes());
-    dispatch(fetchMyLeaves(undefined));
-    dispatch(fetchMyLeaveBalances(year));
-  }, [dispatch]);
-
   const balanceYear = new Date().getFullYear();
+
+  const refreshMine = useCallback(() => {
+    dispatch(fetchMyLeaves(undefined));
+    dispatch(fetchMyLeaveBalances(balanceYear));
+  }, [dispatch, balanceYear]);
+
+  useEffect(() => {
+    dispatch(fetchLeaveTypes());
+    refreshMine();
+  }, [dispatch, refreshMine]);
 
   const mergedMyLeaveBalances = useMemo(
     () =>
@@ -133,6 +143,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   });
 
   const totalRequests = myLeaves.length;
+  const serverTotal = myLeavesPagination.total;
   const pendingRequests = myLeaves.filter((r: any) => r.status === "pending").length;
 
   const getStatusBadge = (status: string) => {
@@ -220,8 +231,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       });
       setShowNewRequestModal(false);
       setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "", halfDaySession: "" });
-      dispatch(fetchMyLeaves(undefined));
-      dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
+      refreshMine();
     } finally {
       setIsSubmittingLeave(false);
     }
@@ -237,14 +247,13 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       if (cancelMyLeave.rejected.match(result)) {
         toast({
           title: "Error",
-          description: "Failed to cancel leave",
+          description: toErrorMessage(result.payload, "Failed to cancel leave"),
           variant: "destructive",
         });
       } else {
         toast({ title: "Cancelled", description: "Leave request cancelled." });
-        dispatch(fetchMyLeaves(undefined));
-        dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
       }
+      refreshMine();
     } finally {
       setCancellingId(null);
     }
@@ -285,7 +294,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
             {!myLeavesError && (
               <>
                 <span>
-                  <strong className="text-foreground">{totalRequests}</strong> total
+                  <strong className="text-foreground">{serverTotal}</strong> total
                 </span>
                 <span>
                   <strong className="text-foreground">{pendingRequests}</strong> pending
@@ -397,7 +406,6 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                         <TableCell colSpan={6}>
                           <ErrorState
                             title="Could not load your leave requests."
-                            description={myLeavesError}
                             onRetry={() => dispatch(fetchMyLeaves(undefined))}
                           />
                         </TableCell>
@@ -414,7 +422,11 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                           <EmptyState
                             icon={Search}
                             title="No requests match your filters"
-                            description="Change the search, type or status filter."
+                            description={
+                              serverTotal > totalRequests
+                                ? `Filters apply to the ${totalRequests} most recent requests shown.`
+                                : "Change the search, type or status filter."
+                            }
                           />
                         </TableCell>
                       </TableRow>
@@ -478,7 +490,6 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
               <CardContent>
                 <ErrorState
                   title="Could not load your leave balances."
-                  description={myLeaveBalancesError}
                   onRetry={() => dispatch(fetchMyLeaveBalances(balanceYear))}
                 />
               </CardContent>
@@ -651,7 +662,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
 
       <ConfirmDialog
         open={cancelOpen}
-        onOpenChange={(o) => !o && setCancelOpen(false)}
+        onOpenChange={setCancelOpen}
         title="Cancel this leave request?"
         description={
           cancelTarget

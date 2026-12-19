@@ -30,20 +30,11 @@ export function EmptyState({
   );
 }
 
-export function ErrorState({
-  title,
-  description,
-  onRetry,
-}: {
-  title: string;
-  description?: string;
-  onRetry: () => void;
-}) {
+export function ErrorState({ title, onRetry }: { title: string; onRetry: () => void }) {
   return (
     <div role="alert" className={WRAPPER}>
       <AlertCircle className="h-10 w-10 text-destructive" aria-hidden="true" />
       <p className="font-medium text-foreground">{title}</p>
-      {description && <p className="text-sm text-muted-foreground">{description}</p>}
       <Button variant="outline" size="sm" className="rounded-full" onClick={onRetry}>
         Retry
       </Button>
