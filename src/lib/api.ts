@@ -187,7 +187,7 @@ export class ApiError extends Error {
   }
 }
 
-class ApiClient {
+export class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
 
   private getBaseUrl(): string {
