@@ -51,7 +51,8 @@ import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
-import { downloadMyLeaveRequestsCsv } from '@/lib/leaveCsvExport';
+import { downloadMyLeaveRequestsCsv, type MyLeaveRequestCsvRow } from '@/lib/leaveCsvExport';
+import { apiClient } from '@/lib/api';
 
 export default function EmployeeLeaveRequests() {
   const { themeClasses, cssVariables } = useTheme();
@@ -144,8 +145,8 @@ export default function EmployeeLeaveRequests() {
   // Helper to normalise status capitalisation for display
   const normaliseStatus = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
-  // Filter leave requests
-  const filteredRequests = leaveRequests.filter((request: any) => {
+  // Filter leave requests (shared by the table and the CSV export)
+  const matchesFilters = (request: any) => {
     const typeName = request.leave_types?.name ?? '';
     const matchesSearch =
       typeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -156,7 +157,37 @@ export default function EmployeeLeaveRequests() {
     const matchesType =
       !selectedType || selectedType === 'All' || typeName === selectedType;
     return matchesSearch && matchesStatus && matchesType;
-  });
+  };
+  const filteredRequests = leaveRequests.filter(matchesFilters);
+
+  // The list above holds one API page; the export fetches every page so nothing is cut off.
+  const [isExporting, setIsExporting] = useState(false);
+  const handleExportCsv = async () => {
+    setIsExporting(true);
+    try {
+      const all: MyLeaveRequestCsvRow[] = [];
+      for (let page = 1, pages = 1; page <= pages && page <= 50; page++) {
+        const res = await apiClient.getMyLeaves({ page, limit: 100 });
+        const data = res?.data as { items?: MyLeaveRequestCsvRow[]; pagination?: { pages?: number } } | undefined;
+        all.push(...(data?.items ?? []));
+        pages = data?.pagination?.pages ?? 1;
+      }
+      const rows = all.filter(matchesFilters);
+      if (rows.length === 0) {
+        toast({ title: "Nothing to export", description: "No leave requests match the current filters." });
+        return;
+      }
+      downloadMyLeaveRequestsCsv(rows);
+    } catch (err) {
+      toast({
+        title: "Export failed",
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   // Calculate statistics
   const totalRequests = leaveRequests.length;
@@ -243,11 +274,11 @@ export default function EmployeeLeaveRequests() {
           <Button
             variant="outline"
             className={`w-full sm:w-auto ${themeClasses.secondaryButton}`}
-            disabled={filteredRequests.length === 0}
-            onClick={() => downloadMyLeaveRequestsCsv(filteredRequests)}
+            disabled={isExporting || leaveRequests.length === 0}
+            onClick={handleExportCsv}
           >
             <Download className="w-4 h-4 mr-2" aria-hidden="true" />
-            Export CSV
+            {isExporting ? "Exporting…" : "Export CSV"}
           </Button>
           <Button 
             className={`w-full sm:w-auto ${themeClasses.primaryButton}`}
