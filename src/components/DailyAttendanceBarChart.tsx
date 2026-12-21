@@ -25,6 +25,8 @@ import { fetchAttendances } from "@/store/slices/attendanceSlice";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { AttendanceStatus, type Attendance } from "@/types/attendance.types";
 import { localDateString, toLocalDateKey } from "@/lib/dateUtils";
+import { computeDepartmentDayRollup } from "@/lib/departmentDayRollup";
+import { useActiveEmployeeRoster } from "@/hooks/useActiveEmployeeRoster";
 
 /** Normalize API / Prisma enum quirks (spacing, casing). */
 function normStatus(status: unknown): string {
@@ -58,11 +60,13 @@ function segmentForRow(a: Attendance): "present" | "absent" | "leave" {
 
 const DailyAttendanceBarChart = () => {
   const dispatch = useAppDispatch();
+  const { roster, loading: rosterLoading } = useActiveEmployeeRoster();
 
   const todayStr = useMemo(() => localDateString(), []);
 
   const { attendances, listLoading: isLoading } = useAppSelector((s) => s.attendance);
   const { departments } = useAppSelector((s) => s.organization);
+  const chartLoading = isLoading || rosterLoading;
 
   useEffect(() => {
     dispatch(
@@ -76,9 +80,25 @@ const DailyAttendanceBarChart = () => {
     [attendances, todayStr]
   );
 
-  // Build per-department attendance data
+  // Build per-department attendance data (roster + unmatched today's rows in that dept)
   const attendanceData = useMemo(() => {
     if (!departments.length) return [];
+
+    if (roster.length > 0) {
+      return computeDepartmentDayRollup(departments, roster, todayAttendances)
+        .filter((d) => d.total > 0)
+        .map((d) => ({
+          department: d.name.length > 10 ? d.name.slice(0, 8) + "…" : d.name,
+          present: d.present,
+          absent: d.absent,
+          leave: d.leave,
+          total: d.total,
+          presentPercentage: d.total > 0 ? Math.round((d.present / d.total) * 100) : 0,
+          absentPercentage: d.total > 0 ? Math.round((d.absent / d.total) * 100) : 0,
+          leavePercentage: d.total > 0 ? Math.round((d.leave / d.total) * 100) : 0,
+        }));
+    }
+
     const deptMap: Record<number, { name: string; present: number; absent: number; leave: number; total: number }> = {};
     departments.forEach((d) => {
       deptMap[d.id] = { name: d.name, present: 0, absent: 0, leave: 0, total: 0 };
@@ -113,7 +133,7 @@ const DailyAttendanceBarChart = () => {
         absentPercentage: d.total > 0 ? Math.round((d.absent / d.total) * 100) : 0,
         leavePercentage: d.total > 0 ? Math.round((d.leave / d.total) * 100) : 0,
       }));
-  }, [todayAttendances, departments]);
+  }, [todayAttendances, departments, roster]);
 
   // Totals for legend
   const totalEmployees = attendanceData.reduce((s, d) => s + d.total, 0);
@@ -150,7 +170,7 @@ const DailyAttendanceBarChart = () => {
               <span className="text-muted-foreground">
                 Present{" "}
                 <span className="text-foreground font-semibold">
-                  {isLoading ? "—" : `${presentPercentage}%`}
+                  {chartLoading ? "—" : `${presentPercentage}%`}
                 </span>
               </span>
             </div>
@@ -159,7 +179,7 @@ const DailyAttendanceBarChart = () => {
               <span className="text-muted-foreground">
                 Absent{" "}
                 <span className="text-foreground font-semibold">
-                  {isLoading ? "—" : `${absentPercentage}%`}
+                  {chartLoading ? "—" : `${absentPercentage}%`}
                 </span>
               </span>
             </div>
@@ -168,7 +188,7 @@ const DailyAttendanceBarChart = () => {
               <span className="text-muted-foreground">
                 Leave{" "}
                 <span className="text-foreground font-semibold">
-                  {isLoading ? "—" : `${leavePercentage}%`}
+                  {chartLoading ? "—" : `${leavePercentage}%`}
                 </span>
               </span>
             </div>
@@ -190,7 +210,7 @@ const DailyAttendanceBarChart = () => {
 
       {/* Chart */}
       <div className="w-full h-[320px] sm:h-[350px]">
-        {isLoading ? (
+        {chartLoading ? (
           <div className="flex items-center justify-center h-full text-gray-400">Loading attendance data…</div>
         ) : attendanceData.length === 0 ? (
           <div className="flex items-center justify-center h-full text-gray-400">No attendance data for today</div>
@@ -228,7 +248,10 @@ const DailyAttendanceBarChart = () => {
                             <span className="text-sm">Leave: {data.leave} ({data.leavePercentage}%)</span>
                           </div>
                           <div className="border-t border-border pt-1 mt-2">
-                            <span className="text-sm font-medium">Total: {data.total}</span>
+                            <span className="text-sm font-medium">
+                              Total{roster.length > 0 ? " (roster + unmatched today)" : " (attendance rows)"}:{" "}
+                              {data.total}
+                            </span>
                           </div>
                         </div>
                       </div>
