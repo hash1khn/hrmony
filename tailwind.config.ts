@@ -14,6 +14,14 @@ export default {
       },
     },
     extend: {
+      // One layering scale. Popovers sit above overlays so a Select inside a Dialog works;
+      // toasts sit above everything. Use these names instead of z-[9999]-style values.
+      zIndex: {
+        header: "40",
+        overlay: "50",
+        popover: "60",
+        toast: "70",
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
