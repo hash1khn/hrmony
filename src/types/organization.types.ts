@@ -1,3 +1,56 @@
+export type OrganizationStatus = 'active' | 'inactive' | 'pending';
+export type SubscriptionStatus = 'trial' | 'active' | 'past_due' | 'cancelled';
+
+export interface OrganizationSubscriptionSummary {
+  status: SubscriptionStatus;
+  ends_at: string | null;
+  trial_ends_at: string | null;
+}
+
+export interface OrganizationSubscription extends OrganizationSubscriptionSummary {
+  started_at: string;
+}
+
+export interface OrganizationStatusChange {
+  id: number;
+  from_status: OrganizationStatus;
+  to_status: OrganizationStatus;
+  reason: string | null;
+  changed_at: string;
+  changed_by: { id: number; first_name: string | null; last_name: string | null } | null;
+}
+
+export interface OrganizationDetails {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  website: string | null;
+  timezone: string | null;
+  status: OrganizationStatus;
+  created_at: string;
+  plan: { id: number; name: string } | null;
+  subdomain: string | null;
+  user_count: number;
+  department_count: number;
+  employee_count: number;
+  subscription: OrganizationSubscription | null;
+  status_history: OrganizationStatusChange[];
+}
+
+export interface ChangeOrganizationStatusDto {
+  status: 'active' | 'inactive';
+  reason?: string;
+}
+
+export interface UpsertOrganizationSubscriptionDto {
+  status: SubscriptionStatus;
+  started_at: string;
+  ends_at: string | null;
+  trial_ends_at: string | null;
+}
+
 export interface Organization {
   id: number;
   name: string;
@@ -8,22 +61,24 @@ export interface Organization {
   website?: string;
   timezone?: string;
   plan_id?: number | null;
-  status?: 'active' | 'inactive' | 'pending';
+  status?: OrganizationStatus;
   created_at: string;
   updated_at?: string;
   _count?: {
     users: number;
     departments: number;
   };
+  organization_subscription?: OrganizationSubscriptionSummary | null;
+  employee_count?: number;
 }
 
 export interface UpdateOrganizationDto {
   name?: string;
   logo_url?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  website?: string;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
   timezone?: string;
   plan_id?: number | null;
 }

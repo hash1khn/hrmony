@@ -17,6 +17,11 @@ import {
 } from "@/types/department.types";
 import {
   Organization,
+  OrganizationDetails,
+  OrganizationStatus,
+  OrganizationSubscription,
+  ChangeOrganizationStatusDto,
+  UpsertOrganizationSubscriptionDto,
   UpdateOrganizationDto,
   CalendarFeedItem,
   Holiday,
@@ -532,14 +537,44 @@ class ApiClient {
     page?: number;
     limit?: number;
     search?: string;
+    status?: OrganizationStatus;
+    plan_id?: number;
   }): Promise<ApiResponse<{ items: Organization[]; pagination: PlanPaginatedResponse["pagination"] }>> {
     const params = new URLSearchParams();
     if (query?.page) params.append("page", String(query.page));
     if (query?.limit) params.append("limit", String(query.limit));
     if (query?.search) params.append("search", query.search);
+    if (query?.status) params.append("status", query.status);
+    if (query?.plan_id) params.append("plan_id", String(query.plan_id));
     const qs = params.toString();
     return this.request(`/organization/search${qs ? `?${qs}` : ""}`, {
       method: "GET",
+    });
+  }
+
+  async getOrganizationDetails(id: number): Promise<ApiResponse<OrganizationDetails>> {
+    return this.request<OrganizationDetails>(`/organization/management/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async changeOrganizationStatus(
+    id: number,
+    data: ChangeOrganizationStatusDto
+  ): Promise<ApiResponse<{ id: number; status: OrganizationStatus }>> {
+    return this.request(`/organization/management/${id}/status`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async upsertOrganizationSubscription(
+    id: number,
+    data: UpsertOrganizationSubscriptionDto
+  ): Promise<ApiResponse<OrganizationSubscription>> {
+    return this.request<OrganizationSubscription>(`/organization/management/${id}/subscription`, {
+      method: "PUT",
+      body: JSON.stringify(data),
     });
   }
 
