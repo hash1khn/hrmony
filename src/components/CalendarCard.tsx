@@ -37,6 +37,19 @@ function formatMonthDay(iso: string): string {
   return isoToDate(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+/** Last day an item covers: its end date for a multi-day item, else its start. */
+function lastDay(item: CalendarFeedItem): Date {
+  const start = isoToDate(item.startDate);
+  if (!item.endDate) return start;
+  const end = isoToDate(item.endDate);
+  return end > start ? end : start;
+}
+
+function formatItemDates(item: CalendarFeedItem): string {
+  const start = formatMonthDay(item.startDate);
+  return lastDay(item) > isoToDate(item.startDate) && item.endDate ? `${start} – ${formatMonthDay(item.endDate)}` : start;
+}
+
 // ─── per-type config ─────────────────────────────────────────────────────────
 
 const TYPE_CONFIG: Record<CalendarEventType, { label: string; icon: React.ReactElement; gridColor: string; badgeColor: string }> = {
@@ -93,12 +106,17 @@ const CalendarCard = () => {
     ];
   }, [visibleMonth, visibleYear]);
 
-  // Map feed items that fall in the visible month → keyed by day number
+  // Map feed items onto every day they cover in the visible month → keyed by day number
   const dayEvents = useMemo<Map<number, CalendarFeedItem[]>>(() => {
     const map = new Map<number, CalendarFeedItem[]>();
+    const monthStart = new Date(visibleYear, visibleMonth, 1);
+    const monthEnd = new Date(visibleYear, visibleMonth + 1, 0);
     for (const item of calendarFeed) {
-      const d = isoToDate(item.startDate);
-      if (d.getFullYear() === visibleYear && d.getMonth() === visibleMonth) {
+      const start = isoToDate(item.startDate);
+      const end = lastDay(item);
+      const from = start > monthStart ? start : monthStart;
+      const to = end < monthEnd ? end : monthEnd;
+      for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
         const day = d.getDate();
         if (!map.has(day)) map.set(day, []);
         map.get(day)!.push(item);
@@ -112,7 +130,7 @@ const CalendarCard = () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return calendarFeed
-      .filter((item) => isoToDate(item.startDate) >= today)
+      .filter((item) => lastDay(item) >= today)
       .sort((a, b) => isoToDate(a.startDate).getTime() - isoToDate(b.startDate).getTime())
       .slice(0, 5);
   }, [calendarFeed]);
@@ -349,7 +367,7 @@ const CalendarCard = () => {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                         <Clock className="w-3 h-3 flex-shrink-0" />
-                        <span className="font-medium">{formatMonthDay(item.startDate)}</span>
+                        <span className="font-medium">{formatItemDates(item)}</span>
                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                           item.type === "holiday"
                             ? "bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))]"

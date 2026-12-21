@@ -48,7 +48,7 @@ import {
   toUpdateOrgEventDto,
 } from '@/lib/orgEventForm';
 import { toErrorMessage } from '@/lib/utils';
-import { formatDateOnly, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
+import { formatDateOnly, formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
 import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
 import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
@@ -1466,7 +1466,7 @@ export default function OrganizationSetup() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Holiday Name</TableHead>
-                        <TableHead>Date</TableHead>
+                        <TableHead>Dates</TableHead>
                         <TableHead>Description</TableHead>
                         <TableHead>Recurring</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
@@ -1512,7 +1512,7 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {formatDateOnly(holiday.date)}
+                                {formatDateOnlyRange(holiday.date, holiday.end_date)}
                               </Badge>
                             </TableCell>
                             <TableCell className="max-w-xs truncate">{holiday.description || '-'}</TableCell>

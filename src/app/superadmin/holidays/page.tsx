@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
-import { formatDateOnly } from "@/lib/dateUtils";
+import { formatDateOnlyRange } from "@/lib/dateUtils";
 import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
 import { HOLIDAY_PAGE_SIZE, HolidayPager, holidayTotalPages, pageAfterDelete } from "@/components/holidays/HolidayPager";
 import type { Holiday } from "@/types/organization.types";
@@ -136,7 +136,7 @@ export default function SuperAdminHolidaysPage() {
                   <TableRow key={holiday.id}>
                     <TableCell className="font-medium">{holiday.name}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">{formatDateOnly(holiday.date)}</Badge>
+                      <Badge variant="outline">{formatDateOnlyRange(holiday.date, holiday.end_date)}</Badge>
                     </TableCell>
                     <TableCell className="max-w-xs truncate">{holiday.description || "-"}</TableCell>
                     <TableCell>

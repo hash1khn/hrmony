@@ -42,7 +42,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organi
         ? {
             name: holiday.name ?? '',
             date: (holiday.date ?? '').slice(0, 10),
-            end_date: '',
+            end_date: (holiday.end_date ?? '').slice(0, 10),
             description: holiday.description || '',
             is_recurring: !!holiday.is_recurring,
           }
@@ -59,14 +59,19 @@ export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organi
     }
     setSaving(true);
     try {
-      const data = { ...form, end_date: form.end_date || undefined };
+      // An empty end date is left out on create; on edit it is sent as null,
+      // which turns the holiday back into a single day.
+      const createData = { ...form, end_date: form.end_date || undefined };
+      const updateData = { ...form, end_date: form.end_date || null };
       if (isGlobal) {
-        await (holiday ? apiClient.updateGlobalHoliday(holiday.id, data) : apiClient.createGlobalHoliday(data));
+        await (holiday
+          ? apiClient.updateGlobalHoliday(holiday.id, updateData)
+          : apiClient.createGlobalHoliday(createData));
         onSaved?.();
       } else {
         const result = holiday
-          ? await dispatch(updateHolidayThunk({ id: holiday.id, data }))
-          : await dispatch(createHolidayThunk(data));
+          ? await dispatch(updateHolidayThunk({ id: holiday.id, data: updateData }))
+          : await dispatch(createHolidayThunk(createData));
         if (result.meta.requestStatus === 'rejected') throw new Error(result.payload as string);
         await dispatch(fetchHolidays({ page, limit: HOLIDAY_PAGE_SIZE }));
       }
@@ -128,9 +133,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organi
             <p id="holiday-end-date-error" role="alert" className="text-sm text-red-500">End date must be on or after the start date</p>
           )}
           <p id="holiday-end-date-hint" className="text-sm text-muted-foreground">
-            {holiday
-              ? 'Set an end date to add the following days as copies of this holiday.'
-              : 'Leave empty for a one-day holiday.'}
+            Leave empty for a one-day holiday. A multi-day holiday is saved as one entry covering every day up to the end date.
           </p>
           <div className="space-y-2">
             <Label htmlFor="holiday-description">Description</Label>
