@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
 import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Mail, Phone, Calendar, UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, TrendingDown, AlertTriangle, Copy, Check } from 'lucide-react';
@@ -37,6 +38,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import EmployeeManagement from '@/components/EmployeeManagement';
+import EditHRManagerDialog from '@/components/hr/EditHRManagerDialog';
+import { HRManager } from '@/types/hrManager.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchHRManagers, createHRManager, updateHRManager, deleteHRManager, setSelectedHRManager, setFilters as setHRManagerFilters, clearFilters as clearHRManagerFilters } from '@/store/slices/hrManagersSlice';
 import { fetchEmployees, bulkImportEmployees } from '@/store/slices/employeesSlice';
@@ -54,7 +57,6 @@ export default function HRManagement() {
   
   // Redux state for HR Managers
   const { hrManagers, isLoading: hrManagersLoading, error: hrManagersError, totalCount: hrManagersTotal, currentPage: hrManagersPage, pageSize: hrManagersPageSize } = useAppSelector((state) => state.hrManagers);
-  const selectedHRManager = useAppSelector((state) => state.hrManagers.selectedHRManager);
   
   // Fetch departments from Redux
   const fetchedDepartments = useAppSelector((state) => state.organization.departments) ?? [];
@@ -79,6 +81,7 @@ export default function HRManagement() {
   // Local UI state
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const [editingManager, setEditingManager] = useState<HRManager | null>(null);
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [bulkImportWorking, setBulkImportWorking] = useState(false);
   const [showCredentialsDialog, setShowCredentialsDialog] = useState(false);
@@ -520,13 +523,10 @@ export default function HRManagement() {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-center">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => dispatch(setSelectedHRManager(manager))}
-                            className={`hover:${theme.primary}/10`}
-                          >
-                            <Eye className={`w-4 h-4 ${themeClasses.primaryIcon}`} />
+                          <Button asChild variant="ghost" size="sm" className={`hover:${theme.primary}/10`}>
+                            <Link href={`/hr-manager/employees/${manager.id}`} aria-label={`View ${manager.name}`}>
+                              <Eye className={`w-4 h-4 ${themeClasses.primaryIcon}`} />
+                            </Link>
                           </Button>
                         </TableCell>
                         <TableCell className="text-right">
@@ -539,11 +539,13 @@ export default function HRManagement() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => dispatch(setSelectedHRManager(manager))}>
-                                <Eye className="w-4 h-4 mr-2" />
-                                View Details
+                              <DropdownMenuItem asChild>
+                                <Link href={`/hr-manager/employees/${manager.id}`}>
+                                  <Eye className="w-4 h-4 mr-2" />
+                                  View Details
+                                </Link>
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => dispatch(setSelectedHRManager(manager))}>
+                              <DropdownMenuItem onClick={() => setEditingManager(manager)}>
                                 <Edit className="w-4 h-4 mr-2" />
                                 Edit Manager
                               </DropdownMenuItem>
@@ -765,6 +767,8 @@ export default function HRManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EditHRManagerDialog manager={editingManager} departments={fetchedDepartments} onClose={() => setEditingManager(null)} />
 
       {/* Bulk Import Dialog - Available to both Admin and HR Manager */}
       <Dialog

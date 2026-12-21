@@ -39,8 +39,8 @@ export interface UpdateShiftDto {
   end_time?: string;
   break_minutes?: number;
   grace_time?: number;
-  effective_from?: string;
-  effective_to?: string;
+  effective_from?: string | null;
+  effective_to?: string | null;
   department_id?: number | null;
   organization_id?: number;
   is_active?: boolean;

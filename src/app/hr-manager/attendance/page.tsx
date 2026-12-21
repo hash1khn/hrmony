@@ -71,6 +71,7 @@ import { MyAttendanceSelfService } from '@/components/attendance/MyAttendanceSel
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
 import KPICard from '@/components/KPICard';
 import { cn } from '@/lib/utils';
+import { localDateString, localDateStringDaysAgo, toDateTimeLocalValue } from '@/lib/dateUtils';
 
 export default function HRManagerAttendance() {
   const { themeClasses, cssVariables } = useTheme();
@@ -89,13 +90,9 @@ export default function HRManagerAttendance() {
   const [selectedDepartment, setSelectedDepartment] = useState<number | undefined>(undefined);
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus | undefined>(undefined);
   const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
-  const [dateFrom, setDateFrom] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 30);
-    return d.toISOString().split('T')[0];
-  });
+  const [dateFrom, setDateFrom] = useState<string>(() => localDateStringDaysAgo(30));
   const [dateTo, setDateTo] = useState<string>(
-    new Date().toISOString().split('T')[0]
+    localDateString()
   );
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
@@ -204,7 +201,7 @@ export default function HRManagerAttendance() {
       const name = employee ? `${employee.first_name} ${employee.last_name}` : "Unknown";
       const roleLabel = formatAttendanceUserRole(employee?.role);
       const dept = getDeptName(record.employees?.department_id);
-      const date = new Date(record.date).toLocaleDateString();
+      const date = new Date(record.date).toLocaleDateString(undefined, { timeZone: 'UTC' });
       const ci = record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
       const co = record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
       const hours = calculateHours(record.check_in_time, record.check_out_time);
@@ -354,7 +351,7 @@ export default function HRManagerAttendance() {
       <Tabs defaultValue="self" className="space-y-6">
         <TabsList className={cn(
           "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
-          "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 min-h-10",
+          "grid grid-cols-2 lg:grid-cols-4 min-h-10",
         )}>
           <TabsTrigger value="self" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
             My attendance
@@ -367,9 +364,6 @@ export default function HRManagerAttendance() {
           </TabsTrigger>
           <TabsTrigger value="reports" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
             Reports
-          </TabsTrigger>
-          <TabsTrigger value="settings" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
-            Settings
           </TabsTrigger>
         </TabsList>
 
@@ -885,40 +879,6 @@ export default function HRManagerAttendance() {
             </Card>
           </div>
         </TabsContent>
-
-        {/* Settings Tab */}
-        <TabsContent value="settings" className="space-y-6">
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
-            <CardHeader>
-              <CardTitle>Attendance Settings</CardTitle>
-              <CardDescription>Configure attendance policies and rules</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="workHours">Standard Work Hours</Label>
-                  <Input id="workHours" placeholder="8 hours" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lateThreshold">Late Arrival Threshold (minutes)</Label>
-                  <Input id="lateThreshold" placeholder="15 minutes" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="overtimeThreshold">Overtime Threshold (hours)</Label>
-                  <Input id="overtimeThreshold" placeholder="8 hours" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="workDays">Working Days per Week</Label>
-                  <Input id="workDays" placeholder="5 days" />
-                </div>
-              </div>
-              <div className="flex justify-end gap-3">
-                <Button variant="outline">Cancel</Button>
-                <Button className={themeClasses.primaryButton}>Save Settings</Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
 
       <MarkAttendanceForUserDialog
@@ -952,7 +912,7 @@ export default function HRManagerAttendance() {
               <Input
                 id="checkIn"
                 type="datetime-local"
-                value={updateCheckIn ? new Date(updateCheckIn).toISOString().slice(0, 16) : ""}
+                value={updateCheckIn ? toDateTimeLocalValue(updateCheckIn) : ""}
                 onChange={(e) => setUpdateCheckIn(e.target.value ? new Date(e.target.value).toISOString() : "")}
               />
             </div>
@@ -961,7 +921,7 @@ export default function HRManagerAttendance() {
               <Input
                 id="checkOut"
                 type="datetime-local"
-                value={updateCheckOut ? new Date(updateCheckOut).toISOString().slice(0, 16) : ""}
+                value={updateCheckOut ? toDateTimeLocalValue(updateCheckOut) : ""}
                 onChange={(e) => setUpdateCheckOut(e.target.value ? new Date(e.target.value).toISOString() : "")}
               />
             </div>

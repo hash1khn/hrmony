@@ -124,8 +124,9 @@ export function MyAttendanceSelfService({
     [leaveTypes, myLeaveBalances, balanceYear],
   );
 
-  // Use local calendar date so it matches how attendance was saved (attendanceDate: localDateString()).
-  // new Date().toISOString() gives the UTC date, which is yesterday in UTC+5 before midnight UTC.
+  // Self-marks are dated by the backend in the organization's time zone, so
+  // "today" is the org's today, not the browser's. The browser date only
+  // serves to re-create the callback after local midnight.
   const today = localDateString();
   const dayKey = (d: string | null | undefined) => {
     if (!d) return "";
@@ -136,17 +137,17 @@ export function MyAttendanceSelfService({
   };
 
   const refreshTodayRow = React.useCallback(async () => {
-    // `today` is in the dep array so the callback re-creates after midnight.
-    const localToday = localDateString();
     try {
+      // No date: the backend defaults to the org's today and returns it as dateFrom.
       const res = await apiClient.getMyAttendance({
         view: AttendanceViewType.DAILY,
-        date: localToday,
         limit: 50,
       });
+      const orgToday = res?.data?.dateFrom;
       const rows = res?.data?.attendances ?? [];
-      const match =
-        rows.find((a: Attendance) => dayKey(a.date) === localToday) ?? null;
+      const match = orgToday
+        ? (rows.find((a: Attendance) => dayKey(a.date) === orgToday) ?? null)
+        : null;
       setTodayRow(match);
     } catch {
       setTodayRow(null);
@@ -303,7 +304,7 @@ export function MyAttendanceSelfService({
   const exportToCSV = () => {
     const headers = ["Date", "Check In", "Check Out", "Hours", "Status", "Late Minutes", "Notes"];
     const rows = attendances.map((record) => {
-      const date = new Date(record.date).toLocaleDateString();
+      const date = new Date(record.date).toLocaleDateString(undefined, { timeZone: 'UTC' });
       const ci = record.check_in_time
         ? new Date(record.check_in_time).toLocaleTimeString("en-US", {
             hour: "2-digit",
@@ -413,6 +414,7 @@ export function MyAttendanceSelfService({
       year: "numeric",
       month: "short",
       day: "numeric",
+      timeZone: "UTC",
     });
   };
 
@@ -739,8 +741,8 @@ export function MyAttendanceSelfService({
                 {viewInfo && (
                   <p className="text-sm text-muted-foreground">
                     Showing {attendances.length} records from{" "}
-                    {new Date(viewInfo.dateFrom).toLocaleDateString()} to{" "}
-                    {new Date(viewInfo.dateTo).toLocaleDateString()}
+                    {new Date(viewInfo.dateFrom).toLocaleDateString(undefined, { timeZone: "UTC" })} to{" "}
+                    {new Date(viewInfo.dateTo).toLocaleDateString(undefined, { timeZone: "UTC" })}
                   </p>
                 )}
                 {error && <p className="text-sm text-red-600">{error}</p>}

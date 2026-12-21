@@ -4,9 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { ErrorState, LoadingState } from "@/components/ui/data-states";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
 import { PROBATION_MONTH_OPTIONS, formatMonths } from "@/constants/employee.constant";
+
+const NO_DEFAULT = "none";
 
 const toValue = (months: number | null | undefined) => (months == null ? "" : String(months));
 
@@ -67,32 +71,30 @@ export function ProbationDefaultCard() {
       </p>
 
       {loading ? (
-        <p role="status" className="text-sm text-muted-foreground">Loading probation default...</p>
+        <LoadingState label="Loading probation default..." />
       ) : failed ? (
-        <div className="space-y-4">
-          <p role="alert" className="text-sm text-destructive">Could not load the probation default.</p>
-          <Button className="rounded-full" variant="outline" onClick={() => void load()}>
-            Retry
-          </Button>
-        </div>
+        <ErrorState title="Could not load the probation default." onRetry={() => void load()} />
       ) : (
         <div className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="probation-default">Default probation length</Label>
-            <select
-              id="probation-default"
-              className="w-full px-3 py-2 border border-input rounded-md bg-background"
-              value={value}
+            <Select
+              value={value === "" ? NO_DEFAULT : value}
+              onValueChange={(v) => setValue(v === NO_DEFAULT ? "" : v)}
               disabled={saving}
-              onChange={(e) => setValue(e.target.value)}
             >
-              <option value="">No default</option>
-              {PROBATION_MONTH_OPTIONS.map((n) => (
-                <option key={n} value={String(n)}>
-                  {formatMonths(n)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="probation-default">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_DEFAULT}>No default</SelectItem>
+                {PROBATION_MONTH_OPTIONS.map((n) => (
+                  <SelectItem key={n} value={String(n)}>
+                    {formatMonths(n)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <Button className="rounded-full" disabled={saving || value === saved} onClick={() => void handleSave()}>
             Save

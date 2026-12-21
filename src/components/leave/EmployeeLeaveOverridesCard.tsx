@@ -27,6 +27,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient, type LeaveOverride } from "@/lib/api";
 import { useFeature } from "@/lib/features";
+import { isWholeNumber } from "@/lib/utils";
 
 type OverrideLeaveType = {
   id: number;
@@ -108,7 +109,7 @@ function LeaveOverridesCard({ employeeId, leaveTypes, onChanged }: Props) {
     const trimmed = allowance.trim();
     let value: number | null = null;
     if (trimmed !== "") {
-      value = /^\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+      value = isWholeNumber(trimmed) ? Number(trimmed) : NaN;
       if (!Number.isInteger(value) || value < 0 || value > 366) {
         toast({
           title: "Invalid entitlement",

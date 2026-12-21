@@ -57,6 +57,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { ticketFormError } from '@/lib/ticketForm';
 import {
   fetchTickets,
   fetchMyAssignedTickets,
@@ -226,8 +227,9 @@ export default function HRManagerTickets() {
 
   // Handlers
   const handleCreateTicket = async () => {
-    if (!createForm.title.trim() || !createForm.category) {
-      toast({ title: "Validation Error", description: "Please fill in all required fields", variant: "destructive" });
+    const formError = ticketFormError(createForm);
+    if (formError) {
+      toast({ title: "Validation Error", description: formError, variant: "destructive" });
       return;
     }
     if (questionAnswers.missingRequired) {
@@ -270,6 +272,11 @@ export default function HRManagerTickets() {
 
   const handleUpdateTicket = async () => {
     if (!selectedTicket) return;
+    const formError = ticketFormError(editForm);
+    if (formError) {
+      toast({ title: "Validation Error", description: formError, variant: "destructive" });
+      return;
+    }
     const result = await dispatch(updateTicket({ id: selectedTicket.id, data: editForm }));
     if (updateTicket.rejected.match(result)) {
       toast({ title: "Error", description: result.error.message || "Failed to update ticket.", variant: "destructive" });

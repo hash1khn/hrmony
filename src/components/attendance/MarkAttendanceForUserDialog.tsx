@@ -19,6 +19,7 @@ import { AttendanceAction } from "@/types/attendance.types";
 import { useTheme } from "@/hooks/useTheme";
 import { useShifts } from "@/hooks/useShifts";
 import { useFeature } from "@/lib/features";
+import { toDateTimeLocalValue } from "@/lib/dateUtils";
 
 export type MarkAttendanceUserOption = {
   id: number;
@@ -59,10 +60,7 @@ export function MarkAttendanceForUserDialog({
 
   useEffect(() => {
     if (open) {
-      const d = new Date();
-      const pad = (n: number) => String(n).padStart(2, "0");
-      const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      setEventLocal(local);
+      setEventLocal(toDateTimeLocalValue(new Date().toISOString()));
       setShiftId("");
       setNotes("");
       setAction(AttendanceAction.CHECK_IN);
@@ -100,14 +98,14 @@ export function MarkAttendanceForUserDialog({
         action: AttendanceAction;
         employeeId: number;
         eventTime: string;
-        attendanceDate: string;
         shiftId?: number;
         notes?: string;
       } = {
         action,
         employeeId: uid,
+        // No attendanceDate: the backend dates the mark from eventTime in the
+        // organization's time zone, not the browser's.
         eventTime,
-        attendanceDate: eventLocal.slice(0, 10),
       };
       const sid = shiftId ? parseInt(shiftId, 10) : NaN;
       if (shiftId && !Number.isNaN(sid)) payload.shiftId = sid;

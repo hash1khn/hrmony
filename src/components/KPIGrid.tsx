@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import KPICard from "./KPICard";
 import TotalEmployeeCard from "./TotalEmployeeCard";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -8,6 +8,7 @@ import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { fetchPayrollRuns } from "@/store/slices/payrollSlice";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
 import { useFeature } from "@/lib/features";
+import type { PayrollRun } from "@/types/payroll.types";
 
 const LG_COLS: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
 
@@ -22,9 +23,15 @@ const KPIGrid: React.FC = () => {
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
 
-  const { runs, runsLoading } = useAppSelector((s) => s.payroll);
+  const [runs, setRuns] = useState<PayrollRun[]>([]);
+  const [runsLoading, setRunsLoading] = useState(true);
   useEffect(() => {
-    if (payrollOn) dispatch(fetchPayrollRuns({ page: 1, limit: 20 }));
+    if (!payrollOn) return;
+    dispatch(fetchPayrollRuns({ page: 1, limit: 20 }))
+      .unwrap()
+      .then((result) => setRuns(result.items))
+      .catch(() => setRuns([]))
+      .finally(() => setRunsLoading(false));
   }, [dispatch, payrollOn]);
 
   // Real pending leave requests count.

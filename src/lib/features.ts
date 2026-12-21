@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { FeatureKey, User, UserRole } from "@/types/auth.types";
+import type { ReportType } from "@/types/report.types";
 
 export const FEATURE_LABELS: Record<FeatureKey, string> = {
   attendance: "Attendance",
@@ -41,6 +43,28 @@ function isFeatureEnabled(user: User | null | undefined, key: FeatureKey): boole
 
 export function useFeature(key: FeatureKey): boolean {
   return isFeatureEnabled(useAuth().user, key);
+}
+
+/** The module each report needs; the employees report is always available */
+export const REPORT_FEATURES: Record<ReportType, FeatureKey | null> = {
+  employees: null,
+  attendance: "attendance",
+  leave: "leave",
+  payroll: "payroll",
+  recruitment: "recruitment",
+};
+
+/** Report types the signed-in user's organization can load and export (stable while the user is) */
+export function useEnabledReportTypes(types: readonly ReportType[]): ReportType[] {
+  const { user } = useAuth();
+  return useMemo(
+    () =>
+      types.filter((type) => {
+        const key = REPORT_FEATURES[type];
+        return key === null || isFeatureEnabled(user, key);
+      }),
+    [user, types]
+  );
 }
 
 function featuresForPath(pathname: string | null): readonly FeatureKey[] {

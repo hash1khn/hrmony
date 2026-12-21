@@ -64,7 +64,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTheme } from '@/hooks/useTheme';
 import { useShifts } from '@/hooks/useShifts';
 import { useFeature } from '@/lib/features';
-import { AttendanceQueryDto, AttendanceStatus } from '@/types/attendance.types';
+import { AttendanceQueryDto, AttendanceStatus, OvertimeStatus } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchAttendances, updateAttendance as updateAttendanceThunk } from '@/store/slices/attendanceSlice';
@@ -74,11 +74,16 @@ import { fetchHRManagers } from '@/store/slices/hrManagersSlice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { formatAttendanceUserRole } from '@/lib/attendanceScope';
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
+import { OvertimeSettingsCard } from '@/components/attendance/OvertimeSettingsCard';
+import { OvertimeCell, OVERTIME_STATUSES, OVERTIME_STATUS_LABELS } from '@/components/attendance/OvertimeCell';
+import { useViewerUserId } from '@/hooks/useViewerUserId';
+import { localDateString, localDateStringDaysAgo, toDateTimeLocalValue } from '@/lib/dateUtils';
 
 export default function AdminAttendance() {
   const { theme, themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
+  const viewerUserId = useViewerUserId();
 
   // Redux state
   const attendances = useAppSelector((state) => state.attendance.attendances) ?? [];
@@ -92,13 +97,10 @@ export default function AdminAttendance() {
   const [selectedDepartment, setSelectedDepartment] = useState<number | undefined>(undefined);
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus | undefined>(undefined);
   const [selectedShiftId, setSelectedShiftId] = useState<number | undefined>(undefined);
-  const [dateFrom, setDateFrom] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 30);
-    return d.toISOString().split('T')[0];
-  });
+  const [selectedOvertime, setSelectedOvertime] = useState<OvertimeStatus | undefined>(undefined);
+  const [dateFrom, setDateFrom] = useState<string>(() => localDateStringDaysAgo(30));
   const [dateTo, setDateTo] = useState<string>(
-    new Date().toISOString().split('T')[0]
+    localDateString()
   );
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
@@ -166,11 +168,12 @@ export default function AdminAttendance() {
     status: selectedStatus,
     employee_id: selectedEmployeeId,
     shift_id: selectedShiftId,
+    overtime_status: selectedOvertime,
     from: dateFrom,
     to: dateTo,
     page: currentPage,
     limit: pageLimit,
-  }), [selectedDepartment, selectedStatus, selectedEmployeeId, selectedShiftId, dateFrom, dateTo, currentPage]);
+  }), [selectedDepartment, selectedStatus, selectedEmployeeId, selectedShiftId, selectedOvertime, dateFrom, dateTo, currentPage]);
 
   // Fetch attendances via Redux
   React.useEffect(() => {
@@ -228,7 +231,7 @@ export default function AdminAttendance() {
       const name = employee ? `${employee.first_name} ${employee.last_name}` : "Unknown";
       const roleLabel = formatAttendanceUserRole(employee?.role);
       const dept = getDeptName(record.employees?.department_id);
-      const date = new Date(record.date).toLocaleDateString();
+      const date = new Date(record.date).toLocaleDateString(undefined, { timeZone: 'UTC' });
       const ci = record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
       const co = record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
       const hours = calculateHours(record.check_in_time, record.check_out_time);
@@ -599,6 +602,17 @@ export default function AdminAttendance() {
                   ))}
                 </select>
               )}
+              <select
+                aria-label="Overtime filter"
+                className="px-3 py-2 border border-input rounded-md min-w-[140px] bg-background"
+                value={selectedOvertime || ""}
+                onChange={(e) => { setSelectedOvertime(e.target.value ? e.target.value as OvertimeStatus : undefined); setCurrentPage(1); }}
+              >
+                <option value="">All Overtime</option>
+                {OVERTIME_STATUSES.map((s) => (
+                  <option key={s} value={s}>{OVERTIME_STATUS_LABELS[s]}</option>
+                ))}
+              </select>
               <Input
                 type="date"
                 className="px-3 py-2 border border-input rounded-md min-w-[150px]"
@@ -663,6 +677,7 @@ export default function AdminAttendance() {
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Total Hours</TableHead>
+                <TableHead className={`${themeClasses.primaryText} font-semibold`}>Overtime</TableHead>
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
                 <TableHead className={`${themeClasses.primaryText} font-semibold`}>Location</TableHead>
                 <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
@@ -671,13 +686,13 @@ export default function AdminAttendance() {
             <TableBody>
               {listLoading ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center py-8">
+                  <TableCell colSpan={11} className="text-center py-8">
                     Loading attendance records...
                   </TableCell>
                 </TableRow>
               ) : filteredAttendance.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={11} className="text-center py-8 text-muted-foreground">
                     No attendance records found
                   </TableCell>
                 </TableRow>
@@ -722,7 +737,8 @@ export default function AdminAttendance() {
                             weekday: 'short', 
                             year: 'numeric', 
                             month: 'short', 
-                            day: 'numeric' 
+                            day: 'numeric',
+                            timeZone: 'UTC'
                           })}
                         </div>
                       </TableCell>
@@ -741,6 +757,14 @@ export default function AdminAttendance() {
                       </TableCell>
                       <TableCell>
                         <span className="font-mono text-sm">{hours}</span>
+                      </TableCell>
+                      <TableCell>
+                        <OvertimeCell
+                          record={record}
+                          // Hidden on the viewer's own row (the API answers 403) and while the viewer is unknown; shown if the lookup failed, the API still refuses.
+                          canDecide={viewerUserId === null || (viewerUserId !== undefined && record.employee_id !== viewerUserId)}
+                          onDecided={() => dispatch(fetchAttendances(attendanceQuery))}
+                        />
                       </TableCell>
                       <TableCell>{getStatusBadge(record.status)}</TableCell>
                       <TableCell>
@@ -873,36 +897,7 @@ export default function AdminAttendance() {
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle>Attendance Settings</CardTitle>
-              <CardDescription>Configure attendance policies and rules</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="adminWorkHours">Standard Work Hours</Label>
-                  <Input id="adminWorkHours" placeholder="8 hours" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminLateThreshold">Late Arrival Threshold (minutes)</Label>
-                  <Input id="adminLateThreshold" placeholder="15 minutes" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminOvertimeThreshold">Overtime Threshold (hours)</Label>
-                  <Input id="adminOvertimeThreshold" placeholder="8 hours" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminWorkDays">Working Days per Week</Label>
-                  <Input id="adminWorkDays" placeholder="5 days" />
-                </div>
-              </div>
-              <div className="flex justify-end gap-3">
-                <Button type="button" variant="outline">Cancel</Button>
-                <Button type="button" className={themeClasses.primaryButton} disabled>Save Settings</Button>
-              </div>
-            </CardContent>
-          </Card>
+          <OvertimeSettingsCard />
         </TabsContent>
       </Tabs>
 
@@ -932,7 +927,7 @@ export default function AdminAttendance() {
               <Input
                 id="checkIn"
                 type="datetime-local"
-                value={updateCheckIn ? new Date(updateCheckIn).toISOString().slice(0, 16) : ""}
+                value={updateCheckIn ? toDateTimeLocalValue(updateCheckIn) : ""}
                 onChange={(e) => setUpdateCheckIn(e.target.value ? new Date(e.target.value).toISOString() : "")}
               />
             </div>
@@ -941,7 +936,7 @@ export default function AdminAttendance() {
               <Input
                 id="checkOut"
                 type="datetime-local"
-                value={updateCheckOut ? new Date(updateCheckOut).toISOString().slice(0, 16) : ""}
+                value={updateCheckOut ? toDateTimeLocalValue(updateCheckOut) : ""}
                 onChange={(e) => setUpdateCheckOut(e.target.value ? new Date(e.target.value).toISOString() : "")}
               />
             </div>

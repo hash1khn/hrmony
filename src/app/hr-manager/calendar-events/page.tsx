@@ -14,8 +14,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  fetchHolidays,
-  deleteHoliday as deleteHolidayThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
@@ -23,15 +21,17 @@ import {
 } from "@/store/slices/organizationSlice";
 import type { Holiday, OrgCalendarEvent } from "@/types/organization.types";
 import { formatDateOnly } from "@/lib/dateUtils";
-import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from "@/components/holidays/HolidayFormDialog";
+import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
+import { HolidayPager, holidayTotalPages, useHolidayPage } from "@/components/holidays/HolidayPager";
+import { GlobalHolidayActions, GlobalHolidayBadges } from "@/components/holidays/GlobalHolidayActions";
 
 export default function HRManagerCalendarEventsPage() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const { holidays: apiHolidays, holidaysLoading, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
+  const { holidays: apiHolidays, holidaysLoading, holidaysTotal, holidaysError, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
+  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
 
   useEffect(() => {
-    dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
@@ -52,7 +52,7 @@ export default function HRManagerCalendarEventsPage() {
 
   const deleteHoliday = async (id: number) => {
     try {
-      await dispatch(deleteHolidayThunk(id)).unwrap();
+      await removeHoliday(id);
       toast({ title: "Holiday Deleted" });
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete holiday", variant: "destructive" });
@@ -140,15 +140,20 @@ export default function HRManagerCalendarEventsPage() {
                   <TableBody>
                     {holidaysLoading ? (
                       <TableRow><TableCell colSpan={5} className="text-center py-8"><Loader2 className="w-4 h-4 animate-spin mx-auto" /></TableCell></TableRow>
+                    ) : holidaysError ? (
+                      <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Could not load holidays</TableCell></TableRow>
                     ) : apiHolidays.length === 0 ? (
                       <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No holidays yet</TableCell></TableRow>
                     ) : apiHolidays.map((h) => (
                       <TableRow key={h.id}>
-                        <TableCell className="font-medium">{h.name}</TableCell>
+                        <TableCell className="font-medium">{h.name}{h.organization_id === null && <GlobalHolidayBadges holiday={h} />}</TableCell>
                         <TableCell><Badge variant="outline">{formatDateOnly(h.date)}</Badge></TableCell>
                         <TableCell className="max-w-xs truncate">{h.description || "-"}</TableCell>
                         <TableCell><Badge variant={h.is_recurring ? "default" : "secondary"}>{h.is_recurring ? "Yes" : "No"}</Badge></TableCell>
                         <TableCell className="text-right">
+                          {h.organization_id === null ? (
+                            <GlobalHolidayActions holiday={h} />
+                          ) : (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -158,12 +163,16 @@ export default function HRManagerCalendarEventsPage() {
                               <DropdownMenuItem onClick={() => deleteHoliday(h.id)} className="text-red-600"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
+              {!holidaysLoading && apiHolidays.length > 0 && (
+                <HolidayPager page={holidayPage} totalPages={holidayTotalPages(holidaysTotal)} onPageChange={setHolidayPage} />
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -223,7 +232,7 @@ export default function HRManagerCalendarEventsPage() {
         </TabsContent>
       </Tabs>
 
-      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} />
+      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} page={holidayPage} />
 
       {/* Org Event Modal */}
       <Dialog open={showOrgEventModal} onOpenChange={(v) => !v && setShowOrgEventModal(false)}>

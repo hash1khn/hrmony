@@ -104,6 +104,7 @@ export interface EmployeeFilters {
 export interface EmployeeState {
   employees: Employee[];
   selectedEmployee: Employee | null;
+  selectedEmployeeRequestId: string | null;
   filters: EmployeeFilters;
   isLoading: boolean;
   error: string | null;
