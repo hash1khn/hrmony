@@ -17,6 +17,11 @@ import {
 } from "@/types/department.types";
 import {
   Organization,
+  OrganizationDetails,
+  OrganizationStatus,
+  OrganizationSubscription,
+  ChangeOrganizationStatusDto,
+  UpsertOrganizationSubscriptionDto,
   UpdateOrganizationDto,
   CalendarFeedItem,
   Holiday,
@@ -71,6 +76,8 @@ import {
   AttendanceQueryDto,
   MyAttendanceResponse,
   PaginatedAttendanceResponse,
+  DecideOvertimeDto,
+  OvertimeStatus,
 } from "@/types/attendance.types";
 import {
   Payroll,
@@ -81,6 +88,8 @@ import {
   UpdatePayrollDto,
   PayrollQueryDto,
   PaginatedPayrollResponse,
+  PayrollRunsQuery,
+  PayrollPagination,
   CreateRunDto,
   UpdateRunEmployeeDto,
   OrgPayrollSettings,
@@ -165,6 +174,17 @@ interface RawTicketComment {
   body: string;
   created_at: string;
   author: { first_name: string | null; last_name: string | null } | null;
+}
+
+/** A non-2xx API response; status is the HTTP status code. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
 }
 
 class ApiClient {
@@ -273,16 +293,20 @@ class ApiClient {
       if (!response.ok) {
         // Handle validation errors (array of messages)
         if (Array.isArray(data.message)) {
-          throw new Error(data.message.join(', '));
+          throw new ApiError(data.message.join(', '), response.status);
         }
 
         // Handle NestJS error format
         if (data.statusCode && data.message) {
-          throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message);
+          throw new ApiError(
+            Array.isArray(data.message) ? data.message.join(', ') : data.message,
+            response.status
+          );
         }
 
-        throw new Error(
-          data.message || data.error || `HTTP error! status: ${response.status}`
+        throw new ApiError(
+          data.message || data.error || `HTTP error! status: ${response.status}`,
+          response.status
         );
       }
 
@@ -515,14 +539,44 @@ class ApiClient {
     page?: number;
     limit?: number;
     search?: string;
+    status?: OrganizationStatus;
+    plan_id?: number;
   }): Promise<ApiResponse<{ items: Organization[]; pagination: PlanPaginatedResponse["pagination"] }>> {
     const params = new URLSearchParams();
     if (query?.page) params.append("page", String(query.page));
     if (query?.limit) params.append("limit", String(query.limit));
     if (query?.search) params.append("search", query.search);
+    if (query?.status) params.append("status", query.status);
+    if (query?.plan_id) params.append("plan_id", String(query.plan_id));
     const qs = params.toString();
     return this.request(`/organization/search${qs ? `?${qs}` : ""}`, {
       method: "GET",
+    });
+  }
+
+  async getOrganizationDetails(id: number): Promise<ApiResponse<OrganizationDetails>> {
+    return this.request<OrganizationDetails>(`/organization/management/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async changeOrganizationStatus(
+    id: number,
+    data: ChangeOrganizationStatusDto
+  ): Promise<ApiResponse<{ id: number; status: OrganizationStatus }>> {
+    return this.request(`/organization/management/${id}/status`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async upsertOrganizationSubscription(
+    id: number,
+    data: UpsertOrganizationSubscriptionDto
+  ): Promise<ApiResponse<OrganizationSubscription>> {
+    return this.request<OrganizationSubscription>(`/organization/management/${id}/subscription`, {
+      method: "PUT",
+      body: JSON.stringify(data),
     });
   }
 
@@ -1526,6 +1580,8 @@ class ApiClient {
       params.append("department_id", query.department_id.toString());
     if (query?.shift_id) params.append("shift_id", query.shift_id.toString());
     if (query?.status) params.append("status", query.status);
+    if (query?.overtime_status)
+      params.append("overtime_status", query.overtime_status);
     if (query?.from) params.append("from", query.from);
     if (query?.to) params.append("to", query.to);
     if (query?.page) params.append("page", query.page.toString());
@@ -1536,6 +1592,18 @@ class ApiClient {
     }`;
     return this.request<PaginatedAttendanceResponse>(endpoint, {
       method: "GET",
+    });
+  }
+
+  async decideOvertime(
+    id: number,
+    data: DecideOvertimeDto
+  ): Promise<
+    ApiResponse<{ id: number; overtime_minutes: number; overtime_status: OvertimeStatus }>
+  > {
+    return this.request(`/attendance/${id}/overtime`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
     });
   }
 
@@ -1615,13 +1683,16 @@ class ApiClient {
     });
   }
 
-  async getPayrollRuns(query?: { page?: number; limit?: number; status?: string }): Promise<ApiResponse<any>> {
+  async getPayrollRuns(query?: Partial<PayrollRunsQuery>): Promise<ApiResponse<{ items: PayrollRun[]; pagination?: PayrollPagination } | PayrollRun[]>> {
     const params = new URLSearchParams();
     if (query?.page) params.append("page", query.page.toString());
     if (query?.limit) params.append("limit", query.limit.toString());
     if (query?.status) params.append("status", query.status);
+    if (query?.year) params.append("year", query.year.toString());
+    if (query?.sort_by) params.append("sort_by", query.sort_by);
+    if (query?.sort_order) params.append("sort_order", query.sort_order);
     const endpoint = `/payroll/runs${params.toString() ? `?${params.toString()}` : ""}`;
-    return this.request<any>(endpoint, { method: "GET" });
+    return this.request<{ items: PayrollRun[]; pagination?: PayrollPagination } | PayrollRun[]>(endpoint, { method: "GET" });
   }
 
   async getPayrollRunById(runId: number): Promise<ApiResponse<PayrollRun>> {
@@ -1809,6 +1880,40 @@ class ApiClient {
 
   async deleteHoliday(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/organization/holiday/delete/${id}`, { method: "DELETE" });
+  }
+
+  async getGlobalHolidays(query?: { page?: number; limit?: number }): Promise<ApiResponse<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", String(query.page));
+    if (query?.limit) params.append("limit", String(query.limit));
+    const qs = params.toString();
+    return this.request<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>(`/organization/global-holiday/search${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async createGlobalHoliday(data: CreateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/global-holiday/create`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateGlobalHoliday(id: number, data: UpdateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/global-holiday/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteGlobalHoliday(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/global-holiday/delete/${id}`, { method: "DELETE" });
+  }
+
+  async excludeGlobalHoliday(id: number): Promise<ApiResponse<{ holiday_id: number; excluded: boolean }>> {
+    return this.request<{ holiday_id: number; excluded: boolean }>(`/organization/holiday/exclusion/${id}`, { method: "POST" });
+  }
+
+  async includeGlobalHoliday(id: number): Promise<ApiResponse<{ holiday_id: number; excluded: boolean }>> {
+    return this.request<{ holiday_id: number; excluded: boolean }>(`/organization/holiday/exclusion/${id}`, { method: "DELETE" });
   }
 
   // ── Leave Balance ────────────────────────────────────────────────────────

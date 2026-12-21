@@ -1,10 +1,12 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthContextType, User, LoginCredentials, SignupCredentials } from '@/types/auth.types';
 import { apiClient } from '@/lib/api';
 import { getDashboardRoute } from '@/lib/dashboard-route';
+import { useAppDispatch } from '@/store/hooks';
+import { clearRunsList, resetRunsQuery } from '@/store/slices/payrollSlice';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -16,8 +18,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
+  const dispatch = useAppDispatch();
 
   const isAuthenticated = !!user;
+
+  const resetRunsState = useCallback(() => {
+    dispatch(resetRunsQuery());
+    dispatch(clearRunsList());
+  }, [dispatch]);
 
   // Restore the session from the HttpOnly cookies. /auth/me renews an
   // expired access token on its own (see apiClient.request).
@@ -41,13 +49,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Session could not be renewed mid-use: sign out locally. AuthGuard then
     // sends protected pages to /login.
-    const unsubscribe = apiClient.onSessionExpired(() => setUser(null));
+    const unsubscribe = apiClient.onSessionExpired(() => {
+      setUser(null);
+      resetRunsState();
+    });
 
     return () => {
       cancelled = true;
       unsubscribe();
     };
-  }, []);
+  }, [resetRunsState]);
 
   const login = async (credentials: LoginCredentials): Promise<void> => {
     try {
@@ -129,6 +140,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       // Clear local state
       setUser(null);
+      resetRunsState();
       clearCacheStorage();
       router.push('/login');
     }

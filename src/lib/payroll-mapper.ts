@@ -1,5 +1,13 @@
 import { PayrollRun, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
 
+export const RUN_STATUS_LABELS: Record<PayrollRunStatus, string> = {
+  draft: 'Draft',
+  in_review: 'In Review',
+  released: 'Released',
+  paid: 'Paid',
+  cancelled: 'Cancelled',
+};
+
 export const canCancelRun = (run: PayrollRun) =>
   (run.status === 'draft' || run.status === 'in_review') && !run.loans_deducted_at;
 

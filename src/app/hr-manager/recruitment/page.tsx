@@ -79,6 +79,7 @@ import {
   Candidate,
 } from "@/types/job.types";
 import ApplicationStageHistory from "@/components/recruitment/ApplicationStageHistory";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export default function HRManagerRecruitment() {
   const dispatch = useAppDispatch();
@@ -101,6 +102,7 @@ export default function HRManagerRecruitment() {
   const [page, setPage] = useState(1);
   const [candidatePage, setCandidatePage] = useState(1);
   const [candidateDetail, setCandidateDetail] = useState<Candidate | null>(null);
+  const [hireTarget, setHireTarget] = useState<{ jobId: number; applicationId: number } | null>(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -1412,12 +1414,11 @@ export default function HRManagerRecruitment() {
                               className="gap-2"
                               disabled={isUpdatingCandidate}
                               onClick={async () => {
-                                if (
-                                  next === APPLICATION_STATUS.HIRED &&
-                                  !window.confirm(
-                                    "Mark this candidate as hired? This is the final stage and cannot be undone.",
-                                  )
-                                ) {
+                                if (next === APPLICATION_STATUS.HIRED) {
+                                  setHireTarget({
+                                    jobId: candidateDetail.job_id,
+                                    applicationId: candidateDetail.id,
+                                  });
                                   return;
                                 }
                                 await handleStatusChange(
@@ -1441,6 +1442,21 @@ export default function HRManagerRecruitment() {
                 </>
               );
             })()}
+          <ConfirmDialog
+            open={hireTarget !== null}
+            onOpenChange={(o) => !o && setHireTarget(null)}
+            title="Mark this candidate as hired?"
+            description="This is the final stage and cannot be undone."
+            confirmLabel="Mark hired"
+            cancelLabel="Cancel"
+            onConfirm={async () => {
+              const t = hireTarget;
+              setHireTarget(null);
+              if (!t) return;
+              await handleStatusChange(t.jobId, t.applicationId, APPLICATION_STATUS.HIRED);
+              setCandidateDetail(null);
+            }}
+          />
         </DialogContent>
       </Dialog>
     </div>
