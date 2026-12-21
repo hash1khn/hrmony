@@ -58,6 +58,7 @@ export default function RevertRunDialog({ runId, onClose }: RevertRunDialogProps
     try {
       await dispatch(revertRun({ id: runId, reason: reason.trim(), fromStatus: openedWith })).unwrap();
       dispatch(fetchPayrolls(undefined));
+      dispatch(fetchPayrollRuns(undefined));
       toast({ title: `Payroll run reverted to ${target}` });
       onClose();
     } catch (err) {

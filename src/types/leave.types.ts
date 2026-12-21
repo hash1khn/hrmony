@@ -29,11 +29,11 @@ export interface CreateLeaveTypeDto {
 
 export interface UpdateLeaveTypeDto {
   name?: string;
-  annual_allowance?: number;
+  annual_allowance?: number | null;
   requires_approval?: boolean;
   carry_forward?: boolean;
   is_paid?: boolean;
-  max_consecutive_days?: number;
+  max_consecutive_days?: number | null;
 }
 
 // Leave Policy Types
