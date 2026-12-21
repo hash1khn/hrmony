@@ -365,7 +365,7 @@ export default function EmployeeDetailPage() {
   // the last finished fetch was for.
   const [fetchedId, setFetchedId] = useState<number | null>(null);
   useEffect(() => {
-    if (employeeId && !isNaN(employeeId)) {
+    if (!Number.isNaN(employeeId)) {
       dispatch(fetchEmployeeById(employeeId)).finally(() => setFetchedId(employeeId));
     }
   }, [employeeId, dispatch]);
@@ -380,7 +380,7 @@ export default function EmployeeDetailPage() {
   // Handle loading state. Until this page's own fetch has finished, the store
   // may still hold nothing or a previously opened employee: show the loader
   // rather than "Employee Not Found" or someone else's details.
-  const awaitingFetch = !isNaN(employeeId) && fetchedId !== employeeId;
+  const awaitingFetch = !Number.isNaN(employeeId) && fetchedId !== employeeId;
   if (isLoading || awaitingFetch) {
     return (
       <div className="container mx-auto p-6">
@@ -395,7 +395,7 @@ export default function EmployeeDetailPage() {
   }
 
   // Handle error state
-  if (error || !selectedEmployee) {
+  if (error || !selectedEmployee || selectedEmployee.id !== employeeId) {
     return (
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
