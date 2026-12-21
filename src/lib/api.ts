@@ -17,11 +17,18 @@ import {
 } from "@/types/department.types";
 import {
   Organization,
+  OrganizationDetails,
+  OrganizationStatus,
+  OrganizationSubscription,
+  ChangeOrganizationStatusDto,
+  UpsertOrganizationSubscriptionDto,
   UpdateOrganizationDto,
   CalendarFeedItem,
   Holiday,
   CreateHolidayDto,
   UpdateHolidayDto,
+  CreateOrgEventDto,
+  UpdateOrgEventDto,
 } from "@/types/organization.types";
 import {
   Plan,
@@ -532,14 +539,44 @@ class ApiClient {
     page?: number;
     limit?: number;
     search?: string;
+    status?: OrganizationStatus;
+    plan_id?: number;
   }): Promise<ApiResponse<{ items: Organization[]; pagination: PlanPaginatedResponse["pagination"] }>> {
     const params = new URLSearchParams();
     if (query?.page) params.append("page", String(query.page));
     if (query?.limit) params.append("limit", String(query.limit));
     if (query?.search) params.append("search", query.search);
+    if (query?.status) params.append("status", query.status);
+    if (query?.plan_id) params.append("plan_id", String(query.plan_id));
     const qs = params.toString();
     return this.request(`/organization/search${qs ? `?${qs}` : ""}`, {
       method: "GET",
+    });
+  }
+
+  async getOrganizationDetails(id: number): Promise<ApiResponse<OrganizationDetails>> {
+    return this.request<OrganizationDetails>(`/organization/management/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async changeOrganizationStatus(
+    id: number,
+    data: ChangeOrganizationStatusDto
+  ): Promise<ApiResponse<{ id: number; status: OrganizationStatus }>> {
+    return this.request(`/organization/management/${id}/status`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async upsertOrganizationSubscription(
+    id: number,
+    data: UpsertOrganizationSubscriptionDto
+  ): Promise<ApiResponse<OrganizationSubscription>> {
+    return this.request<OrganizationSubscription>(`/organization/management/${id}/subscription`, {
+      method: "PUT",
+      body: JSON.stringify(data),
     });
   }
 
@@ -1845,6 +1882,40 @@ class ApiClient {
     return this.request<null>(`/organization/holiday/delete/${id}`, { method: "DELETE" });
   }
 
+  async getGlobalHolidays(query?: { page?: number; limit?: number }): Promise<ApiResponse<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", String(query.page));
+    if (query?.limit) params.append("limit", String(query.limit));
+    const qs = params.toString();
+    return this.request<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>(`/organization/global-holiday/search${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async createGlobalHoliday(data: CreateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/global-holiday/create`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateGlobalHoliday(id: number, data: UpdateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/global-holiday/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteGlobalHoliday(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/global-holiday/delete/${id}`, { method: "DELETE" });
+  }
+
+  async excludeGlobalHoliday(id: number): Promise<ApiResponse<{ holiday_id: number; excluded: boolean }>> {
+    return this.request<{ holiday_id: number; excluded: boolean }>(`/organization/holiday/exclusion/${id}`, { method: "POST" });
+  }
+
+  async includeGlobalHoliday(id: number): Promise<ApiResponse<{ holiday_id: number; excluded: boolean }>> {
+    return this.request<{ holiday_id: number; excluded: boolean }>(`/organization/holiday/exclusion/${id}`, { method: "DELETE" });
+  }
+
   // ── Leave Balance ────────────────────────────────────────────────────────
   async getLeaveBalances(query?: {
     employee_id?: number;
@@ -2132,13 +2203,7 @@ class ApiClient {
 
   // ── Org Calendar Events ───────────────────────────────────────────────────────
 
-  async createOrgEvent(data: {
-    title: string;
-    description?: string;
-    start_date: string;
-    end_date?: string;
-    all_day?: boolean;
-  }): Promise<ApiResponse<any>> {
+  async createOrgEvent(data: CreateOrgEventDto): Promise<ApiResponse<any>> {
     return this.request<any>('/organization/event/create', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -2149,13 +2214,7 @@ class ApiClient {
     return this.request<any[]>('/organization/event/search', { method: 'GET' });
   }
 
-  async updateOrgEvent(id: number, data: {
-    title?: string;
-    description?: string;
-    start_date?: string;
-    end_date?: string;
-    all_day?: boolean;
-  }): Promise<ApiResponse<any>> {
+  async updateOrgEvent(id: number, data: UpdateOrgEventDto): Promise<ApiResponse<any>> {
     return this.request<any>(`/organization/event/update/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),

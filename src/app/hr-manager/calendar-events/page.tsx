@@ -14,24 +14,33 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  fetchHolidays,
-  deleteHoliday as deleteHolidayThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
   deleteOrgEvent as deleteOrgEventThunk,
 } from "@/store/slices/organizationSlice";
 import type { Holiday, OrgCalendarEvent } from "@/types/organization.types";
-import { formatDateOnlyRange } from "@/lib/dateUtils";
-import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from "@/components/holidays/HolidayFormDialog";
+import { formatDateOnly, formatDateOnlyRange } from "@/lib/dateUtils";
+import {
+  EMPTY_ORG_EVENT_FORM,
+  OrgEventForm,
+  orgEventEndDateError,
+  orgEventFormFrom,
+  toCreateOrgEventDto,
+  toUpdateOrgEventDto,
+} from "@/lib/orgEventForm";
+import { toErrorMessage } from "@/lib/utils";
+import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
+import { HolidayPager, holidayTotalPages, useHolidayPage } from "@/components/holidays/HolidayPager";
+import { GlobalHolidayActions, GlobalHolidayBadges } from "@/components/holidays/GlobalHolidayActions";
 
 export default function HRManagerCalendarEventsPage() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const { holidays: apiHolidays, holidaysLoading, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
+  const { holidays: apiHolidays, holidaysLoading, holidaysTotal, holidaysError, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
+  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
 
   useEffect(() => {
-    dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
@@ -43,7 +52,8 @@ export default function HRManagerCalendarEventsPage() {
   const [showOrgEventModal, setShowOrgEventModal] = useState(false);
   const [editingOrgEvent, setEditingOrgEvent] = useState<OrgCalendarEvent | null>(null);
   const [orgEventSaving, setOrgEventSaving] = useState(false);
-  const [orgEventForm, setOrgEventForm] = useState({ title: "", description: "", start_date: "", end_date: "", all_day: true });
+  const [orgEventForm, setOrgEventForm] = useState<OrgEventForm>(EMPTY_ORG_EVENT_FORM);
+  const orgEventDateError = orgEventEndDateError(orgEventForm);
 
   const openHolidayModal = (h?: Holiday) => {
     setEditingHoliday(h ?? null);
@@ -52,7 +62,7 @@ export default function HRManagerCalendarEventsPage() {
 
   const deleteHoliday = async (id: number) => {
     try {
-      await dispatch(deleteHolidayThunk(id)).unwrap();
+      await removeHoliday(id);
       toast({ title: "Holiday Deleted" });
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete holiday", variant: "destructive" });
@@ -62,10 +72,10 @@ export default function HRManagerCalendarEventsPage() {
   const openOrgEventModal = (e?: OrgCalendarEvent) => {
     if (e) {
       setEditingOrgEvent(e);
-      setOrgEventForm({ title: e.title, description: e.description || "", start_date: e.start_date.split("T")[0], end_date: e.end_date ? e.end_date.split("T")[0] : "", all_day: e.all_day });
+      setOrgEventForm(orgEventFormFrom(e));
     } else {
       setEditingOrgEvent(null);
-      setOrgEventForm({ title: "", description: "", start_date: "", end_date: "", all_day: true });
+      setOrgEventForm(EMPTY_ORG_EVENT_FORM);
     }
     setShowOrgEventModal(true);
   };
@@ -75,18 +85,21 @@ export default function HRManagerCalendarEventsPage() {
       toast({ title: "Error", description: "Title and start date are required.", variant: "destructive" });
       return;
     }
+    if (orgEventDateError) return;
     setOrgEventSaving(true);
     try {
       if (editingOrgEvent) {
-        await dispatch(updateOrgEventThunk({ id: editingOrgEvent.id, data: orgEventForm as any })).unwrap();
+        await dispatch(
+          updateOrgEventThunk({ id: editingOrgEvent.id, data: toUpdateOrgEventDto(orgEventForm, editingOrgEvent) }),
+        ).unwrap();
         toast({ title: "Event Updated" });
       } else {
-        await dispatch(createOrgEventThunk(orgEventForm)).unwrap();
+        await dispatch(createOrgEventThunk(toCreateOrgEventDto(orgEventForm))).unwrap();
         toast({ title: "Event Created" });
       }
       setShowOrgEventModal(false);
     } catch (error) {
-      toast({ title: "Error", description: "Failed to save event", variant: "destructive" });
+      toast({ title: "Error", description: toErrorMessage(error, "Failed to save event"), variant: "destructive" });
     } finally {
       setOrgEventSaving(false);
     }
@@ -140,15 +153,20 @@ export default function HRManagerCalendarEventsPage() {
                   <TableBody>
                     {holidaysLoading ? (
                       <TableRow><TableCell colSpan={5} className="text-center py-8"><Loader2 className="w-4 h-4 animate-spin mx-auto" /></TableCell></TableRow>
+                    ) : holidaysError ? (
+                      <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Could not load holidays</TableCell></TableRow>
                     ) : apiHolidays.length === 0 ? (
                       <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No holidays yet</TableCell></TableRow>
                     ) : apiHolidays.map((h) => (
                       <TableRow key={h.id}>
-                        <TableCell className="font-medium">{h.name}</TableCell>
+                        <TableCell className="font-medium">{h.name}{h.organization_id === null && <GlobalHolidayBadges holiday={h} />}</TableCell>
                         <TableCell><Badge variant="outline">{formatDateOnlyRange(h.date, h.end_date)}</Badge></TableCell>
                         <TableCell className="max-w-xs truncate">{h.description || "-"}</TableCell>
                         <TableCell><Badge variant={h.is_recurring ? "default" : "secondary"}>{h.is_recurring ? "Yes" : "No"}</Badge></TableCell>
                         <TableCell className="text-right">
+                          {h.organization_id === null ? (
+                            <GlobalHolidayActions holiday={h} />
+                          ) : (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -158,12 +176,16 @@ export default function HRManagerCalendarEventsPage() {
                               <DropdownMenuItem onClick={() => deleteHoliday(h.id)} className="text-red-600"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
+              {!holidaysLoading && apiHolidays.length > 0 && (
+                <HolidayPager page={holidayPage} totalPages={holidayTotalPages(holidaysTotal)} onPageChange={setHolidayPage} />
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -223,7 +245,7 @@ export default function HRManagerCalendarEventsPage() {
         </TabsContent>
       </Tabs>
 
-      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} />
+      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} page={holidayPage} />
 
       {/* Org Event Modal */}
       <Dialog open={showOrgEventModal} onOpenChange={(v) => !v && setShowOrgEventModal(false)}>
@@ -247,14 +269,25 @@ export default function HRManagerCalendarEventsPage() {
                 <Input type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>End Date</Label>
-                <Input type="date" value={orgEventForm.end_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, end_date: e.target.value })} />
+                <Label htmlFor="org-event-end-date">End Date</Label>
+                <Input
+                  id="org-event-end-date"
+                  type="date"
+                  min={orgEventForm.start_date || undefined}
+                  value={orgEventForm.end_date}
+                  onChange={(e) => setOrgEventForm({ ...orgEventForm, end_date: e.target.value })}
+                  aria-invalid={!!orgEventDateError}
+                  aria-describedby={orgEventDateError ? "org-event-end-date-error" : undefined}
+                />
               </div>
             </div>
+            {orgEventDateError && (
+              <p id="org-event-end-date-error" role="alert" className="text-sm text-red-500">{orgEventDateError}</p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowOrgEventModal(false)}>Cancel</Button>
-            <Button onClick={saveOrgEvent} disabled={orgEventSaving}>
+            <Button onClick={saveOrgEvent} disabled={orgEventSaving || !!orgEventDateError}>
               {orgEventSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {editingOrgEvent ? "Update" : "Add"}
             </Button>

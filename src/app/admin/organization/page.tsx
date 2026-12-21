@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Building2, Users, Clock, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
+import { Building2, Users, Clock, Plus, Edit, Trash2, Save, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,8 +20,6 @@ import { Department, CreateDepartmentDto, UpdateDepartmentDto } from '@/types/de
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchLeaveTypes, fetchLeavePolicies, deleteLeaveType as deleteLeaveTypeThunk, deleteLeavePolicy as deleteLeavePolicyThunk } from '@/store/slices/leaveSlice';
 import {
-  fetchOrganization,
-  updateOrganization as updateOrganizationThunk,
   fetchDepartments,
   createDepartment as createDepartmentThunk,
   updateDepartment as updateDepartmentThunk,
@@ -31,25 +29,35 @@ import {
   updatePenalty as updatePenaltyThunk,
   deletePenalty as deletePenaltyThunk,
   fetchTaxSlabs,
-  createTaxSlab as createTaxSlabThunk,
   deleteTaxSlab as deleteTaxSlabThunk,
-  fetchHolidays,
-  deleteHoliday as deleteHolidayThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
   deleteOrgEvent as deleteOrgEventThunk,
   CreatePenaltyDto,
   UpdatePenaltyDto,
+  type TaxSlab,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
-import { formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
-import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
+import {
+  EMPTY_ORG_EVENT_FORM,
+  OrgEventForm,
+  orgEventEndDateError,
+  orgEventFormFrom,
+  toCreateOrgEventDto,
+  toUpdateOrgEventDto,
+} from '@/lib/orgEventForm';
+import { toErrorMessage } from '@/lib/utils';
+import { formatDateOnly, formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
+import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
+import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
+import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
-import AddTaxSlabModal from '@/components/AddTaxSlabModal';
-import AddShiftModal from '@/components/AddShiftModal';
+import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
+import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
+import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -78,12 +86,13 @@ export default function OrganizationSetup() {
   
   // Organization from Redux store
   const {
-    organization,
     departments = [],
     penalties: apiPenalties,
     taxSlabs: apiTaxSlabs,
     holidays: apiHolidays,
     holidaysLoading,
+    holidaysTotal,
+    holidaysError,
     orgEvents: apiOrgEvents,
     orgEventsLoading,
     isLoading: organizationLoading,
@@ -100,44 +109,13 @@ export default function OrganizationSetup() {
   const taxSlabsError = organizationError;
 
   useEffect(() => {
-    dispatch(fetchOrganization());
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
     dispatch(fetchPenalties(false));
     dispatch(fetchTaxSlabs());
-    dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
-  const [companyProfile, setCompanyProfile] = useState({
-    name: '',
-    logo_url: '',
-    address: '',
-    phone: '',
-    email: '',
-    website: '',
-    timezone: ''
-  });
-
-  // Update company profile when organization data is loaded
-  useEffect(() => {
-    if (organization) {
-      setCompanyProfile({
-        name: organization.name || '',
-        logo_url: organization.logo_url || '',
-        address: organization.address || '',
-        phone: organization.phone || '',
-        email: organization.email || '',
-        website: organization.website || '',
-        timezone: organization.timezone || ''
-      });
-    }
-  }, [organization]);
-
-  const timezoneOptions = useMemo(() => {
-    if (typeof organization?.timezone !== 'string') return [];
-    const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [companyProfile.timezone];
-    return zones.includes(companyProfile.timezone) || !companyProfile.timezone ? zones : [companyProfile.timezone, ...zones];
-  }, [companyProfile.timezone, organization?.timezone]);
+  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
 
   // Memoize query objects to prevent unnecessary re-renders
   const shiftsQuery = useMemo(() => ({ page: 1, limit: 100 }), []);
@@ -177,15 +155,20 @@ export default function OrganizationSetup() {
     error: shiftsError,
     fetchShifts,
     createShift: createShiftApi,
+    updateShift: updateShiftApi,
     deleteShift: deleteShiftApi,
   } = useShifts(shiftsQuery);
 
 
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
   const [showAddPolicyModal, setShowAddPolicyModal] = useState(false);
+  const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);
+  const [editingPolicy, setEditingPolicy] = useState<(typeof apiLeavePolicies)[number] | null>(null);
   const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
   const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
+  const [editingTaxSlab, setEditingTaxSlab] = useState<TaxSlab | null>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
+  const [editingShift, setEditingShift] = useState<ShiftForm | null>(null);
 
   // Edit Penalty state
   const [showEditPenaltyModal, setShowEditPenaltyModal] = useState(false);
@@ -203,7 +186,8 @@ export default function OrganizationSetup() {
   const [showOrgEventModal, setShowOrgEventModal] = useState(false);
   const [editingOrgEvent, setEditingOrgEvent] = useState<OrgCalendarEvent | null>(null);
   const [orgEventSaving, setOrgEventSaving] = useState(false);
-  const [orgEventForm, setOrgEventForm] = useState({ title: '', description: '', start_date: '', end_date: '', all_day: true });
+  const [orgEventForm, setOrgEventForm] = useState<OrgEventForm>(EMPTY_ORG_EVENT_FORM);
+  const orgEventDateError = orgEventEndDateError(orgEventForm);
 
   // Department modal states
   const [showAddDepartment, setShowAddDepartment] = useState(false);
@@ -384,78 +368,56 @@ export default function OrganizationSetup() {
     }
   };
 
-  const addTaxSlab = async (taxSlabData: {
-    name: string;
-    type: 'Income Tax' | 'Social Security' | 'Medicare' | 'State Tax' | 'Local Tax' | 'Other Deduction' | 'Other';
-    minAmount: number;
-    maxAmount: number | null;
-    percentage: number;
-    description: string;
-    isActive: boolean;
-  }) => {
-    try {
-      const result = await dispatch(createTaxSlabThunk({
-        min_income: taxSlabData.minAmount,
-        max_income: taxSlabData.maxAmount || undefined,
-        tax_rate: taxSlabData.percentage,
-      }));
-      if (createTaxSlabThunk.rejected.match(result)) {
-        throw new Error(result.payload as string);
-      }
-      toast({
-        title: "Tax Slab Added",
-        description: `${taxSlabData.name} has been created successfully.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create tax slab",
-        variant: "destructive",
-      });
-      throw error;
+  const toShiftForm = (shift: (typeof apiShifts)[number]): ShiftForm => ({
+    id: shift.id,
+    department: shift.departments?.name || departments.find(dept => dept.id === shift.department_id)?.name || 'Unknown',
+    shiftName: shift.name,
+    startTime: shiftTimeInputValue(shift.start_time),
+    endTime: shiftTimeInputValue(shift.end_time),
+    workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    description: '',
+    isActive: shift.is_active || false,
+    breakMinutes: shift.break_minutes,
+    graceTime: shift.grace_time,
+    effectiveFrom: shift.effective_from?.slice(0, 10),
+    effectiveTo: shift.effective_to?.slice(0, 10),
+  });
+
+  const shiftPayload = (shiftData: Omit<ShiftForm, 'id'>) => {
+    const department = departments.find(dept => dept.name === shiftData.department);
+    if (!department) {
+      throw new Error('Department not found');
     }
+    const today = new Date().toISOString().split('T')[0];
+    return {
+      name: shiftData.shiftName,
+      department_id: department.id,
+      start_time: `${today}T${shiftData.startTime}:00Z`,
+      end_time: `${today}T${shiftData.endTime}:00Z`,
+      is_active: shiftData.isActive,
+      break_minutes: shiftData.breakMinutes,
+      grace_time: shiftData.graceTime,
+      effective_from: shiftData.effectiveFrom,
+      effective_to: shiftData.effectiveTo,
+    };
   };
 
-  const addShift = async (shiftData: {
-    department: string;
-    shiftName: string;
-    startTime: string;
-    endTime: string;
-    workDays: string[];
-    description?: string;
-    isActive: boolean;
-  }) => {
-    try {
-      const department = departments.find(dept => dept.name === shiftData.department);
-      if (!department) {
-        throw new Error('Department not found');
-      }
+  const updateShiftFromForm = async (shiftData: Omit<ShiftForm, 'id'>) => {
+    if (!editingShift) return;
+    const payload = shiftPayload(shiftData);
+    await updateShiftApi(editingShift.id, {
+      ...payload,
+      break_minutes: payload.break_minutes ?? 0,
+      grace_time: payload.grace_time ?? 0,
+      effective_from: payload.effective_from || null,
+      effective_to: payload.effective_to || null,
+    });
+    await fetchShifts();
+  };
 
-      // Convert time format from HH:MM to ISO string
-      const today = new Date().toISOString().split('T')[0];
-      const startDateTime = `${today}T${shiftData.startTime}:00Z`;
-      const endDateTime = `${today}T${shiftData.endTime}:00Z`;
-
-      await createShiftApi({
-        name: shiftData.shiftName,
-        department_id: department.id,
-        start_time: startDateTime,
-        end_time: endDateTime,
-        is_active: shiftData.isActive,
-      });
-      await fetchShifts();
-      toast({
-        title: "Shift Added",
-        description: `${shiftData.shiftName} has been created successfully.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create shift",
-        variant: "destructive",
-      });
-      throw error;
-    }
+  const addShift = async (shiftData: Omit<ShiftForm, 'id'>) => {
+    await createShiftApi(shiftPayload(shiftData));
+    await fetchShifts();
   };
 
   const handleEditPenalty = (penalty: typeof apiPenalties[0]) => {
@@ -495,8 +457,7 @@ export default function OrganizationSetup() {
 
   const handleDeleteHoliday = async (holidayId: number) => {
     try {
-      const result = await dispatch(deleteHolidayThunk(holidayId));
-      if (deleteHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
+      await removeHoliday(holidayId);
       toast({ title: 'Holiday Deleted', description: 'Holiday has been removed.' });
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to delete holiday', variant: 'destructive' });
@@ -506,16 +467,10 @@ export default function OrganizationSetup() {
   const handleOpenOrgEventModal = (event?: OrgCalendarEvent) => {
     if (event) {
       setEditingOrgEvent(event);
-      setOrgEventForm({
-        title: event.title,
-        description: event.description || '',
-        start_date: event.start_date.split('T')[0],
-        end_date: event.end_date ? event.end_date.split('T')[0] : '',
-        all_day: event.all_day,
-      });
+      setOrgEventForm(orgEventFormFrom(event));
     } else {
       setEditingOrgEvent(null);
-      setOrgEventForm({ title: '', description: '', start_date: '', end_date: '', all_day: true });
+      setOrgEventForm(EMPTY_ORG_EVENT_FORM);
     }
     setShowOrgEventModal(true);
   };
@@ -525,20 +480,21 @@ export default function OrganizationSetup() {
       toast({ title: 'Error', description: 'Title and start date are required.', variant: 'destructive' });
       return;
     }
+    if (orgEventDateError) return;
     setOrgEventSaving(true);
     try {
       if (editingOrgEvent) {
-        const result = await dispatch(updateOrgEventThunk({ id: editingOrgEvent.id, data: orgEventForm as any }));
-        if (updateOrgEventThunk.rejected.match(result)) throw new Error(result.payload as string);
+        await dispatch(
+          updateOrgEventThunk({ id: editingOrgEvent.id, data: toUpdateOrgEventDto(orgEventForm, editingOrgEvent) }),
+        ).unwrap();
         toast({ title: 'Event Updated', description: `${orgEventForm.title} has been updated.` });
       } else {
-        const result = await dispatch(createOrgEventThunk(orgEventForm));
-        if (createOrgEventThunk.rejected.match(result)) throw new Error(result.payload as string);
+        await dispatch(createOrgEventThunk(toCreateOrgEventDto(orgEventForm))).unwrap();
         toast({ title: 'Event Created', description: `${orgEventForm.title} has been created.` });
       }
       setShowOrgEventModal(false);
     } catch (error) {
-      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to save event', variant: 'destructive' });
+      toast({ title: 'Error', description: toErrorMessage(error, 'Failed to save event'), variant: 'destructive' });
     } finally {
       setOrgEventSaving(false);
     }
@@ -608,43 +564,6 @@ export default function OrganizationSetup() {
     }
   };
 
-  const handleSaveOrganization = async () => {
-    if (!organization) {
-      toast({
-        title: "Error",
-        description: "Organization data not loaded. Please refresh the page.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      const result = await dispatch(updateOrganizationThunk({ id: organization.id, data: {
-        name: companyProfile.name,
-        logo_url: companyProfile.logo_url,
-        address: companyProfile.address,
-        phone: companyProfile.phone,
-        email: companyProfile.email,
-        website: companyProfile.website,
-        ...(typeof organization.timezone === 'string' && { timezone: companyProfile.timezone }),
-      }}));
-      if (updateOrganizationThunk.rejected.match(result)) {
-        throw new Error(result.payload as string);
-      }
-
-      toast({
-        title: "Success",
-        description: "Organization profile has been updated successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to update organization",
-        variant: "destructive",
-      });
-    }
-  };
-
   const steps = [
     { id: 'profile', label: 'Company Profile', icon: Building2 },
     { id: 'departments', label: 'Departments', icon: Users },
@@ -671,18 +590,6 @@ export default function OrganizationSetup() {
           <h1 className="text-3xl font-bold text-foreground">Organization Setup</h1>
           <p className="text-foreground/70 mt-2">Configure your company profile, departments, and policies</p>
         </div>
-        <Button 
-          className="bg-primary hover:bg-primary/90"
-          onClick={handleSaveOrganization}
-          disabled={organizationLoading || !organization}
-        >
-          {organizationLoading ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4 mr-2" />
-          )}
-          Save All Changes
-        </Button>
       </div>
 
       <div className="flex gap-8 items-start">
@@ -760,127 +667,8 @@ export default function OrganizationSetup() {
           <Tabs value={currentStep} onValueChange={setCurrentStep} className="space-y-6">
 
         {/* Company Profile Tab */}
-        <TabsContent value="profile" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="w-5 h-5" />
-                Company Profile
-              </CardTitle>
-              <CardDescription>Basic company information and branding</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {organizationError && (
-                <Alert variant="destructive">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>
-                    {organizationError}
-                  </AlertDescription>
-                </Alert>
-              )}
-              
-              {organizationLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Loading organization data...
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="company-name">Company Name</Label>
-                      <Input
-                        id="company-name"
-                        value={companyProfile.name}
-                        onChange={(e) => setCompanyProfile({...companyProfile, name: e.target.value})}
-                        disabled={organizationLoading}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="company-email">Email</Label>
-                      <Input
-                        id="company-email"
-                        type="email"
-                        value={companyProfile.email}
-                        onChange={(e) => setCompanyProfile({...companyProfile, email: e.target.value})}
-                        disabled={organizationLoading}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="company-phone">Phone</Label>
-                      <Input
-                        id="company-phone"
-                        value={companyProfile.phone}
-                        onChange={(e) => setCompanyProfile({...companyProfile, phone: e.target.value})}
-                        disabled={organizationLoading}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="company-website">Website</Label>
-                      <Input
-                        id="company-website"
-                        value={companyProfile.website}
-                        onChange={(e) => setCompanyProfile({...companyProfile, website: e.target.value})}
-                        disabled={organizationLoading}
-                      />
-                    </div>
-                    {typeof organization?.timezone === 'string' && (
-                      <div className="space-y-2">
-                        <Label htmlFor="company-timezone">Timezone</Label>
-                        <select
-                          id="company-timezone"
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-                          value={companyProfile.timezone}
-                          onChange={(e) => setCompanyProfile({...companyProfile, timezone: e.target.value})}
-                          disabled={organizationLoading}
-                        >
-                          {timezoneOptions.map((tz) => (
-                            <option key={tz} value={tz}>{tz}</option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="company-address">Address</Label>
-                    <Input
-                      id="company-address"
-                      value={companyProfile.address}
-                      onChange={(e) => setCompanyProfile({...companyProfile, address: e.target.value})}
-                      disabled={organizationLoading}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="company-logo">Company Logo</Label>
-                    <div className="flex items-center gap-4">
-                      <Input
-                        id="company-logo"
-                        type="file"
-                        accept="image/*"
-                        className="flex-1"
-                        disabled={organizationLoading}
-                      />
-                      <Button variant="outline" disabled={organizationLoading}>
-                        <Upload className="w-4 h-4 mr-2" />
-                        Upload
-                      </Button>
-                    </div>
-                    {organization?.logo_url && (
-                      <div className="mt-2">
-                        <img 
-                          src={organization.logo_url} 
-                          alt="Company Logo" 
-                          className="h-20 w-20 object-contain rounded"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+        <TabsContent value="profile" forceMount hidden={currentStep !== 'profile'} className="space-y-6">
+          <CompanyProfileCard />
         </TabsContent>
 
         {/* Departments Tab */}
@@ -1023,7 +811,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddLeaveTypeModal(true)}>
+                  <Button onClick={() => { setEditingLeaveType(null); setShowAddLeaveTypeModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Leave Type
                   </Button>
@@ -1121,7 +909,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { setEditingLeaveType(leaveType); setShowAddLeaveTypeModal(true); }}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Leave Type
                                   </DropdownMenuItem>
@@ -1161,7 +949,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddPolicyModal(true)}>
+                  <Button onClick={() => { setEditingPolicy(null); setShowAddPolicyModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Policy
                   </Button>
@@ -1259,7 +1047,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { setEditingPolicy(apiLeavePolicies.find((p) => p.id === policy.id) ?? null); setShowAddPolicyModal(true); }}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Policy
                                   </DropdownMenuItem>
@@ -1426,7 +1214,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddTaxSlabModal(true)}>
+                  <Button onClick={() => { setEditingTaxSlab(null); setShowAddTaxSlabModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Tax Slab
                   </Button>
@@ -1496,7 +1284,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { setEditingTaxSlab(slab); setShowAddTaxSlabModal(true); }}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Tax Slab
                                   </DropdownMenuItem>
@@ -1537,7 +1325,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddShiftModal(true)}>
+                  <Button onClick={() => { setEditingShift(null); setShowAddShiftModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Shift
                   </Button>
@@ -1616,7 +1404,7 @@ export default function OrganizationSetup() {
                                             <DropdownMenuContent align="end">
                                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                               <DropdownMenuSeparator />
-                                              <DropdownMenuItem>
+                                              <DropdownMenuItem onClick={() => { setEditingShift(toShiftForm(shift)); setShowAddShiftModal(true); }}>
                                                 <Edit className="mr-2 h-4 w-4" />
                                                 Edit Shift
                                               </DropdownMenuItem>
@@ -1694,6 +1482,10 @@ export default function OrganizationSetup() {
                             </div>
                           </TableCell>
                         </TableRow>
+                      ) : holidaysError ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Could not load holidays</TableCell>
+                        </TableRow>
                       ) : apiHolidays.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={5} className="text-center py-8">
@@ -1712,7 +1504,10 @@ export default function OrganizationSetup() {
                                 <div className="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center">
                                   <CalendarDays className="w-4 h-4 text-amber-600" />
                                 </div>
-                                {holiday.name}
+                                <span>
+                                  {holiday.name}
+                                  {holiday.organization_id === null && <GlobalHolidayBadges holiday={holiday} />}
+                                </span>
                               </div>
                             </TableCell>
                             <TableCell>
@@ -1727,6 +1522,9 @@ export default function OrganizationSetup() {
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">
+                              {holiday.organization_id === null ? (
+                                <GlobalHolidayActions holiday={holiday} />
+                              ) : (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button variant="ghost" className="h-8 w-8 p-0">
@@ -1749,6 +1547,7 @@ export default function OrganizationSetup() {
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))
@@ -1756,6 +1555,9 @@ export default function OrganizationSetup() {
                     </TableBody>
                   </Table>
                 </div>
+                {!holidaysLoading && apiHolidays.length > 0 && (
+                  <HolidayPager page={holidayPage} totalPages={holidayTotalPages(holidaysTotal)} onPageChange={setHolidayPage} />
+                )}
               </div>
             </CardContent>
           </Card>
@@ -1981,17 +1783,19 @@ export default function OrganizationSetup() {
       {/* Add Leave Type Modal */}
       <AddLeaveTypeModal
         isOpen={showAddLeaveTypeModal}
-        onClose={() => setShowAddLeaveTypeModal(false)}
+        onClose={() => { setShowAddLeaveTypeModal(false); setEditingLeaveType(null); }}
         onAddLeaveType={fetchLeaveTypes}
         existingLeaveTypes={leaveTypes}
+        editingLeaveType={editingLeaveType}
       />
 
       {/* Add Policy Modal */}
       <AddPolicyModal
         isOpen={showAddPolicyModal}
-        onClose={() => setShowAddPolicyModal(false)}
+        onClose={() => { setShowAddPolicyModal(false); setEditingPolicy(null); }}
         onAddPolicy={addLeavePolicy}
         existingPolicies={leavePolicies}
+        editingPolicy={editingPolicy}
       />
 
       {/* Add Penalty Modal */}
@@ -2002,21 +1806,10 @@ export default function OrganizationSetup() {
         existingPenalties={apiPenalties}
       />
 
-      {/* Add Tax Slab Modal */}
-      <AddTaxSlabModal
-        isOpen={showAddTaxSlabModal}
-        onClose={() => setShowAddTaxSlabModal(false)}
-        onAddTaxSlab={addTaxSlab}
-        existingTaxSlabs={apiTaxSlabs.map(slab => ({
-          id: slab.id,
-          name: `Income Tax - ${Number(slab.min_income).toLocaleString()}${slab.max_income ? `-${Number(slab.max_income).toLocaleString()}` : '+'}`,
-          type: 'Income Tax' as const,
-          minAmount: Number(slab.min_income),
-          maxAmount: slab.max_income ? Number(slab.max_income) : null,
-          percentage: Number(slab.tax_rate),
-          description: `Tax rate of ${Number(slab.tax_rate)}%`,
-          isActive: true
-        }))}
+      <TaxSlabFormDialog
+        open={showAddTaxSlabModal}
+        editing={editingTaxSlab}
+        onOpenChange={setShowAddTaxSlabModal}
       />
 
       {/* Edit Penalty Modal */}
@@ -2091,7 +1884,7 @@ export default function OrganizationSetup() {
         </DialogContent>
       </Dialog>
 
-      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} />
+      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} page={holidayPage} />
 
       {/* Add / Edit Org Event Modal */}
       <Dialog open={showOrgEventModal} onOpenChange={(v) => !v && setShowOrgEventModal(false)}>
@@ -2115,14 +1908,25 @@ export default function OrganizationSetup() {
                 <Input type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>End Date</Label>
-                <Input type="date" value={orgEventForm.end_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, end_date: e.target.value })} />
+                <Label htmlFor="org-event-end-date">End Date</Label>
+                <Input
+                  id="org-event-end-date"
+                  type="date"
+                  min={orgEventForm.start_date || undefined}
+                  value={orgEventForm.end_date}
+                  onChange={(e) => setOrgEventForm({ ...orgEventForm, end_date: e.target.value })}
+                  aria-invalid={!!orgEventDateError}
+                  aria-describedby={orgEventDateError ? 'org-event-end-date-error' : undefined}
+                />
               </div>
             </div>
+            {orgEventDateError && (
+              <p id="org-event-end-date-error" role="alert" className="text-sm text-red-500">{orgEventDateError}</p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowOrgEventModal(false)}>Cancel</Button>
-            <Button onClick={handleSaveOrgEvent} disabled={orgEventSaving}>
+            <Button onClick={handleSaveOrgEvent} disabled={orgEventSaving || !!orgEventDateError}>
               {orgEventSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
               {editingOrgEvent ? 'Update Event' : 'Add Event'}
             </Button>
@@ -2133,18 +1937,10 @@ export default function OrganizationSetup() {
       {/* Add Shift Modal */}
       <AddShiftModal
         isOpen={showAddShiftModal}
-        onClose={() => setShowAddShiftModal(false)}
-        onAddShift={addShift}
-        existingShifts={apiShifts.map(shift => ({
-          id: shift.id,
-          department: shift.departments?.name || 'Unknown',
-          shiftName: shift.name,
-          startTime: shiftTimeInputValue(shift.start_time),
-          endTime: shiftTimeInputValue(shift.end_time),
-          workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], // Default, can be enhanced later
-          description: '',
-          isActive: shift.is_active || false
-        }))}
+        onClose={() => { setShowAddShiftModal(false); setEditingShift(null); }}
+        onAddShift={editingShift ? updateShiftFromForm : addShift}
+        existingShifts={apiShifts.map(toShiftForm)}
+        editingShift={editingShift}
         departments={departments}
       />
     </div>

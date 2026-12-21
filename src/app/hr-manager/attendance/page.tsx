@@ -349,7 +349,7 @@ export default function HRManagerAttendance() {
       <Tabs defaultValue="self" className="space-y-6">
         <TabsList className={cn(
           "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
-          "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 min-h-10",
+          "grid grid-cols-2 lg:grid-cols-4 min-h-10",
         )}>
           <TabsTrigger value="self" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
             My attendance
@@ -362,9 +362,6 @@ export default function HRManagerAttendance() {
           </TabsTrigger>
           <TabsTrigger value="reports" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
             Reports
-          </TabsTrigger>
-          <TabsTrigger value="settings" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
-            Settings
           </TabsTrigger>
         </TabsList>
 
@@ -877,36 +874,6 @@ export default function HRManagerAttendance() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
-
-        {/* Settings Tab */}
-        <TabsContent value="settings" className="space-y-6">
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
-            <CardHeader>
-              <CardTitle>Attendance Settings</CardTitle>
-              <CardDescription>Configure attendance policies and rules</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="workHours">Standard Work Hours</Label>
-                  <Input id="workHours" placeholder="8 hours" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lateThreshold">Late Arrival Threshold (minutes)</Label>
-                  <Input id="lateThreshold" placeholder="15 minutes" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="workDays">Working Days per Week</Label>
-                  <Input id="workDays" placeholder="5 days" />
-                </div>
-              </div>
-              <div className="flex justify-end gap-3">
-                <Button variant="outline">Cancel</Button>
-                <Button className={themeClasses.primaryButton}>Save Settings</Button>
-              </div>
-            </CardContent>
-          </Card>
         </TabsContent>
       </Tabs>
 

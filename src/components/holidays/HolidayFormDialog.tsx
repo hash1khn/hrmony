@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
+import { apiClient } from '@/lib/api';
 import { useAppDispatch } from '@/store/hooks';
 import {
   fetchHolidays,
@@ -14,8 +15,7 @@ import {
   updateHoliday as updateHolidayThunk,
 } from '@/store/slices/organizationSlice';
 import type { Holiday } from '@/types/organization.types';
-
-export const HOLIDAY_LIST_QUERY = { limit: 100 };
+import { HOLIDAY_PAGE_SIZE } from '@/components/holidays/HolidayPager';
 
 const EMPTY_FORM = { name: '', date: '', end_date: '', description: '', is_recurring: false };
 
@@ -23,9 +23,13 @@ interface HolidayFormDialogProps {
   open: boolean;
   holiday: Holiday | null;
   onOpenChange: (open: boolean) => void;
+  scope?: 'organization' | 'global';
+  onSaved?: () => void;
+  page?: number;
 }
 
-export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDialogProps) {
+export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organization', onSaved, page = 1 }: HolidayFormDialogProps) {
+  const isGlobal = scope === 'global';
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const [saving, setSaving] = useState(false);
@@ -55,22 +59,23 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
     }
     setSaving(true);
     try {
-      if (holiday) {
-        // An empty end date turns the holiday back into a single day.
-        const data = { ...form, end_date: form.end_date || null };
-        const result = await dispatch(updateHolidayThunk({ id: holiday.id, data }));
-        if (updateHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: 'Holiday Updated', description: `${form.name} has been updated.` });
+      // An empty end date is left out on create; on edit it is sent as null,
+      // which turns the holiday back into a single day.
+      const createData = { ...form, end_date: form.end_date || undefined };
+      const updateData = { ...form, end_date: form.end_date || null };
+      if (isGlobal) {
+        await (holiday
+          ? apiClient.updateGlobalHoliday(holiday.id, updateData)
+          : apiClient.createGlobalHoliday(createData));
+        onSaved?.();
       } else {
-        const data = { ...form, end_date: form.end_date || undefined };
-        const result = await dispatch(createHolidayThunk(data));
-        if (createHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: 'Holiday Added', description: `${form.name} has been added.` });
+        const result = holiday
+          ? await dispatch(updateHolidayThunk({ id: holiday.id, data: updateData }))
+          : await dispatch(createHolidayThunk(createData));
+        if (result.meta.requestStatus === 'rejected') throw new Error(result.payload as string);
+        await dispatch(fetchHolidays({ page, limit: HOLIDAY_PAGE_SIZE }));
       }
-      const refreshed = await dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
-      if (fetchHolidays.rejected.match(refreshed)) {
-        toast({ title: 'Holiday list not refreshed', description: 'The holiday was saved. Reload the page to see it.', variant: 'destructive' });
-      }
+      toast({ title: holiday ? 'Holiday Updated' : 'Holiday Added', description: `${form.name} has been ${holiday ? 'updated' : 'added'}.` });
       onOpenChange(false);
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to save holiday', variant: 'destructive' });
@@ -88,7 +93,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange }: HolidayFormDi
             {holiday ? 'Edit Holiday' : 'Add Holiday'}
           </DialogTitle>
           <DialogDescription>
-            {holiday ? 'Update holiday details' : 'Add a new public holiday'}
+            {holiday ? 'Update holiday details' : isGlobal ? 'Add a holiday for every organization' : 'Add a new public holiday'}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">

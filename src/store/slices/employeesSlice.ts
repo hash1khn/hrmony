@@ -141,6 +141,7 @@ const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
 const initialState: EmployeeState = {
   employees: [],
   selectedEmployee: null,
+  selectedEmployeeRequestId: null,
   filters: {},
   isLoading: false,
   error: null,
@@ -487,15 +488,19 @@ const employeesSlice = createSlice({
 
     // Fetch Employee By ID
     builder
-      .addCase(fetchEmployeeById.pending, (state) => {
+      .addCase(fetchEmployeeById.pending, (state, action) => {
+        state.selectedEmployeeRequestId = action.meta.requestId;
         state.isLoading = true;
         state.error = null;
       })
       .addCase(fetchEmployeeById.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.selectedEmployeeRequestId) return;
         state.isLoading = false;
         state.selectedEmployee = action.payload;
+        if (!action.payload) state.error = 'Employee not found';
       })
       .addCase(fetchEmployeeById.rejected, (state, action) => {
+        if (action.meta.requestId !== state.selectedEmployeeRequestId) return;
         state.isLoading = false;
         state.error = action.error.message || 'Failed to fetch employee';
       });
