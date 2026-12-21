@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Calendar,
   ChevronLeft,
@@ -52,26 +51,44 @@ function formatItemDates(item: CalendarFeedItem): string {
 
 // ─── per-type config ─────────────────────────────────────────────────────────
 
-const TYPE_CONFIG: Record<CalendarEventType, { label: string; icon: React.ReactElement; gridColor: string; badgeColor: string }> = {
+const TYPE_CONFIG: Record<CalendarEventType, { label: string; icon: React.ReactElement; badgeColor: string; dotColor: string }> = {
   holiday: {
     label: "Holiday",
-    icon: <Palmtree className="w-4 h-4 text-[hsl(var(--theme-primary))]" />,
-    gridColor: "bg-[hsl(var(--theme-primary))]/10 border-[hsl(var(--theme-primary))]/30",
+    icon: <Palmtree className="w-4 h-4 text-[hsl(var(--theme-primary))]" aria-hidden="true" />,
     badgeColor: "bg-[hsl(var(--theme-primary))]",
+    dotColor: "bg-[hsl(var(--theme-primary))]",
   },
   org_event: {
     label: "Event",
-    icon: <PartyPopper className="w-4 h-4 text-purple-500" />,
-    gridColor: "bg-purple-50 border-purple-200",
+    icon: <PartyPopper className="w-4 h-4 text-purple-600" aria-hidden="true" />,
     badgeColor: "bg-purple-500",
+    dotColor: "bg-purple-600",
   },
   birthday: {
     label: "Birthday",
-    icon: <Cake className="w-4 h-4 text-pink-500" />,
-    gridColor: "bg-pink-50 border-pink-200",
+    icon: <Cake className="w-4 h-4 text-pink-600" aria-hidden="true" />,
     badgeColor: "bg-pink-500",
+    dotColor: "bg-pink-600",
   },
 };
+
+const EVENT_TYPES: CalendarEventType[] = ["holiday", "org_event", "birthday"];
+const WEEKDAYS = [
+  ["S", "Sunday"],
+  ["M", "Monday"],
+  ["T", "Tuesday"],
+  ["W", "Wednesday"],
+  ["T", "Thursday"],
+  ["F", "Friday"],
+  ["S", "Saturday"],
+] as const;
+const DAY_KEY_STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+
+/** Today's date when it falls in the given month, else the 1st. */
+function defaultDayFor(year: number, month: number): number {
+  const now = new Date();
+  return now.getFullYear() === year && now.getMonth() === month ? now.getDate() : 1;
+}
 
 // ─── main component ───────────────────────────────────────────────────────────
 
@@ -85,6 +102,14 @@ const CalendarCard = () => {
   const [visibleDate, setVisibleDate] = useState(() => new Date());
   const visibleYear = visibleDate.getFullYear();
   const visibleMonth = visibleDate.getMonth();
+  const [selectedDay, setSelectedDay] = useState(() => new Date().getDate());
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  const goToMonth = (offset: number) => {
+    const next = new Date(visibleYear, visibleMonth + offset, 1);
+    setVisibleDate(next);
+    setSelectedDay(defaultDayFor(next.getFullYear(), next.getMonth()));
+  };
 
   // Fetch calendar feed: current visible month + 90 days ahead
   useEffect(() => {
@@ -148,6 +173,27 @@ const CalendarCard = () => {
   const currentMonthLabel = visibleDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
   const todayLabel = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
+  const now = new Date();
+  const daysInMonth = new Date(visibleYear, visibleMonth + 1, 0).getDate();
+  const isTodayCell = (day: number) =>
+    day === now.getDate() && visibleMonth === now.getMonth() && visibleYear === now.getFullYear();
+  const longDate = (day: number) =>
+    new Date(visibleYear, visibleMonth, day).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const selectedItems = dayEvents.get(selectedDay) ?? [];
+
+  /** Arrow keys move by day/week and Home/End jump to the month's ends; focus follows the selection. */
+  const onDayKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, day: number) => {
+    let next: number | null = null;
+    if (event.key in DAY_KEY_STEP) next = day + DAY_KEY_STEP[event.key];
+    else if (event.key === "Home") next = 1;
+    else if (event.key === "End") next = daysInMonth;
+    if (next === null) return;
+    event.preventDefault();
+    const target = Math.min(Math.max(next, 1), daysInMonth);
+    setSelectedDay(target);
+    gridRef.current?.querySelector<HTMLButtonElement>(`[data-day="${target}"]`)?.focus();
+  };
+
   return (
     <Card className="p-4 sm:p-6 h-full flex flex-col bg-card shadow-sm w-full min-w-0">
       {/* Header */}
@@ -165,8 +211,8 @@ const CalendarCard = () => {
         </div>
         <div className="flex items-center justify-between lg:justify-end gap-4">
           {/* Legend */}
-          <div className="hidden md:flex items-center gap-2 text-xs flex-wrap">
-            {(["holiday", "org_event", "birthday"] as CalendarEventType[]).map((t) => (
+          <div className="flex items-center gap-2 text-xs flex-wrap">
+            {EVENT_TYPES.map((t) => (
               <div key={t} className={`flex items-center gap-1.5 px-2 py-1 rounded-md border ${
                 t === "holiday" ? "bg-[hsl(var(--theme-primary))]/10 border-[hsl(var(--theme-primary))]/20" :
                 t === "org_event" ? "bg-purple-50 border-purple-200" : "bg-pink-50 border-pink-200"
@@ -174,7 +220,7 @@ const CalendarCard = () => {
                 {TYPE_CONFIG[t].icon}
                 <span className={`font-medium text-xs ${
                   t === "holiday" ? "text-[hsl(var(--theme-primary))]" :
-                  t === "org_event" ? "text-purple-600" : "text-pink-600"
+                  t === "org_event" ? "text-purple-700" : "text-pink-700"
                 }`}>{TYPE_CONFIG[t].label}</span>
               </div>
             ))}
@@ -182,97 +228,93 @@ const CalendarCard = () => {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="p-2 hover:bg-muted rounded-lg transition-colors"
-              onClick={() => setVisibleDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+              aria-label="Previous month"
+              className="p-2.5 hover:bg-muted rounded-lg transition-colors"
+              onClick={() => goToMonth(-1)}
             >
-              <ChevronLeft className="w-4 h-4 text-muted-foreground" />
+              <ChevronLeft className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
             </button>
             <button
               type="button"
-              className="p-2 hover:bg-muted rounded-lg transition-colors"
-              onClick={() => setVisibleDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+              aria-label="Next month"
+              className="p-2.5 hover:bg-muted rounded-lg transition-colors"
+              onClick={() => goToMonth(1)}
             >
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Calendar Grid */}
-      <div className="overflow-x-auto mb-6">
-        <div className="grid grid-cols-7 gap-3 text-center p-4 bg-gradient-to-br from-slate-50/50 to-slate-100/30 rounded-2xl border border-slate-200/60 shadow-sm min-w-[620px]">
-          {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-            <div
-              key={i}
-              className="text-xs font-semibold text-[hsl(var(--theme-primary))] py-2 uppercase tracking-wider bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/5 rounded-lg border border-[hsl(var(--theme-primary))]/20 shadow-sm"
-            >
-              {d}
+      {/* Calendar grid: one button per day; the selected day's events are listed below it */}
+      <div className="mb-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-2 sm:p-3">
+        <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center">
+          {WEEKDAYS.map(([short, full]) => (
+            <div key={full} className="py-1.5 text-xs font-semibold text-slate-600">
+              <span aria-hidden="true">{short}</span>
+              <span className="sr-only">{full}</span>
             </div>
           ))}
-
+        </div>
+        <div ref={gridRef} role="group" aria-label={currentMonthLabel} className="grid grid-cols-7 gap-1 sm:gap-2">
           {monthDays.map((day, cellIndex) => {
-            if (day === null) return <div key={`empty-${cellIndex}`} className="min-h-[70px]" />;
+            if (day === null) return <div key={`empty-${cellIndex}`} aria-hidden="true" />;
 
             const items = dayEvents.get(day) ?? [];
-            const hasItems = items.length > 0;
-            const primary = items[0];
-            const now = new Date();
-            const isToday = day === now.getDate() && visibleMonth === now.getMonth() && visibleYear === now.getFullYear();
+            const types = EVENT_TYPES.filter((t) => items.some((item) => item.type === t));
+            const isToday = isTodayCell(day);
+            const isSelected = day === selectedDay;
+            const countLabel = items.length === 0 ? "no events" : `${items.length} event${items.length === 1 ? "" : "s"}`;
 
             return (
-              <TooltipProvider key={`${visibleYear}-${visibleMonth}-${day}`}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div
-                      className={`relative rounded-xl py-4 text-sm cursor-pointer border-2 transition-all duration-300 hover:shadow-lg hover:scale-105 min-h-[70px] flex flex-col backdrop-blur-sm ${
-                        isToday
-                          ? "bg-gradient-to-br from-[hsl(var(--theme-primary))]/15 to-[hsl(var(--theme-accent))]/20 border-[hsl(var(--theme-primary))]/40 ring-2 ring-[hsl(var(--theme-primary))]/20"
-                          : hasItems && primary
-                          ? TYPE_CONFIG[primary.type].gridColor + " shadow-lg"
-                          : "border-slate-200/40 hover:bg-gradient-to-br hover:from-slate-50/80 hover:to-slate-100/60 hover:border-slate-300/60"
-                      }`}
-                    >
-                      <div className={`font-semibold transition-colors mb-1 ${
-                        isToday ? "text-[hsl(var(--theme-primary))]" : hasItems ? "text-slate-800" : "text-slate-700"
-                      }`}>
-                        {day}
-                      </div>
-                      <div className="flex-1 flex items-center justify-center relative">
-                        {hasItems && (
-                          <>
-                            <div className="flex items-center justify-center">
-                              {TYPE_CONFIG[primary.type].icon}
-                            </div>
-                            {items.length > 1 && (
-                              <div className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-br from-orange-400 to-orange-500 text-white text-xs rounded-full flex items-center justify-center font-bold shadow-lg ring-1 ring-white/50">
-                                +{items.length - 1}
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-xs bg-white/95 backdrop-blur-sm border border-slate-200/60 shadow-xl">
-                    {hasItems ? (
-                      <div className="space-y-2">
-                        <div className="font-semibold text-sm text-slate-800">Events on {day}</div>
-                        {items.map((item, i) => (
-                          <div key={i} className="flex items-center gap-2 text-xs">
-                            {TYPE_CONFIG[item.type].icon}
-                            <span className="text-slate-700">{item.title}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-xs text-slate-600">No events scheduled</div>
-                    )}
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <button
+                key={day}
+                type="button"
+                data-day={day}
+                tabIndex={isSelected ? 0 : -1}
+                aria-pressed={isSelected}
+                aria-current={isToday ? "date" : undefined}
+                aria-label={`${longDate(day)}, ${countLabel}`}
+                onClick={() => setSelectedDay(day)}
+                onKeyDown={(event) => onDayKeyDown(event, day)}
+                className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--theme-primary))] focus-visible:ring-offset-1 sm:min-h-14 ${
+                  isSelected
+                    ? "border-[hsl(var(--theme-primary))] bg-[hsl(var(--theme-primary))] text-white"
+                    : isToday
+                    ? "border-[hsl(var(--theme-primary))] bg-white font-semibold text-[hsl(var(--theme-primary))]"
+                    : "border-transparent bg-white text-slate-800 hover:border-slate-300"
+                }`}
+              >
+                <span className="font-medium tabular-nums leading-none">{day}</span>
+                <span className="flex h-1.5 items-center gap-0.5" aria-hidden="true">
+                  {types.map((t) => (
+                    <span
+                      key={t}
+                      className={`h-1.5 w-1.5 rounded-full ${isSelected ? "bg-white" : TYPE_CONFIG[t].dotColor}`}
+                    />
+                  ))}
+                </span>
+              </button>
             );
           })}
         </div>
+      </div>
+
+      <div aria-live="polite" className="mb-6 rounded-xl border border-slate-200 bg-white p-4">
+        <p className="text-sm font-semibold text-foreground">{longDate(Math.min(selectedDay, daysInMonth))}</p>
+        {selectedItems.length === 0 ? (
+          <p className="mt-1 text-sm text-muted-foreground">Nothing scheduled.</p>
+        ) : (
+          <ul className="mt-2 space-y-2">
+            {selectedItems.map((item) => (
+              <li key={`${item.type}-${item.id}`} className="flex items-center gap-2 text-sm">
+                {TYPE_CONFIG[item.type].icon}
+                <span className="min-w-0 truncate font-medium text-foreground">{item.title}</span>
+                <span className="shrink-0 text-muted-foreground">· {TYPE_CONFIG[item.type].label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Bottom panels */}
@@ -283,7 +325,7 @@ const CalendarCard = () => {
             <div className="w-8 h-8 bg-pink-500 rounded-lg flex items-center justify-center">
               <Gift className="w-4 h-4 text-white" />
             </div>
-            <p className="font-semibold text-sm text-pink-700">Upcoming Birthdays</p>
+            <p className="font-semibold text-sm text-pink-800">Upcoming Birthdays</p>
           </div>
 
           {calendarFeedLoading ? (
@@ -295,7 +337,7 @@ const CalendarCard = () => {
               <div className="w-9 h-9 rounded-full bg-pink-50 border-2 border-pink-200/40 flex items-center justify-center flex-shrink-0">
                 <Cake className="w-4 h-4 text-pink-400" />
               </div>
-              <p className="text-xs text-pink-600/70">No upcoming birthdays in the next 90 days.</p>
+              <p className="text-xs text-pink-800">No upcoming birthdays in the next 90 days.</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -305,8 +347,8 @@ const CalendarCard = () => {
                     <Cake className="w-4 h-4 text-pink-500" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-pink-700 truncate">{item.title}</p>
-                    <p className="text-xs text-pink-500">{formatMonthDay(item.startDate)}</p>
+                    <p className="text-sm font-semibold text-pink-800 truncate">{item.title}</p>
+                    <p className="text-xs text-pink-700">{formatMonthDay(item.startDate)}</p>
                   </div>
                 </div>
               ))}
