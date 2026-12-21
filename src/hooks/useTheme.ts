@@ -1,5 +1,5 @@
 import { useAuth } from "./useAuth";
-import { getRoleTheme, getThemeClasses, getThemeCSSVariables, getRoleBasedData } from "@/lib/theme";
+import { getRoleTheme, getThemeClasses, getThemeCSSVariables } from "@/lib/theme";
 
 export const useTheme = () => {
   const { user } = useAuth();
@@ -8,13 +8,11 @@ export const useTheme = () => {
   const theme = getRoleTheme(role);
   const themeClasses = getThemeClasses(role);
   const cssVariables = getThemeCSSVariables(role);
-  const roleData = getRoleBasedData(role);
   
   return {
     theme,
     themeClasses,
     cssVariables,
-    roleData,
     role,
     isAdmin: role === 'admin',
     isHRManager: role === 'hr_manager',
