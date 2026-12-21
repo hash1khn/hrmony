@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiClient } from "@/lib/api";
 import { PROBATION_MONTH_OPTIONS, formatMonths } from "@/constants/employee.constant";
+
+const ORG_DEFAULT = "org-default";
 
 export default function ProbationOnHireField({
   value,
@@ -35,21 +38,20 @@ export default function ProbationOnHireField({
   return (
     <div className="space-y-2">
       <Label htmlFor="probation_on_hire">Probation</Label>
-      <select
-        id="probation_on_hire"
-        className="w-full px-3 py-2 border border-input rounded-md bg-background"
-        value={value}
-        aria-describedby="probation_on_hire_help"
-        onChange={(e) => onChange(e.target.value)}
-      >
-        <option value="">{defaultLabel}</option>
-        <option value="0">No probation</option>
-        {PROBATION_MONTH_OPTIONS.map((n) => (
-          <option key={n} value={String(n)}>
-            {formatMonths(n)}
-          </option>
-        ))}
-      </select>
+      <Select value={value === "" ? ORG_DEFAULT : value} onValueChange={(v) => onChange(v === ORG_DEFAULT ? "" : v)}>
+        <SelectTrigger id="probation_on_hire" aria-describedby="probation_on_hire_help">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ORG_DEFAULT}>{defaultLabel}</SelectItem>
+          <SelectItem value="0">No probation</SelectItem>
+          {PROBATION_MONTH_OPTIONS.map((n) => (
+            <SelectItem key={n} value={String(n)}>
+              {formatMonths(n)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {failed && (
         <p role="alert" className="text-xs text-destructive">
           Could not load the organization default.

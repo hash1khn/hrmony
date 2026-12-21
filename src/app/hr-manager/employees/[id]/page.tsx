@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchEmployeeById, setSelectedEmployee, updateEmployee, deleteEmployee } from '@/store/slices/employeesSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
@@ -306,6 +306,7 @@ const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.Com
 export default function EmployeeDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const { user } = useAuth();
@@ -360,15 +361,27 @@ export default function EmployeeDetailPage() {
     }
   }, [selectedEmployee]);
 
-  // Fetch employee data when component mounts
+  // Fetch employee data when component mounts. fetchedId records which id
+  // the last finished fetch was for.
+  const [fetchedId, setFetchedId] = useState<number | null>(null);
   useEffect(() => {
-    if (employeeId && !isNaN(employeeId)) {
-      dispatch(fetchEmployeeById(employeeId));
+    if (!Number.isNaN(employeeId)) {
+      dispatch(fetchEmployeeById(employeeId)).finally(() => setFetchedId(employeeId));
     }
   }, [employeeId, dispatch]);
 
-  // Handle loading state
-  if (isLoading) {
+  useEffect(() => {
+    if (searchParams.get('edit') === '1' && selectedEmployee?.id === employeeId) {
+      setShowEditDialog(true);
+      router.replace(`/hr-manager/employees/${employeeId}`);
+    }
+  }, [searchParams, selectedEmployee?.id, employeeId, router]);
+
+  // Handle loading state. Until this page's own fetch has finished, the store
+  // may still hold nothing or a previously opened employee: show the loader
+  // rather than "Employee Not Found" or someone else's details.
+  const awaitingFetch = !Number.isNaN(employeeId) && fetchedId !== employeeId;
+  if (isLoading || awaitingFetch) {
     return (
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
@@ -382,7 +395,7 @@ export default function EmployeeDetailPage() {
   }
 
   // Handle error state
-  if (error || !selectedEmployee) {
+  if (error || !selectedEmployee || selectedEmployee.id !== employeeId) {
     return (
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
