@@ -33,8 +33,6 @@ import {
   fetchTaxSlabs,
   createTaxSlab as createTaxSlabThunk,
   deleteTaxSlab as deleteTaxSlabThunk,
-  fetchHolidays,
-  deleteHoliday as deleteHolidayThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
@@ -44,7 +42,9 @@ import {
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import { formatDateOnly, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
-import { HolidayFormDialog, HOLIDAY_LIST_QUERY } from '@/components/holidays/HolidayFormDialog';
+import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
+import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
+import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
@@ -84,6 +84,8 @@ export default function OrganizationSetup() {
     taxSlabs: apiTaxSlabs,
     holidays: apiHolidays,
     holidaysLoading,
+    holidaysTotal,
+    holidaysError,
     orgEvents: apiOrgEvents,
     orgEventsLoading,
     isLoading: organizationLoading,
@@ -104,9 +106,10 @@ export default function OrganizationSetup() {
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
     dispatch(fetchPenalties(false));
     dispatch(fetchTaxSlabs());
-    dispatch(fetchHolidays(HOLIDAY_LIST_QUERY));
     dispatch(fetchOrgEvents());
   }, [dispatch]);
+
+  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
 
   const [companyProfile, setCompanyProfile] = useState({
     name: '',
@@ -495,8 +498,7 @@ export default function OrganizationSetup() {
 
   const handleDeleteHoliday = async (holidayId: number) => {
     try {
-      const result = await dispatch(deleteHolidayThunk(holidayId));
-      if (deleteHolidayThunk.rejected.match(result)) throw new Error(result.payload as string);
+      await removeHoliday(holidayId);
       toast({ title: 'Holiday Deleted', description: 'Holiday has been removed.' });
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to delete holiday', variant: 'destructive' });
@@ -1694,6 +1696,10 @@ export default function OrganizationSetup() {
                             </div>
                           </TableCell>
                         </TableRow>
+                      ) : holidaysError ? (
+                        <TableRow>
+                          <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Could not load holidays</TableCell>
+                        </TableRow>
                       ) : apiHolidays.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={5} className="text-center py-8">
@@ -1712,7 +1718,10 @@ export default function OrganizationSetup() {
                                 <div className="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center">
                                   <CalendarDays className="w-4 h-4 text-amber-600" />
                                 </div>
-                                {holiday.name}
+                                <span>
+                                  {holiday.name}
+                                  {holiday.organization_id === null && <GlobalHolidayBadges holiday={holiday} />}
+                                </span>
                               </div>
                             </TableCell>
                             <TableCell>
@@ -1727,6 +1736,9 @@ export default function OrganizationSetup() {
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">
+                              {holiday.organization_id === null ? (
+                                <GlobalHolidayActions holiday={holiday} />
+                              ) : (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button variant="ghost" className="h-8 w-8 p-0">
@@ -1749,6 +1761,7 @@ export default function OrganizationSetup() {
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))
@@ -1756,6 +1769,9 @@ export default function OrganizationSetup() {
                     </TableBody>
                   </Table>
                 </div>
+                {!holidaysLoading && apiHolidays.length > 0 && (
+                  <HolidayPager page={holidayPage} totalPages={holidayTotalPages(holidaysTotal)} onPageChange={setHolidayPage} />
+                )}
               </div>
             </CardContent>
           </Card>
@@ -2091,7 +2107,7 @@ export default function OrganizationSetup() {
         </DialogContent>
       </Dialog>
 
-      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} />
+      <HolidayFormDialog open={showHolidayModal} holiday={editingHoliday} onOpenChange={setShowHolidayModal} page={holidayPage} />
 
       {/* Add / Edit Org Event Modal */}
       <Dialog open={showOrgEventModal} onOpenChange={(v) => !v && setShowOrgEventModal(false)}>

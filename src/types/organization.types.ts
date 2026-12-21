@@ -37,7 +37,8 @@ export interface OrganizationResponse {
 // ── Holidays ──────────────────────────────────────────────────────────────
 export interface Holiday {
   id: number;
-  organization_id: number;
+  organization_id: number | null;
+  excluded?: boolean;
   name: string;
   date: string;
   description?: string;

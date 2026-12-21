@@ -1845,6 +1845,40 @@ class ApiClient {
     return this.request<null>(`/organization/holiday/delete/${id}`, { method: "DELETE" });
   }
 
+  async getGlobalHolidays(query?: { page?: number; limit?: number }): Promise<ApiResponse<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", String(query.page));
+    if (query?.limit) params.append("limit", String(query.limit));
+    const qs = params.toString();
+    return this.request<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>(`/organization/global-holiday/search${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async createGlobalHoliday(data: CreateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/global-holiday/create`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateGlobalHoliday(id: number, data: UpdateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/global-holiday/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteGlobalHoliday(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/global-holiday/delete/${id}`, { method: "DELETE" });
+  }
+
+  async excludeGlobalHoliday(id: number): Promise<ApiResponse<{ holiday_id: number; excluded: boolean }>> {
+    return this.request<{ holiday_id: number; excluded: boolean }>(`/organization/holiday/exclusion/${id}`, { method: "POST" });
+  }
+
+  async includeGlobalHoliday(id: number): Promise<ApiResponse<{ holiday_id: number; excluded: boolean }>> {
+    return this.request<{ holiday_id: number; excluded: boolean }>(`/organization/holiday/exclusion/${id}`, { method: "DELETE" });
+  }
+
   // ── Leave Balance ────────────────────────────────────────────────────────
   async getLeaveBalances(query?: {
     employee_id?: number;
