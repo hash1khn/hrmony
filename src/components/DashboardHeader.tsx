@@ -16,7 +16,6 @@ import { fetchMyEmployee } from "@/store/slices/employeesSlice";
 const DashboardHeader = () => {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showNav, setShowNav] = useState(true);
   const [showSides, setShowSides] = useState(true);
   const [isDesktop, setIsDesktop] = useState(false);
   const [openMenu, setOpenMenu] = useState<"notifications" | "account" | null>(null);
@@ -174,7 +173,6 @@ const DashboardHeader = () => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
       if (currentScrollY <= 20) {
-        setShowNav(true);
         setShowSides(true);
       } else if (currentScrollY > lastScrollY.current + 4) {
         // Don't hide while a dropdown is open (prevents half-visible popups)
@@ -182,12 +180,10 @@ const DashboardHeader = () => {
           lastScrollY.current = currentScrollY;
           return;
         }
-        // Scroll down: hide side portions, keep middle nav as the main element
         setShowSides(false);
         setIsMobileMenuOpen(false);
       } else if (currentScrollY < lastScrollY.current - 4) {
         // Scroll up: bring side portions back
-        setShowNav(true);
         setShowSides(true);
       }
       lastScrollY.current = currentScrollY;
@@ -208,7 +204,7 @@ const DashboardHeader = () => {
         initial={{ y: 0, opacity: 1 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.28, ease: [0.25, 0.1, 0.25, 1] }}
-        className="fixed top-0 left-0 right-0 z-[9999] w-full bg-transparent"
+        className="fixed top-0 left-0 right-0 z-40 w-full bg-transparent"
         style={{ 
           ...cssVariables
         }}
@@ -384,9 +380,9 @@ const DashboardHeader = () => {
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           transition={{ duration: 0.3, ease: "easeInOut" }}
-          className="xl:hidden fixed top-16 left-0 right-0 z-[9998] bg-white/95 backdrop-blur-md border-b border-gray-200/50 shadow-sm overflow-hidden"
+          className="xl:hidden fixed top-16 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200/50 shadow-sm overflow-hidden"
         >
-          <div className="px-4 py-4 space-y-2">
+          <div className="max-h-[calc(100vh-4rem-1px)] supports-[height:100dvh]:max-h-[calc(100dvh-4rem-1px)] overflow-y-auto overscroll-contain px-4 py-4 space-y-2">
             {navItems.map((item) => {
               const isActive = pathname === routeMap[item];
               return (
