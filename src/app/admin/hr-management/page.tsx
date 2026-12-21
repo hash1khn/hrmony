@@ -38,6 +38,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import EmployeeManagement from '@/components/EmployeeManagement';
+import EditHRManagerDialog from '@/components/hr/EditHRManagerDialog';
+import { HRManager } from '@/types/hrManager.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchHRManagers, createHRManager, updateHRManager, deleteHRManager, setSelectedHRManager, setFilters as setHRManagerFilters, clearFilters as clearHRManagerFilters } from '@/store/slices/hrManagersSlice';
 import { fetchEmployees, bulkImportEmployees } from '@/store/slices/employeesSlice';
@@ -79,6 +81,7 @@ export default function HRManagement() {
   // Local UI state
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const [editingManager, setEditingManager] = useState<HRManager | null>(null);
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [bulkImportWorking, setBulkImportWorking] = useState(false);
   const [showCredentialsDialog, setShowCredentialsDialog] = useState(false);
@@ -542,7 +545,7 @@ export default function HRManagement() {
                                   View Details
                                 </Link>
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => dispatch(setSelectedHRManager(manager))}>
+                              <DropdownMenuItem onClick={() => setEditingManager(manager)}>
                                 <Edit className="w-4 h-4 mr-2" />
                                 Edit Manager
                               </DropdownMenuItem>
@@ -764,6 +767,8 @@ export default function HRManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EditHRManagerDialog manager={editingManager} departments={fetchedDepartments} onClose={() => setEditingManager(null)} />
 
       {/* Bulk Import Dialog - Available to both Admin and HR Manager */}
       <Dialog
