@@ -37,6 +37,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
+import { apiClient } from '@/lib/api';
 import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreateEmployeeAddons, type EmployeeAddonsForm } from '@/components/EmployeeAddonsFields';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
@@ -87,6 +88,7 @@ export default function EmployeeManagement({
     if (showAddEmployee) setProbationOnHire('');
   }, [showAddEmployee]);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [bulkImportWorking, setBulkImportWorking] = useState(false);
   const [showCredentialsDialog, setShowCredentialsDialog] = useState(false);
@@ -591,14 +593,30 @@ export default function EmployeeManagement({
                     </option>
                   ))}
                 </select>
-                <Button variant="outline" onClick={() => {
-                  toast({
-                    title: "Export Started",
-                    description: "Employee data export has been initiated.",
-                  });
-                }}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Export
+                <Button
+                  variant="outline"
+                  disabled={isExporting}
+                  onClick={async () => {
+                    setIsExporting(true);
+                    try {
+                      const departmentId = Number(selectedDepartment);
+                      await apiClient.downloadReport('employees', 'xlsx', {
+                        department_id: departmentId > 0 ? departmentId : undefined,
+                      });
+                      toast({ title: "Export downloaded", description: "Employee list saved as an Excel file." });
+                    } catch (err) {
+                      toast({
+                        title: "Export failed",
+                        description: err instanceof Error ? err.message : "Please try again.",
+                        variant: "destructive",
+                      });
+                    } finally {
+                      setIsExporting(false);
+                    }
+                  }}
+                >
+                  <Download className="w-4 h-4 mr-2" aria-hidden="true" />
+                  {isExporting ? "Exporting…" : "Export"}
                 </Button>
               </div>
 

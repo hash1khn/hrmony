@@ -51,6 +51,7 @@ import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
+import { downloadMyLeaveRequestsCsv } from '@/lib/leaveCsvExport';
 
 export default function EmployeeLeaveRequests() {
   const { themeClasses, cssVariables } = useTheme();
@@ -239,9 +240,14 @@ export default function EmployeeLeaveRequests() {
           </p>
         </div>
         <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-3">
-          <Button variant="outline" className={`w-full sm:w-auto ${themeClasses.secondaryButton}`}>
-            <Download className="w-4 h-4 mr-2" />
-            Export Report
+          <Button
+            variant="outline"
+            className={`w-full sm:w-auto ${themeClasses.secondaryButton}`}
+            disabled={filteredRequests.length === 0}
+            onClick={() => downloadMyLeaveRequestsCsv(filteredRequests)}
+          >
+            <Download className="w-4 h-4 mr-2" aria-hidden="true" />
+            Export CSV
           </Button>
           <Button 
             className={`w-full sm:w-auto ${themeClasses.primaryButton}`}
