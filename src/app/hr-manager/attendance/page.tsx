@@ -643,7 +643,7 @@ export default function HRManagerAttendance() {
                 <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-foreground/40 bg-foreground/5 px-4 py-3 rounded-xl border border-white/50">
                   <div className="flex items-center gap-2">
                     <div className={`w-2 h-2 rounded-full ${listLoading ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
-                    <span>{listLoading ? "Syncing Logic..." : "Terminal Connected"}</span>
+                    <span>{listLoading ? "Updating…" : "Up to date"}</span>
                   </div>
                   <span>
                     Logs: <strong>{filteredAttendance.length}</strong> / <strong>{pagination.total}</strong>
