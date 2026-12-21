@@ -10,6 +10,7 @@ import { CheckCircle, Link as LinkIcon, Unlink } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import { NOTIFICATION_CATEGORIES } from "@/types/notification.types";
+import { useFeature } from "@/lib/features";
 
 type CalendarStatus = { connected?: boolean; provider?: string | null };
 
@@ -22,6 +23,8 @@ function unwrap<T>(body: unknown): T {
 export default function HRManagerSettings() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
+  // Calendar integration schedules interviews, so it belongs to recruitment
+  const recruitmentOn = useFeature("recruitment");
   const toastShown = useRef(false);
   const [connected, setConnected] = useState(false);
   const [provider, setProvider] = useState<string | null>(null);
@@ -57,8 +60,8 @@ export default function HRManagerSettings() {
   }, []);
 
   useEffect(() => {
-    fetchStatus();
-  }, [fetchStatus]);
+    if (recruitmentOn) fetchStatus();
+  }, [fetchStatus, recruitmentOn]);
 
   const handleConnectGoogle = async () => {
     setConnecting(true);
@@ -109,7 +112,7 @@ export default function HRManagerSettings() {
         </p>
       </div>
 
-      <Card>
+      {recruitmentOn && <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <LinkIcon className="w-5 h-5" /> Calendar Integration
@@ -154,7 +157,7 @@ export default function HRManagerSettings() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
       <NotificationPreferencesCard scope="user" categories={NOTIFICATION_CATEGORIES} />
     </div>

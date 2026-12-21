@@ -187,8 +187,44 @@ export class ApiError extends Error {
   }
 }
 
+/** The 403 the API sends for a route of a module switched off for the organization */
+const FEATURE_DISABLED_MESSAGE = /^Feature ".+" is not enabled for your organization$/;
+
+export const FEATURE_DISABLED_NOTICE =
+  "This module is turned off for your organization. Ask your administrator if you need it.";
+
+/** A module was switched off (e.g. by a super admin) after this page loaded */
+export class FeatureDisabledError extends ApiError {
+  constructor() {
+    super(FEATURE_DISABLED_NOTICE, 403);
+    this.name = "FeatureDisabledError";
+  }
+}
+
+const isFeatureDisabled = (status: number, message: unknown) =>
+  status === 403 && typeof message === "string" && FEATURE_DISABLED_MESSAGE.test(message);
+
 class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
+
+  private featureDisabledListeners = new Set<() => void>();
+
+  /**
+   * Called when the API refuses a request because a module is off for the
+   * organization, so the app can reload the user's features. Returns an
+   * unsubscribe function.
+   */
+  onFeatureDisabled(listener: () => void): () => void {
+    this.featureDisabledListeners.add(listener);
+    return () => {
+      this.featureDisabledListeners.delete(listener);
+    };
+  }
+
+  private featureDisabled(): FeatureDisabledError {
+    this.featureDisabledListeners.forEach((listener) => listener());
+    return new FeatureDisabledError();
+  }
 
   private getBaseUrl(): string {
     return resolveApiBaseUrl(this.fixedBase ?? null);
@@ -291,6 +327,10 @@ class ApiClient {
       }
 
       if (!response.ok) {
+        if (isFeatureDisabled(response.status, data.message)) {
+          throw this.featureDisabled();
+        }
+
         // Handle validation errors (array of messages)
         if (Array.isArray(data.message)) {
           throw new ApiError(data.message.join(', '), response.status);
@@ -2328,6 +2368,7 @@ class ApiClient {
       } catch {
         // ignore parse errors
       }
+      if (isFeatureDisabled(response.status, message)) throw this.featureDisabled();
       throw new Error(message);
     }
 

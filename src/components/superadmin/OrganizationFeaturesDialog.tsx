@@ -12,7 +12,7 @@ import type { ApiResponse, FeatureKey, OrganizationFeatureState } from "@/types/
 import type { Organization } from "@/types/organization.types";
 
 interface OrganizationFeaturesDialogProps {
-  organization: Organization | null;
+  organization: Pick<Organization, "id" | "name"> | null;
   onClose: () => void;
 }
 

@@ -45,6 +45,15 @@ export function useFeature(key: FeatureKey): boolean {
   return isFeatureEnabled(useAuth().user, key);
 }
 
+/** True while any of the keys is on (the backend gates these routes the same way) */
+export function useAnyFeature(...keys: FeatureKey[]): boolean {
+  const { user } = useAuth();
+  return keys.some((key) => isFeatureEnabled(user, key));
+}
+
+/** Holidays feed both attendance and leave; the API allows them while either is on */
+export const HOLIDAY_FEATURES: readonly FeatureKey[] = ["attendance", "leave"];
+
 /** The module each report needs; the employees report is always available */
 export const REPORT_FEATURES: Record<ReportType, FeatureKey | null> = {
   employees: null,

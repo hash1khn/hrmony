@@ -24,12 +24,14 @@ import { formatDateOnly } from "@/lib/dateUtils";
 import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
 import { HolidayPager, holidayTotalPages, useHolidayPage } from "@/components/holidays/HolidayPager";
 import { GlobalHolidayActions, GlobalHolidayBadges } from "@/components/holidays/GlobalHolidayActions";
+import { HOLIDAY_FEATURES, useAnyFeature } from "@/lib/features";
 
 export default function HRManagerCalendarEventsPage() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const { holidays: apiHolidays, holidaysLoading, holidaysTotal, holidaysError, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
-  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
+  const holidaysOn = useAnyFeature(...HOLIDAY_FEATURES);
+  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage(holidaysOn);
 
   useEffect(() => {
     dispatch(fetchOrgEvents());
@@ -108,12 +110,13 @@ export default function HRManagerCalendarEventsPage() {
         <p className="text-foreground/70 mt-2">Manage company holidays and organization-wide events</p>
       </div>
 
-      <Tabs defaultValue="holidays">
+      <Tabs defaultValue={holidaysOn ? "holidays" : "events"}>
         <TabsList>
-          <TabsTrigger value="holidays" className="gap-2"><CalendarDays className="w-4 h-4" />Holidays</TabsTrigger>
+          {holidaysOn && <TabsTrigger value="holidays" className="gap-2"><CalendarDays className="w-4 h-4" />Holidays</TabsTrigger>}
           <TabsTrigger value="events" className="gap-2"><Calendar className="w-4 h-4" />Org Events</TabsTrigger>
         </TabsList>
 
+        {holidaysOn && (
         <TabsContent value="holidays" className="mt-6">
           <Card>
             <CardHeader>
@@ -176,6 +179,7 @@ export default function HRManagerCalendarEventsPage() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
         <TabsContent value="events" className="mt-6">
           <Card>
