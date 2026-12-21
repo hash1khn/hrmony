@@ -37,6 +37,7 @@ import {
 } from '@/store/slices/shiftsSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import AddShiftModal from '@/components/AddShiftModal';
+import { formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 
 // Derive a list of unique departments from loaded shifts so we avoid importing the old hook
 function useDerivedDepartments(shifts: Shift[]) {
@@ -352,8 +353,6 @@ export default function ShiftManagement() {
   };
 
   // ── Helpers ────────────────────────────────────────────────────────────────
-  const formatTime = (timeString: string) =>
-    new Date(timeString).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
   const formatDate = (dateString: string) =>
     new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -480,7 +479,7 @@ export default function ShiftManagement() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {formatTime(shift.start_time)} - {formatTime(shift.end_time)}
+                                {formatShiftTime(shift.start_time)} - {formatShiftTime(shift.end_time)}
                               </Badge>
                             </TableCell>
                             <TableCell>
@@ -618,7 +617,7 @@ export default function ShiftManagement() {
                           <TableCell>
                             {assignment.shifts ? (
                               <Badge variant="secondary">
-                                {formatTime(assignment.shifts.start_time)} - {formatTime(assignment.shifts.end_time)}
+                                {formatShiftTime(assignment.shifts.start_time)} - {formatShiftTime(assignment.shifts.end_time)}
                               </Badge>
                             ) : (
                               <span className="text-muted-foreground">-</span>
@@ -740,7 +739,7 @@ export default function ShiftManagement() {
                           <TableCell>
                             {schedule.shifts ? (
                               <Badge variant="secondary">
-                                {formatTime(schedule.shifts.start_time)} - {formatTime(schedule.shifts.end_time)}
+                                {formatShiftTime(schedule.shifts.start_time)} - {formatShiftTime(schedule.shifts.end_time)}
                               </Badge>
                             ) : '-'}
                           </TableCell>
@@ -800,8 +799,8 @@ export default function ShiftManagement() {
           id: shift.id,
           department: shift.departments?.name ?? 'Unknown',
           shiftName: shift.name,
-          startTime: formatTime(shift.start_time),
-          endTime: formatTime(shift.end_time),
+          startTime: shiftTimeInputValue(shift.start_time),
+          endTime: shiftTimeInputValue(shift.end_time),
           workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
           description: '',
           isActive: shift.is_active ?? false,
@@ -815,8 +814,8 @@ export default function ShiftManagement() {
           id: editingShift.id,
           department: editingShift.departments?.name ?? 'Unknown',
           shiftName: editingShift.name,
-          startTime: formatTime(editingShift.start_time),
-          endTime: formatTime(editingShift.end_time),
+          startTime: shiftTimeInputValue(editingShift.start_time),
+          endTime: shiftTimeInputValue(editingShift.end_time),
           workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
           description: '',
           isActive: editingShift.is_active ?? false,

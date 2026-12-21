@@ -2,6 +2,8 @@ export type PayrollStatus = 'pending' | 'processed' | 'paid';
 
 export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'paid' | 'cancelled';
 
+export const LISTABLE_RUN_STATUSES = ['draft', 'in_review', 'released', 'paid'] as const satisfies readonly PayrollRunStatus[];
+
 export type RevertibleRunStatus = Extract<PayrollRunStatus, 'in_review' | 'released'>;
 
 export interface PayrollRun {
@@ -195,6 +197,15 @@ export interface PayrollPagination {
   hasPrev: boolean;
 }
 
+export interface PayrollRunsQuery {
+  page: number;
+  limit: number;
+  status?: (typeof LISTABLE_RUN_STATUSES)[number];
+  year?: number;
+  sort_by: 'period' | 'created_at';
+  sort_order: 'asc' | 'desc';
+}
+
 export interface PaginatedPayrollResponse {
   items: Payroll[];
   pagination: PayrollPagination;
@@ -210,7 +221,15 @@ export interface OrgPayrollSettings {
   late_deduction_type: 'per_occurrence' | 'threshold';
   late_deduction_amount: number;
   late_threshold_count: number;
+  overtime_enabled?: boolean;
+  overtime_threshold_minutes?: number;
+  overtime_requires_approval?: boolean;
+  overtime_eligible_types?: OvertimeEligibleType[];
 }
+
+export const OVERTIME_ELIGIBLE_TYPES = ['permanent', 'contract', 'intern', 'trainee'] as const;
+
+export type OvertimeEligibleType = (typeof OVERTIME_ELIGIBLE_TYPES)[number];
 
 // ── Allowances ────────────────────────────────────────────────────────────
 export type PayComponentKind = 'earning' | 'deduction';
@@ -281,6 +300,29 @@ export interface EmployeeLoan {
   notes: string | null;
   created_at: string;
   employeeName?: string;
+  remaining_installments?: number;
+  expected_end_month?: string | null;
+}
+
+export interface PenaltyAssignment {
+  id: number;
+  employee_id: number;
+  penalty_id: number;
+  date_applied: string | null;
+  remarks: string | null;
+  penalties: { id: number; name: string; description: string | null; amount: string | number | null };
+}
+
+export interface AssignPenaltyDto {
+  employee_id: number;
+  penalty_id: number;
+  date_applied?: string;
+  remarks?: string;
+}
+
+export interface PenaltyAssignmentList {
+  items: PenaltyAssignment[];
+  pagination: { page: number; limit: number; total: number; pages: number; hasNext: boolean; hasPrev: boolean };
 }
 
 export interface CreateLoanDto {

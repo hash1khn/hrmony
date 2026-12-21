@@ -1,6 +1,8 @@
 import type { Allowance } from "@/types/payroll.types";
 
-export const fmtPKR = (n: number) => new Intl.NumberFormat("en-PK").format(n);
+import { fmtPKR } from "./format-pkr";
+
+export { fmtPKR };
 
 export const DEDUCTION_SUFFIX = " (deduction)";
 

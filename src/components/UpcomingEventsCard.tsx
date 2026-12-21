@@ -15,6 +15,20 @@ const parseHolidayDate = (holiday: Holiday, year: number): Date => {
   return new Date(holiday.is_recurring ? year : sourceYear, month - 1, day);
 };
 
+const ymd = (value: string): Date => {
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+/** Extra days after the first one, for a multi-day holiday. */
+const extraDays = (holiday: Holiday): number =>
+  holiday.end_date
+    ? Math.max(0, Math.round((ymd(holiday.end_date).getTime() - ymd(holiday.date).getTime()) / 86_400_000))
+    : 0;
+
+const shortDate = (date: Date) =>
+  date.toLocaleDateString(undefined, { month: "short", day: "numeric", weekday: "short" });
+
 const UpcomingEventsCard = () => {
   const dispatch = useAppDispatch();
   const { user } = useAuth();
@@ -32,12 +46,17 @@ const UpcomingEventsCard = () => {
     return holidays
       .map((holiday) => {
         const date = parseHolidayDate(holiday, today.getFullYear());
-        if (holiday.is_recurring && date < today) {
+        const endOf = (start: Date) => {
+          const end = new Date(start);
+          end.setDate(end.getDate() + extraDays(holiday));
+          return end;
+        };
+        if (holiday.is_recurring && endOf(date) < today) {
           date.setFullYear(today.getFullYear() + 1);
         }
-        return { holiday, date };
+        return { holiday, date, end: endOf(date) };
       })
-      .filter(({ date }) => date >= today)
+      .filter(({ end }) => end >= today)
       .sort((a, b) => a.date.getTime() - b.date.getTime())
       .slice(0, 5);
   }, [holidays]);
@@ -81,7 +100,7 @@ const UpcomingEventsCard = () => {
           </div>
         )}
 
-        {!holidaysLoading && upcomingEvents.map(({ holiday, date }) => (
+        {!holidaysLoading && upcomingEvents.map(({ holiday, date, end }) => (
           <div 
             key={holiday.id}
             className="group block flex-1"
@@ -107,11 +126,7 @@ const UpcomingEventsCard = () => {
                     {holiday.name}
                   </h4>
                   <p className="text-sm text-foreground/70 mt-1" style={{ opacity: 0.9 }}>
-                    {date.toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      weekday: "short",
-                    })}
+                    {end > date ? `${shortDate(date)} – ${shortDate(end)}` : shortDate(date)}
                   </p>
                 </div>
 
