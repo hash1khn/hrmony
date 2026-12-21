@@ -26,3 +26,24 @@ const PROBATION_STATUS_LABELS: Record<ProbationStatus, string> = {
 
 export const probationStatusLabel = (s?: ProbationStatus | null): string =>
   (s && PROBATION_STATUS_LABELS[s]) ?? "Not recorded";
+
+// Values must match the backend's EMPLOYMENT_TYPE enum.
+export type EmploymentType = "permanent" | "contract" | "intern" | "trainee";
+
+export const EMPLOYMENT_TYPE_OPTIONS: { value: EmploymentType; label: string }[] = [
+  { value: "permanent", label: "Permanent" },
+  { value: "contract", label: "Contract" },
+  { value: "intern", label: "Intern" },
+  { value: "trainee", label: "Trainee" },
+];
+
+// Values must match the backend's EMPLOYMENT_STATUS enum.
+export type EmploymentStatus = "employed" | "probation" | "on_leave" | "resigned" | "terminated";
+
+export const EMPLOYMENT_STATUS_OPTIONS: { value: EmploymentStatus; label: string }[] = [
+  { value: "employed", label: "Employed" },
+  { value: "probation", label: "Probation" },
+  { value: "on_leave", label: "On leave" },
+  { value: "resigned", label: "Resigned" },
+  { value: "terminated", label: "Terminated" },
+];

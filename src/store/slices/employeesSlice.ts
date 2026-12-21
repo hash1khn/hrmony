@@ -84,6 +84,9 @@ export type BulkImportEmployeesArg =
       importerIsAdmin?: boolean;
     };
 
+const managerName = (manager?: { first_name?: string | null; last_name?: string | null } | null) =>
+  manager ? `${manager.first_name || ''} ${manager.last_name || ''}`.trim() : '';
+
 // Helper function to transform API response to Employee type
 const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
   const employmentStatusMap: Record<string, 'Active' | 'Inactive' | 'On Leave' | 'Terminated'> = {
@@ -103,6 +106,8 @@ const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
     employee_id: apiEmployee.employee_id || `EMP${String(apiEmployee.user_id || userData.id || apiEmployee.id || '').padStart(3, '0')}`,
     user_id: apiEmployee.user_id || userData.id,
     name: `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || apiEmployee.name || 'Unknown',
+    first_name: userData.first_name || '',
+    last_name: userData.last_name || '',
     email: userData.email || apiEmployee.email || '',
     phone: userData.phone || apiEmployee.phone || null,
     department: departmentData.name || apiEmployee.department || '',
@@ -112,8 +117,9 @@ const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
     status: employmentStatusMap[apiEmployee.employment_status] || 'Active',
     salary: apiEmployee.salary ? Number(apiEmployee.salary) : undefined,
     hireDate: apiEmployee.hire_date ? new Date(apiEmployee.hire_date).toISOString().split('T')[0] : apiEmployee.hireDate || '',
-    manager: apiEmployee.manager || undefined,
+    manager: managerName(apiEmployee.users_employees_manager_idTousers) || apiEmployee.manager || undefined,
     manager_id: apiEmployee.manager_id || null,
+    ismanager: Boolean(apiEmployee.ismanager),
     avatar: userData.image_url || apiEmployee.avatar,
     outgoing: apiEmployee.employment_status === 'resigned' || apiEmployee.employment_status === 'terminated',
     cnic: userData.cnic || apiEmployee.cnic,
@@ -129,7 +135,7 @@ const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
     probation_duration_months: apiEmployee.probation_duration_months,
     probation_end_date: apiEmployee.probation_end_date,
     probation_status: apiEmployee.probation_status,
-    dob: userData.date_of_birth,
+    dob: userData.date_of_birth ? String(userData.date_of_birth).slice(0, 10) : undefined,
     leave_balances: apiEmployee.leave_balances,
     employee_allowances: apiEmployee.employee_allowances,
     created_at: apiEmployee.created_at || userData.created_at,
@@ -299,54 +305,13 @@ export const createEmployee = createAsyncThunk(
 export const updateEmployee = createAsyncThunk(
   'employees/updateEmployee',
   async ({ id, data }: { id: number; data: UpdateEmployeeDto }) => {
-    try {
-      // Transform UpdateEmployeeDto to API format - all fields optional
-      const apiData: any = {};
-
-      if (data.department_id !== undefined && data.department_id !== null) {
-        apiData.department_id = data.department_id;
-      }
-      if (data.position !== undefined && data.position !== '') {
-        apiData.position = data.position;
-      }
-      if (data.salary !== undefined && data.salary !== null) {
-        apiData.salary = data.salary;
-      }
-      if (data.manager_id !== undefined && data.manager_id !== null) {
-        apiData.manager_id = data.manager_id;
-      }
-      if (data.status !== undefined) {
-        // Map status to employment_status
-        const statusMap: Record<string, string> = {
-          'Active': 'employed',
-          'Inactive': 'terminated',
-          'On Leave': 'on_leave',
-          'Terminated': 'terminated',
-        };
-        apiData.employment_status = statusMap[data.status] || 'employed';
-      }
-      
-      // Add new fields
-      // Pass blanks through: the API clears these fields on an empty string
-      if (data.gender !== undefined) apiData.gender = data.gender;
-      if (data.address !== undefined) apiData.address = data.address;
-      if (data.linkedin_url !== undefined) apiData.linkedin_url = data.linkedin_url;
-      if (data.twitter_url !== undefined) apiData.twitter_url = data.twitter_url;
-      if (data.instagram_url !== undefined) apiData.instagram_url = data.instagram_url;
-      if (data.employment_type) apiData.employment_type = data.employment_type;
-      if (data.work_model) apiData.work_model = data.work_model;
-      if (data.cnic) apiData.cnic = data.cnic;
-
-      const response = await apiClient.updateEmployee(id, apiData);
-      
-      if (response.data) {
-        return transformEmployeeFromAPI(response.data);
-      }
-      
-      throw new Error('Failed to update employee: No data returned');
-    } catch (error: any) {
-      throw new Error(error.message || 'Failed to update employee');
+    // The edit form sends only the fields it changed, already in API format,
+    // so null (clear) and blank values reach the API as they are.
+    const response = await apiClient.updateEmployee(id, data);
+    if (response.data) {
+      return transformEmployeeFromAPI(response.data);
     }
+    throw new Error(response.message || 'Failed to update employee');
   }
 );
 
@@ -523,12 +488,10 @@ const employeesSlice = createSlice({
 
     // Update Employee
     builder
-      .addCase(updateEmployee.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
+      // The edit dialog tracks its own saving state and shows its own errors.
+      // Setting isLoading or error here would swap the whole detail page for
+      // its loader or its "Employee Not Found" state.
       .addCase(updateEmployee.fulfilled, (state, action) => {
-        state.isLoading = false;
         const index = state.employees.findIndex(emp => emp.id === action.payload.id);
         if (index !== -1) {
           state.employees[index] = action.payload;
@@ -536,10 +499,6 @@ const employeesSlice = createSlice({
         if (state.selectedEmployee?.id === action.payload.id) {
           state.selectedEmployee = action.payload;
         }
-      })
-      .addCase(updateEmployee.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message || 'Failed to update employee';
       });
 
     // Delete Employee
