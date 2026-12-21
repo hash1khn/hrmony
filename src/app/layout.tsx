@@ -19,8 +19,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HRMony - AI Powered HR Management System",
-  description: "AI Based HR management system for efficient workforce management",
+  title: "HRMony: HR management with AI hiring",
+  description: "Attendance, leave, shifts, payroll, tickets and AI-assisted hiring in one place.",
   manifest: "/manifest.webmanifest",
   metadataBase: new URL(SITE_URL),
   icons: {

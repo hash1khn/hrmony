@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "HRMony",
     short_name: "HRMony",
-    description: "AI Based HR management system for efficient workforce management",
+    description: "Attendance, leave, shifts, payroll, tickets and AI-assisted hiring in one place.",
     start_url: "/",
     display: "standalone",
     // Matches the landing background so the splash screen does not flash white.

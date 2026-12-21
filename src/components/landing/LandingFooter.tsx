@@ -13,7 +13,7 @@ export function LandingFooter() {
         <div className="flex max-w-[360px] flex-col gap-4">
           <Image src="/logo.svg" alt="HRMony" width={110} height={60} className="h-12 w-auto self-start brightness-0 invert" />
           <p className="text-sm leading-relaxed text-slate-400">
-            AI-enhanced HR management. Built by FAST NUCES Karachi students with Design Henge Software House.
+            HR management with AI hiring. Built by FAST NUCES Karachi students with Design Henge Software House.
           </p>
           <a href="mailto:hashirahmedkhan123@gmail.com" className="self-start rounded-sm text-sm font-semibold text-white underline underline-offset-4 hover:text-[#bfe3f0]">
             hashirahmedkhan123@gmail.com
