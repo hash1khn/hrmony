@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { User, Bell, Lock, Palette, Sparkles, Ticket, UserCheck } from "lucide-react";
+import { User, Bell, Lock, Sparkles, Ticket, UserCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/components/ui/use-toast";
 import AiUsagePanel from "@/components/admin/AiUsagePanel";
 import { UserRole } from "@/types/auth.types";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
@@ -24,7 +23,6 @@ const ADMIN_OWN_CATEGORIES: readonly NotificationCategory[] = ["tickets"];
 
 export default function Settings() {
   const { user } = useAuth();
-  const { toast } = useToast();
   const hasOrganization = user?.role !== UserRole.SUPER_ADMIN;
   const showEmployees = user?.role === UserRole.ADMIN;
 
@@ -42,13 +40,6 @@ export default function Settings() {
       setPhone(user.phone ?? "");
     }
   }, [user]);
-
-  const handleSaveAccount = () => {
-    toast({
-      title: "Settings saved",
-      description: "Profile updates must be done via the API. Contact an administrator.",
-    });
-  };
 
   return (
     <div className="min-h-screen bg-white p-4 lg:p-6 xl:p-8">
@@ -84,10 +75,6 @@ export default function Settings() {
             <TabsTrigger value="security" className="rounded-full">
               <Lock className="mr-2 h-4 w-4" />
               Security
-            </TabsTrigger>
-            <TabsTrigger value="appearance" className="rounded-full">
-              <Palette className="mr-2 h-4 w-4" />
-              Appearance
             </TabsTrigger>
             {hasOrganization && (
               <TabsTrigger value="ai-usage" className="rounded-full">
@@ -158,10 +145,6 @@ export default function Settings() {
                 <p className="text-sm text-muted-foreground">
                   To update your profile information, contact a system administrator.
                 </p>
-
-                <Button className="rounded-full" onClick={handleSaveAccount}>
-                  Save Changes
-                </Button>
               </div>
             </Card>
           </TabsContent>
@@ -231,44 +214,6 @@ export default function Settings() {
                 </div>
               </Card>
             </div>
-          </TabsContent>
-
-          {/* Appearance Settings */}
-          <TabsContent value="appearance">
-            <Card className="glass rounded-3xl p-8 border-0">
-              <h3 className="text-xl font-semibold mb-6">Appearance Settings</h3>
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Dark Mode</p>
-                    <p className="text-sm text-muted-foreground">Enable dark theme for the interface</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Compact View</p>
-                    <p className="text-sm text-muted-foreground">Display more content on screen</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Animations</p>
-                    <p className="text-sm text-muted-foreground">Enable smooth transitions and animations</p>
-                  </div>
-                  <Switch />
-                </div>
-
-                <p className="text-sm text-muted-foreground">
-                  Theme preferences are local — they do not persist across devices.
-                </p>
-
-                <Button className="rounded-full">Save Preferences</Button>
-              </div>
-            </Card>
           </TabsContent>
 
           {hasOrganization && (

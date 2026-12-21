@@ -55,10 +55,10 @@ export interface Organization {
   id: number;
   name: string;
   logo_url?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  website?: string;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
   timezone?: string;
   plan_id?: number | null;
   status?: OrganizationStatus;

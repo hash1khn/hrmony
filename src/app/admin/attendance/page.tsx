@@ -893,32 +893,6 @@ export default function AdminAttendance() {
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle>Attendance Settings</CardTitle>
-              <CardDescription>Configure attendance policies and rules</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="adminWorkHours">Standard Work Hours</Label>
-                  <Input id="adminWorkHours" placeholder="8 hours" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminLateThreshold">Late Arrival Threshold (minutes)</Label>
-                  <Input id="adminLateThreshold" placeholder="15 minutes" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminWorkDays">Working Days per Week</Label>
-                  <Input id="adminWorkDays" placeholder="5 days" />
-                </div>
-              </div>
-              <div className="flex justify-end gap-3">
-                <Button type="button" variant="outline">Cancel</Button>
-                <Button type="button" className={themeClasses.primaryButton} disabled>Save Settings</Button>
-              </div>
-            </CardContent>
-          </Card>
           <OvertimeSettingsCard />
         </TabsContent>
       </Tabs>

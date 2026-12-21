@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Building2, Users, Clock, Plus, Edit, Trash2, Save, Upload, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
+import { Building2, Users, Clock, Plus, Edit, Trash2, Save, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,8 +20,6 @@ import { Department, CreateDepartmentDto, UpdateDepartmentDto } from '@/types/de
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchLeaveTypes, fetchLeavePolicies, deleteLeaveType as deleteLeaveTypeThunk, deleteLeavePolicy as deleteLeavePolicyThunk } from '@/store/slices/leaveSlice';
 import {
-  fetchOrganization,
-  updateOrganization as updateOrganizationThunk,
   fetchDepartments,
   createDepartment as createDepartmentThunk,
   updateDepartment as updateDepartmentThunk,
@@ -50,6 +48,7 @@ import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
 import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
 import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
+import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -78,7 +77,6 @@ export default function OrganizationSetup() {
   
   // Organization from Redux store
   const {
-    organization,
     departments = [],
     penalties: apiPenalties,
     taxSlabs: apiTaxSlabs,
@@ -102,7 +100,6 @@ export default function OrganizationSetup() {
   const taxSlabsError = organizationError;
 
   useEffect(() => {
-    dispatch(fetchOrganization());
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
     dispatch(fetchPenalties(false));
     dispatch(fetchTaxSlabs());
@@ -110,37 +107,6 @@ export default function OrganizationSetup() {
   }, [dispatch]);
 
   const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
-
-  const [companyProfile, setCompanyProfile] = useState({
-    name: '',
-    logo_url: '',
-    address: '',
-    phone: '',
-    email: '',
-    website: '',
-    timezone: ''
-  });
-
-  // Update company profile when organization data is loaded
-  useEffect(() => {
-    if (organization) {
-      setCompanyProfile({
-        name: organization.name || '',
-        logo_url: organization.logo_url || '',
-        address: organization.address || '',
-        phone: organization.phone || '',
-        email: organization.email || '',
-        website: organization.website || '',
-        timezone: organization.timezone || ''
-      });
-    }
-  }, [organization]);
-
-  const timezoneOptions = useMemo(() => {
-    if (typeof organization?.timezone !== 'string') return [];
-    const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [companyProfile.timezone];
-    return zones.includes(companyProfile.timezone) || !companyProfile.timezone ? zones : [companyProfile.timezone, ...zones];
-  }, [companyProfile.timezone, organization?.timezone]);
 
   // Memoize query objects to prevent unnecessary re-renders
   const shiftsQuery = useMemo(() => ({ page: 1, limit: 100 }), []);
@@ -593,43 +559,6 @@ export default function OrganizationSetup() {
     }
   };
 
-  const handleSaveOrganization = async () => {
-    if (!organization) {
-      toast({
-        title: "Error",
-        description: "Organization data not loaded. Please refresh the page.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      const result = await dispatch(updateOrganizationThunk({ id: organization.id, data: {
-        name: companyProfile.name,
-        logo_url: companyProfile.logo_url,
-        address: companyProfile.address,
-        phone: companyProfile.phone,
-        email: companyProfile.email,
-        website: companyProfile.website,
-        ...(typeof organization.timezone === 'string' && { timezone: companyProfile.timezone }),
-      }}));
-      if (updateOrganizationThunk.rejected.match(result)) {
-        throw new Error(result.payload as string);
-      }
-
-      toast({
-        title: "Success",
-        description: "Organization profile has been updated successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to update organization",
-        variant: "destructive",
-      });
-    }
-  };
-
   const steps = [
     { id: 'profile', label: 'Company Profile', icon: Building2 },
     { id: 'departments', label: 'Departments', icon: Users },
@@ -656,18 +585,6 @@ export default function OrganizationSetup() {
           <h1 className="text-3xl font-bold text-foreground">Organization Setup</h1>
           <p className="text-foreground/70 mt-2">Configure your company profile, departments, and policies</p>
         </div>
-        <Button 
-          className="bg-primary hover:bg-primary/90"
-          onClick={handleSaveOrganization}
-          disabled={organizationLoading || !organization}
-        >
-          {organizationLoading ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4 mr-2" />
-          )}
-          Save All Changes
-        </Button>
       </div>
 
       <div className="flex gap-8 items-start">
@@ -745,127 +662,8 @@ export default function OrganizationSetup() {
           <Tabs value={currentStep} onValueChange={setCurrentStep} className="space-y-6">
 
         {/* Company Profile Tab */}
-        <TabsContent value="profile" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="w-5 h-5" />
-                Company Profile
-              </CardTitle>
-              <CardDescription>Basic company information and branding</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {organizationError && (
-                <Alert variant="destructive">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>
-                    {organizationError}
-                  </AlertDescription>
-                </Alert>
-              )}
-              
-              {organizationLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Loading organization data...
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="company-name">Company Name</Label>
-                      <Input
-                        id="company-name"
-                        value={companyProfile.name}
-                        onChange={(e) => setCompanyProfile({...companyProfile, name: e.target.value})}
-                        disabled={organizationLoading}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="company-email">Email</Label>
-                      <Input
-                        id="company-email"
-                        type="email"
-                        value={companyProfile.email}
-                        onChange={(e) => setCompanyProfile({...companyProfile, email: e.target.value})}
-                        disabled={organizationLoading}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="company-phone">Phone</Label>
-                      <Input
-                        id="company-phone"
-                        value={companyProfile.phone}
-                        onChange={(e) => setCompanyProfile({...companyProfile, phone: e.target.value})}
-                        disabled={organizationLoading}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="company-website">Website</Label>
-                      <Input
-                        id="company-website"
-                        value={companyProfile.website}
-                        onChange={(e) => setCompanyProfile({...companyProfile, website: e.target.value})}
-                        disabled={organizationLoading}
-                      />
-                    </div>
-                    {typeof organization?.timezone === 'string' && (
-                      <div className="space-y-2">
-                        <Label htmlFor="company-timezone">Timezone</Label>
-                        <select
-                          id="company-timezone"
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-                          value={companyProfile.timezone}
-                          onChange={(e) => setCompanyProfile({...companyProfile, timezone: e.target.value})}
-                          disabled={organizationLoading}
-                        >
-                          {timezoneOptions.map((tz) => (
-                            <option key={tz} value={tz}>{tz}</option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="company-address">Address</Label>
-                    <Input
-                      id="company-address"
-                      value={companyProfile.address}
-                      onChange={(e) => setCompanyProfile({...companyProfile, address: e.target.value})}
-                      disabled={organizationLoading}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="company-logo">Company Logo</Label>
-                    <div className="flex items-center gap-4">
-                      <Input
-                        id="company-logo"
-                        type="file"
-                        accept="image/*"
-                        className="flex-1"
-                        disabled={organizationLoading}
-                      />
-                      <Button variant="outline" disabled={organizationLoading}>
-                        <Upload className="w-4 h-4 mr-2" />
-                        Upload
-                      </Button>
-                    </div>
-                    {organization?.logo_url && (
-                      <div className="mt-2">
-                        <img 
-                          src={organization.logo_url} 
-                          alt="Company Logo" 
-                          className="h-20 w-20 object-contain rounded"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+        <TabsContent value="profile" forceMount hidden={currentStep !== 'profile'} className="space-y-6">
+          <CompanyProfileCard />
         </TabsContent>
 
         {/* Departments Tab */}

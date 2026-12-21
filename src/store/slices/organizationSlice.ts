@@ -482,30 +482,12 @@ const organizationSlice = createSlice({
   extraReducers: (builder) => {
     // ── Organization ──────────────────────────────────────────────────────
     builder
-      .addCase(fetchOrganization.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(fetchOrganization.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.organization = action.payload;
       })
-      .addCase(fetchOrganization.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = (action.payload as string) ?? 'Failed to fetch organization';
-      })
 
-      .addCase(updateOrganization.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(updateOrganization.fulfilled, (state, action) => {
-        state.isLoading = false;
         if (action.payload) state.organization = action.payload;
-      })
-      .addCase(updateOrganization.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = (action.payload as string) ?? 'Failed to update organization';
       })
 
     // ── Departments ───────────────────────────────────────────────────────
