@@ -6,6 +6,7 @@ import { ReduxProvider } from "@/store/ReduxProvider";
 import { Toaster } from "@/components/ui/toaster";
 import VirtualHRAssistant from "@/components/VirtualHRAssistant";
 import PWARegister from "@/components/PWARegister";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -21,10 +22,15 @@ export const metadata: Metadata = {
   title: "HRMony - AI Powered HR Management System",
   description: "AI Based HR management system for efficient workforce management",
   manifest: "/manifest.webmanifest",
+  metadataBase: new URL(SITE_URL),
   icons: {
-    icon: "/logo.svg",
-    shortcut: "/logo.svg",
-    apple: "/logo.svg",
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/logo.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/icons/icon-192.png",
+    // iOS ignores SVG touch icons.
+    apple: { url: "/icons/apple-icon.png", sizes: "180x180", type: "image/png" },
   },
 };
 

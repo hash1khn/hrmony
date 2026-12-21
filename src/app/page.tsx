@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description,
   alternates: { canonical: '/' },
   openGraph: { type: 'website', url: '/', siteName: 'HRMony', title, description },
-  twitter: { card: 'summary', title, description },
+  twitter: { card: 'summary_large_image', title, description },
 };
 
 export default function Home() {
