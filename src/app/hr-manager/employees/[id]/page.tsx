@@ -33,7 +33,6 @@ import {
   User, 
   Building2, 
   Download, 
-  MoreHorizontal, 
   Linkedin, 
   Twitter, 
   Instagram, 
@@ -157,9 +156,6 @@ const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
   <Card className="shadow-lg rounded-2xl">
     <CardHeader className="flex flex-row items-center justify-between">
       <CardTitle className="text-lg">Personal Info</CardTitle>
-      <Button variant="ghost" size="icon" className="text-gray-500">
-        <MoreHorizontal className="w-5 h-5" />
-      </Button>
     </CardHeader>
     <CardContent className="space-y-5">
       <div className="flex items-start gap-4">
@@ -252,9 +248,6 @@ const PayrollSummaryCard = ({ payroll, total }: { payroll: PayrollItem[]; total:
   <Card className="shadow-lg rounded-2xl">
     <CardHeader className="flex flex-row items-center justify-between">
       <CardTitle className="text-lg">Payroll Summary</CardTitle>
-      <Button variant="ghost" size="icon" className="text-gray-500">
-        <MoreHorizontal className="w-5 h-5" />
-      </Button>
     </CardHeader>
     <CardContent>
       <div className="mb-4">
@@ -292,9 +285,6 @@ const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.Com
           <Icon className="w-5 h-5 text-[hsl(var(--primary))]" />
           {title}
         </CardTitle>
-        <Button variant="ghost" size="icon" className="text-gray-500">
-          <MoreHorizontal className="w-5 h-5" />
-        </Button>
       </CardHeader>
       <CardContent>
         <p className="text-gray-400 text-sm">[ {title} content goes here... ]</p>
@@ -502,9 +492,10 @@ export default function EmployeeDetailPage() {
           <Button
             variant="ghost"
             onClick={() => router.back()}
+            aria-label="Back"
             className="hover:bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))]"
           >
-            <ArrowLeft className="w-6 h-6" />
+            <ArrowLeft className="w-6 h-6" aria-hidden="true" />
           </Button>
           <h1 className="text-2xl font-bold text-gray-900">Employee Details</h1>
         </div>

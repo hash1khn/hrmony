@@ -125,18 +125,20 @@ const LeaveManagement = () => {
                             size="sm"
                             className="bg-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-secondary))] text-xs px-2 py-1 h-6"
                             disabled={isProcessing}
+                            aria-label={`Approve leave for ${leave.name}`}
                             onClick={() => handleAction(leave.id, "approved")}
                           >
-                            <CheckCircle className="w-3 h-3" />
+                            <CheckCircle className="w-3 h-3" aria-hidden="true" />
                           </Button>
                           <Button
                             size="sm"
                             variant="destructive"
                             className="text-xs px-2 py-1 h-6"
                             disabled={isProcessing}
+                            aria-label={`Reject leave for ${leave.name}`}
                             onClick={() => handleAction(leave.id, "rejected")}
                           >
-                            <XCircle className="w-3 h-3" />
+                            <XCircle className="w-3 h-3" aria-hidden="true" />
                           </Button>
                         </div>
                       </div>

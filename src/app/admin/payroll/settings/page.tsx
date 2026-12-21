@@ -743,13 +743,15 @@ export default function PayrollSettingsPage() {
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost" size="icon" className="h-8 w-8"
+                            aria-label={`Edit ${a.name}`}
                             onClick={() => { setEditingAllowance(a); setAllowanceModalOpen(true); }}
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
                           </Button>
                           <Button
                             variant="ghost" size="icon"
                             className="h-8 w-8 text-destructive hover:text-destructive"
+                            aria-label={`Delete ${a.name}`}
                             onClick={() => handleDeleteAllowance(a.id)}
                             disabled={deletingAllowanceId === a.id}
                           >
@@ -847,13 +849,15 @@ export default function PayrollSettingsPage() {
                           <div className="flex items-center justify-end gap-2">
                             <Button
                               variant="ghost" size="icon" className="h-8 w-8"
+                              aria-label={`Edit tax slab from ${Number(slab.min_income).toLocaleString()}`}
                               onClick={() => { setEditingSlab(slab); setTaxModalOpen(true); }}
                             >
-                              <Pencil className="h-4 w-4" />
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
                             </Button>
                             <Button
                               variant="ghost" size="icon"
                               className="h-8 w-8 text-destructive hover:text-destructive"
+                              aria-label={`Delete tax slab from ${Number(slab.min_income).toLocaleString()}`}
                               onClick={() => handleDeleteTax(slab.id)}
                               disabled={deletingTaxId === slab.id}
                             >
@@ -949,6 +953,7 @@ export default function PayrollSettingsPage() {
                           <Button
                             variant="ghost" size="icon"
                             className="h-8 w-8 text-destructive hover:text-destructive"
+                            aria-label={`Cancel ${loan.loan_type} loan for ${loan.employeeName ?? `employee #${loan.employee_id}`}`}
                             onClick={() => handleCancelLoan(loan.id)}
                             disabled={cancellingLoanId === loan.id}
                             title="Cancel loan"
@@ -1028,7 +1033,7 @@ export default function PayrollSettingsPage() {
                         <TableCell className="text-right">{ea.amount != null ? fmtPKR(Number(ea.amount)) : <span className="text-muted-foreground italic text-sm">default</span>}</TableCell>
                         <TableCell><Badge variant={isAssignmentActive(ea) ? "default" : "secondary"}>{isAssignmentActive(ea) ? "Active" : "Ended"}</Badge></TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleRevokeAllowance(ea.id)} disabled={revokingId === ea.id}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Revoke ${ea.allowance?.name ?? "allowance"}`} onClick={() => handleRevokeAllowance(ea.id)} disabled={revokingId === ea.id}>
                             {revokingId === ea.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
                           </Button>
                         </TableCell>
@@ -1147,7 +1152,7 @@ export default function PayrollSettingsPage() {
                         )}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDeleteBonus(b.id)} disabled={deletingBonusId === b.id}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Delete ${b.bonus_type} bonus`} onClick={() => handleDeleteBonus(b.id)} disabled={deletingBonusId === b.id}>
                           {deletingBonusId === b.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                         </Button>
                       </TableCell>
