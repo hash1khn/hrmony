@@ -14,6 +14,7 @@ import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import BankDetailsCard from "@/components/employee/BankDetailsCard";
+import EmployeeDocuments from "@/components/employee/EmployeeDocuments";
 import { Badge } from "@/components/ui/badge";
 import { workModelLabel } from "@/constants/employee.constant";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -592,7 +593,17 @@ export default function EmployeeDetailPage() {
         >
           <PayrollSummaryCard payroll={employee.payroll} total={employee.payrollTotal ?? 0} />
           <BankDetailsCard employeeId={employeeId} />
-          <PlaceholderCard title="Documents" icon={FileText} />
+          <Card className="shadow-lg rounded-2xl">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <FileText className="w-5 h-5 text-[hsl(var(--primary))]" />
+                Documents
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EmployeeDocuments employeeId={employeeId} hrView />
+            </CardContent>
+          </Card>
           <PlaceholderCard title="Internal Notes" icon={MessageSquare} />
         </motion.div>
 
