@@ -31,7 +31,6 @@ import {
   updatePenalty as updatePenaltyThunk,
   deletePenalty as deletePenaltyThunk,
   fetchTaxSlabs,
-  createTaxSlab as createTaxSlabThunk,
   deleteTaxSlab as deleteTaxSlabThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
@@ -39,6 +38,7 @@ import {
   deleteOrgEvent as deleteOrgEventThunk,
   CreatePenaltyDto,
   UpdatePenaltyDto,
+  type TaxSlab,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import { formatDateOnly, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
@@ -48,8 +48,8 @@ import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
-import AddTaxSlabModal from '@/components/AddTaxSlabModal';
-import AddShiftModal from '@/components/AddShiftModal';
+import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
+import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -180,15 +180,20 @@ export default function OrganizationSetup() {
     error: shiftsError,
     fetchShifts,
     createShift: createShiftApi,
+    updateShift: updateShiftApi,
     deleteShift: deleteShiftApi,
   } = useShifts(shiftsQuery);
 
 
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
   const [showAddPolicyModal, setShowAddPolicyModal] = useState(false);
+  const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);
+  const [editingPolicy, setEditingPolicy] = useState<(typeof apiLeavePolicies)[number] | null>(null);
   const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
   const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
+  const [editingTaxSlab, setEditingTaxSlab] = useState<TaxSlab | null>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
+  const [editingShift, setEditingShift] = useState<ShiftForm | null>(null);
 
   // Edit Penalty state
   const [showEditPenaltyModal, setShowEditPenaltyModal] = useState(false);
@@ -387,78 +392,56 @@ export default function OrganizationSetup() {
     }
   };
 
-  const addTaxSlab = async (taxSlabData: {
-    name: string;
-    type: 'Income Tax' | 'Social Security' | 'Medicare' | 'State Tax' | 'Local Tax' | 'Other Deduction' | 'Other';
-    minAmount: number;
-    maxAmount: number | null;
-    percentage: number;
-    description: string;
-    isActive: boolean;
-  }) => {
-    try {
-      const result = await dispatch(createTaxSlabThunk({
-        min_income: taxSlabData.minAmount,
-        max_income: taxSlabData.maxAmount || undefined,
-        tax_rate: taxSlabData.percentage,
-      }));
-      if (createTaxSlabThunk.rejected.match(result)) {
-        throw new Error(result.payload as string);
-      }
-      toast({
-        title: "Tax Slab Added",
-        description: `${taxSlabData.name} has been created successfully.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create tax slab",
-        variant: "destructive",
-      });
-      throw error;
+  const toShiftForm = (shift: (typeof apiShifts)[number]): ShiftForm => ({
+    id: shift.id,
+    department: shift.departments?.name || departments.find(dept => dept.id === shift.department_id)?.name || 'Unknown',
+    shiftName: shift.name,
+    startTime: shiftTimeInputValue(shift.start_time),
+    endTime: shiftTimeInputValue(shift.end_time),
+    workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    description: '',
+    isActive: shift.is_active || false,
+    breakMinutes: shift.break_minutes,
+    graceTime: shift.grace_time,
+    effectiveFrom: shift.effective_from?.slice(0, 10),
+    effectiveTo: shift.effective_to?.slice(0, 10),
+  });
+
+  const shiftPayload = (shiftData: Omit<ShiftForm, 'id'>) => {
+    const department = departments.find(dept => dept.name === shiftData.department);
+    if (!department) {
+      throw new Error('Department not found');
     }
+    const today = new Date().toISOString().split('T')[0];
+    return {
+      name: shiftData.shiftName,
+      department_id: department.id,
+      start_time: `${today}T${shiftData.startTime}:00Z`,
+      end_time: `${today}T${shiftData.endTime}:00Z`,
+      is_active: shiftData.isActive,
+      break_minutes: shiftData.breakMinutes,
+      grace_time: shiftData.graceTime,
+      effective_from: shiftData.effectiveFrom,
+      effective_to: shiftData.effectiveTo,
+    };
   };
 
-  const addShift = async (shiftData: {
-    department: string;
-    shiftName: string;
-    startTime: string;
-    endTime: string;
-    workDays: string[];
-    description?: string;
-    isActive: boolean;
-  }) => {
-    try {
-      const department = departments.find(dept => dept.name === shiftData.department);
-      if (!department) {
-        throw new Error('Department not found');
-      }
+  const updateShiftFromForm = async (shiftData: Omit<ShiftForm, 'id'>) => {
+    if (!editingShift) return;
+    const payload = shiftPayload(shiftData);
+    await updateShiftApi(editingShift.id, {
+      ...payload,
+      break_minutes: payload.break_minutes ?? 0,
+      grace_time: payload.grace_time ?? 0,
+      effective_from: payload.effective_from || null,
+      effective_to: payload.effective_to || null,
+    });
+    await fetchShifts();
+  };
 
-      // Convert time format from HH:MM to ISO string
-      const today = new Date().toISOString().split('T')[0];
-      const startDateTime = `${today}T${shiftData.startTime}:00Z`;
-      const endDateTime = `${today}T${shiftData.endTime}:00Z`;
-
-      await createShiftApi({
-        name: shiftData.shiftName,
-        department_id: department.id,
-        start_time: startDateTime,
-        end_time: endDateTime,
-        is_active: shiftData.isActive,
-      });
-      await fetchShifts();
-      toast({
-        title: "Shift Added",
-        description: `${shiftData.shiftName} has been created successfully.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create shift",
-        variant: "destructive",
-      });
-      throw error;
-    }
+  const addShift = async (shiftData: Omit<ShiftForm, 'id'>) => {
+    await createShiftApi(shiftPayload(shiftData));
+    await fetchShifts();
   };
 
   const handleEditPenalty = (penalty: typeof apiPenalties[0]) => {
@@ -1025,7 +1008,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddLeaveTypeModal(true)}>
+                  <Button onClick={() => { setEditingLeaveType(null); setShowAddLeaveTypeModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Leave Type
                   </Button>
@@ -1123,7 +1106,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { setEditingLeaveType(leaveType); setShowAddLeaveTypeModal(true); }}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Leave Type
                                   </DropdownMenuItem>
@@ -1163,7 +1146,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddPolicyModal(true)}>
+                  <Button onClick={() => { setEditingPolicy(null); setShowAddPolicyModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Policy
                   </Button>
@@ -1261,7 +1244,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { setEditingPolicy(apiLeavePolicies.find((p) => p.id === policy.id) ?? null); setShowAddPolicyModal(true); }}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Policy
                                   </DropdownMenuItem>
@@ -1428,7 +1411,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddTaxSlabModal(true)}>
+                  <Button onClick={() => { setEditingTaxSlab(null); setShowAddTaxSlabModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Tax Slab
                   </Button>
@@ -1498,7 +1481,7 @@ export default function OrganizationSetup() {
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => { setEditingTaxSlab(slab); setShowAddTaxSlabModal(true); }}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     Edit Tax Slab
                                   </DropdownMenuItem>
@@ -1539,7 +1522,7 @@ export default function OrganizationSetup() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                   </div>
-                  <Button onClick={() => setShowAddShiftModal(true)}>
+                  <Button onClick={() => { setEditingShift(null); setShowAddShiftModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Shift
                   </Button>
@@ -1618,7 +1601,7 @@ export default function OrganizationSetup() {
                                             <DropdownMenuContent align="end">
                                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                               <DropdownMenuSeparator />
-                                              <DropdownMenuItem>
+                                              <DropdownMenuItem onClick={() => { setEditingShift(toShiftForm(shift)); setShowAddShiftModal(true); }}>
                                                 <Edit className="mr-2 h-4 w-4" />
                                                 Edit Shift
                                               </DropdownMenuItem>
@@ -1997,17 +1980,19 @@ export default function OrganizationSetup() {
       {/* Add Leave Type Modal */}
       <AddLeaveTypeModal
         isOpen={showAddLeaveTypeModal}
-        onClose={() => setShowAddLeaveTypeModal(false)}
+        onClose={() => { setShowAddLeaveTypeModal(false); setEditingLeaveType(null); }}
         onAddLeaveType={fetchLeaveTypes}
         existingLeaveTypes={leaveTypes}
+        editingLeaveType={editingLeaveType}
       />
 
       {/* Add Policy Modal */}
       <AddPolicyModal
         isOpen={showAddPolicyModal}
-        onClose={() => setShowAddPolicyModal(false)}
+        onClose={() => { setShowAddPolicyModal(false); setEditingPolicy(null); }}
         onAddPolicy={addLeavePolicy}
         existingPolicies={leavePolicies}
+        editingPolicy={editingPolicy}
       />
 
       {/* Add Penalty Modal */}
@@ -2018,21 +2003,10 @@ export default function OrganizationSetup() {
         existingPenalties={apiPenalties}
       />
 
-      {/* Add Tax Slab Modal */}
-      <AddTaxSlabModal
-        isOpen={showAddTaxSlabModal}
-        onClose={() => setShowAddTaxSlabModal(false)}
-        onAddTaxSlab={addTaxSlab}
-        existingTaxSlabs={apiTaxSlabs.map(slab => ({
-          id: slab.id,
-          name: `Income Tax - ${Number(slab.min_income).toLocaleString()}${slab.max_income ? `-${Number(slab.max_income).toLocaleString()}` : '+'}`,
-          type: 'Income Tax' as const,
-          minAmount: Number(slab.min_income),
-          maxAmount: slab.max_income ? Number(slab.max_income) : null,
-          percentage: Number(slab.tax_rate),
-          description: `Tax rate of ${Number(slab.tax_rate)}%`,
-          isActive: true
-        }))}
+      <TaxSlabFormDialog
+        open={showAddTaxSlabModal}
+        editing={editingTaxSlab}
+        onOpenChange={setShowAddTaxSlabModal}
       />
 
       {/* Edit Penalty Modal */}
@@ -2149,18 +2123,10 @@ export default function OrganizationSetup() {
       {/* Add Shift Modal */}
       <AddShiftModal
         isOpen={showAddShiftModal}
-        onClose={() => setShowAddShiftModal(false)}
-        onAddShift={addShift}
-        existingShifts={apiShifts.map(shift => ({
-          id: shift.id,
-          department: shift.departments?.name || 'Unknown',
-          shiftName: shift.name,
-          startTime: shiftTimeInputValue(shift.start_time),
-          endTime: shiftTimeInputValue(shift.end_time),
-          workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], // Default, can be enhanced later
-          description: '',
-          isActive: shift.is_active || false
-        }))}
+        onClose={() => { setShowAddShiftModal(false); setEditingShift(null); }}
+        onAddShift={editingShift ? updateShiftFromForm : addShift}
+        existingShifts={apiShifts.map(toShiftForm)}
+        editingShift={editingShift}
         departments={departments}
       />
     </div>

@@ -166,8 +166,8 @@ export default function EmployeeManagement({
   // Open the details page straight away; it loads the employee itself.
   // Fetching here first flipped the shared employees loading flag, so this
   // list flashed "Loading employees..." before the page changed.
-  const handleViewEmployee = (employeeId: number) => {
-    router.push(`/hr-manager/employees/${employeeId}`);
+  const handleViewEmployee = (employeeId: number, edit = false) => {
+    router.push(`/hr-manager/employees/${employeeId}${edit ? '?edit=1' : ''}`);
   };
 
   // Handle create employee
@@ -736,14 +736,9 @@ export default function EmployeeManagement({
                             <Eye className="w-4 h-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleViewEmployee(employee.id, true)}>
                             <Edit className="w-4 h-4 mr-2" />
                             Edit Details
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem>
-                            <Download className="w-4 h-4 mr-2" />
-                            Export Data
                           </DropdownMenuItem>
                           <DropdownMenuItem 
                             className="text-red-600"
