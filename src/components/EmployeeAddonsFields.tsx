@@ -5,6 +5,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api';
+import { PayComponentLabel } from '@/components/payroll/PayComponentLabel';
+import { CUSTOM_AMOUNT_HINT } from '@/lib/pay-components';
 import { PACKAGE_FIELDS, type PackageKey } from '@/constants/payroll.constant';
 import type { Allowance } from '@/types/payroll.types';
 import type { CreateEmployeeDto } from '@/types/employee.types';
@@ -106,14 +108,14 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
           {allowances.map((a) => {
             const checked = a.id in value.allowances;
             return (
-              <div key={a.id} className="flex items-center gap-3">
+              <div key={a.id} className="flex flex-wrap items-center gap-3">
                 <Checkbox
                   id={`addon-allowance-${a.id}`}
                   checked={checked}
                   onCheckedChange={(c) => toggle(a.id, c === true)}
                 />
                 <Label htmlFor={`addon-allowance-${a.id}`} className="flex-1 font-normal">
-                  {a.name} <span className="text-muted-foreground">({a.amount})</span>
+                  <PayComponentLabel component={a} />
                 </Label>
                 {checked && (
                   <Input
@@ -122,12 +124,17 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
                     type="text"
                     inputMode="decimal"
                     className="w-32"
-                    placeholder={String(a.amount)}
+                    placeholder="Custom PKR"
                     value={value.allowances[a.id]}
                     onChange={(e) =>
                       onChange({ ...value, allowances: { ...value.allowances, [a.id]: e.target.value } })
                     }
                   />
+                )}
+                {checked && a.percentage != null && (
+                  <p className="basis-full pl-7 text-xs text-muted-foreground">
+                    {CUSTOM_AMOUNT_HINT}
+                  </p>
                 )}
               </div>
             );
