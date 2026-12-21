@@ -39,6 +39,15 @@ import {
   type TaxSlab,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
+import {
+  EMPTY_ORG_EVENT_FORM,
+  OrgEventForm,
+  orgEventEndDateError,
+  orgEventFormFrom,
+  toCreateOrgEventDto,
+  toUpdateOrgEventDto,
+} from '@/lib/orgEventForm';
+import { toErrorMessage } from '@/lib/utils';
 import { formatDateOnly, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
 import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
@@ -177,7 +186,8 @@ export default function OrganizationSetup() {
   const [showOrgEventModal, setShowOrgEventModal] = useState(false);
   const [editingOrgEvent, setEditingOrgEvent] = useState<OrgCalendarEvent | null>(null);
   const [orgEventSaving, setOrgEventSaving] = useState(false);
-  const [orgEventForm, setOrgEventForm] = useState({ title: '', description: '', start_date: '', end_date: '', all_day: true });
+  const [orgEventForm, setOrgEventForm] = useState<OrgEventForm>(EMPTY_ORG_EVENT_FORM);
+  const orgEventDateError = orgEventEndDateError(orgEventForm);
 
   // Department modal states
   const [showAddDepartment, setShowAddDepartment] = useState(false);
@@ -457,16 +467,10 @@ export default function OrganizationSetup() {
   const handleOpenOrgEventModal = (event?: OrgCalendarEvent) => {
     if (event) {
       setEditingOrgEvent(event);
-      setOrgEventForm({
-        title: event.title,
-        description: event.description || '',
-        start_date: event.start_date.split('T')[0],
-        end_date: event.end_date ? event.end_date.split('T')[0] : '',
-        all_day: event.all_day,
-      });
+      setOrgEventForm(orgEventFormFrom(event));
     } else {
       setEditingOrgEvent(null);
-      setOrgEventForm({ title: '', description: '', start_date: '', end_date: '', all_day: true });
+      setOrgEventForm(EMPTY_ORG_EVENT_FORM);
     }
     setShowOrgEventModal(true);
   };
@@ -476,20 +480,21 @@ export default function OrganizationSetup() {
       toast({ title: 'Error', description: 'Title and start date are required.', variant: 'destructive' });
       return;
     }
+    if (orgEventDateError) return;
     setOrgEventSaving(true);
     try {
       if (editingOrgEvent) {
-        const result = await dispatch(updateOrgEventThunk({ id: editingOrgEvent.id, data: orgEventForm as any }));
-        if (updateOrgEventThunk.rejected.match(result)) throw new Error(result.payload as string);
+        await dispatch(
+          updateOrgEventThunk({ id: editingOrgEvent.id, data: toUpdateOrgEventDto(orgEventForm, editingOrgEvent) }),
+        ).unwrap();
         toast({ title: 'Event Updated', description: `${orgEventForm.title} has been updated.` });
       } else {
-        const result = await dispatch(createOrgEventThunk(orgEventForm));
-        if (createOrgEventThunk.rejected.match(result)) throw new Error(result.payload as string);
+        await dispatch(createOrgEventThunk(toCreateOrgEventDto(orgEventForm))).unwrap();
         toast({ title: 'Event Created', description: `${orgEventForm.title} has been created.` });
       }
       setShowOrgEventModal(false);
     } catch (error) {
-      toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to save event', variant: 'destructive' });
+      toast({ title: 'Error', description: toErrorMessage(error, 'Failed to save event'), variant: 'destructive' });
     } finally {
       setOrgEventSaving(false);
     }
@@ -1903,14 +1908,25 @@ export default function OrganizationSetup() {
                 <Input type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>End Date</Label>
-                <Input type="date" value={orgEventForm.end_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, end_date: e.target.value })} />
+                <Label htmlFor="org-event-end-date">End Date</Label>
+                <Input
+                  id="org-event-end-date"
+                  type="date"
+                  min={orgEventForm.start_date || undefined}
+                  value={orgEventForm.end_date}
+                  onChange={(e) => setOrgEventForm({ ...orgEventForm, end_date: e.target.value })}
+                  aria-invalid={!!orgEventDateError}
+                  aria-describedby={orgEventDateError ? 'org-event-end-date-error' : undefined}
+                />
               </div>
             </div>
+            {orgEventDateError && (
+              <p id="org-event-end-date-error" role="alert" className="text-sm text-red-500">{orgEventDateError}</p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowOrgEventModal(false)}>Cancel</Button>
-            <Button onClick={handleSaveOrgEvent} disabled={orgEventSaving}>
+            <Button onClick={handleSaveOrgEvent} disabled={orgEventSaving || !!orgEventDateError}>
               {orgEventSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
               {editingOrgEvent ? 'Update Event' : 'Add Event'}
             </Button>

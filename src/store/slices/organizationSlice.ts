@@ -8,6 +8,8 @@ import {
   UpdateHolidayDto,
   CalendarFeedItem,
   OrgCalendarEvent,
+  CreateOrgEventDto,
+  UpdateOrgEventDto,
 } from '@/types/organization.types';
 import {
   Department,
@@ -435,7 +437,7 @@ export const fetchOrgEvents = createAsyncThunk(
 
 export const createOrgEvent = createAsyncThunk(
   'organization/createOrgEvent',
-  async (data: { title: string; description?: string; start_date: string; end_date?: string; all_day?: boolean }, { rejectWithValue }) => {
+  async (data: CreateOrgEventDto, { rejectWithValue }) => {
     try {
       const response = await apiClient.createOrgEvent(data);
       return (response?.data as OrgCalendarEvent) ?? null;
@@ -447,9 +449,9 @@ export const createOrgEvent = createAsyncThunk(
 
 export const updateOrgEvent = createAsyncThunk(
   'organization/updateOrgEvent',
-  async ({ id, data }: { id: number; data: Partial<OrgCalendarEvent> }, { rejectWithValue }) => {
+  async ({ id, data }: { id: number; data: UpdateOrgEventDto }, { rejectWithValue }) => {
     try {
-      const response = await apiClient.updateOrgEvent(id, data as any);
+      const response = await apiClient.updateOrgEvent(id, data);
       return (response?.data as OrgCalendarEvent) ?? null;
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to update org event');

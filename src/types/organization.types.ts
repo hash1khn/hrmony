@@ -139,9 +139,27 @@ export interface OrgCalendarEvent {
   title: string;
   description?: string;
   start_date: string;
-  end_date?: string;
+  end_date?: string | null;
   all_day: boolean;
   created_by: number;
   created_at: string;
+}
+
+export interface CreateOrgEventDto {
+  title: string;
+  description?: string;
+  start_date: string;
+  /** Leave out for a single-day event. */
+  end_date?: string;
+  all_day?: boolean;
+}
+
+export interface UpdateOrgEventDto {
+  title?: string;
+  description?: string;
+  start_date?: string;
+  /** null clears the end date; leaving it out keeps the stored one. */
+  end_date?: string | null;
+  all_day?: boolean;
 }
 
