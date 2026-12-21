@@ -18,6 +18,13 @@ Cards incorporate sophisticated **interactive animations** powered by Framer Mot
 
 The styling system has been extensively **optimized for performance**, reducing blur effects from `24px` to `12-14px` to minimize GPU load, simplifying shadow complexity from five layers to two, and removing complex pseudo-elements. Custom animations like `fadeInUp`, `slideInLeft`, and `shimmer` use `transform3d` for GPU acceleration, and background gradients have been simplified to solid whites (`background: white`) instead of computationally expensive `background-attachment: fixed` gradients.
 
+## Shared patterns
+
+- Dropdowns use the shared `Select` from `components/ui/select`, never a native `<select>`. Radix reserves `""` for "no selection", so give an "all", "none" or "default" choice its own value and map it back at the edge.
+- Confirmations use `ConfirmDialog` from `components/ui/confirm-dialog`, never `window.confirm`.
+- Data views show `LoadingState`, then `ErrorState` (with Retry), then `EmptyState`, then the data, all from `components/ui/data-states`.
+- "No data yet" and "no match for the filters" are different empty states with different copy.
+
 
 
 
