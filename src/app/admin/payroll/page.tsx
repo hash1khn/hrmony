@@ -91,6 +91,7 @@ import {
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
+import { canReleaseRun, isSelfRelease, releaseBlockedLabel } from '@/lib/payroll-approval';
 import {
   PayrollRunsFilters,
   PayrollRunsListMessage,
@@ -103,11 +104,11 @@ import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
 
+// Rows of a payroll run follow the run: release processes them and the run's Mark as Paid pays them
+const RUN_ROW_STATUS_HINT = 'Part of a payroll run: use Release and Mark as Paid on the Payroll Runs tab';
+
 export default function AdminPayroll() {
   const { user } = useAuth();
-  const currentUserId = user?.user_id ?? user?.id;
-  const isOwnRun = (submittedBy: number | null) =>
-    currentUserId != null && submittedBy != null && String(submittedBy) === String(currentUserId);
   const { theme, themeClasses, cssVariables } = useTheme();
   const dispatch = useAppDispatch();
   const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
@@ -1083,13 +1084,19 @@ export default function AdminPayroll() {
                               View Details
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            {payroll.status === 'pending' && (
+                            {payroll.payroll_run_id != null && payroll.status !== 'paid' && (
+                              <DropdownMenuItem disabled>
+                                <Clock className="w-4 h-4 mr-2" />
+                                {RUN_ROW_STATUS_HINT}
+                              </DropdownMenuItem>
+                            )}
+                            {payroll.payroll_run_id == null && payroll.status === 'pending' && (
                               <DropdownMenuItem onClick={() => dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'processed' } }))}>
                                 <Clock className="w-4 h-4 mr-2" />
                                 Mark as Processed
                               </DropdownMenuItem>
                             )}
-                            {payroll.status === 'processed' && (
+                            {payroll.payroll_run_id == null && payroll.status === 'processed' && (
                               <DropdownMenuItem onClick={() => dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'paid', paid_date: new Date().toISOString().split('T')[0] } }))}>
                                 <CheckCircle2 className="w-4 h-4 mr-2" />
                                 Mark as Paid
@@ -1202,11 +1209,11 @@ export default function AdminPayroll() {
                                 )}
                                 {run.status === 'in_review' && (
                                   <DropdownMenuItem
-                                    disabled={isOwnRun(run.submitted_by)}
+                                    disabled={!canReleaseRun(run, user)}
                                     onClick={() => runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.')}
                                   >
                                     <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
-                                    {isOwnRun(run.submitted_by) ? 'Release (needs another approver)' : 'Release'}
+                                    {!canReleaseRun(run, user) ? releaseBlockedLabel : isSelfRelease(run, user) ? 'Release (self-approved)' : 'Release'}
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (
@@ -1337,6 +1344,10 @@ export default function AdminPayroll() {
                   </div>
                 )}
 
+                {selectedPayroll.payroll_run_id != null && selectedPayroll.status !== 'paid' && (
+                  <p className="pt-4 border-t text-sm text-muted-foreground">{RUN_ROW_STATUS_HINT}</p>
+                )}
+
                 {selectedPayroll.notes && (
                   <div className="pt-4 border-t">
                     <label className="text-sm font-medium text-muted-foreground">Notes</label>
@@ -1353,7 +1364,7 @@ export default function AdminPayroll() {
                     <Download className="w-4 h-4 mr-2" />
                     Download PDF
                   </Button>
-                  {selectedPayroll.status === 'processed' && (
+                  {selectedPayroll.payroll_run_id == null && selectedPayroll.status === 'processed' && (
                     <Button
                       className={`flex-1 ${theme.primary}`}
                       onClick={() => {

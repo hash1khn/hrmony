@@ -14,9 +14,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useToast } from '@/components/ui/use-toast';
 import KPICard from '@/components/KPICard';
 import { apiClient } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
+import { SELF_RELEASE_NOTE, isOwnRun } from '@/lib/payroll-approval';
 import { formatMoney, periodLabel, personName, roleLabel, stageLabel } from '@/lib/approvals';
 import { formatDateOnly, toLocalDateKey } from '@/lib/dateUtils';
-import { isValidReason } from '@/lib/payroll-reason';
+import { REASON_HINT, REJECT_RUN_BLURB, isValidReason } from '@/lib/payroll-reason';
 import type { ApprovalHistoryEntry, ApprovalItem, ApprovalStage, ApprovalType, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
 import type { LeaveListPaginationMeta } from '@/types/leave.types';
 
@@ -40,7 +42,7 @@ const DECISION_TEXT: Record<Decision['kind'], { label: string; toast: string; ti
     label: 'Rejection',
     toast: 'Payroll run rejected',
     title: 'Reject payroll run',
-    blurb: 'The run goes back to draft. The person who submitted it is notified if they are on record. Say why you are rejecting it.',
+    blurb: REJECT_RUN_BLURB,
   },
   approve: { label: 'Approval', toast: 'Leave updated', title: 'Approve leave', blurb: 'Add an optional comment for the record.' },
   reject: { label: 'Rejection', toast: 'Leave updated', title: 'Reject leave', blurb: 'Add an optional comment for the record.' },
@@ -159,6 +161,7 @@ function ActionsMenu({ label, children }: { label: string; children: React.React
 
 export default function OversightApprovals() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [selectedTab, setSelectedTab] = useState('payroll');
   const payroll = useApprovalList<PayrollApprovalDetails>('payroll_run');
   const leave = useApprovalList<LeaveApprovalDetails>('leave');
@@ -269,7 +272,7 @@ export default function OversightApprovals() {
                           <History className="mr-2 h-4 w-4" />
                           View history
                         </DropdownMenuItem>
-                        {item.my_stages.length > 0 && (
+                        {(item.can_release ?? item.my_stages.length > 0) && (
                           <DropdownMenuItem onClick={() => openDecision({ kind: 'release', item })} className="text-chart-2">
                             <Check className="mr-2 h-4 w-4" />
                             Approve and release
@@ -355,6 +358,7 @@ export default function OversightApprovals() {
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
                     Release is final and cannot be undone.
+                    {isOwnRun({ submitted_by: decision.item.requested_by?.id ?? null }, user) && ` ${SELF_RELEASE_NOTE}`}
                   </AlertDescription>
                 </Alert>
               )}
@@ -381,7 +385,7 @@ export default function OversightApprovals() {
                 disabled={submitting}
               />
               <p className="text-xs text-foreground/70 text-right">{comment.length}/{COMMENT_MAX}</p>
-              {decision.kind === 'reject_run' && <p className="text-xs text-foreground/70">At least 3 letters or digits</p>}
+              {decision.kind === 'reject_run' && <p className="text-xs text-foreground/70">{REASON_HINT}</p>}
             </div>
           )}
           <DialogFooter>
@@ -416,6 +420,7 @@ export default function OversightApprovals() {
                   <span className="font-medium">
                     {EVENT_LABELS[entry.event] ?? entry.event}
                     {entry.stage ? ` (${stageLabel(entry.stage)})` : ''}
+                    {entry.self_approved && <Badge variant="outline" className="ml-2">Self-approved</Badge>}
                   </span>
                   <span className="text-foreground/70">{entry.at ? new Date(entry.at).toLocaleString('en-US') : 'Not recorded'}</span>
                 </div>

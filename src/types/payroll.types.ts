@@ -25,6 +25,18 @@ export interface PayrollRun {
   created_at: string;
   payrolls?: PayrollRunSummaryItem[];
   _count?: { payrolls: number };
+  // What the current user may do with an in_review run, from the backend
+  can_release?: boolean;
+  can_reject?: boolean;
+  approval_logs?: PayrollRunApprovalLog[];
+}
+
+export interface PayrollRunApprovalLog {
+  action: 'submitted' | 'released' | 'rejected';
+  comments: string | null;
+  self_approved: boolean;
+  created_at: string;
+  actor: { id: number; first_name: string | null; last_name: string | null } | null;
 }
 
 export interface PayrollRunSummaryItem {
@@ -72,6 +84,7 @@ export interface Payroll {
   status: PayrollStatus;
   notes: string | null;
   processed_by: number | null;
+  payroll_run_id?: number | null;
   created_at: string;
   // Joined fields from backend
   employeeName?: string;
