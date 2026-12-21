@@ -265,6 +265,29 @@ export interface EmployeeLoan {
   notes: string | null;
   created_at: string;
   employeeName?: string;
+  remaining_installments?: number;
+  expected_end_month?: string | null;
+}
+
+export interface PenaltyAssignment {
+  id: number;
+  employee_id: number;
+  penalty_id: number;
+  date_applied: string | null;
+  remarks: string | null;
+  penalties: { id: number; name: string; description: string | null; amount: string | number | null };
+}
+
+export interface AssignPenaltyDto {
+  employee_id: number;
+  penalty_id: number;
+  date_applied?: string;
+  remarks?: string;
+}
+
+export interface PenaltyAssignmentList {
+  items: PenaltyAssignment[];
+  pagination: { page: number; limit: number; total: number; pages: number; hasNext: boolean; hasPrev: boolean };
 }
 
 export interface CreateLoanDto {
