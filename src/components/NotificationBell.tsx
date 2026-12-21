@@ -252,7 +252,7 @@ export default function NotificationBell({ className = "", buttonClassName = "",
                           {notif.body && (
                             <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{notif.body}</p>
                           )}
-                          <p className="text-[10px] text-muted-foreground/70 mt-1">{timeAgo(notif.created_at)}</p>
+                          <p className="text-[12px] text-muted-foreground/70 mt-1">{timeAgo(notif.created_at)}</p>
                         </div>
                       </button>
                     );
