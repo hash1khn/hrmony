@@ -19,7 +19,7 @@ import {
   type NotificationCategory,
 } from "@/types/notification.types";
 
-const ADMIN_OWN_CATEGORIES: readonly NotificationCategory[] = ["tickets"];
+const ADMIN_OWN_CATEGORIES: readonly NotificationCategory[] = ["tickets", "leaves"];
 
 export default function Settings() {
   const { user } = useAuth();

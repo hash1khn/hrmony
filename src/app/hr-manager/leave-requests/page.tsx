@@ -69,6 +69,7 @@ import { halfDayEndDate, parseHalfDaySession, type LeaveHalfDaySession } from '@
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import type { HrLeaveRequestRow } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { apiClient } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchLeaveTypes, fetchLeaveBalances, updateLeaveBalance as updateLeaveBalanceThunk, fetchLeaveReport, clearOrgLeaveBalances, submitLeaveRequest } from '@/store/slices/leaveSlice';
@@ -97,6 +98,7 @@ export default function HRManagerLeaveRequests() {
   const { themeClasses, cssVariables, role } = useTheme();
   const searchParams = useSearchParams();
   const isAdminConsole = role === "admin";
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
@@ -462,6 +464,7 @@ export default function HRManagerLeaveRequests() {
 
   const handleCancelLeaveForUser = async (request: HrLeaveRequestRow) => {
     if (request.statusRaw !== "pending") return;
+    if (!(await confirm({ title: `Cancel the leave request from ${request.name}?`, description: "This cannot be undone.", confirmLabel: "Cancel request", cancelLabel: "Keep request" }))) return;
     try {
       setActionLoading(true);
       await apiClient.cancelLeave(request.id);

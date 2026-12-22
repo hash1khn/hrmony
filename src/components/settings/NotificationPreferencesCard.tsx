@@ -50,6 +50,7 @@ interface NotificationPreferencesCardProps {
 const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> = {
   tickets: "Ticket notifications",
   announcements: "Company announcements",
+  leaves: "Leave requests and decisions",
 };
 
 type Loaded = { enabled: PreferenceFlags; inherited: PreferenceFlags };
