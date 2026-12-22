@@ -87,7 +87,6 @@ export default function HRManagerReports() {
   const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  // Modules switched off for the organization answer 403, so skip their reports
   const tabReports = useEnabledReportTypes(TAB_REPORTS);
   const reportOn = (type: ReportType) => tabReports.includes(type);
   const leaveOn = reportOn("leave");

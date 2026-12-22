@@ -54,8 +54,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       resetRunsState();
     });
 
-    // A module was switched off after sign-in: reload the enabled features so
-    // its pages and widgets hide (AuthGuard leaves a page that is now off).
     let featuresReload: Promise<void> | null = null;
     const unsubscribeFeatures = apiClient.onFeatureDisabled(() => {
       featuresReload ??= apiClient

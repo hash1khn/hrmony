@@ -88,7 +88,6 @@ function num(v: unknown, fallback = 0) {
 export default function Reports() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  // Modules switched off for the organization answer 403, so skip their requests
   const ticketsOn = useFeature("tickets");
   const reportTypes = useEnabledReportTypes(ALL_REPORT_TYPES);
   const reportOn = (type: ReportType) => reportTypes.includes(type);

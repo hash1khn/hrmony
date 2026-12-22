@@ -44,7 +44,6 @@ type Props = {
 const isEligibleOverride = (o?: LeaveOverride) => o?.is_eligible !== false;
 const orgDefault = (lt: OverrideLeaveType) => lt.annual_allowance ?? 0;
 
-/** Overrides live under the leave module: hidden, and never fetched, while leave is off */
 export function EmployeeLeaveOverridesCard(props: Props) {
   const leaveOn = useFeature("leave");
   return leaveOn ? <LeaveOverridesCard {...props} /> : null;

@@ -23,7 +23,6 @@ function unwrap<T>(body: unknown): T {
 export default function HRManagerSettings() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  // Calendar integration schedules interviews, so it belongs to recruitment
   const recruitmentOn = useFeature("recruitment");
   const toastShown = useRef(false);
   const [connected, setConnected] = useState(false);

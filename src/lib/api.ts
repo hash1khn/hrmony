@@ -199,13 +199,11 @@ export class ApiError extends Error {
   }
 }
 
-/** The 403 the API sends for a route of a module switched off for the organization */
 const FEATURE_DISABLED_MESSAGE = /^Feature ".+" is not enabled for your organization$/;
 
 export const FEATURE_DISABLED_NOTICE =
   "This module is turned off for your organization. Ask your administrator if you need it.";
 
-/** A module was switched off (e.g. by a super admin) after this page loaded */
 export class FeatureDisabledError extends ApiError {
   constructor() {
     super(FEATURE_DISABLED_NOTICE, 403);
@@ -221,11 +219,6 @@ export class ApiClient {
 
   private featureDisabledListeners = new Set<() => void>();
 
-  /**
-   * Called when the API refuses a request because a module is off for the
-   * organization, so the app can reload the user's features. Returns an
-   * unsubscribe function.
-   */
   onFeatureDisabled(listener: () => void): () => void {
     this.featureDisabledListeners.add(listener);
     return () => {

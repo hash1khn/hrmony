@@ -76,7 +76,6 @@ export default function OrganizationSetup() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const [currentStep, setCurrentStep] = useState('profile');
-  // Settings of modules switched off for the organization answer 403, so hide them
   const shiftsOn = useFeature('shifts');
   const leaveOn = useFeature('leave');
   const payrollOn = useFeature('payroll');

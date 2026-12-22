@@ -42,7 +42,6 @@ function useApprovalList<D>(type: ApprovalType, enabled: boolean) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    // The module is off for this organization: its approvals endpoint answers 403
     if (!enabled) {
       setItems([]);
       setPagination(null);

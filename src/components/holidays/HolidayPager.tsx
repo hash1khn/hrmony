@@ -16,7 +16,6 @@ export function pageAfterDelete(page: number, rowCount: number) {
   return rowCount === 1 && page > 1 ? page - 1 : page;
 }
 
-/** Pass enabled=false when the holidays module is off, so no request is made */
 export function useHolidayPage(enabled = true) {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
