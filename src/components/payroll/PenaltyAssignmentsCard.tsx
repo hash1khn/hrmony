@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { apiClient } from "@/lib/api";
 import { fmtPKR } from "@/lib/format-pkr";
 import type { PenaltyAssignment } from "@/types/payroll.types";
@@ -33,6 +34,7 @@ const dateOf = (row: PenaltyAssignment) => (row.date_applied ? row.date_applied.
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
 
 export function PenaltyAssignmentsCard({ employees }: Props) {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const [empId, setEmpId] = useState("");
   const [rows, setRows] = useState<PenaltyAssignment[]>([]);
@@ -128,6 +130,7 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
   };
 
   const handleRemove = async (id: number) => {
+    if (!(await confirm({ title: "Remove this penalty from the employee?", description: "This cannot be undone.", confirmLabel: "Remove penalty" }))) return;
     setRemovingId(id);
     try {
       await apiClient.removePenaltyAssignment(id);
