@@ -41,6 +41,7 @@ import {
   type TaxSlab,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
+import { personName } from '@/lib/approvals';
 import {
   EMPTY_ORG_EVENT_FORM,
   OrgEventForm,
@@ -53,6 +54,7 @@ import { toErrorMessage } from '@/lib/utils';
 import { formatDateOnly, formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
 import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
+import { DepartmentHeadPicker } from '@/components/organization/DepartmentHeadPicker';
 import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
@@ -60,6 +62,15 @@ import AddPenaltyModal from '@/components/AddPenaltyModal';
 import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
 import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
 import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
+
+interface DepartmentForm {
+  name: string;
+  description: string;
+  head_id: number | null;
+  head_name: string;
+}
+
+const EMPTY_DEPARTMENT_FORM: DepartmentForm = { name: '', description: '', head_id: null, head_name: '' };
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -197,7 +208,14 @@ export default function OrganizationSetup() {
   const [showAddDepartment, setShowAddDepartment] = useState(false);
   const [showEditDepartment, setShowEditDepartment] = useState(false);
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
-  const [departmentForm, setDepartmentForm] = useState({ name: '', description: '' });
+  const [departmentForm, setDepartmentForm] = useState<DepartmentForm>(EMPTY_DEPARTMENT_FORM);
+
+  const resetDepartmentDialogs = () => {
+    setShowAddDepartment(false);
+    setShowEditDepartment(false);
+    setEditingDepartment(null);
+    setDepartmentForm(EMPTY_DEPARTMENT_FORM);
+  };
 
 
   const handleAddDepartment = async () => {
@@ -207,13 +225,15 @@ export default function OrganizationSetup() {
           name: departmentForm.name,
           description: departmentForm.description || undefined,
         };
+        if (typeof departmentForm.head_id === 'number') {
+          departmentData.head_id = departmentForm.head_id;
+        }
         
         const result = await dispatch(createDepartmentThunk(departmentData));
         if (createDepartmentThunk.rejected.match(result)) {
           throw new Error(result.payload as string);
         }
-        setDepartmentForm({ name: '', description: '' });
-        setShowAddDepartment(false);
+        resetDepartmentDialogs();
         toast({
           title: "Department Added",
           description: `${departmentForm.name} department has been created successfully.`,
@@ -236,7 +256,9 @@ export default function OrganizationSetup() {
     setEditingDepartment(department);
     setDepartmentForm({
       name: department.name,
-      description: department.description || ''
+      description: department.description || '',
+      head_id: department.head_id ?? null,
+      head_name: department.head ? personName(department.head) : '',
     });
     setShowEditDepartment(true);
   };
@@ -248,14 +270,15 @@ export default function OrganizationSetup() {
           name: departmentForm.name,
           description: departmentForm.description || undefined,
         };
+        if (departmentForm.head_id !== (editingDepartment.head_id ?? null)) {
+          updateData.head_id = departmentForm.head_id;
+        }
         
         const result = await dispatch(updateDepartmentThunk({ id: editingDepartment.id, data: updateData }));
         if (updateDepartmentThunk.rejected.match(result)) {
           throw new Error(result.payload as string);
         }
-        setShowEditDepartment(false);
-        setEditingDepartment(null);
-        setDepartmentForm({ name: '', description: '' });
+        resetDepartmentDialogs();
         toast({
           title: "Department Updated",
           description: `${departmentForm.name} department has been updated successfully.`,
@@ -755,6 +778,11 @@ export default function OrganizationSetup() {
                                   <div className="text-sm text-muted-foreground">
                                     Created {new Date(dept.created_at).toLocaleDateString()}
                                   </div>
+                                  {(dept.head?.first_name || dept.head?.last_name) && (
+                                    <div className="text-sm text-muted-foreground">
+                                      Head: {personName(dept.head)}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </TableCell>
@@ -1685,7 +1713,7 @@ export default function OrganizationSetup() {
       </div>
 
       {/* Add Department Modal */}
-      <Dialog open={showAddDepartment} onOpenChange={setShowAddDepartment}>
+      <Dialog open={showAddDepartment} onOpenChange={(open) => { if (!open) resetDepartmentDialogs(); else setShowAddDepartment(true); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -1715,6 +1743,12 @@ export default function OrganizationSetup() {
                 onChange={(e) => setDepartmentForm({...departmentForm, description: e.target.value})}
               />
             </div>
+            <DepartmentHeadPicker
+              id="dept-head"
+              selectedId={departmentForm.head_id}
+              selectedName={departmentForm.head_name}
+              onChange={(head_id, head_name) => setDepartmentForm({ ...departmentForm, head_id, head_name })}
+            />
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
@@ -1723,7 +1757,7 @@ export default function OrganizationSetup() {
             </Alert>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddDepartment(false)}>
+            <Button variant="outline" onClick={resetDepartmentDialogs}>
               Cancel
             </Button>
             <Button onClick={() => submitLock.run(handleAddDepartment)} disabled={submitLock.pending || departmentsLoading}>
@@ -1739,7 +1773,7 @@ export default function OrganizationSetup() {
       </Dialog>
 
       {/* Edit Department Modal */}
-      <Dialog open={showEditDepartment} onOpenChange={setShowEditDepartment}>
+      <Dialog open={showEditDepartment} onOpenChange={(open) => { if (!open) resetDepartmentDialogs(); else setShowEditDepartment(true); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -1769,6 +1803,12 @@ export default function OrganizationSetup() {
                 onChange={(e) => setDepartmentForm({...departmentForm, description: e.target.value})}
               />
             </div>
+            <DepartmentHeadPicker
+              id="edit-dept-head"
+              selectedId={departmentForm.head_id}
+              selectedName={departmentForm.head_name}
+              onChange={(head_id, head_name) => setDepartmentForm({ ...departmentForm, head_id, head_name })}
+            />
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
@@ -1777,7 +1817,7 @@ export default function OrganizationSetup() {
             </Alert>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditDepartment(false)}>
+            <Button variant="outline" onClick={resetDepartmentDialogs}>
               Cancel
             </Button>
             <Button onClick={() => submitLock.run(handleUpdateDepartment)} disabled={submitLock.pending || departmentsLoading}>

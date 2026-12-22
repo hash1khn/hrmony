@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Check, ChevronsUpDown, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -12,7 +12,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { apiClient } from '@/lib/api';
+import { useEmployeeSearch } from '@/hooks/useEmployeeSearch';
 import { cn } from '@/lib/utils';
 
 export interface ManagerOption {
@@ -57,40 +57,10 @@ const toOption = (row: SearchRow): ManagerOption => {
 export default function ManagerPicker({ id, employeeId, value, onChange, disabled }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [options, setOptions] = useState<ManagerOption[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const requestRef = useRef(0);
-
-  useEffect(() => {
-    if (!open) return;
-    const request = ++requestRef.current;
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      setFailed(false);
-      try {
-        const response = await apiClient.searchEmployees({
-          page: 1,
-          limit: PAGE,
-          search: search.trim() || undefined,
-        });
-        if (request !== requestRef.current) return;
-        const rows = (response.data?.items ?? []) as SearchRow[];
-        setOptions(
-          rows
-            .filter((row) => row.user_id !== employeeId && !ENDED.includes(row.employment_status ?? ''))
-            .map(toOption),
-        );
-      } catch {
-        if (request !== requestRef.current) return;
-        setOptions([]);
-        setFailed(true);
-      } finally {
-        if (request === requestRef.current) setLoading(false);
-      }
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [open, search, employeeId]);
+  const { rows, loading, failed } = useEmployeeSearch<SearchRow>({ search: search.trim(), enabled: open, limit: PAGE, delayMs: 250 });
+  const options = rows
+    .filter((row) => row.user_id !== employeeId && !ENDED.includes(row.employment_status ?? ''))
+    .map(toOption);
 
   const select = (option: ManagerOption | null) => {
     onChange(option);

@@ -2,6 +2,7 @@ import type { ApprovalPerson, PayrollApprovalDetails } from "@/types/approval.ty
 
 const STAGE_LABELS: Record<string, string> = {
   manager: "Line manager",
+  department_head: "Department head",
   hr: "HR",
   release: "Release",
 };
@@ -10,6 +11,7 @@ const ROLE_LABELS: Record<string, string> = {
   admin: "Admin",
   hr_manager: "HR manager",
   line_manager: "Line manager",
+  department_head: "Department head",
 };
 
 export const stageLabel = (stage: string) => STAGE_LABELS[stage] ?? stage;

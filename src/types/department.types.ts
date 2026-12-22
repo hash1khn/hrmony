@@ -4,6 +4,12 @@ export interface Department {
   description?: string;
   organization_id: number;
   created_at: string;
+  head_id?: number | null;
+  head?: {
+    id: number;
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
   organizations?: {
     id: number;
     name: string;
@@ -17,11 +23,13 @@ export interface Department {
 export interface CreateDepartmentDto {
   name: string;
   description?: string;
+  head_id?: number;
 }
 
 export interface UpdateDepartmentDto {
   name?: string;
   description?: string;
+  head_id?: number | null;
 }
 
 export interface DepartmentQueryDto {

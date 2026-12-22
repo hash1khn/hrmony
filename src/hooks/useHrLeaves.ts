@@ -122,6 +122,11 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
     manager: managerName || "—",
     approvedByManager: Boolean(leave.approved_by_manager),
     approvedByHr: Boolean(leave.approved_by_hr),
+    approvedByDepartmentHead: Boolean(leave.approved_by_department_head),
+    pendingStages: Array.isArray(leave.pending_stages)
+      ? (leave.pending_stages as string[])
+      : [],
+    approvalRule: leave.approval_rule === "any" || leave.approval_rule === "all" ? leave.approval_rule : null,
   };
 }
 

@@ -60,8 +60,10 @@ import { apiClient } from "@/lib/api";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
 import { downloadLeaveRequestRowCsv } from "@/lib/leaveCsvExport";
+import { showDepartmentHead } from "@/lib/leaveStages";
+import { DepartmentHeadStageBadge, HrStageBadge, ManagerStageBadge } from "@/components/leave/LeaveStageBadges";
 
-export function TeamLeaveApprovalsPanel() {
+export function TeamLeaveApprovalsPanel({ refreshSignal = 0, onDecided }: { refreshSignal?: number; onDecided?: () => void }) {
   const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
@@ -110,6 +112,13 @@ export function TeamLeaveApprovalsPanel() {
   }, [page, selectedStatus]);
 
   const { rows, pagination, isLoading, error, refetch } = useHrLeaves(leaveQuery);
+
+  const seenSignal = React.useRef(refreshSignal);
+  React.useEffect(() => {
+    if (refreshSignal === seenSignal.current) return;
+    seenSignal.current = refreshSignal;
+    void refetch();
+  }, [refreshSignal, refetch]);
 
   React.useEffect(() => {
     setPage(1);
@@ -169,6 +178,7 @@ export function TeamLeaveApprovalsPanel() {
       setSelectedRequest(null);
       setApprovalComment("");
       await refetch();
+      onDecided?.();
     } catch (e) {
       toast({
         variant: "destructive",
@@ -193,6 +203,7 @@ export function TeamLeaveApprovalsPanel() {
       setRejectionReason("");
       setSelectedRequest(null);
       await refetch();
+      onDecided?.();
     } catch (e) {
       toast({
         variant: "destructive",
@@ -370,26 +381,9 @@ export function TeamLeaveApprovalsPanel() {
                       {getStatusBadge(request.status)}
                       {request.statusRaw === "pending" && (
                         <div className="flex gap-1 flex-wrap">
-                          <Badge
-                            variant="outline"
-                            className={`text-[12px] px-1.5 py-0 ${
-                              request.approvedByManager
-                                ? "border-green-500 text-green-700 bg-green-50"
-                                : "border-yellow-400 text-yellow-700 bg-yellow-50"
-                            }`}
-                          >
-                            {request.approvedByManager ? "Mgr ✓ You approved" : "Mgr … Awaiting you"}
-                          </Badge>
-                          <Badge
-                            variant="outline"
-                            className={`text-[12px] px-1.5 py-0 ${
-                              request.approvedByHr
-                                ? "border-green-500 text-green-700 bg-green-50"
-                                : "border-gray-300 text-gray-500 bg-gray-50"
-                            }`}
-                          >
-                            {request.approvedByHr ? "HR ✓" : "HR …"}
-                          </Badge>
+                          <ManagerStageBadge request={request} variant="teamChip" />
+                          <DepartmentHeadStageBadge request={request} variant="teamChip" />
+                          <HrStageBadge request={request} variant="teamChip" />
                         </div>
                       )}
                     </div>
@@ -398,42 +392,44 @@ export function TeamLeaveApprovalsPanel() {
                     <div className="flex justify-end gap-1">
                       {request.statusRaw === "pending" ? (
                         <>
-                          {!request.approvedByManager ? (
-                            <Button
-                              size="sm"
-                              className="bg-primary text-primary-foreground"
-                              disabled={actionLoading}
-                              title="Approve this request"
-                              onClick={() => {
-                                setSelectedRequest(request);
-                                setShowApprovalModal(true);
-                              }}
-                            >
-                              <CheckCircle className="h-4 w-4" />
-                            </Button>
+                          {request.pendingStages.includes("manager") ? (
+                            <>
+                              <Button
+                                size="sm"
+                                className="bg-primary text-primary-foreground"
+                                disabled={actionLoading}
+                                title="Approve this request"
+                                onClick={() => {
+                                  setSelectedRequest(request);
+                                  setShowApprovalModal(true);
+                                }}
+                              >
+                                <CheckCircle className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                disabled={actionLoading}
+                                title="Reject this request"
+                                onClick={() => {
+                                  setSelectedRequest(request);
+                                  setShowRejectionModal(true);
+                                }}
+                              >
+                                <XCircle className="h-4 w-4" />
+                              </Button>
+                            </>
                           ) : (
                             <Button
                               size="sm"
                               variant="outline"
                               disabled
-                              title="You have already approved — waiting for HR final approval"
+                              title="Nothing for you to decide on this request"
                               className="opacity-50 cursor-not-allowed"
                             >
                               <CheckCircle className="h-4 w-4 text-green-600" />
                             </Button>
                           )}
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            disabled={actionLoading}
-                            title="Reject this request"
-                            onClick={() => {
-                              setSelectedRequest(request);
-                              setShowRejectionModal(true);
-                            }}
-                          >
-                            <XCircle className="h-4 w-4" />
-                          </Button>
                           <Button
                             size="sm"
                             variant="outline"
@@ -555,29 +551,17 @@ export function TeamLeaveApprovalsPanel() {
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Manager</span>
-                      <Badge
-                        variant="outline"
-                        className={`text-xs ${
-                          detailRequest.approvedByManager
-                            ? "border-green-500 text-green-700 bg-green-50"
-                            : "border-yellow-400 text-yellow-700 bg-yellow-50"
-                        }`}
-                      >
-                        {detailRequest.approvedByManager ? "✓ Approved (you)" : "… Pending your approval"}
-                      </Badge>
+                      <ManagerStageBadge request={detailRequest} variant="teamRow" />
                     </div>
+                    {showDepartmentHead(detailRequest) && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Department head</span>
+                        <DepartmentHeadStageBadge request={detailRequest} variant="teamRow" />
+                      </div>
+                    )}
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">HR / Admin</span>
-                      <Badge
-                        variant="outline"
-                        className={`text-xs ${
-                          detailRequest.approvedByHr
-                            ? "border-green-500 text-green-700 bg-green-50"
-                            : "border-gray-300 text-gray-500 bg-gray-50"
-                        }`}
-                      >
-                        {detailRequest.approvedByHr ? "✓ Approved" : "… Awaiting"}
-                      </Badge>
+                      <HrStageBadge request={detailRequest} variant="teamRow" />
                     </div>
                   </div>
                 </div>
