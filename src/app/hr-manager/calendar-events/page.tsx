@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   fetchOrgEvents,
@@ -35,6 +36,7 @@ import { HolidayPager, holidayTotalPages, useHolidayPage } from "@/components/ho
 import { GlobalHolidayActions, GlobalHolidayBadges } from "@/components/holidays/GlobalHolidayActions";
 
 export default function HRManagerCalendarEventsPage() {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const { holidays: apiHolidays, holidaysLoading, holidaysTotal, holidaysError, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
@@ -61,6 +63,7 @@ export default function HRManagerCalendarEventsPage() {
   };
 
   const deleteHoliday = async (id: number) => {
+    if (!(await confirm({ title: "Delete this holiday?", description: "This cannot be undone.", confirmLabel: "Delete holiday" }))) return;
     try {
       await removeHoliday(id);
       toast({ title: "Holiday Deleted" });
@@ -106,6 +109,7 @@ export default function HRManagerCalendarEventsPage() {
   };
 
   const deleteOrgEvent = async (id: number) => {
+    if (!(await confirm({ title: "Delete this event?", description: "It is removed from the calendar for everyone. This cannot be undone.", confirmLabel: "Delete event" }))) return;
     try {
       await dispatch(deleteOrgEventThunk(id)).unwrap();
       toast({ title: "Event Deleted" });

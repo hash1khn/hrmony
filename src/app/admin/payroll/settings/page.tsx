@@ -48,6 +48,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchTaxSlabs,
@@ -68,6 +69,7 @@ import {
 import { apiClient } from "@/lib/api";
 import { formatLoanEnd } from "@/lib/loan-end";
 import { fmtPKR } from "@/lib/format-pkr";
+import { toErrorMessage } from "@/lib/utils";
 import { PenaltyAssignmentsCard } from "@/components/payroll/PenaltyAssignmentsCard";
 import { PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
@@ -227,6 +229,7 @@ function LoanStatusBadge({ status }: { status: EmployeeLoan["status"] }) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function PayrollSettingsPage() {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
 
@@ -370,6 +373,7 @@ export default function PayrollSettingsPage() {
 
   // ── Tax slab handlers ──────────────────────────────────────────────────────
   const handleDeleteTax = async (id: number) => {
+    if (!(await confirm({ title: "Delete this tax slab?", description: "Tax in future payroll calculations may change. This cannot be undone.", confirmLabel: "Delete tax slab" }))) return;
     try {
       setDeletingTaxId(id);
       const result = await dispatch(deleteTaxSlabThunk(id));
@@ -413,6 +417,7 @@ export default function PayrollSettingsPage() {
   };
 
   const handleDeleteAllowance = async (id: number) => {
+    if (!(await confirm({ title: "Delete this pay component?", description: "This cannot be undone.", confirmLabel: "Delete component" }))) return;
     try {
       setDeletingAllowanceId(id);
       await apiClient.deleteAllowance(id);
@@ -442,6 +447,7 @@ export default function PayrollSettingsPage() {
   };
 
   const handleCancelLoan = async (id: number) => {
+    if (!(await confirm({ title: "Cancel this loan?", description: "This cannot be undone.", confirmLabel: "Cancel loan", cancelLabel: "Keep loan" }))) return;
     try {
       setCancellingLoanId(id);
       await apiClient.cancelLoan(id);
@@ -484,10 +490,13 @@ export default function PayrollSettingsPage() {
   };
 
   const handleDeleteBonus = async (id: number) => {
+    if (!(await confirm({ title: "Delete this bonus?", description: "This cannot be undone.", confirmLabel: "Delete bonus" }))) return;
     try {
       setDeletingBonusId(id);
-      await dispatch(deleteBonusThunk(id));
+      await dispatch(deleteBonusThunk(id)).unwrap();
       toast({ title: "Bonus deleted." });
+    } catch (err: unknown) {
+      toast({ title: "Error", description: toErrorMessage(err, "Failed to delete bonus."), variant: "destructive" });
     } finally {
       setDeletingBonusId(null);
     }
@@ -550,10 +559,13 @@ export default function PayrollSettingsPage() {
   };
 
   const handleRevokeAllowance = async (id: number) => {
+    if (!(await confirm({ title: "Revoke this allowance?", description: "The employee stops receiving it.", confirmLabel: "Revoke allowance" }))) return;
     try {
       setRevokingId(id);
-      await dispatch(revokeAllowanceThunk(id));
+      await dispatch(revokeAllowanceThunk(id)).unwrap();
       toast({ title: "Allowance revoked." });
+    } catch (err: unknown) {
+      toast({ title: "Error", description: toErrorMessage(err, "Failed to revoke allowance."), variant: "destructive" });
     } finally {
       setRevokingId(null);
     }

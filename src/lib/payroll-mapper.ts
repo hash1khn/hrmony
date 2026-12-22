@@ -17,6 +17,30 @@ export const isRevertibleStatus = (status: PayrollRunStatus | undefined): status
 export const revertLabel = (status: RevertibleRunStatus) =>
   status === 'released' ? 'Revert to Review' : 'Revert to Draft';
 
+/** Confirmation text for the run actions that need one. Submit has none: it can be reverted and pays nobody. */
+export const runConfirmation = (action: 'release' | 'paid' | 'cancel', period: string) =>
+  ({
+    release: {
+      title: `Release payroll for ${period}?`,
+      description: 'Payslips become visible to all employees in this run.',
+      confirmLabel: 'Release payroll',
+      destructive: false,
+    },
+    paid: {
+      title: `Mark payroll for ${period} as paid?`,
+      description: 'Only do this once salaries have been sent. This cannot be undone.',
+      confirmLabel: 'Mark as paid',
+      destructive: false,
+    },
+    cancel: {
+      title: `Cancel the payroll run for ${period}?`,
+      description: 'This cannot be undone.',
+      confirmLabel: 'Cancel run',
+      cancelLabel: 'Keep run',
+      destructive: true,
+    },
+  })[action];
+
 /**
  * Payroll line codes that are NOT allowances –
  * anything not in this set is treated as an org-level allowance.
