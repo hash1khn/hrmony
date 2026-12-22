@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,6 +17,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel,
+  destructive = false,
   onConfirm,
 }: {
   open: boolean;
@@ -24,6 +26,7 @@ export function ConfirmDialog({
   description: string;
   confirmLabel: string;
   cancelLabel: string;
+  destructive?: boolean;
   onConfirm: () => void;
 }) {
   return (
@@ -35,7 +38,12 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
+          <AlertDialogAction
+            className={destructive ? buttonVariants({ variant: "destructive" }) : undefined}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

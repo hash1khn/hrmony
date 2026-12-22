@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ReduxProvider } from "@/store/ReduxProvider";
 import { Toaster } from "@/components/ui/toaster";
+import { ConfirmProvider } from "@/components/ui/confirm-provider";
 import VirtualHRAssistant from "@/components/VirtualHRAssistant";
 import PWARegister from "@/components/PWARegister";
 import { SITE_URL } from "@/lib/site";
@@ -49,7 +50,7 @@ export default function RootLayout({
       <body className={`${manrope.className} antialiased`}>
         <ReduxProvider>
           <AuthProvider>
-            {children}
+            <ConfirmProvider>{children}</ConfirmProvider>
             <VirtualHRAssistant />
             <PWARegister />
           </AuthProvider>

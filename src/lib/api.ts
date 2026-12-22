@@ -85,6 +85,7 @@ import {
   Payroll,
   PayrollWithDetails,
   PayrollRun,
+  PayrollRunResult,
   RevertibleRunStatus,
   CreatePayrollDto,
   UpdatePayrollDto,
@@ -1710,8 +1711,8 @@ export class ApiClient {
   }
 
   // Payroll Runs API methods
-  async createPayrollRun(data: CreateRunDto): Promise<ApiResponse<PayrollRun>> {
-    return this.request<PayrollRun>("/payroll/runs", {
+  async createPayrollRun(data: CreateRunDto): Promise<ApiResponse<PayrollRunResult>> {
+    return this.request<PayrollRunResult>("/payroll/runs", {
       method: "POST",
       body: JSON.stringify(data),
     });
@@ -1744,12 +1745,20 @@ export class ApiClient {
     });
   }
 
+  async retryFailedEmployees(runId: number): Promise<ApiResponse<PayrollRunResult>> {
+    return this.request<PayrollRunResult>(`/payroll/runs/${runId}/retry-failed`, { method: "POST" });
+  }
+
   async submitRunForReview(runId: number): Promise<ApiResponse<PayrollRun>> {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/submit-review`, { method: "POST" });
   }
 
-  async releaseRun(runId: number): Promise<ApiResponse<PayrollRun>> {
-    return this.request<PayrollRun>(`/payroll/runs/${runId}/release`, { method: "POST" });
+  async releaseRun(runId: number, comments?: string): Promise<ApiResponse<PayrollRun>> {
+    const trimmed = comments?.trim();
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/release`, {
+      method: "POST",
+      ...(trimmed ? { body: JSON.stringify({ comments: trimmed }) } : {}),
+    });
   }
 
   async cancelRun(runId: number): Promise<ApiResponse<PayrollRun>> {
@@ -1762,6 +1771,10 @@ export class ApiClient {
 
   async revertRun(runId: number, reason: string, fromStatus: RevertibleRunStatus): Promise<ApiResponse<PayrollRun>> {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/revert`, { method: "POST", body: JSON.stringify({ reason, from_status: fromStatus }) });
+  }
+
+  async rejectRun(runId: number, reason: string): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/reject`, { method: "POST", body: JSON.stringify({ reason }) });
   }
 
   // ── Payroll Settings ────────────────────────────────────────────────────

@@ -53,19 +53,32 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchPayrollRuns,
   fetchPayrollRunById,
+  retryFailedEmployees,
   submitRunForReview,
   releaseRun,
   cancelRun,
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
-import { RUN_STATUS_LABELS, canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { useAuth } from '@/contexts/AuthContext';
+import RejectRunDialog from '@/components/payroll/RejectRunDialog';
+import {
+  SELF_RELEASE_NOTE,
+  canRejectRun,
+  canReleaseRun,
+  isSelfRelease,
+  lastReleaseSelfApproved,
+  releaseBlockedLabel,
+} from '@/lib/payroll-approval';
+import { RUN_STATUS_LABELS, canCancelRun, isRunIncomplete, mapToPayslipViewModel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
+import { IncompleteRunBadge, RunFailuresAlert } from '@/components/payroll/RunFailures';
 import {
   PayrollRunsFilters,
   PayrollRunsListMessage,
@@ -316,7 +329,7 @@ interface RunDetailProps {
   run: PayrollRun;
   isLoading: boolean;
   onBack: () => void;
-  onAction: (action: 'submit' | 'release' | 'cancel' | 'paid') => void;
+  onAction: (action: 'submit' | 'release' | 'cancel' | 'paid' | 'retry') => void;
   actionLoading: string | null;
   onRefresh: () => void;
 }
@@ -334,11 +347,15 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
   const [payslipModalOpen, setPayslipModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<PayrollRunSummaryItem | null>(null);
   const [payslipEmployee, setPayslipEmployee] = useState<PayrollRunSummaryItem | null>(null);
-  const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const { user } = useAuth();
 
   const payrolls: PayrollRunSummaryItem[] = run.payrolls ?? [];
   const totalNet = payrolls.reduce((s, p) => s + Number(p.net_salary), 0);
-  const canEdit = run.status === 'draft' || run.status === 'in_review';
+  // Only draft runs can be edited; reject an in-review run back to draft to change it
+  const canEdit = run.status === 'draft';
+  const canRelease = canReleaseRun(run, user);
+  const canReject = canRejectRun(run, user);
 
   return (
     <div className="space-y-6">
@@ -346,16 +363,23 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
         <BackToRunsButton onBack={onBack} />
         <div className="flex items-center gap-2 flex-wrap">
           {run.status === 'draft' && (
-            <Button size="sm" variant="outline" onClick={() => onAction('submit')} disabled={!!actionLoading}>
+            <Button size="sm" variant="outline" onClick={() => onAction('submit')} disabled={!!actionLoading || isRunIncomplete(run)}>
               {actionLoading === 'submit' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Submit for Review
             </Button>
           )}
+          {canReject && (
+            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive"
+              onClick={() => setRejectOpen(true)} disabled={!!actionLoading}>
+              Reject
+            </Button>
+          )}
           {run.status === 'in_review' && (
             <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => setConfirmReleaseOpen(true)} disabled={!!actionLoading}>
+              onClick={() => onAction('release')} disabled={!!actionLoading || !canRelease || isRunIncomplete(run)}
+              title={canRelease ? undefined : 'You submitted this run, so another admin or HR manager must release it.'}>
               {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Release Payroll
+              {canRelease ? 'Release Payroll' : releaseBlockedLabel}
             </Button>
           )}
           {run.status === 'released' && (
@@ -409,12 +433,18 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
             {run.released_at && (
               <div>
                 <p className="text-muted-foreground">Released</p>
-                <p className="font-semibold">{new Date(run.released_at).toLocaleDateString()}</p>
+                <p className="font-semibold">
+                  {new Date(run.released_at).toLocaleDateString()}
+                  {lastReleaseSelfApproved(run) && <Badge variant="outline" className="ml-2">Self-approved</Badge>}
+                </p>
               </div>
             )}
           </div>
         </CardContent>
       </Card>
+
+      <RunFailuresAlert run={run} retrying={actionLoading === 'retry'} disabled={!!actionLoading || isLoading}
+        onRetry={() => onAction('retry')} />
 
       {isLoading ? (
         <RunSpinner />
@@ -479,28 +509,11 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
           onClose={() => setPayslipModalOpen(false)} />
       )}
 
-      <Dialog open={confirmReleaseOpen} onOpenChange={setConfirmReleaseOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Release Payroll</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to release payroll for <strong>{periodLabel(run)}</strong>?
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            This will make payslips visible to all employees. This action cannot be undone.
-          </p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmReleaseOpen(false)}>Cancel</Button>
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => { setConfirmReleaseOpen(false); onAction('release'); }}
-              disabled={!!actionLoading}>
-              {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Confirm Release
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <RejectRunDialog
+        run={rejectOpen ? { id: run.id, label: periodLabel(run) } : null}
+        onClose={() => setRejectOpen(false)}
+        onRejected={onRefresh}
+      />
     </div>
   );
 }
@@ -519,6 +532,7 @@ interface RunsListProps {
 
 function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
   const { runs, loading: isLoading } = list;
+  const { user } = useAuth();
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -567,7 +581,7 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                       <TableCell className="font-medium">{periodLabel(run)}</TableCell>
                       <TableCell className="text-right">{count}</TableCell>
                       <TableCell className="text-right">{totalNet > 0 ? `PKR ${fmt(totalNet)}` : '—'}</TableCell>
-                      <TableCell><RunStatusBadge status={run.status} /></TableCell>
+                      <TableCell><RunStatusBadge status={run.status} /><IncompleteRunBadge run={run} /></TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(run.created_at).toLocaleDateString()}
                       </TableCell>
@@ -583,13 +597,14 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                               <Eye className="mr-2 h-4 w-4" /> View
                             </DropdownMenuItem>
                             {run.status === 'draft' && (
-                              <DropdownMenuItem onClick={() => onSubmit(run.id)}>
+                              <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={() => onSubmit(run.id)}>
                                 <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
                               </DropdownMenuItem>
                             )}
                             {run.status === 'in_review' && (
-                              <DropdownMenuItem onClick={() => onRelease(run.id)}>
-                                <CheckCircle2 className="mr-2 h-4 w-4 text-primary" /> Release Payroll
+                              <DropdownMenuItem disabled={!canReleaseRun(run, user) || isRunIncomplete(run)} onClick={() => onRelease(run.id)}>
+                                <CheckCircle2 className="mr-2 h-4 w-4 text-primary" />
+                                {canReleaseRun(run, user) ? 'Release Payroll' : releaseBlockedLabel}
                               </DropdownMenuItem>
                             )}
                             {run.status === 'released' && (
@@ -644,11 +659,9 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
       const data: CreateRunDto = { year, month, notes: notes || undefined };
       const response = await apiClient.createPayrollRun(data);
       if (response?.data) {
-        // Backend returns { run, processed, failed, warnings } — extract the run object
-        const run = (response.data as any).run ?? response.data;
-        toast({ title: `Payroll run for ${MONTHS[month - 1]} ${year} created.` });
+        toast(runResultToast(response.data, `Payroll run for ${MONTHS[month - 1]} ${year} created.`));
         setNotes('');
-        onGenerated(run);
+        onGenerated(response.data.run);
       }
     } catch (err: any) {
       setError(err?.message ?? 'Failed to generate payroll run.');
@@ -734,6 +747,8 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function HRManagerPayroll() {
+  const { user } = useAuth();
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const runsList = usePayrollRunsList();
@@ -764,12 +779,18 @@ export default function HRManagerPayroll() {
     setView('detail');
   };
 
-  const handleAction = async (action: 'submit' | 'release' | 'cancel' | 'paid', id?: number) => {
+  const handleAction = async (action: 'submit' | 'release' | 'cancel' | 'paid' | 'retry', id?: number) => {
     const runId = id ?? selectedRunId;
     if (!runId) return;
+    if (action !== 'submit' && action !== 'retry') {
+      const run = runsList.runs.find((r) => r.id === runId) ?? (selectedRun?.id === runId ? selectedRun : null);
+      const note = action === 'release' && run && isSelfRelease(run, user) ? SELF_RELEASE_NOTE : undefined;
+      if (!(await confirm(runConfirmation(action, run ? periodLabel(run) : 'this period', note)))) return;
+    }
     try {
       setActionLoading(action);
       switch (action) {
+        case 'retry': toast(runResultToast(await dispatch(retryFailedEmployees(runId)).unwrap(), 'Payroll run is complete.')); break;
         case 'submit': await dispatch(submitRunForReview(runId)).unwrap(); toast({ title: 'Run submitted for review.' }); break;
         case 'release': await dispatch(releaseRun(runId)).unwrap(); toast({ title: 'Payroll released successfully.' }); break;
         case 'cancel': await dispatch(cancelRun(runId)).unwrap(); toast({ title: 'Payroll run cancelled.' }); break;
