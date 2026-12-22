@@ -34,6 +34,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
@@ -41,6 +42,7 @@ import EmployeeManagement from '@/components/EmployeeManagement';
 import EditHRManagerDialog from '@/components/hr/EditHRManagerDialog';
 import { HRManager } from '@/types/hrManager.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { fetchHRManagers, createHRManager, updateHRManager, deleteHRManager, setSelectedHRManager, setFilters as setHRManagerFilters, clearFilters as clearHRManagerFilters } from '@/store/slices/hrManagersSlice';
 import { fetchEmployees, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
@@ -49,9 +51,11 @@ import { fetchDepartments } from '@/store/slices/organizationSlice';
 export default function HRManagement() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables, role } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
+  const submitLock = useSubmitLock();
   const [activeTab, setActiveTab] = useState("managers");
   const actionHandled = useRef(false);
   
@@ -557,7 +561,7 @@ export default function HRManagement() {
                               <DropdownMenuItem 
                                 className="text-red-600"
                                 onClick={async () => {
-                                  if (confirm(`Are you sure you want to delete ${manager.name}?`)) {
+                                  if (await confirm({ title: `Delete ${manager.name}?`, description: "This cannot be undone.", confirmLabel: "Delete manager" })) {
                                     try {
                                       await dispatch(deleteHRManager(manager.id)).unwrap();
                                       toast({
@@ -761,7 +765,7 @@ export default function HRManagement() {
             >
               Cancel
             </Button>
-            <Button onClick={handleCreateHRManager} disabled={hrManagersLoading}>
+            <Button onClick={() => submitLock.run(handleCreateHRManager)} disabled={submitLock.pending || hrManagersLoading}>
               {hrManagersLoading ? 'Creating...' : 'Create HR Manager'}
             </Button>
           </DialogFooter>

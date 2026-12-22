@@ -53,6 +53,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchPayrollRuns,
@@ -63,7 +64,7 @@ import {
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
-import { RUN_STATUS_LABELS, canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, mapToPayslipViewModel, runConfirmation } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import {
@@ -334,7 +335,6 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
   const [payslipModalOpen, setPayslipModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<PayrollRunSummaryItem | null>(null);
   const [payslipEmployee, setPayslipEmployee] = useState<PayrollRunSummaryItem | null>(null);
-  const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
 
   const payrolls: PayrollRunSummaryItem[] = run.payrolls ?? [];
   const totalNet = payrolls.reduce((s, p) => s + Number(p.net_salary), 0);
@@ -353,7 +353,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
           )}
           {run.status === 'in_review' && (
             <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => setConfirmReleaseOpen(true)} disabled={!!actionLoading}>
+              onClick={() => onAction('release')} disabled={!!actionLoading}>
               {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Release Payroll
             </Button>
@@ -478,29 +478,6 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
         <PayslipModal open={payslipModalOpen} runId={run.id} employee={payslipEmployee}
           onClose={() => setPayslipModalOpen(false)} />
       )}
-
-      <Dialog open={confirmReleaseOpen} onOpenChange={setConfirmReleaseOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Release Payroll</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to release payroll for <strong>{periodLabel(run)}</strong>?
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            This will make payslips visible to all employees. This action cannot be undone.
-          </p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmReleaseOpen(false)}>Cancel</Button>
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => { setConfirmReleaseOpen(false); onAction('release'); }}
-              disabled={!!actionLoading}>
-              {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Confirm Release
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
@@ -734,6 +711,7 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function HRManagerPayroll() {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const runsList = usePayrollRunsList();
@@ -767,6 +745,10 @@ export default function HRManagerPayroll() {
   const handleAction = async (action: 'submit' | 'release' | 'cancel' | 'paid', id?: number) => {
     const runId = id ?? selectedRunId;
     if (!runId) return;
+    if (action !== 'submit') {
+      const run = runsList.runs.find((r) => r.id === runId) ?? (selectedRun?.id === runId ? selectedRun : null);
+      if (!(await confirm(runConfirmation(action, run ? periodLabel(run) : 'this period')))) return;
+    }
     try {
       setActionLoading(action);
       switch (action) {

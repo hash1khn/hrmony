@@ -31,10 +31,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { apiClient } from '@/lib/api';
@@ -56,6 +58,7 @@ export default function EmployeeManagement({
   const { user } = useAuth();
   const payrollOn = useFeature('payroll');
   const { theme, themeClasses, cssVariables } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -80,6 +83,7 @@ export default function EmployeeManagement({
   }, [fetchedDepartments]);
   
   // Local UI state
+  const submitLock = useSubmitLock();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
@@ -274,7 +278,7 @@ export default function EmployeeManagement({
 
   // Handle delete employee
   const handleDeleteEmployee = async (id: number) => {
-    if (confirm('Are you sure you want to delete this employee?')) {
+    if (await confirm({ title: "Delete this employee?", description: "This cannot be undone.", confirmLabel: "Delete employee" })) {
       try {
         await dispatch(deleteEmployee(id)).unwrap();
         toast({
@@ -944,7 +948,7 @@ export default function EmployeeManagement({
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreateEmployee} disabled={isLoading}>
+            <Button onClick={() => submitLock.run(handleCreateEmployee)} disabled={submitLock.pending || isLoading}>
               {isLoading ? 'Creating...' : 'Add Employee'}
             </Button>
           </DialogFooter>

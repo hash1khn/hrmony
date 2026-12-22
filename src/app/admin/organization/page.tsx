@@ -15,9 +15,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useShifts } from '@/hooks/useShifts';
 import { Department, CreateDepartmentDto, UpdateDepartmentDto } from '@/types/department.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { fetchLeaveTypes, fetchLeavePolicies, deleteLeaveType as deleteLeaveTypeThunk, deleteLeavePolicy as deleteLeavePolicyThunk } from '@/store/slices/leaveSlice';
 import {
   fetchDepartments,
@@ -73,6 +75,7 @@ const ORGANIZATION_SETUP_TAB_IDS = [
 ] as const;
 
 export default function OrganizationSetup() {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const [currentStep, setCurrentStep] = useState('profile');
@@ -170,6 +173,7 @@ export default function OrganizationSetup() {
   } = useShifts(shiftsQuery, shiftsOn);
 
 
+  const submitLock = useSubmitLock();
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
   const [showAddPolicyModal, setShowAddPolicyModal] = useState(false);
   const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);
@@ -283,6 +287,7 @@ export default function OrganizationSetup() {
   const handleDeleteDepartment = async (departmentId: number) => {
     const department = departments.find(dept => dept.id === departmentId);
     if (department) {
+      if (!(await confirm({ title: `Delete the ${department.name} department?`, description: 'This cannot be undone.', confirmLabel: 'Delete department' }))) return;
       try {
         const result = await dispatch(deleteDepartmentThunk(departmentId));
         if (deleteDepartmentThunk.rejected.match(result)) {
@@ -317,6 +322,7 @@ export default function OrganizationSetup() {
   };
 
   const handleDeletePolicy = async (policyId: number) => {
+    if (!(await confirm({ title: 'Delete this leave policy?', description: 'This cannot be undone.', confirmLabel: 'Delete policy' }))) return;
     try {
       const result = await dispatch(deleteLeavePolicyThunk(policyId));
       if (deleteLeavePolicyThunk.rejected.match(result)) {
@@ -338,6 +344,7 @@ export default function OrganizationSetup() {
   const handleDeleteLeaveType = async (leaveTypeId: number) => {
     const leaveType = leaveTypes.find(lt => lt.id === leaveTypeId);
     if (leaveType) {
+      if (!(await confirm({ title: `Delete the ${leaveType.name} leave type?`, description: 'This cannot be undone.', confirmLabel: 'Delete leave type' }))) return;
       try {
         const result = await dispatch(deleteLeaveTypeThunk(leaveTypeId));
         if (deleteLeaveTypeThunk.rejected.match(result)) {
@@ -466,6 +473,7 @@ export default function OrganizationSetup() {
   };
 
   const handleDeleteHoliday = async (holidayId: number) => {
+    if (!(await confirm({ title: 'Delete this holiday?', description: 'This cannot be undone.', confirmLabel: 'Delete holiday' }))) return;
     try {
       await removeHoliday(holidayId);
       toast({ title: 'Holiday Deleted', description: 'Holiday has been removed.' });
@@ -511,6 +519,7 @@ export default function OrganizationSetup() {
   };
 
   const handleDeleteOrgEvent = async (id: number) => {
+    if (!(await confirm({ title: 'Delete this event?', description: 'It is removed from the calendar for everyone. This cannot be undone.', confirmLabel: 'Delete event' }))) return;
     try {
       const result = await dispatch(deleteOrgEventThunk(id));
       if (deleteOrgEventThunk.rejected.match(result)) throw new Error(result.payload as string);
@@ -521,6 +530,7 @@ export default function OrganizationSetup() {
   };
 
   const handleDeletePenalty = async (penaltyId: number) => {
+    if (!(await confirm({ title: 'Delete this penalty?', description: 'This cannot be undone.', confirmLabel: 'Delete penalty' }))) return;
     try {
       const result = await dispatch(deletePenaltyThunk(penaltyId));
       if (deletePenaltyThunk.rejected.match(result)) {
@@ -540,6 +550,7 @@ export default function OrganizationSetup() {
   };
 
   const handleDeleteTaxSlab = async (taxSlabId: number) => {
+    if (!(await confirm({ title: 'Delete this tax slab?', description: 'Tax in future payroll calculations may change. This cannot be undone.', confirmLabel: 'Delete tax slab' }))) return;
     try {
       const result = await dispatch(deleteTaxSlabThunk(taxSlabId));
       if (deleteTaxSlabThunk.rejected.match(result)) {
@@ -559,6 +570,7 @@ export default function OrganizationSetup() {
   };
 
   const handleDeleteShift = async (shiftId: number) => {
+    if (!(await confirm({ title: 'Delete this shift?', description: 'This cannot be undone.', confirmLabel: 'Delete shift' }))) return;
     try {
       await deleteShiftApi(shiftId);
       toast({
@@ -1743,7 +1755,7 @@ export default function OrganizationSetup() {
             <Button variant="outline" onClick={() => setShowAddDepartment(false)}>
               Cancel
             </Button>
-            <Button onClick={handleAddDepartment} disabled={departmentsLoading}>
+            <Button onClick={() => submitLock.run(handleAddDepartment)} disabled={submitLock.pending || departmentsLoading}>
               {departmentsLoading ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
@@ -1797,7 +1809,7 @@ export default function OrganizationSetup() {
             <Button variant="outline" onClick={() => setShowEditDepartment(false)}>
               Cancel
             </Button>
-            <Button onClick={handleUpdateDepartment} disabled={departmentsLoading}>
+            <Button onClick={() => submitLock.run(handleUpdateDepartment)} disabled={submitLock.pending || departmentsLoading}>
               {departmentsLoading ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (

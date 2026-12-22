@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { apiClient } from "@/lib/api";
 import { componentValueLabel, DEDUCTION_SUFFIX } from "@/lib/pay-components";
 import { PayComponentLabel } from "@/components/payroll/PayComponentLabel";
@@ -165,6 +166,7 @@ interface SalaryStructuresCardProps {
 }
 
 export function SalaryStructuresCard({ allowances, employees }: SalaryStructuresCardProps) {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const [structures, setStructures] = useState<SalaryStructure[]>([]);
   const [loading, setLoading] = useState(false);
@@ -255,7 +257,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
   };
 
   const handleDelete = async (id: number, structureName: string) => {
-    if (!window.confirm(`Delete salary structure ${structureName}?`)) return;
+    if (!(await confirm({ title: `Delete salary structure ${structureName}?`, description: "This cannot be undone.", confirmLabel: "Delete structure" }))) return;
     try {
       setDeletingId(id);
       await apiClient.deleteSalaryStructure(id);

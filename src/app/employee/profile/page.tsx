@@ -48,9 +48,12 @@ import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { fetchMyLeaveBalances, fetchMyLeaves } from '@/store/slices/leaveSlice';
 import { apiClient } from '@/lib/api';
 import { useFeature } from '@/lib/features';
+import { payrollGross, payrollPeriod } from '@/lib/payroll-mapper';
 import { useToast } from '@/components/ui/use-toast';
 import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard';
 import { NOTIFICATION_CATEGORIES } from '@/types/notification.types';
+import { buildProfileUpdate, type ProfileEditErrors, type ProfileEditForm } from '@/lib/profileEditForm';
+import { localToday } from '@/components/employees/employeeEditForm';
 
 // ─── types ───────────────────────────────────────────────────────────────────
 
@@ -102,6 +105,13 @@ function mapApiToEmployee(raw: any, authUser: any): Employee {
   };
 }
 
+const EMPTY_FORM: ProfileEditForm = { first_name: '', last_name: '', phone: '', date_of_birth: '', image_url: '' };
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return <p id={id} role="alert" className="text-xs text-destructive">{message}</p>;
+}
+
 function fmtDate(iso: string) {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -137,11 +147,11 @@ function exportProfileText(emp: Employee, balances: any[], latest: any) {
     }),
   ];
   if (latest) {
-    const period = new Date(latest.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const period = payrollPeriod(latest).label;
     lines.push(
       ``,
       `── Latest Payroll (${period}) ──────────────`,
-      `Gross Salary    : PKR ${Number(latest.gross_salary ?? 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
+      `Gross Salary    : PKR ${payrollGross(latest).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
       `Total Deductions: PKR ${Number(latest.total_deductions ?? latest.deductions ?? 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
       `Net Salary      : PKR ${Number(latest.net_salary ?? 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
     );
@@ -267,7 +277,9 @@ export default function EmployeeProfilePage() {
 
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [editForm, setEditForm] = useState({ first_name: '', last_name: '', phone: '', date_of_birth: '', image_url: '' });
+  const [editForm, setEditForm] = useState<ProfileEditForm>(EMPTY_FORM);
+  const [initialForm, setInitialForm] = useState<ProfileEditForm>(EMPTY_FORM);
+  const [editErrors, setEditErrors] = useState<ProfileEditErrors>({});
 
   const leaveOn = useFeature("leave");
   const payrollOn = useFeature("payroll");
@@ -295,26 +307,35 @@ export default function EmployeeProfilePage() {
 
   const openEdit = () => {
     if (!employee) return;
-    setEditForm({
+    const current: ProfileEditForm = {
       first_name: employee.firstName,
       last_name: employee.lastName,
       phone: employee.phone,
       date_of_birth: employee.dob,
       image_url: employee.avatar,
-    });
+    };
+    setInitialForm(current);
+    setEditForm(current);
+    setEditErrors({});
     setShowEditDialog(true);
   };
 
+  const changeField = (key: keyof ProfileEditForm, value: string) => {
+    setEditForm((f) => ({ ...f, [key]: value }));
+    setEditErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
   const saveEdit = async () => {
+    const { data, errors } = buildProfileUpdate(initialForm, editForm);
+    setEditErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(data).length === 0) {
+      setShowEditDialog(false);
+      return;
+    }
     setSaving(true);
     try {
-      const body: Record<string, string> = {};
-      if (editForm.first_name.trim()) body.first_name = editForm.first_name.trim();
-      if (editForm.last_name.trim()) body.last_name = editForm.last_name.trim();
-      if (editForm.phone.trim()) body.phone = editForm.phone.trim();
-      if (editForm.date_of_birth) body.date_of_birth = editForm.date_of_birth;
-      if (editForm.image_url.trim()) body.image_url = editForm.image_url.trim();
-      await apiClient.updateProfile(body);
+      await apiClient.updateProfile(data);
       toast({ title: 'Profile updated', description: 'Your changes have been saved.' });
       setShowEditDialog(false);
       dispatch(fetchMyEmployee());
@@ -558,12 +579,12 @@ export default function EmployeeProfilePage() {
             ) : (
               <>
                 <p className="text-xs text-muted-foreground mb-4 font-medium">
-                  Latest: {new Date(latestPayroll.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                  Latest: {payrollPeriod(latestPayroll).label}
                 </p>
                 <div className="space-y-3">
                   <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
                     <span className="text-sm text-muted-foreground">Gross Salary</span>
-                    <span className="text-sm font-semibold text-foreground">{fmtPKR(latestPayroll.gross_salary)}</span>
+                    <span className="text-sm font-semibold text-foreground">{fmtPKR(payrollGross(latestPayroll))}</span>
                   </div>
                   <div className="flex justify-between items-center p-3 rounded-2xl bg-red-50/60 border border-red-100">
                     <span className="text-sm text-muted-foreground">Deductions</span>
@@ -640,18 +661,24 @@ export default function EmployeeProfilePage() {
                 <Input
                   id="ep-fname"
                   value={editForm.first_name}
-                  onChange={(e) => setEditForm(f => ({ ...f, first_name: e.target.value }))}
+                  onChange={(e) => changeField('first_name', e.target.value)}
                   disabled={saving}
+                  aria-invalid={!!editErrors.first_name}
+                  aria-describedby={editErrors.first_name ? 'ep-fname-error' : undefined}
                 />
+                <FieldError id="ep-fname-error" message={editErrors.first_name} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="ep-lname">Last name</Label>
                 <Input
                   id="ep-lname"
                   value={editForm.last_name}
-                  onChange={(e) => setEditForm(f => ({ ...f, last_name: e.target.value }))}
+                  onChange={(e) => changeField('last_name', e.target.value)}
                   disabled={saving}
+                  aria-invalid={!!editErrors.last_name}
+                  aria-describedby={editErrors.last_name ? 'ep-lname-error' : undefined}
                 />
+                <FieldError id="ep-lname-error" message={editErrors.last_name} />
               </div>
             </div>
 
@@ -661,10 +688,13 @@ export default function EmployeeProfilePage() {
                 id="ep-phone"
                 type="tel"
                 value={editForm.phone}
-                onChange={(e) => setEditForm(f => ({ ...f, phone: e.target.value }))}
+                onChange={(e) => changeField('phone', e.target.value)}
                 disabled={saving}
+                aria-invalid={!!editErrors.phone}
+                aria-describedby={editErrors.phone ? 'ep-phone-error' : undefined}
                 placeholder="+92 300 0000000"
               />
+              <FieldError id="ep-phone-error" message={editErrors.phone} />
             </div>
 
             <div className="space-y-1.5">
@@ -673,9 +703,14 @@ export default function EmployeeProfilePage() {
                 id="ep-dob"
                 type="date"
                 value={editForm.date_of_birth}
-                onChange={(e) => setEditForm(f => ({ ...f, date_of_birth: e.target.value }))}
+                onChange={(e) => changeField('date_of_birth', e.target.value)}
                 disabled={saving}
+                aria-invalid={!!editErrors.date_of_birth}
+                aria-describedby={editErrors.date_of_birth ? 'ep-dob-error' : undefined}
+                min="1900-01-01"
+                max={localToday()}
               />
+              <FieldError id="ep-dob-error" message={editErrors.date_of_birth} />
             </div>
 
             <div className="space-y-1.5">
@@ -684,10 +719,13 @@ export default function EmployeeProfilePage() {
                 id="ep-avatar"
                 type="url"
                 value={editForm.image_url}
-                onChange={(e) => setEditForm(f => ({ ...f, image_url: e.target.value }))}
+                onChange={(e) => changeField('image_url', e.target.value)}
                 disabled={saving}
+                aria-invalid={!!editErrors.image_url}
+                aria-describedby={editErrors.image_url ? 'ep-avatar-error' : undefined}
                 placeholder="https://…"
               />
+              <FieldError id="ep-avatar-error" message={editErrors.image_url} />
               {editForm.image_url && (
                 <div className="flex items-center gap-2 mt-1">
                   <Avatar className="h-10 w-10 border">

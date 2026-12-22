@@ -42,7 +42,9 @@ import {
 } from "@/components/ui/dialog";
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
 import { fetchMyLeaves, submitLeaveRequest, cancelMyLeave, fetchMyLeaveBalances } from '@/store/slices/leaveSlice';
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
@@ -56,7 +58,9 @@ import { apiClient } from '@/lib/api';
 
 export default function EmployeeLeaveRequests() {
   const { themeClasses, cssVariables } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
+  const submitLock = useSubmitLock();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
   const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
@@ -465,6 +469,7 @@ export default function EmployeeLeaveRequests() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={async () => {
+                                  if (!(await confirm({ title: 'Cancel this leave request?', description: 'This cannot be undone.', confirmLabel: 'Cancel request', cancelLabel: 'Keep request' }))) return;
                                   const result = await dispatch(cancelMyLeave(request.id));
                                   if (cancelMyLeave.rejected.match(result)) {
                                     toast({ title: 'Error', description: 'Failed to cancel leave', variant: 'destructive' });
@@ -661,10 +666,11 @@ export default function EmployeeLeaveRequests() {
             </Button>
             <Button 
               className={themeClasses.primaryButton}
-              onClick={handleSubmitNewRequest}
+              onClick={() => submitLock.run(handleSubmitNewRequest)}
+              disabled={submitLock.pending}
             >
               <Send className="w-4 h-4 mr-2" />
-              Submit Request
+              {submitLock.pending ? 'Submitting...' : 'Submit Request'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -54,7 +54,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTheme } from "@/hooks/useTheme";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useSubmitLock } from "@/hooks/useSubmitLock";
 import {
   fetchJobs,
   createJob,
@@ -84,6 +86,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 export default function HRManagerRecruitment() {
   const dispatch = useAppDispatch();
   const { themeClasses } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
 
   // Redux state
@@ -96,6 +99,7 @@ export default function HRManagerRecruitment() {
   const selectedJob = useAppSelector((s) => s.jobs.selectedJob);
 
   // UI state
+  const submitLock = useSubmitLock();
   const [activeTab, setActiveTab] = useState<"jobs" | "candidates">("jobs");
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -273,6 +277,13 @@ export default function HRManagerRecruitment() {
       });
     }
   };
+
+  const confirmReject = () =>
+    confirm({
+      title: "Reject this candidate?",
+      description: "The candidate is moved to Rejected for this job.",
+      confirmLabel: "Reject candidate",
+    });
 
   const handleStatusChange = async (
     jobId: number,
@@ -779,13 +790,14 @@ export default function HRManagerRecruitment() {
                                   isUpdatingCandidate ||
                                   !c.next_statuses?.includes(APPLICATION_STATUS.REJECTED)
                                 }
-                                onClick={() =>
-                                  handleStatusChange(
+                                onClick={async () => {
+                                  if (!(await confirmReject())) return;
+                                  await handleStatusChange(
                                     selectedJob!.id,
                                     c.id,
                                     APPLICATION_STATUS.REJECTED,
-                                  )
-                                }
+                                  );
+                                }}
                               >
                                 {isRejecting ? (
                                   <RefreshCw className="w-4 h-4 animate-spin text-destructive" />
@@ -889,7 +901,7 @@ export default function HRManagerRecruitment() {
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={isLoading}>
+            <Button onClick={() => submitLock.run(handleCreate)} disabled={submitLock.pending || isLoading}>
               {isLoading ? "Creating..." : "Create Job"}
             </Button>
           </DialogFooter>
@@ -947,7 +959,7 @@ export default function HRManagerRecruitment() {
             <Button variant="outline" onClick={() => setShowEditModal(false)}>
               Cancel
             </Button>
-            <Button onClick={handleEdit} disabled={isLoading}>
+            <Button onClick={() => submitLock.run(handleEdit)} disabled={submitLock.pending || isLoading}>
               {isLoading ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>
@@ -1421,6 +1433,7 @@ export default function HRManagerRecruitment() {
                                   });
                                   return;
                                 }
+                                if (isReject && !(await confirmReject())) return;
                                 await handleStatusChange(
                                   candidateDetail.job_id,
                                   candidateDetail.id,

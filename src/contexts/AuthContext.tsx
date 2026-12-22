@@ -106,27 +106,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  /**
+   * Creates the account without signing in. Every new organization starts as
+   * pending and the API refuses its users until a super admin approves it.
+   */
   const signup = async (credentials: SignupCredentials): Promise<void> => {
     try {
       setIsLoading(true);
-      const response = await apiClient.signup(credentials);
-      
-      
-      if (response.data && response.data.user) {
-        const userData = response.data.user;
-        
-        if (!userData.role) {
-          console.error('User role is missing:', userData);
-          throw new Error('User role is missing from backend response');
-        }
-        
-        setUser(userData);
-        const dashboardRoute = getDashboardRoute(userData.role);
-        router.push(dashboardRoute);
-      } else {
-        console.error('Invalid response structure:', response);
-        throw new Error(response.message || 'Signup failed - invalid response');
-      }
+      await apiClient.signup(credentials);
+      // The API still sets session cookies on signup. They are useless until
+      // approval and would make every later page load fail with a 401.
+      await apiClient.logout();
+      setUser(null);
+      resetRunsState();
     } catch (error) {
       console.error('Signup error:', error);
       throw error;
