@@ -13,6 +13,7 @@ export enum AccountStatus {
 
 export interface User {
   id: string;
+  user_id?: number;
   email: string;
   phone?: string;
   role: UserRole;

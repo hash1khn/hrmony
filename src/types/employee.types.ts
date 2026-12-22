@@ -1,4 +1,5 @@
 import type { EmploymentStatus, EmploymentType, ProbationStatus, WorkModel } from "@/constants/employee.constant";
+import type { WorkProvince } from "@/constants/statutory.constant";
 import type { PackageKey } from "@/constants/payroll.constant";
 
 // Employee Types for Redux Store
@@ -38,6 +39,12 @@ export interface Employee {
   probation_end_date?: string | null;
   probation_status?: ProbationStatus | null;
   dob?: string;
+  leaving_date?: string;
+  work_province?: WorkProvince | null;
+  eobi_enrolled?: boolean;
+  eobi_number?: string | null;
+  social_security_enrolled?: boolean;
+  social_security_number?: string | null;
   leave_balances?: any[];
   employee_allowances?: any[];
   created_at?: string;
@@ -78,6 +85,12 @@ export interface UpdateEmployeeDto {
   department_id?: number | null;
   position?: string | null;
   hire_date?: string | null;
+  leaving_date?: string | null;
+  work_province?: WorkProvince | null;
+  eobi_enrolled?: boolean;
+  eobi_number?: string | null;
+  social_security_enrolled?: boolean;
+  social_security_number?: string | null;
   salary?: number;
   manager_id?: number | null;
   ismanager?: boolean;

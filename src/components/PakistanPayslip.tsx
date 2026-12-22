@@ -2,10 +2,10 @@
 
 import React from 'react';
 import { PayslipViewModel } from '@/types/payroll.types';
+import { formatDateOnlyRange } from '@/lib/dateUtils';
 
 interface PakistanPayslipProps {
   data: PayslipViewModel;
-  onDownload?: () => void;
 }
 
 function fmt(amount: number): string {
@@ -15,21 +15,20 @@ function fmt(amount: number): string {
   })}`;
 }
 
-export default function PakistanPayslip({ data, onDownload }: PakistanPayslipProps) {
+export default function PakistanPayslip({ data }: PakistanPayslipProps) {
   return (
     <div className="bg-white rounded-2xl shadow-lg overflow-hidden print:shadow-none print:rounded-none text-sm">
       {/* ── Section 1: Header ── */}
       <div className="bg-gradient-to-r from-blue-700 to-blue-900 text-white px-8 py-6 print:bg-blue-800">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-wide">{data.companyName}</h1>
-            <p className="text-blue-200 text-sm mt-1">Pay Slip</p>
+            <h1 className="text-2xl font-bold tracking-wide">{data.companyName || 'Pay Slip'}</h1>
+            {data.companyName && <p className="text-blue-200 text-sm mt-1">Pay Slip</p>}
           </div>
           <div className="text-right">
             <p className="text-lg font-semibold">{data.period}</p>
             <p className="text-blue-200 text-xs mt-0.5">
-              {new Date(data.periodStart).toLocaleDateString()} –{' '}
-              {new Date(data.periodEnd).toLocaleDateString()}
+              {formatDateOnlyRange(data.periodStart, data.periodEnd)}
             </p>
           </div>
         </div>
@@ -48,20 +47,19 @@ export default function PakistanPayslip({ data, onDownload }: PakistanPayslipPro
       </div>
 
       {/* ── Section 3: Attendance Summary ── */}
-      <div className="px-8 py-5 border-b border-gray-200">
-        <SectionHeading title="Attendance Summary" color="blue" />
-        <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-3">
-          <StatCard label="Total Days" value={data.attendanceSummary.totalDays} />
-          <StatCard label="Present" value={data.attendanceSummary.present} color="green" />
-          <StatCard label="Absent" value={data.attendanceSummary.absent} color="red" />
-          <StatCard label="Late" value={data.attendanceSummary.late} color="amber" />
-          <StatCard label="Half Day" value={data.attendanceSummary.halfDay} color="orange" />
-          <StatCard label="On Leave" value={data.attendanceSummary.onLeave} color="purple" />
-          <StatCard label="Paid Half Days" value={data.attendanceSummary.paidHalfDays} color="teal" />
-          <StatCard label="Paid Leaves" value={data.attendanceSummary.paidLeaves} color="green" />
-          <StatCard label="Unpaid Leaves" value={data.attendanceSummary.unpaidLeaves} color="red" />
+      {data.attendanceSummary && (
+        <div className="px-8 py-5 border-b border-gray-200">
+          <SectionHeading title="Attendance Summary" color="blue" />
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-3 mt-3">
+            <StatCard label="Total Days" value={data.attendanceSummary.totalDays} />
+            <StatCard label="Present" value={data.attendanceSummary.present} color="green" />
+            <StatCard label="Absent" value={data.attendanceSummary.absent} color="red" />
+            <StatCard label="Late" value={data.attendanceSummary.late} color="amber" />
+            <StatCard label="Half Day" value={data.attendanceSummary.halfDay} color="orange" />
+            <StatCard label="On Leave" value={data.attendanceSummary.onLeave} color="purple" />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── Section 4: Leave Balance ── */}
       {data.leaveBalances.length > 0 && (
@@ -168,6 +166,22 @@ export default function PakistanPayslip({ data, onDownload }: PakistanPayslipPro
           </div>
         </div>
       </div>
+
+      {/* ── Paid by the employer, not taken from the salary ── */}
+      {data.employerContributions.length > 0 && (
+        <div className="px-8 pb-6">
+          <SectionHeading title="Paid by your employer" color="teal" />
+          <div className="space-y-2 mt-3">
+            {data.employerContributions.map((c, i) => (
+              <div key={i} className="flex justify-between">
+                <span className="text-gray-700">{c.name}</span>
+                <span className="font-medium text-gray-900">{fmt(c.amount)}</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500 mt-2">Not deducted from your salary.</p>
+        </div>
+      )}
 
       {/* ── Section 8: Net Salary Banner ── */}
       <div className="mx-8 mb-6 rounded-xl bg-blue-50 border border-blue-200 px-6 py-4 flex items-center justify-between">

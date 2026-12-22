@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { apiClient } from "@/lib/api";
 import { componentValueLabel, DEDUCTION_SUFFIX } from "@/lib/pay-components";
 import { PayComponentLabel } from "@/components/payroll/PayComponentLabel";
@@ -29,7 +30,7 @@ type PickedComponent = SalaryStructureComponent["allowance"];
 const NO_STRUCTURE = "none";
 
 const CALCULATION_ORDER = [
-  "Basic salary (prorated for a mid-month joiner).",
+  "Basic salary (prorated for someone who joins or leaves mid-month).",
   "Medical and OPD from the employee package.",
   "Bonuses and other variable pay for the month.",
   "Attendance: overtime, absence, half-day and late.",
@@ -38,6 +39,7 @@ const CALCULATION_ORDER = [
   "Pay component earnings, structure order first, then individual ones; percentages use the basic from step 1.",
   "Loans and advances.",
   "Income tax on basic plus taxable earnings; overtime and bonuses are taxed as irregular income.",
+  "EOBI and social security for enrolled employees, on the salary up to the wage limit.",
   "Pay component deductions, reduced so net pay never goes below zero.",
 ];
 
@@ -165,6 +167,7 @@ interface SalaryStructuresCardProps {
 }
 
 export function SalaryStructuresCard({ allowances, employees }: SalaryStructuresCardProps) {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const [structures, setStructures] = useState<SalaryStructure[]>([]);
   const [loading, setLoading] = useState(false);
@@ -255,7 +258,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
   };
 
   const handleDelete = async (id: number, structureName: string) => {
-    if (!window.confirm(`Delete salary structure ${structureName}?`)) return;
+    if (!(await confirm({ title: `Delete salary structure ${structureName}?`, description: "This cannot be undone.", confirmLabel: "Delete structure" }))) return;
     try {
       setDeletingId(id);
       await apiClient.deleteSalaryStructure(id);

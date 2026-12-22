@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   Plus,
   Pencil,
   Trash2,
-  AlertTriangle,
-  Percent,
   Loader2,
   DollarSign,
   CreditCard,
@@ -48,13 +46,10 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import {
-  fetchTaxSlabs,
-  deleteTaxSlab as deleteTaxSlabThunk,
-  type TaxSlab,
-} from '@/store/slices/organizationSlice';
-import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
+import { ContributionRatesCard } from '@/components/payroll/ContributionRatesCard';
+import { TaxSlabsCard } from '@/components/payroll/TaxSlabsCard';
 import {
   fetchEmployeeBonuses,
   createBonus as createBonusThunk,
@@ -68,6 +63,7 @@ import {
 import { apiClient } from "@/lib/api";
 import { formatLoanEnd } from "@/lib/loan-end";
 import { fmtPKR } from "@/lib/format-pkr";
+import { toErrorMessage } from "@/lib/utils";
 import { PenaltyAssignmentsCard } from "@/components/payroll/PenaltyAssignmentsCard";
 import { PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
@@ -88,32 +84,6 @@ import type { Employee } from "@/types/employee.types";
 import { PayComponentModal } from "@/components/payroll/PayComponentModal";
 import { SalaryStructuresCard } from "@/components/payroll/SalaryStructuresCard";
 import { componentValueLabel, CUSTOM_AMOUNT_HINT, DEDUCTION_SUFFIX } from "@/lib/pay-components";
-
-// ─── overlap detection ────────────────────────────────────────────────────────
-function hasOverlap(slabs: TaxSlab[]): boolean {
-  if (slabs.length < 2) return false;
-  const sorted = [...slabs].sort((a, b) => Number(a.min_income) - Number(b.min_income));
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const cur = sorted[i];
-    const next = sorted[i + 1];
-    if ((cur.max_income == null ? Infinity : Number(cur.max_income)) > Number(next.min_income)) return true;
-  }
-  return false;
-}
-
-function fixedAmountJumps(slabs: TaxSlab[]): { id: number; min: number; fixed: number; expected: number }[] {
-  const sorted = [...slabs].sort((a, b) => Number(a.min_income) - Number(b.min_income));
-  const taxAt = (slab: TaxSlab, income: number) =>
-    Number(slab.fixed_amount ?? 0) + (Number(slab.tax_rate) / 100) * (income - Number(slab.min_income));
-  return sorted.flatMap((slab) => {
-    const min = Number(slab.min_income);
-    const covering = sorted.find((s) => min > Number(s.min_income) && (s.max_income == null || min <= Number(s.max_income)));
-    const below = sorted.filter((s) => s.max_income != null && Number(s.max_income) <= min).at(-1);
-    const expected = Math.round((covering ? taxAt(covering, min) : below ? taxAt(below, Number(below.max_income)) : 0) * 100) / 100;
-    const fixed = Number(slab.fixed_amount ?? 0);
-    return Math.abs(expected - fixed) >= 0.01 ? [{ id: slab.id, min, fixed, expected }] : [];
-  });
-}
 
 // ─── Loan Modal ───────────────────────────────────────────────────────────────
 interface LoanModalProps {
@@ -227,21 +197,9 @@ function LoanStatusBadge({ status }: { status: EmployeeLoan["status"] }) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function PayrollSettingsPage() {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-
-  // ── Tax Slabs from Redux ──────────────────────────────────────────────────
-  const taxSlabs = useAppSelector((state) => state.organization.taxSlabs) ?? [];
-  const taxLoading = useAppSelector((state) => state.organization.isLoading);
-
-  useEffect(() => {
-    dispatch(fetchTaxSlabs());
-  }, [dispatch]);
-  const [taxModalOpen, setTaxModalOpen] = useState(false);
-  const [editingSlab, setEditingSlab] = useState<TaxSlab | null>(null);
-  const [deletingTaxId, setDeletingTaxId] = useState<number | null>(null);
-  const overlap = useMemo(() => hasOverlap(taxSlabs), [taxSlabs]);
-  const jumps = fixedAmountJumps(taxSlabs);
 
   // ── Payroll Settings ───────────────────────────────────────────────────────
   const [settings, setSettings] = useState<OrgPayrollSettings | null>(null);
@@ -368,20 +326,6 @@ export default function PayrollSettingsPage() {
     }
   };
 
-  // ── Tax slab handlers ──────────────────────────────────────────────────────
-  const handleDeleteTax = async (id: number) => {
-    try {
-      setDeletingTaxId(id);
-      const result = await dispatch(deleteTaxSlabThunk(id));
-      if (deleteTaxSlabThunk.rejected.match(result)) throw new Error(result.payload as string);
-      toast({ title: "Tax slab deleted." });
-    } catch {
-      toast({ title: "Error", description: "Failed to delete tax slab.", variant: "destructive" });
-    } finally {
-      setDeletingTaxId(null);
-    }
-  };
-
   // ── Allowance handlers ─────────────────────────────────────────────────────
   const handleAllowanceSave = async (data: CreateAllowanceDto | UpdateAllowanceDto) => {
     try {
@@ -413,6 +357,7 @@ export default function PayrollSettingsPage() {
   };
 
   const handleDeleteAllowance = async (id: number) => {
+    if (!(await confirm({ title: "Delete this pay component?", description: "This cannot be undone.", confirmLabel: "Delete component" }))) return;
     try {
       setDeletingAllowanceId(id);
       await apiClient.deleteAllowance(id);
@@ -442,6 +387,7 @@ export default function PayrollSettingsPage() {
   };
 
   const handleCancelLoan = async (id: number) => {
+    if (!(await confirm({ title: "Cancel this loan?", description: "This cannot be undone.", confirmLabel: "Cancel loan", cancelLabel: "Keep loan" }))) return;
     try {
       setCancellingLoanId(id);
       await apiClient.cancelLoan(id);
@@ -484,10 +430,13 @@ export default function PayrollSettingsPage() {
   };
 
   const handleDeleteBonus = async (id: number) => {
+    if (!(await confirm({ title: "Delete this bonus?", description: "This cannot be undone.", confirmLabel: "Delete bonus" }))) return;
     try {
       setDeletingBonusId(id);
-      await dispatch(deleteBonusThunk(id));
+      await dispatch(deleteBonusThunk(id)).unwrap();
       toast({ title: "Bonus deleted." });
+    } catch (err: unknown) {
+      toast({ title: "Error", description: toErrorMessage(err, "Failed to delete bonus."), variant: "destructive" });
     } finally {
       setDeletingBonusId(null);
     }
@@ -550,10 +499,13 @@ export default function PayrollSettingsPage() {
   };
 
   const handleRevokeAllowance = async (id: number) => {
+    if (!(await confirm({ title: "Revoke this allowance?", description: "The employee stops receiving it.", confirmLabel: "Revoke allowance" }))) return;
     try {
       setRevokingId(id);
-      await dispatch(revokeAllowanceThunk(id));
+      await dispatch(revokeAllowanceThunk(id)).unwrap();
       toast({ title: "Allowance revoked." });
+    } catch (err: unknown) {
+      toast({ title: "Error", description: toErrorMessage(err, "Failed to revoke allowance."), variant: "destructive" });
     } finally {
       setRevokingId(null);
     }
@@ -777,104 +729,10 @@ export default function PayrollSettingsPage() {
 
       {/* ── Section 2: Tax Slabs ─────────────────────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.4 }}>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <Percent className="h-5 w-5 text-purple-600" />
-              </div>
-              <div>
-                <CardTitle className="text-xl">Tax Slabs</CardTitle>
-                <CardDescription>Configure income tax brackets used in payroll calculation</CardDescription>
-              </div>
-            </div>
-            <Button size="sm" onClick={() => { setEditingSlab(null); setTaxModalOpen(true); }}>
-              <Plus className="mr-2 h-4 w-4" /> Add Tax Slab
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {overlap && (
-              <div className="flex items-start gap-3 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-yellow-800">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" />
-                <p className="text-sm font-medium">
-                  Overlapping tax slabs detected. This may cause incorrect tax calculations.
-                </p>
-              </div>
-            )}
-            {jumps.map((jump) => (
-              <div key={jump.id} className="flex items-start gap-3 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-yellow-800">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-600" />
-                <p className="text-sm font-medium">
-                  The slab from PKR {jump.min.toLocaleString()} has a fixed amount of PKR {jump.fixed.toLocaleString()}, but the slab below reaches PKR {jump.expected.toLocaleString()} there. Update its fixed amount so tax does not jump at this boundary.
-                </p>
-              </div>
-            ))}
-            {taxLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : taxSlabs.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-                <Percent className="h-10 w-10 mb-3 opacity-30" />
-                <p className="font-medium">No tax slabs configured yet</p>
-                <p className="text-sm mt-1">Add income tax brackets to enable automatic tax deduction in payroll.</p>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Min Income (PKR)</TableHead>
-                    <TableHead>Max Income (PKR)</TableHead>
-                    <TableHead>Fixed Amount (PKR)</TableHead>
-                    <TableHead>Tax Rate (%)</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {[...taxSlabs]
-                    .sort((a, b) => Number(a.min_income) - Number(b.min_income))
-                    .map((slab) => (
-                      <TableRow key={slab.id}>
-                        <TableCell className="font-medium">
-                          {Number(slab.min_income).toLocaleString()}
-                        </TableCell>
-                        <TableCell>
-                          {slab.max_income != null
-                            ? Number(slab.max_income).toLocaleString()
-                            : <span className="text-muted-foreground italic">No limit</span>}
-                        </TableCell>
-                        <TableCell>{Number(slab.fixed_amount ?? 0).toLocaleString()}</TableCell>
-                        <TableCell>{Number(slab.tax_rate)}%</TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button
-                              variant="ghost" size="icon" className="h-8 w-8"
-                              aria-label={`Edit tax slab from ${Number(slab.min_income).toLocaleString()}`}
-                              onClick={() => { setEditingSlab(slab); setTaxModalOpen(true); }}
-                            >
-                              <Pencil className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                            <Button
-                              variant="ghost" size="icon"
-                              className="h-8 w-8 text-destructive hover:text-destructive"
-                              aria-label={`Delete tax slab from ${Number(slab.min_income).toLocaleString()}`}
-                              onClick={() => handleDeleteTax(slab.id)}
-                              disabled={deletingTaxId === slab.id}
-                            >
-                              {deletingTaxId === slab.id
-                                ? <Loader2 className="h-4 w-4 animate-spin" />
-                                : <Trash2 className="h-4 w-4" />}
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+        <TaxSlabsCard />
       </motion.div>
+
+      <ContributionRatesCard />
 
       {/* ── Section 3: Loans & Advances ──────────────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.4 }}>
@@ -1166,7 +1024,6 @@ export default function PayrollSettingsPage() {
       </motion.div>
 
       {/* ── Modals ───────────────────────────────────────────────────────── */}
-      <TaxSlabFormDialog open={taxModalOpen} editing={editingSlab} onOpenChange={setTaxModalOpen} />
       <PayComponentModal
         open={allowanceModalOpen}
         editing={editingAllowance}
