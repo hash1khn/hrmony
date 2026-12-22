@@ -76,6 +76,7 @@ import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { format } from 'date-fns';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import {
   fetchPayrolls,
   createPayroll as createPayrollThunk,
@@ -155,6 +156,7 @@ export default function AdminPayroll() {
   const { toast } = useToast();
 
   // Process Payroll Form State (aligned with schema)
+  const submitLock = useSubmitLock();
   const [processPayrollForm, setProcessPayrollForm] = useState({
     employee_id: "",
     period_year: String(new Date().getFullYear()),
@@ -1693,9 +1695,10 @@ export default function AdminPayroll() {
             </Button>
             <Button 
               className={theme.primary} 
-              onClick={handleProcessPayrollSubmit}
+              onClick={() => submitLock.run(handleProcessPayrollSubmit)}
+              disabled={submitLock.pending}
             >
-              Process Payroll
+              {submitLock.pending ? 'Processing...' : 'Process Payroll'}
             </Button>
           </DialogFooter>
         </DialogContent>

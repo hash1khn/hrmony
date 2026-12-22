@@ -45,6 +45,7 @@ import {
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { ticketFormError } from '@/lib/ticketForm';
 import {
   fetchMyTickets,
@@ -84,6 +85,7 @@ export default function EmployeeTickets() {
   const pagination = useAppSelector(state => state.tickets.myPagination);
 
   // UI state
+  const submitLock = useSubmitLock();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -505,7 +507,7 @@ export default function EmployeeTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button className={themeClasses.primaryButton} disabled={isLoading || questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
+            <Button className={themeClasses.primaryButton} disabled={submitLock.pending || isLoading || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>
@@ -651,7 +653,7 @@ export default function EmployeeTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowEditModal(false)}>Cancel</Button>
-            <Button className={themeClasses.primaryButton} onClick={handleUpdateTicket}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
+            <Button className={themeClasses.primaryButton} onClick={() => submitLock.run(handleUpdateTicket)} disabled={submitLock.pending}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

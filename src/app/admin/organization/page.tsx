@@ -19,6 +19,7 @@ import { useConfirm } from '@/components/ui/confirm-provider';
 import { useShifts } from '@/hooks/useShifts';
 import { Department, CreateDepartmentDto, UpdateDepartmentDto } from '@/types/department.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { fetchLeaveTypes, fetchLeavePolicies, deleteLeaveType as deleteLeaveTypeThunk, deleteLeavePolicy as deleteLeavePolicyThunk } from '@/store/slices/leaveSlice';
 import {
   fetchDepartments,
@@ -162,6 +163,7 @@ export default function OrganizationSetup() {
   } = useShifts(shiftsQuery);
 
 
+  const submitLock = useSubmitLock();
   const [showAddLeaveTypeModal, setShowAddLeaveTypeModal] = useState(false);
   const [showAddPolicyModal, setShowAddPolicyModal] = useState(false);
   const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);
@@ -1724,7 +1726,7 @@ export default function OrganizationSetup() {
             <Button variant="outline" onClick={() => setShowAddDepartment(false)}>
               Cancel
             </Button>
-            <Button onClick={handleAddDepartment} disabled={departmentsLoading}>
+            <Button onClick={() => submitLock.run(handleAddDepartment)} disabled={submitLock.pending || departmentsLoading}>
               {departmentsLoading ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
@@ -1778,7 +1780,7 @@ export default function OrganizationSetup() {
             <Button variant="outline" onClick={() => setShowEditDepartment(false)}>
               Cancel
             </Button>
-            <Button onClick={handleUpdateDepartment} disabled={departmentsLoading}>
+            <Button onClick={() => submitLock.run(handleUpdateDepartment)} disabled={submitLock.pending || departmentsLoading}>
               {departmentsLoading ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
