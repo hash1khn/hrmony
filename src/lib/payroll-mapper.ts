@@ -237,7 +237,7 @@ export function mapToPayslipViewModel(
   };
 
   return {
-    companyName: 'HRMony',
+    companyName: payroll.organizationName ?? '',
     period: period.label,
     periodStart: period.start,
     periodEnd: period.end,

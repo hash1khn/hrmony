@@ -99,6 +99,10 @@ describe("mapToPayslipViewModel", () => {
     expect(vm.leaveBalances).toEqual([{ leaveType: "Annual", entitled: 16, used: 3.5, remaining: 12.5 }]);
   });
 
+  it("shows the company the employee works for", () => {
+    expect(mapToPayslipViewModel({ ...payroll, organizationName: "Acme Ltd" }, employee).companyName).toBe("Acme Ltd");
+  });
+
   it("shows employer contributions apart from the deductions", () => {
     const line = { id: 99, payroll_id: 1, type: "employer_contribution" as const, code: "EOBI_EMPLOYER", name: "EOBI (employer)", amount: 2000, sort_order: 99 };
     const before = mapToPayslipViewModel(payroll, employee);

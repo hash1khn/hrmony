@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { motion } from "framer-motion";
 import { 
@@ -93,6 +93,8 @@ import {
 } from '@/store/slices/payrollSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, PayrollRunResult, CalculatePayrollDto } from '@/types/payroll.types';
+import PrintPayslipButton from '@/components/payroll/PrintPayslipButton';
+import RunExportMenuItems from '@/components/payroll/RunExportMenuItems';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
 import { SELF_RELEASE_NOTE, canReleaseRun, isSelfRelease, releaseBlockedLabel } from '@/lib/payroll-approval';
 import {
@@ -102,7 +104,7 @@ import {
   hasRunsListMessage,
   usePayrollRunsList,
 } from '@/components/payroll/PayrollRunsListControls';
-import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, payrollPeriod, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { IncompleteRunBadge, RunFailuresDialog } from '@/components/payroll/RunFailures';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
@@ -113,6 +115,7 @@ const RUN_ROW_STATUS_HINT = 'Part of a payroll run: use Release and Mark as Paid
 
 export default function AdminPayroll() {
   const { user } = useAuth();
+  const payslipRef = useRef<HTMLDivElement>(null);
   const { theme, themeClasses, cssVariables } = useTheme();
   const dispatch = useAppDispatch();
   const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
@@ -1305,6 +1308,7 @@ export default function AdminPayroll() {
                                     <Undo2 className="mr-2 h-4 w-4" /> {revertLabel(run.status)}
                                   </DropdownMenuItem>
                                 )}
+                                <RunExportMenuItems run={run} />
                                 {canCancelRun(run) && (
                                   <>
                                     <DropdownMenuSeparator />
@@ -1783,7 +1787,7 @@ export default function AdminPayroll() {
             </div>
           ) : payslipRecord ? (
             <>
-              <div id="payslip-print-area">
+              <div ref={payslipRef}>
                 <PakistanPayslip
                   data={mapToPayslipViewModel(
                     payslipRecord,
@@ -1802,10 +1806,13 @@ export default function AdminPayroll() {
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <Button variant="outline" onClick={() => setShowPayslipModal(false)}>Close</Button>
-                <Button onClick={() => window.print()}>
-                  <Printer className="w-4 h-4 mr-2" />
-                  Print / Download PDF
-                </Button>
+                <PrintPayslipButton
+                  target={payslipRef}
+                  payslip={{
+                    employeeName: payslipSourcePayroll?.employeeName ?? 'Employee',
+                    period: payrollPeriod(payslipRecord).label,
+                  }}
+                />
               </div>
             </>
           ) : (

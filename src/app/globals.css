@@ -538,3 +538,20 @@
   .text-2xl { font-size: 1.25rem; line-height: 1.75rem; }
   .text-3xl { font-size: 1.5rem; line-height: 2rem; }
 }
+
+/* Printing one element on its own: see src/lib/print-element.ts */
+.print-root {
+  display: none;
+}
+
+@media print {
+  body:has(> .print-root) > :not(.print-root) {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

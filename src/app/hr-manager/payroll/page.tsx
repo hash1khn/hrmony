@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from "framer-motion";
 import {
+  Download,
   Plus,
   ArrowLeft,
   Eye,
@@ -77,6 +78,8 @@ import {
 } from '@/lib/payroll-approval';
 import { RUN_STATUS_LABELS, canCancelRun, isRunIncomplete, mapToPayslipViewModel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
+import PrintPayslipButton from '@/components/payroll/PrintPayslipButton';
+import RunExportMenuItems from '@/components/payroll/RunExportMenuItems';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { IncompleteRunBadge, RunFailuresAlert } from '@/components/payroll/RunFailures';
 import {
@@ -295,6 +298,7 @@ interface PayslipModalProps {
 }
 
 function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
+  const payslipRef = useRef<HTMLDivElement>(null);
   const [payslipData, setPayslipData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
@@ -325,7 +329,12 @@ function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
         ) : payslip ? (
-          <PakistanPayslip data={payslip} />
+          <>
+            <div ref={payslipRef}>
+              <PakistanPayslip data={payslip} />
+            </div>
+            <PrintPayslipButton target={payslipRef} payslip={payslip} className="ml-auto" />
+          </>
         ) : (
           <p className="text-center text-muted-foreground py-8">Could not load payslip data.</p>
         )}
@@ -397,6 +406,14 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
               {actionLoading === 'paid' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Mark as Paid
             </Button>
+          )}
+          {(run.status === 'released' || run.status === 'paid') && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline"><Download className="mr-2 h-4 w-4" /> Download</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end"><RunExportMenuItems run={run} /></DropdownMenuContent>
+            </DropdownMenu>
           )}
           {canCancelRun(run) && (
             <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive"

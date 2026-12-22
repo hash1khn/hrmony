@@ -6,7 +6,6 @@ import { formatDateOnlyRange } from '@/lib/dateUtils';
 
 interface PakistanPayslipProps {
   data: PayslipViewModel;
-  onDownload?: () => void;
 }
 
 function fmt(amount: number): string {
@@ -16,15 +15,15 @@ function fmt(amount: number): string {
   })}`;
 }
 
-export default function PakistanPayslip({ data, onDownload }: PakistanPayslipProps) {
+export default function PakistanPayslip({ data }: PakistanPayslipProps) {
   return (
     <div className="bg-white rounded-2xl shadow-lg overflow-hidden print:shadow-none print:rounded-none text-sm">
       {/* ── Section 1: Header ── */}
       <div className="bg-gradient-to-r from-blue-700 to-blue-900 text-white px-8 py-6 print:bg-blue-800">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-wide">{data.companyName}</h1>
-            <p className="text-blue-200 text-sm mt-1">Pay Slip</p>
+            <h1 className="text-2xl font-bold tracking-wide">{data.companyName || 'Pay Slip'}</h1>
+            {data.companyName && <p className="text-blue-200 text-sm mt-1">Pay Slip</p>}
           </div>
           <div className="text-right">
             <p className="text-lg font-semibold">{data.period}</p>

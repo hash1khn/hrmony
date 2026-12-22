@@ -121,6 +121,7 @@ export interface Payroll {
   status: PayrollStatus;
   notes: string | null;
   processed_by: number | null;
+  organizationName?: string | null;
   payroll_run_id?: number | null;
   created_at: string;
   // Joined fields from backend

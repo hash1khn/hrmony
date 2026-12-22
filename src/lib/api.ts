@@ -112,6 +112,7 @@ import {
   ContributionRate,
   SaveContributionRateDto,
 } from "@/types/payroll.types";
+import type { RunExportKind } from "@/lib/payroll-exports";
 import type { TaxSlabTemplate } from "@/store/slices/organizationSlice";
 import {
   Job,
@@ -2390,9 +2391,20 @@ export class ApiClient {
     query?: Record<string, string | number | undefined>,
   ): Promise<void> {
     const qs = this.buildReportQuery({ ...(query || {}), format });
-    const base = this.getBaseUrl().replace(/\/$/, '');
-    const path = `/reports/${type}/export${qs}`;
-    const url = `${base}${path}`;
+    await this.downloadFile(`/reports/${type}/export${qs}`, `${type}-report.${format}`, 'Failed to export report');
+  }
+
+  /** The name is built here too: browsers hide the server's file name from other origins. */
+  async downloadRunExport(run: Pick<PayrollRun, "id" | "year" | "month">, kind: RunExportKind): Promise<void> {
+    await this.downloadFile(
+      `/payroll/runs/${run.id}/export/${kind}`,
+      `payroll-${run.year}-${String(run.month).padStart(2, '0')}-${kind}.xlsx`,
+      'Failed to download the file',
+    );
+  }
+
+  private async downloadFile(path: string, fallbackName: string, failure: string): Promise<void> {
+    const url = `${this.getBaseUrl().replace(/\/$/, '')}${path}`;
 
     const doFetch = async (isRetry = false): Promise<Response> => {
       const res = await fetch(url, { method: 'GET', credentials: 'include' });
@@ -2406,7 +2418,7 @@ export class ApiClient {
 
     const response = await doFetch();
     if (!response.ok) {
-      let message = `Failed to export report (${response.status})`;
+      let message = `${failure} (${response.status})`;
       try {
         const data = await response.json();
         if (Array.isArray(data?.message)) message = data.message.join(', ');
@@ -2420,7 +2432,7 @@ export class ApiClient {
     const blob = await response.blob();
     const disposition = response.headers.get('content-disposition') || '';
     const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";\n]+)/i);
-    const filename = match ? decodeURIComponent(match[1].replace(/"/g, '').trim()) : `${type}-report.${format}`;
+    const filename = match ? decodeURIComponent(match[1].replace(/"/g, '').trim()) : fallbackName;
 
     const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -9,7 +9,6 @@ import {
   Wallet,
   Calendar,
   ChevronRight,
-  Printer,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,6 +21,7 @@ import { PayrollWithDetails, PayslipViewModel } from '@/types/payroll.types';
 import { mapToPayslipViewModel, payrollGross, payrollPeriod } from '@/lib/payroll-mapper';
 import { apiClient } from '@/lib/api';
 import { AttendanceViewType } from '@/types/attendance.types';
+import PrintPayslipButton from '@/components/payroll/PrintPayslipButton';
 import PakistanPayslip from '@/components/PakistanPayslip';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -65,6 +65,7 @@ export default function EmployeePayrollPage() {
   const [selectedPayrollId, setSelectedPayrollId] = useState<number | null>(null);
   const [selectedPayroll, setSelectedPayroll] = useState<PayrollWithDetails | null>(null);
   const [payslipVM, setPayslipVM] = useState<PayslipViewModel | null>(null);
+  const payslipRef = useRef<HTMLDivElement>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   const handleViewPayslip = async (id: number) => {
@@ -132,15 +133,7 @@ export default function EmployeePayrollPage() {
             Back to Payslips
           </Button>
           {payslipVM && !detailLoading && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => window.print()}
-              className={`gap-1 ml-auto print:hidden ${themeClasses.secondaryButton}`}
-            >
-              <Printer className="w-4 h-4" />
-              Print
-            </Button>
+            <PrintPayslipButton target={payslipRef} payslip={payslipVM} className={`ml-auto ${themeClasses.secondaryButton}`} />
           )}
         </div>
 
@@ -155,7 +148,9 @@ export default function EmployeePayrollPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <PakistanPayslip data={payslipVM} />
+            <div ref={payslipRef}>
+              <PakistanPayslip data={payslipVM} />
+            </div>
           </motion.div>
         ) : (
           <Card className={`frosted-glass ${themeClasses.gradientCard} rounded-2xl border border-white/20 shadow-xl`}>
