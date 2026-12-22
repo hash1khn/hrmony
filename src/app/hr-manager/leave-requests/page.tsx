@@ -67,8 +67,9 @@ import { useTheme } from '@/hooks/useTheme';
 import { useHrLeaves, leaveRowDays } from '@/hooks/useHrLeaves';
 import { halfDayEndDate, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
-import type { HrLeaveRequestRow } from '@/types/leave.types';
+import type { HrLeaveRequestRow, LeaveReportQuery } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { apiClient } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchLeaveTypes, fetchLeaveBalances, updateLeaveBalance as updateLeaveBalanceThunk, fetchLeaveReport, clearOrgLeaveBalances, submitLeaveRequest } from '@/store/slices/leaveSlice';
@@ -93,10 +94,13 @@ function leaveBalanceRemainingDays(bal: {
   return Math.max(0, alloc - used);
 }
 
+const REPORT_PAGE_SIZE = 25;
+
 export default function HRManagerLeaveRequests() {
   const { themeClasses, cssVariables, role } = useTheme();
   const searchParams = useSearchParams();
   const isAdminConsole = role === "admin";
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
@@ -181,7 +185,7 @@ export default function HRManagerLeaveRequests() {
   }, [dispatch, role]);
 
   React.useEffect(() => {
-    dispatch(fetchLeaveReport({ year: new Date().getFullYear() }));
+    dispatch(fetchLeaveReport({ year: new Date().getFullYear(), limit: REPORT_PAGE_SIZE }));
   }, [dispatch]);
 
   React.useEffect(() => {
@@ -264,6 +268,12 @@ export default function HRManagerLeaveRequests() {
       balanceYear,
     );
   }, [balanceEmployeeId, leaveTypes, leaveBalances, balanceYear]);
+
+  const [reportQuery, setReportQuery] = useState<LeaveReportQuery>({
+    year: new Date().getFullYear(),
+    limit: REPORT_PAGE_SIZE,
+  });
+  const reportPagination = (leaveReport as { pagination?: { page: number; pages: number } | null } | null)?.pagination;
 
   const leaveReportRows = useMemo(() => {
     if (!leaveReport || typeof leaveReport !== "object") return [];
@@ -390,15 +400,8 @@ export default function HRManagerLeaveRequests() {
       });
       return;
     }
-    const q: {
-      year?: number;
-      month?: number;
-      department_id?: number;
-      employee_id?: number;
-      leave_type_id?: number;
-      from?: string;
-      to?: string;
-    } = {
+    const q: LeaveReportQuery = {
+      limit: REPORT_PAGE_SIZE,
       year: reportYear,
       month: reportMonth,
       department_id: reportDeptId ? Number(reportDeptId) : undefined,
@@ -409,7 +412,13 @@ export default function HRManagerLeaveRequests() {
       q.from = reportFrom;
       q.to = reportTo;
     }
+    setReportQuery(q);
     void dispatch(fetchLeaveReport(q));
+  };
+
+  // Pages the report that is on screen, not filters changed since it was generated.
+  const goToReportPage = (nextPage: number) => {
+    void dispatch(fetchLeaveReport({ ...reportQuery, page: nextPage }));
   };
 
   const submitApprove = async () => {
@@ -462,6 +471,7 @@ export default function HRManagerLeaveRequests() {
 
   const handleCancelLeaveForUser = async (request: HrLeaveRequestRow) => {
     if (request.statusRaw !== "pending") return;
+    if (!(await confirm({ title: `Cancel the leave request from ${request.name}?`, description: "This cannot be undone.", confirmLabel: "Cancel request", cancelLabel: "Keep request" }))) return;
     try {
       setActionLoading(true);
       await apiClient.cancelLeave(request.id);
@@ -1276,6 +1286,33 @@ export default function HRManagerLeaveRequests() {
                       )}
                     </TableBody>
                   </Table>
+                  {reportPagination && reportPagination.pages > 1 && (
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={reportPagination.page <= 1 || leaveReportLoading}
+                        onClick={() => goToReportPage(reportPagination.page - 1)}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                        Previous
+                      </Button>
+                      <span className="px-2 text-sm text-muted-foreground">
+                        Page {reportPagination.page} / {reportPagination.pages}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={reportPagination.page >= reportPagination.pages || leaveReportLoading}
+                        onClick={() => goToReportPage(reportPagination.page + 1)}
+                      >
+                        Next
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>

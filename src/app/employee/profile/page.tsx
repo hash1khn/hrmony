@@ -47,6 +47,7 @@ import { fetchMyPayrolls } from '@/store/slices/payrollSlice';
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { fetchMyLeaveBalances, fetchMyLeaves } from '@/store/slices/leaveSlice';
 import { apiClient } from '@/lib/api';
+import { payrollGross, payrollPeriod } from '@/lib/payroll-mapper';
 import { useToast } from '@/components/ui/use-toast';
 import { NotificationPreferencesCard } from '@/components/settings/NotificationPreferencesCard';
 import { NOTIFICATION_CATEGORIES } from '@/types/notification.types';
@@ -136,11 +137,11 @@ function exportProfileText(emp: Employee, balances: any[], latest: any) {
     }),
   ];
   if (latest) {
-    const period = new Date(latest.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const period = payrollPeriod(latest).label;
     lines.push(
       ``,
       `── Latest Payroll (${period}) ──────────────`,
-      `Gross Salary    : PKR ${Number(latest.gross_salary ?? 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
+      `Gross Salary    : PKR ${payrollGross(latest).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
       `Total Deductions: PKR ${Number(latest.total_deductions ?? latest.deductions ?? 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
       `Net Salary      : PKR ${Number(latest.net_salary ?? 0).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`,
     );
@@ -552,12 +553,12 @@ export default function EmployeeProfilePage() {
             ) : (
               <>
                 <p className="text-xs text-muted-foreground mb-4 font-medium">
-                  Latest: {new Date(latestPayroll.period_start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                  Latest: {payrollPeriod(latestPayroll).label}
                 </p>
                 <div className="space-y-3">
                   <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
                     <span className="text-sm text-muted-foreground">Gross Salary</span>
-                    <span className="text-sm font-semibold text-foreground">{fmtPKR(latestPayroll.gross_salary)}</span>
+                    <span className="text-sm font-semibold text-foreground">{fmtPKR(payrollGross(latestPayroll))}</span>
                   </div>
                   <div className="flex justify-between items-center p-3 rounded-2xl bg-red-50/60 border border-red-100">
                     <span className="text-sm text-muted-foreground">Deductions</span>

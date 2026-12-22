@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, Ticket, Megaphone, X, Loader2 } from "lucide-react";
+import { Bell, CalendarDays, CheckCheck, Ticket, Megaphone, X, Loader2, Wallet } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -13,38 +13,9 @@ import {
   markAllNotificationsRead,
 } from "@/store/slices/notificationsSlice";
 import { useTheme } from "@/hooks/useTheme";
+import { resolveNotificationLink } from "@/lib/notification-link";
 import { NOTIFICATION_SOURCE_KIND } from "@/types/notification.types";
 import type { Notification } from "@/types/notification.types";
-
-// ─── deep-link helpers ───────────────────────────────────────────────────────
-
-function resolveLink(notif: Notification, role: string): string {
-  const kind = notif.source_kind;
-  const id = notif.source_id;
-
-  if (kind === NOTIFICATION_SOURCE_KIND.TICKET && id) {
-    switch (role) {
-      case "admin":       return `/admin/tickets`;
-      case "hr_manager":  return `/hr-manager/tickets`;
-      default:            return `/employee/tickets`;
-    }
-  }
-  if (kind === NOTIFICATION_SOURCE_KIND.ANNOUNCEMENT && id) {
-    switch (role) {
-      case "admin":       return `/admin`;
-      case "hr_manager":  return `/hr-manager`;
-      default:            return `/employee`;
-    }
-  }
-  if (
-    kind === NOTIFICATION_SOURCE_KIND.EMPLOYEE &&
-    id &&
-    (role === "admin" || role === "hr_manager")
-  ) {
-    return `/hr-manager/employees/${id}`;
-  }
-  return "/";
-}
 
 function timeAgo(iso: string): string {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -55,16 +26,19 @@ function timeAgo(iso: string): string {
 }
 
 function NotifIcon({ kind }: { kind?: string | null }) {
-  if (kind === NOTIFICATION_SOURCE_KIND.TICKET) {
-    return (
-      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[hsl(var(--theme-accent))]/20 to-[hsl(var(--theme-primary))]/10 flex items-center justify-center flex-shrink-0">
-        <Ticket className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
-      </div>
-    );
-  }
+  const icons: Record<string, typeof Megaphone> = {
+    [NOTIFICATION_SOURCE_KIND.TICKET]: Ticket,
+    [NOTIFICATION_SOURCE_KIND.LEAVE]: CalendarDays,
+    [NOTIFICATION_SOURCE_KIND.PAYROLL_RUN]: Wallet,
+  };
+  const Icon = icons[kind ?? ""] ?? Megaphone;
+  const gradient =
+    Icon === Megaphone
+      ? "from-[hsl(var(--theme-primary))]/20 to-[hsl(var(--theme-accent))]/10"
+      : "from-[hsl(var(--theme-accent))]/20 to-[hsl(var(--theme-primary))]/10";
   return (
-    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[hsl(var(--theme-primary))]/20 to-[hsl(var(--theme-accent))]/10 flex items-center justify-center flex-shrink-0">
-      <Megaphone className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
+    <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0`}>
+      <Icon className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
     </div>
   );
 }
@@ -133,7 +107,7 @@ export default function NotificationBell({ className = "", buttonClassName = "",
         await dispatch(markNotificationRead(notif.id));
       }
       setOpen(false);
-      router.push(resolveLink(notif, role ?? ""));
+      router.push(resolveNotificationLink(notif, role ?? ""));
     },
     [dispatch, router, role],
   );

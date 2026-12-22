@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,43 @@ const eyeButtonClass =
   "absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-[#5f7079] hover:text-[#0e1a20] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5f7a]";
 const linkClass = "rounded-sm font-bold text-[#1f5f7a] underline underline-offset-4 hover:text-[#0e1a20]";
 
+function AwaitingApproval({ organization, email }: { organization: string; email: string }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // The form this replaces is long: bring the message into view and announce it.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    panelRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <AuthShell
+      image="/images/landing/auth-signup.jpg"
+      imageAlt="A smiling employee working at a laptop in a colorful office"
+      tagline="Set up HR for your whole team in one afternoon."
+      title="Awaiting approval"
+      subtitle="Your account is created. We review every new organization before it opens."
+    >
+      <div ref={panelRef} tabIndex={-1} className="space-y-6 outline-none">
+        <p className="text-[16px] leading-relaxed text-[#2c3d46]">
+          <strong className="text-[#0e1a20]">{organization}</strong> is waiting for approval. Once it is approved, sign in
+          with <strong className="break-words text-[#0e1a20]">{email}</strong> and the password you just chose.
+        </p>
+        <Button asChild className={authButtonClass}>
+          <Link href="/login">Go to sign in</Link>
+        </Button>
+        <p className="text-[15px] text-[#2c3d46]">
+          <Link href="/" className={linkClass}>
+            Back to the home page
+          </Link>
+        </p>
+      </div>
+    </AuthShell>
+  );
+}
+
 export default function SignUpPage() {
+  const [submitted, setSubmitted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string>("");
@@ -65,8 +101,14 @@ export default function SignUpPage() {
 
     if (!result.success) {
       setError(result.error || "Signup failed. Please try again.");
+      return;
     }
+    setSubmitted(true);
   };
+
+  if (submitted) {
+    return <AwaitingApproval organization={formData.organization.trim()} email={formData.email.trim()} />;
+  }
 
   return (
     <AuthShell
@@ -172,7 +214,7 @@ export default function SignUpPage() {
               value={formData.organization}
               onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
               className={authInputClass}
-              // required
+              required
             />
           </div>
         </div>
