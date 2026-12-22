@@ -126,6 +126,7 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
     pendingStages: Array.isArray(leave.pending_stages)
       ? (leave.pending_stages as string[])
       : [],
+    approvalRule: leave.approval_rule === "any" || leave.approval_rule === "all" ? leave.approval_rule : null,
   };
 }
 

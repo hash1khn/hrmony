@@ -113,8 +113,11 @@ export function TeamLeaveApprovalsPanel({ refreshSignal = 0, onDecided }: { refr
 
   const { rows, pagination, isLoading, error, refetch } = useHrLeaves(leaveQuery);
 
+  const seenSignal = React.useRef(refreshSignal);
   React.useEffect(() => {
-    if (refreshSignal > 0) void refetch();
+    if (refreshSignal === seenSignal.current) return;
+    seenSignal.current = refreshSignal;
+    void refetch();
   }, [refreshSignal, refetch]);
 
   React.useEffect(() => {

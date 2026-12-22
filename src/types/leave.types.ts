@@ -1,4 +1,5 @@
 import type { LeaveHalfDaySession } from "@/lib/leaveHalfDay";
+import type { LeaveDepartmentRule } from "@/types/approval.types";
 
 // Leave Type Types
 export interface LeaveType {
@@ -133,5 +134,6 @@ export interface HrLeaveRequestRow {
   approvedByHr: boolean;
   approvedByDepartmentHead: boolean;
   pendingStages: string[];
+  approvalRule: LeaveDepartmentRule | null;
 }
 

@@ -23,6 +23,10 @@ export function DepartmentApprovalsList({ onDecided, refreshSignal = 0 }: { onDe
     void load();
   }, [refreshSignal, load]);
 
+  useEffect(() => {
+    if (decision && !items.some((item) => item.id === decision.item.id)) setDecision(null);
+  }, [decision, items]);
+
   if (!error && items.length === 0) return null;
 
   return (

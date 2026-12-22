@@ -8,10 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
+import { ESCALATION_DAYS_MAX, ESCALATION_DAYS_MIN, parseEscalationDays } from "@/lib/leaveStages";
 import type { LeaveApprovalSettings, LeaveDepartmentRule } from "@/types/approval.types";
-
-const DAYS_MIN = 1;
-const DAYS_MAX = 60;
 
 export function LeaveApprovalSettingsCard() {
   const { toast } = useToast();
@@ -49,10 +47,7 @@ export function LeaveApprovalSettingsCard() {
     void load();
   }, [load]);
 
-  const daysText = days.trim();
-  const daysNumber = daysText === "" ? null : Number(daysText);
-  const daysInvalid =
-    daysNumber !== null && (!/^\d+$/.test(daysText) || daysNumber < DAYS_MIN || daysNumber > DAYS_MAX);
+  const { days: daysNumber, invalid: daysInvalid } = parseEscalationDays(days);
 
   const unchanged =
     saved !== null &&
@@ -136,7 +131,7 @@ export function LeaveApprovalSettingsCard() {
               this many days after it was made or edited, or after the escalation days were last changed, whichever is later.
             </p>
             {daysInvalid && (
-              <p role="alert" className="text-sm text-destructive">Enter a whole number from {DAYS_MIN} to {DAYS_MAX}.</p>
+              <p role="alert" className="text-sm text-destructive">Enter a whole number from {ESCALATION_DAYS_MIN} to {ESCALATION_DAYS_MAX}.</p>
             )}
           </div>
 

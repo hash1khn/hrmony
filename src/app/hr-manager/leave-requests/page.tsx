@@ -80,9 +80,8 @@ import { isEmployeeUserRole } from '@/lib/attendanceScope';
 import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
 import { EmployeeLeaveOverridesCard } from '@/components/leave/EmployeeLeaveOverridesCard';
 import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
-import { showDepartmentHead } from '@/lib/leaveStages';
+import { showDepartmentHead, waitingOnLabel } from '@/lib/leaveStages';
 import { DepartmentHeadStageBadge, ManagerStageBadge } from '@/components/leave/LeaveStageBadges';
-import { stageLabel } from '@/lib/approvals';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
 import { cn } from '@/lib/utils';
@@ -1690,7 +1689,7 @@ export default function HRManagerLeaveRequests() {
                 </div>
                 {selectedRequest.pendingStages.some((stage) => stage !== "hr") && (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mt-1">
-                    Still waiting on: {selectedRequest.pendingStages.filter((stage) => stage !== "hr").map(stageLabel).join(", ")}. The leave is approved once every required stage is approved. If department approval has been escalated to HR, your approval also completes it.
+                    Still waiting on: {waitingOnLabel(selectedRequest)}. The leave is approved once every required stage is approved. If department approval has been escalated to HR, your approval also completes it.
                   </p>
                 )}
               </div>

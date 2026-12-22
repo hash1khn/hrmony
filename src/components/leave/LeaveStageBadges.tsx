@@ -4,13 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import type { HrLeaveRequestRow } from "@/types/leave.types";
 import { managerNotRequired, showDepartmentHead } from "@/lib/leaveStages";
 
-export type StageBadgeVariant = "teamChip" | "teamRow" | "hrChip" | "hrRow";
+type StageBadgeVariant = "teamChip" | "teamRow" | "hrChip" | "hrRow";
 
-const SIZE: Record<StageBadgeVariant, string> = {
+const SIZE: Record<Exclude<StageBadgeVariant, "hrRow">, string> = {
   teamChip: "text-[12px] px-1.5 py-0",
   teamRow: "text-xs",
   hrChip: "text-[12px] px-1.5 py-0",
-  hrRow: "",
 };
 const DONE = "border-green-500 text-green-700 bg-green-50";
 const MUTED = "border-gray-300 text-gray-500 bg-gray-50";
