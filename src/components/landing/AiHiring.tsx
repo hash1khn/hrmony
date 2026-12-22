@@ -28,10 +28,10 @@ export function AiHiring() {
             <div className="overflow-hidden rounded-xl bg-white text-[#0e1a20] shadow-[0_28px_60px_-30px_rgba(0,0,0,0.5)]">
               <div className="flex items-center justify-between border-b border-[#e4e7df] px-5 py-4">
                 <div>
-                  <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5f7079]">Job opening</div>
+                  <div className="font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-[#5f7079]">Job opening</div>
                   <div className="text-lg font-extrabold">Senior Frontend Engineer</div>
                 </div>
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5f7079]">Ranked by match</span>
+                <span className="font-mono text-[12px] font-semibold uppercase tracking-[0.1em] text-[#5f7079]">Ranked by match</span>
               </div>
               <CandidateList />
             </div>

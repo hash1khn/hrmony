@@ -145,11 +145,10 @@ export default function EmployeeManagement({
     if (selectedWorkModel) filtersToApply.workModel = selectedWorkModel;
     
     dispatch(setFilters(filtersToApply));
-    // Reset to first page when filters change
-    if (currentPage !== 1) {
-      dispatch(setCurrentPage(1));
-    }
-  }, [searchTerm, selectedDepartment, selectedStatus, selectedWorkModel, dispatch, currentPage]);
+    // Reset to first page when filters change. currentPage is deliberately not a
+    // dependency: including it snapped every page change back to page 1 (#69).
+    dispatch(setCurrentPage(1));
+  }, [searchTerm, selectedDepartment, selectedStatus, selectedWorkModel, dispatch]);
 
   // Listen for custom event to open add employee modal (from HR management page)
   useEffect(() => {
@@ -348,6 +347,9 @@ export default function EmployeeManagement({
 
   // Employee statistics
   const totalEmployees = totalCount;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const firstRow = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const lastRow = Math.min(totalCount, (currentPage - 1) * pageSize + employees.length);
   const activeEmployees = employees.filter((e) => e.status === "Active").length;
   const onLeave = employees.filter((e) => e.status === "On Leave").length;
   const newThisMonth = employees.filter(
@@ -627,7 +629,9 @@ export default function EmployeeManagement({
               </div>
 
               <p className="text-sm text-muted-foreground">
-                Showing {employees.length} of {totalEmployees} employees{" "}
+                {totalEmployees === 0
+                  ? "No employees"
+                  : `Showing ${firstRow}–${lastRow} of ${totalEmployees} employees`}{" "}
                 {selectedDepartment && selectedDepartment !== ""
                   ? `in ${fetchedDepartments.find(d => d.id.toString() === selectedDepartment)?.name || 'selected department'}`
                   : ""}{" "}
@@ -755,6 +759,32 @@ export default function EmployeeManagement({
                   )}
                 </TableBody>
               </Table>
+            )}
+            {totalPages > 1 && (
+              <nav
+                aria-label="Employee list pages"
+                className="flex items-center justify-end gap-2 border-t px-4 py-3"
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoading || currentPage <= 1}
+                  onClick={() => dispatch(setCurrentPage(currentPage - 1))}
+                >
+                  Previous
+                </Button>
+                <span className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoading || currentPage >= totalPages}
+                  onClick={() => dispatch(setCurrentPage(currentPage + 1))}
+                >
+                  Next
+                </Button>
+              </nav>
             )}
           </CardContent>
         </Card>

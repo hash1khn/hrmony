@@ -148,6 +148,7 @@ const initialState: EmployeeState = {
   employees: [],
   selectedEmployee: null,
   selectedEmployeeRequestId: null,
+  employeesRequestId: null,
   filters: {},
   isLoading: false,
   error: null,
@@ -437,16 +438,20 @@ const employeesSlice = createSlice({
   extraReducers: (builder) => {
     // Fetch Employees
     builder
-      .addCase(fetchEmployees.pending, (state) => {
+      .addCase(fetchEmployees.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.employeesRequestId = action.meta.requestId;
       })
       .addCase(fetchEmployees.fulfilled, (state, action) => {
+        // A filter change can fire two fetches (old page, then page 1); keep only the latest.
+        if (action.meta.requestId !== state.employeesRequestId) return;
         state.isLoading = false;
         state.employees = action.payload.employees;
         state.totalCount = action.payload.totalCount;
       })
       .addCase(fetchEmployees.rejected, (state, action) => {
+        if (action.meta.requestId !== state.employeesRequestId) return;
         state.isLoading = false;
         state.error = action.error.message || 'Failed to fetch employees';
       });

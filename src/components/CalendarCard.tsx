@@ -368,7 +368,7 @@ const CalendarCard = () => {
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                         <Clock className="w-3 h-3 flex-shrink-0" />
                         <span className="font-medium">{formatItemDates(item)}</span>
-                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                        <span className={`px-1.5 py-0.5 rounded text-[12px] font-semibold ${
                           item.type === "holiday"
                             ? "bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))]"
                             : "bg-purple-100 text-purple-600"

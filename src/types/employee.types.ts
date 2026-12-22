@@ -138,6 +138,8 @@ export interface EmployeeState {
   employees: Employee[];
   selectedEmployee: Employee | null;
   selectedEmployeeRequestId: string | null;
+  /** requestId of the latest list fetch; older responses are ignored so they can't overwrite newer ones. */
+  employeesRequestId: string | null;
   filters: EmployeeFilters;
   isLoading: boolean;
   error: string | null;

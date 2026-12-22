@@ -20,7 +20,7 @@ export function ProductMock({ limit = rows.length, className = "" }: { limit?: n
     >
       <div className="flex items-center justify-between border-b border-[#e4e7df] px-5 py-4">
         <div>
-          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5f7079]">Attendance</div>
+          <div className="font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-[#5f7079]">Attendance</div>
           <div className="text-lg font-extrabold text-[#0e1a20]">Today, all departments</div>
         </div>
         <div className="flex gap-2 text-xs font-bold">
@@ -29,7 +29,7 @@ export function ProductMock({ limit = rows.length, className = "" }: { limit?: n
         </div>
       </div>
 
-      <div className="grid grid-cols-[1.6fr_1fr_0.8fr_0.9fr] gap-3 border-b border-[#e4e7df] bg-[#f8f9f6] px-5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5f7079] max-sm:grid-cols-[1.6fr_0.9fr]">
+      <div className="grid grid-cols-[1.6fr_1fr_0.8fr_0.9fr] gap-3 border-b border-[#e4e7df] bg-[#f8f9f6] px-5 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-[0.1em] text-[#5f7079] max-sm:grid-cols-[1.6fr_0.9fr]">
         <span>Employee</span>
         <span className="max-sm:hidden">Shift</span>
         <span className="max-sm:hidden">Check-in</span>

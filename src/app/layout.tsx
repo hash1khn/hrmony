@@ -6,9 +6,11 @@ import { ReduxProvider } from "@/store/ReduxProvider";
 import { Toaster } from "@/components/ui/toaster";
 import VirtualHRAssistant from "@/components/VirtualHRAssistant";
 import PWARegister from "@/components/PWARegister";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
 });
 
@@ -18,13 +20,18 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HRMony - AI Powered HR Management System",
-  description: "AI Based HR management system for efficient workforce management",
+  title: "HRMony: HR management with AI hiring",
+  description: "Attendance, leave, shifts, payroll, tickets and AI-assisted hiring in one place.",
   manifest: "/manifest.webmanifest",
+  metadataBase: new URL(SITE_URL),
   icons: {
-    icon: "/logo.svg",
-    shortcut: "/logo.svg",
-    apple: "/logo.svg",
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/logo.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/icons/icon-192.png",
+    // iOS ignores SVG touch icons.
+    apple: { url: "/icons/apple-icon.png", sizes: "180x180", type: "image/png" },
   },
 };
 
@@ -38,8 +45,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="motion-safe:scroll-smooth">
-      <body className={`${manrope.className} ${geistMono.variable} antialiased`}>
+    <html lang="en" className={`${manrope.variable} ${geistMono.variable} motion-safe:scroll-smooth`}>
+      <body className={`${manrope.className} antialiased`}>
         <ReduxProvider>
           <AuthProvider>
             {children}
