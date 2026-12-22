@@ -498,9 +498,9 @@ export default function AdminPayroll() {
           <style>
             @media print {
               @page { margin: 1cm; }
-              body { font-family: Arial, sans-serif; }
+              body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; }
             }
-            body { font-family: Arial, sans-serif; padding: 20px; }
+            body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; padding: 20px; }
             h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
             table { width: 100%; border-collapse: collapse; margin-top: 20px; }
             th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
@@ -590,7 +590,7 @@ export default function AdminPayroll() {
           <title>Payroll Report</title>
           <style>
             @page { margin: 1cm; size: A4 landscape; }
-            body { font-family: Arial, sans-serif; padding: 20px; }
+            body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; padding: 20px; }
             h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
             table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; }
             th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }

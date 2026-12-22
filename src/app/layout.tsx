@@ -10,6 +10,7 @@ import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
 });
 
@@ -44,8 +45,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="motion-safe:scroll-smooth">
-      <body className={`${manrope.className} ${geistMono.variable} antialiased`}>
+    <html lang="en" className={`${manrope.variable} ${geistMono.variable} motion-safe:scroll-smooth`}>
+      <body className={`${manrope.className} antialiased`}>
         <ReduxProvider>
           <AuthProvider>
             {children}

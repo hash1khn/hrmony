@@ -916,7 +916,7 @@ export default function HRManagerLeaveRequests() {
                             <div className="flex gap-1 flex-wrap mt-0.5">
                               <Badge
                                 variant="outline"
-                                className={`text-[10px] px-1.5 py-0 ${
+                                className={`text-[12px] px-1.5 py-0 ${
                                   request.approvedByManager
                                     ? "border-green-300 text-green-700 bg-green-50"
                                     : "border-gray-300 text-gray-400"
@@ -927,7 +927,7 @@ export default function HRManagerLeaveRequests() {
                               </Badge>
                               <Badge
                                 variant="outline"
-                                className={`text-[10px] px-1.5 py-0 ${
+                                className={`text-[12px] px-1.5 py-0 ${
                                   request.approvedByHr
                                     ? "border-green-300 text-green-700 bg-green-50"
                                     : "border-gray-300 text-gray-400"
