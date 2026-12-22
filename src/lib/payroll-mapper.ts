@@ -1,4 +1,4 @@
-import { PayrollRun, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
+import { FailedRunEmployee, PayrollRun, PayrollRunResult, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
 
 export const RUN_STATUS_LABELS: Record<PayrollRunStatus, string> = {
   draft: 'Draft',
@@ -10,6 +10,27 @@ export const RUN_STATUS_LABELS: Record<PayrollRunStatus, string> = {
 
 export const canCancelRun = (run: PayrollRun) =>
   (run.status === 'draft' || run.status === 'in_review') && !run.loans_deducted_at;
+
+export const isRunIncomplete = (run: Pick<PayrollRun, 'status' | 'incomplete'>) =>
+  (run.status === 'draft' || run.status === 'in_review') && !!run.incomplete;
+
+const employeeCount = (n: number) => `${n} ${n === 1 ? 'employee' : 'employees'}`;
+
+export const missingEmployeesText = (n: number) =>
+  `${employeeCount(n)} ${n === 1 ? 'is' : 'are'} missing from this run`;
+
+export const failedEmployeeLabel = (failure: FailedRunEmployee) =>
+  failure.employeeName ?? `Employee #${failure.employeeId}`;
+
+/** Toast for creating or retrying a run: only a complete run counts as a success. */
+export const runResultToast = ({ processed, failed }: PayrollRunResult, successTitle: string) =>
+  failed.length === 0
+    ? { title: successTitle, description: `${employeeCount(processed)} calculated.` }
+    : {
+        title: 'Payroll run is incomplete',
+        description: `${employeeCount(processed)} calculated. ${missingEmployeesText(failed.length)}.`,
+        variant: 'destructive' as const,
+      };
 
 export const isRevertibleStatus = (status: PayrollRunStatus | undefined): status is RevertibleRunStatus =>
   status === 'in_review' || status === 'released';

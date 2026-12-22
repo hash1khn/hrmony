@@ -58,15 +58,17 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchPayrollRuns,
   fetchPayrollRunById,
+  retryFailedEmployees,
   submitRunForReview,
   releaseRun,
   cancelRun,
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
-import { RUN_STATUS_LABELS, canCancelRun, mapToPayslipViewModel, runConfirmation } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, isRunIncomplete, mapToPayslipViewModel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
+import { IncompleteRunBadge, RunFailuresAlert } from '@/components/payroll/RunFailures';
 import {
   PayrollRunsFilters,
   PayrollRunsListMessage,
@@ -317,7 +319,7 @@ interface RunDetailProps {
   run: PayrollRun;
   isLoading: boolean;
   onBack: () => void;
-  onAction: (action: 'submit' | 'release' | 'cancel' | 'paid') => void;
+  onAction: (action: 'submit' | 'release' | 'cancel' | 'paid' | 'retry') => void;
   actionLoading: string | null;
   onRefresh: () => void;
 }
@@ -346,14 +348,14 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
         <BackToRunsButton onBack={onBack} />
         <div className="flex items-center gap-2 flex-wrap">
           {run.status === 'draft' && (
-            <Button size="sm" variant="outline" onClick={() => onAction('submit')} disabled={!!actionLoading}>
+            <Button size="sm" variant="outline" onClick={() => onAction('submit')} disabled={!!actionLoading || isRunIncomplete(run)}>
               {actionLoading === 'submit' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Submit for Review
             </Button>
           )}
           {run.status === 'in_review' && (
             <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => onAction('release')} disabled={!!actionLoading}>
+              onClick={() => onAction('release')} disabled={!!actionLoading || isRunIncomplete(run)}>
               {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Release Payroll
             </Button>
@@ -415,6 +417,9 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
           </div>
         </CardContent>
       </Card>
+
+      <RunFailuresAlert run={run} retrying={actionLoading === 'retry'} disabled={!!actionLoading || isLoading}
+        onRetry={() => onAction('retry')} />
 
       {isLoading ? (
         <RunSpinner />
@@ -544,7 +549,7 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                       <TableCell className="font-medium">{periodLabel(run)}</TableCell>
                       <TableCell className="text-right">{count}</TableCell>
                       <TableCell className="text-right">{totalNet > 0 ? `PKR ${fmt(totalNet)}` : '—'}</TableCell>
-                      <TableCell><RunStatusBadge status={run.status} /></TableCell>
+                      <TableCell><RunStatusBadge status={run.status} /><IncompleteRunBadge run={run} /></TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(run.created_at).toLocaleDateString()}
                       </TableCell>
@@ -560,12 +565,12 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                               <Eye className="mr-2 h-4 w-4" /> View
                             </DropdownMenuItem>
                             {run.status === 'draft' && (
-                              <DropdownMenuItem onClick={() => onSubmit(run.id)}>
+                              <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={() => onSubmit(run.id)}>
                                 <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
                               </DropdownMenuItem>
                             )}
                             {run.status === 'in_review' && (
-                              <DropdownMenuItem onClick={() => onRelease(run.id)}>
+                              <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={() => onRelease(run.id)}>
                                 <CheckCircle2 className="mr-2 h-4 w-4 text-primary" /> Release Payroll
                               </DropdownMenuItem>
                             )}
@@ -621,11 +626,9 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
       const data: CreateRunDto = { year, month, notes: notes || undefined };
       const response = await apiClient.createPayrollRun(data);
       if (response?.data) {
-        // Backend returns { run, processed, failed, warnings } — extract the run object
-        const run = (response.data as any).run ?? response.data;
-        toast({ title: `Payroll run for ${MONTHS[month - 1]} ${year} created.` });
+        toast(runResultToast(response.data, `Payroll run for ${MONTHS[month - 1]} ${year} created.`));
         setNotes('');
-        onGenerated(run);
+        onGenerated(response.data.run);
       }
     } catch (err: any) {
       setError(err?.message ?? 'Failed to generate payroll run.');
@@ -742,16 +745,17 @@ export default function HRManagerPayroll() {
     setView('detail');
   };
 
-  const handleAction = async (action: 'submit' | 'release' | 'cancel' | 'paid', id?: number) => {
+  const handleAction = async (action: 'submit' | 'release' | 'cancel' | 'paid' | 'retry', id?: number) => {
     const runId = id ?? selectedRunId;
     if (!runId) return;
-    if (action !== 'submit') {
+    if (action !== 'submit' && action !== 'retry') {
       const run = runsList.runs.find((r) => r.id === runId) ?? (selectedRun?.id === runId ? selectedRun : null);
       if (!(await confirm(runConfirmation(action, run ? periodLabel(run) : 'this period')))) return;
     }
     try {
       setActionLoading(action);
       switch (action) {
+        case 'retry': toast(runResultToast(await dispatch(retryFailedEmployees(runId)).unwrap(), 'Payroll run is complete.')); break;
         case 'submit': await dispatch(submitRunForReview(runId)).unwrap(); toast({ title: 'Run submitted for review.' }); break;
         case 'release': await dispatch(releaseRun(runId)).unwrap(); toast({ title: 'Payroll released successfully.' }); break;
         case 'cancel': await dispatch(cancelRun(runId)).unwrap(); toast({ title: 'Payroll run cancelled.' }); break;
