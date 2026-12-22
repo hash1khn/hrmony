@@ -44,6 +44,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
 import { fetchMyLeaves, submitLeaveRequest, cancelMyLeave, fetchMyLeaveBalances } from '@/store/slices/leaveSlice';
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
@@ -59,6 +60,7 @@ export default function EmployeeLeaveRequests() {
   const { themeClasses, cssVariables } = useTheme();
   const confirm = useConfirm();
   const { toast } = useToast();
+  const submitLock = useSubmitLock();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
   const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
@@ -664,10 +666,11 @@ export default function EmployeeLeaveRequests() {
             </Button>
             <Button 
               className={themeClasses.primaryButton}
-              onClick={handleSubmitNewRequest}
+              onClick={() => submitLock.run(handleSubmitNewRequest)}
+              disabled={submitLock.pending}
             >
               <Send className="w-4 h-4 mr-2" />
-              Submit Request
+              {submitLock.pending ? 'Submitting...' : 'Submit Request'}
             </Button>
           </DialogFooter>
         </DialogContent>
