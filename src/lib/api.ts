@@ -201,15 +201,7 @@ export class ApiError extends Error {
 
 const FEATURE_DISABLED_MESSAGE = /^Feature ".+" is not enabled for your organization$/;
 
-export const FEATURE_DISABLED_NOTICE =
-  "This module is turned off for your organization. Ask your administrator if you need it.";
-
-export class FeatureDisabledError extends ApiError {
-  constructor() {
-    super(FEATURE_DISABLED_NOTICE, 403);
-    this.name = "FeatureDisabledError";
-  }
-}
+const FEATURE_DISABLED_NOTICE = "This module is turned off for your organization.";
 
 const isFeatureDisabled = (status: number, message: unknown) =>
   status === 403 && typeof message === "string" && FEATURE_DISABLED_MESSAGE.test(message);
@@ -226,9 +218,9 @@ export class ApiClient {
     };
   }
 
-  private featureDisabled(): FeatureDisabledError {
+  private featureDisabled(): ApiError {
     this.featureDisabledListeners.forEach((listener) => listener());
-    return new FeatureDisabledError();
+    return new ApiError(FEATURE_DISABLED_NOTICE, 403);
   }
 
   private getBaseUrl(): string {

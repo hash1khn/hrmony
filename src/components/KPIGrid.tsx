@@ -8,9 +8,8 @@ import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { fetchPayrollRuns } from "@/store/slices/payrollSlice";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
 import { useFeature } from "@/lib/features";
+import { LG_COLS } from "@/lib/grid";
 import type { PayrollRun } from "@/types/payroll.types";
-
-const LG_COLS: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
 
 const KPIGrid: React.FC = () => {
   const dispatch = useAppDispatch();

@@ -38,17 +38,9 @@ import { TICKET_STATUS } from "@/types/ticket.types";
 import type { ReportSummaries, ReportType } from "@/types/report.types";
 import KPICard from "@/components/KPICard";
 import { useEnabledReportTypes, useFeature } from "@/lib/features";
+import { LG_COLS } from "@/lib/grid";
 
 const ALL_REPORT_TYPES: readonly ReportType[] = ["employees", "attendance", "leave", "payroll", "recruitment"];
-const KPI_LG_COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
-const TAB_LG_COLS: Record<number, string> = {
-  1: "lg:grid-cols-1",
-  2: "lg:grid-cols-2",
-  3: "lg:grid-cols-3",
-  4: "lg:grid-cols-4",
-  5: "lg:grid-cols-5",
-  6: "lg:grid-cols-6",
-};
 
 type DatePreset = "this-week" | "this-month" | "this-quarter" | "this-year" | "custom";
 
@@ -291,7 +283,7 @@ export default function Reports() {
       </motion.div>
 
       {/* Summary Cards */}
-      <div className={`grid grid-cols-2 ${KPI_LG_COLS[1 + Number(reportOn("attendance")) + 2 * Number(ticketsOn)]} gap-3 sm:gap-6 items-start lg:items-stretch`}>
+      <div className={`grid grid-cols-2 ${LG_COLS[1 +Number(reportOn("attendance")) + 2 * Number(ticketsOn)]} gap-3 sm:gap-6 items-start lg:items-stretch`}>
         <KPICard title="Total Employees" value={totalEmployees} description="In selected scope" interactiveImage="users" animationDelay={100} />
         {reportOn("attendance") && (
           <KPICard title="Present (period)" value={presentCount} description={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} interactiveImage="calendar" animationDelay={200} />
@@ -306,7 +298,7 @@ export default function Reports() {
 
       <Tabs value={currentTab} onValueChange={setActiveTab} className="space-y-6">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
-          <TabsList className={`grid h-auto min-h-11 w-full grid-cols-3 ${TAB_LG_COLS[tabs.length]} items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg backdrop-blur-sm sm:p-2`}>
+          <TabsList className={`grid h-auto min-h-11 w-full grid-cols-3 ${LG_COLS[tabs.length]} items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg backdrop-blur-sm sm:p-2`}>
             {tabs.map(({ value, label, icon: Icon }) => (
               <TabsTrigger key={value} value={value} className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300">
                 <Icon className="h-4 w-4 shrink-0" /><span className="truncate">{label}</span>
@@ -579,10 +571,10 @@ export default function Reports() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="employees">Employees</SelectItem>
-                  <SelectItem value="attendance">Attendance</SelectItem>
-                  <SelectItem value="leave">Leave</SelectItem>
-                  <SelectItem value="payroll">Payroll</SelectItem>
-                  <SelectItem value="recruitment">Recruitment</SelectItem>
+                  {reportOn("attendance") && <SelectItem value="attendance">Attendance</SelectItem>}
+                  {reportOn("leave") && <SelectItem value="leave">Leave</SelectItem>}
+                  {reportOn("payroll") && <SelectItem value="payroll">Payroll</SelectItem>}
+                  {reportOn("recruitment") && <SelectItem value="recruitment">Recruitment</SelectItem>}
                 </SelectContent>
               </Select>
             </div>

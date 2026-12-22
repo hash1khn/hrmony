@@ -40,11 +40,10 @@ import { apiClient } from "@/lib/api";
 import { REPORT_JOB_STATUSES, REPORT_LEAVE_STATUSES, type ReportSummaries, type ReportType } from "@/types/report.types";
 import type { PayrollRun } from "@/types/payroll.types";
 import { useEnabledReportTypes } from "@/lib/features";
+import { GRID_COLS, MD_COLS } from "@/lib/grid";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TAB_REPORTS: readonly ReportType[] = ["attendance", "leave", "payroll", "recruitment"];
-const GRID_COLS: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" };
-const MD_GRID_COLS: Record<number, string> = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4" };
 const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, " ");
 
 type DatePreset = "this-week" | "this-month" | "last-month" | "this-quarter" | "this-year" | "custom";
@@ -308,7 +307,7 @@ export default function HRManagerReports() {
       </div>
 
       {/* Quick Stats */}
-      {tabReports.length > 0 && <div className={`grid grid-cols-1 ${MD_GRID_COLS[tabReports.length]} gap-6`}>
+      {tabReports.length > 0 && <div className={`grid grid-cols-1 ${MD_COLS[tabReports.length]} gap-6`}>
         {reportOn("attendance") && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.5 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>

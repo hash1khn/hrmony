@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient, type LeaveOverride } from "@/lib/api";
-import { useFeature } from "@/lib/features";
 import { isWholeNumber } from "@/lib/utils";
 
 type OverrideLeaveType = {
@@ -44,12 +43,7 @@ type Props = {
 const isEligibleOverride = (o?: LeaveOverride) => o?.is_eligible !== false;
 const orgDefault = (lt: OverrideLeaveType) => lt.annual_allowance ?? 0;
 
-export function EmployeeLeaveOverridesCard(props: Props) {
-  const leaveOn = useFeature("leave");
-  return leaveOn ? <LeaveOverridesCard {...props} /> : null;
-}
-
-function LeaveOverridesCard({ employeeId, leaveTypes, onChanged }: Props) {
+export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }: Props) {
   const { toast } = useToast();
   const [overrides, setOverrides] = useState<LeaveOverride[]>([]);
   const [loading, setLoading] = useState(false);

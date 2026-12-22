@@ -46,7 +46,7 @@ export function useAnyFeature(...keys: FeatureKey[]): boolean {
 
 export const HOLIDAY_FEATURES: readonly FeatureKey[] = ["attendance", "leave"];
 
-export const REPORT_FEATURES: Record<ReportType, FeatureKey | null> = {
+const REPORT_FEATURES:Record<ReportType, FeatureKey | null> = {
   employees: null,
   attendance: "attendance",
   leave: "leave",
