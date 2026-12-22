@@ -47,6 +47,7 @@ export default function HRManagerCalendarEventsPage() {
   }, [dispatch]);
 
   // Holiday state
+  const [selectedTab, setSelectedTab] = useState("holidays");
   const [showHolidayModal, setShowHolidayModal] = useState(false);
   const [editingHoliday, setEditingHoliday] = useState<Holiday | null>(null);
 
@@ -123,7 +124,7 @@ export default function HRManagerCalendarEventsPage() {
         <p className="text-foreground/70 mt-2">Manage company holidays and organization-wide events</p>
       </div>
 
-      <Tabs defaultValue={holidaysOn ? "holidays" : "events"}>
+      <Tabs value={holidaysOn ? selectedTab : "events"} onValueChange={setSelectedTab}>
         <TabsList>
           {holidaysOn && <TabsTrigger value="holidays" className="gap-2"><CalendarDays className="w-4 h-4" />Holidays</TabsTrigger>}
           <TabsTrigger value="events" className="gap-2"><Calendar className="w-4 h-4" />Org Events</TabsTrigger>

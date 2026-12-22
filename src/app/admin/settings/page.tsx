@@ -34,6 +34,8 @@ export default function Settings() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [orgDefaultsVersion, setOrgDefaultsVersion] = useState(0);
+  const [selectedTab, setSelectedTab] = useState("account");
+  const activeTab = selectedTab === "tickets" && !showTickets ? "account" : selectedTab;
 
   useEffect(() => {
     if (user) {
@@ -53,7 +55,7 @@ export default function Settings() {
           <p className="text-muted-foreground">Manage your account and application preferences</p>
         </div>
 
-        <Tabs defaultValue="account" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={setSelectedTab} className="space-y-6">
           <TabsList className="glass rounded-full p-1 max-w-full overflow-x-auto justify-start">
             <TabsTrigger value="account" className="rounded-full">
               <User className="mr-2 h-4 w-4" />
