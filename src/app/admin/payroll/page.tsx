@@ -85,13 +85,15 @@ import {
   fetchPayrollRuns,
   createPayrollRun as createPayrollRunThunk,
   calculatePayroll as calculatePayrollThunk,
+  fetchPayrollRunById,
+  retryFailedEmployees,
   submitRunForReview,
   releaseRun,
   cancelRun,
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
-import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
+import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, PayrollRunResult, CalculatePayrollDto } from '@/types/payroll.types';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
 import {
   PayrollRunsFilters,
@@ -100,7 +102,8 @@ import {
   hasRunsListMessage,
   usePayrollRunsList,
 } from '@/components/payroll/PayrollRunsListControls';
-import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, mapToPayslipViewModel, revertLabel, runConfirmation } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
+import { IncompleteRunBadge, RunFailuresDialog } from '@/components/payroll/RunFailures';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
@@ -136,6 +139,23 @@ export default function AdminPayroll() {
         refreshPayroll();
         setPendingRunId(null);
       });
+  };
+
+  const [failuresRunId, setFailuresRunId] = useState<number | null>(null);
+
+  const handleRetryFailed = async (runId: number) => {
+    setPendingRunId(runId);
+    try {
+      const result = await dispatch(retryFailedEmployees(runId)).unwrap();
+      toast(runResultToast(result, 'Payroll run is complete.'));
+      if (result.failed.length === 0) setFailuresRunId(null);
+    } catch (err) {
+      toast({ title: 'Cannot retry employees', description: toErrorMessage(err, 'Failed to retry employees.'), variant: 'destructive' });
+    } finally {
+      refreshPayroll();
+      await dispatch(fetchPayrollRunById(runId));
+      setPendingRunId(null);
+    }
   };
 
   // Create Run modal state
@@ -457,7 +477,9 @@ export default function AdminPayroll() {
             : msg,
         );
       }
-      toast({ title: 'Payroll run created.', description: `Run for ${['January','February','March','April','May','June','July','August','September','October','November','December'][runForm.month - 1]} ${runForm.year} is now in draft.` });
+      const created = result.payload as PayrollRunResult;
+      toast(runResultToast(created, 'Payroll run created.'));
+      if (created.failed.length > 0) setFailuresRunId(created.run.id);
       dispatch(fetchPayrollRuns(undefined));
       setShowRunModal(false);
       setRunForm({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
@@ -1233,6 +1255,7 @@ export default function AdminPayroll() {
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${statusColors[run.status] ?? ''}`}>
                               {RUN_STATUS_LABELS[run.status]}
                             </span>
+                            <IncompleteRunBadge run={run} />
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {new Date(run.created_at).toLocaleDateString()}
@@ -1245,13 +1268,18 @@ export default function AdminPayroll() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
+                                {isRunIncomplete(run) && (
+                                  <DropdownMenuItem onClick={() => setFailuresRunId(run.id)}>
+                                    <Eye className="mr-2 h-4 w-4" /> View missing employees
+                                  </DropdownMenuItem>
+                                )}
                                 {run.status === 'draft' && (
-                                  <DropdownMenuItem onClick={() => runAction(run.id, dispatch(submitRunForReview(run.id)), 'Cannot submit run', 'Failed to submit run.')}>
+                                  <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={() => runAction(run.id, dispatch(submitRunForReview(run.id)), 'Cannot submit run', 'Failed to submit run.')}>
                                     <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'in_review' && (
-                                  <DropdownMenuItem onClick={async () => { if (await confirm(runConfirmation('release', `${month} ${run.year}`))) runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.'); }}>
+                                  <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={async () => { if (await confirm(runConfirmation('release', `${month} ${run.year}`))) runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.'); }}>
                                     <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
                                   </DropdownMenuItem>
                                 )}
@@ -1418,6 +1446,9 @@ export default function AdminPayroll() {
       </Dialog>
 
       <RevertRunDialog runId={revertTargetId} onClose={() => setRevertTargetId(null)} />
+
+      <RunFailuresDialog runId={failuresRunId} retrying={failuresRunId !== null && pendingRunId === failuresRunId}
+        onRetry={handleRetryFailed} onClose={() => setFailuresRunId(null)} />
 
       {/* Create Payroll Run Modal */}
       <Dialog open={showRunModal} onOpenChange={(v) => !v && setShowRunModal(false)}>

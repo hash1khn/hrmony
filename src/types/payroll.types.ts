@@ -24,6 +24,25 @@ export interface PayrollRun {
   created_at: string;
   payrolls?: PayrollRunSummaryItem[];
   _count?: { payrolls: number };
+  /** True when some employees have no payroll because their calculation failed. */
+  incomplete?: boolean;
+  failed_count?: number;
+  /** Only returned when a single run is fetched. */
+  failed_employees?: FailedRunEmployee[];
+}
+
+export interface FailedRunEmployee {
+  employeeId: number;
+  reason: string;
+  employeeName?: string | null;
+}
+
+/** Response of creating a run or retrying its failed employees. */
+export interface PayrollRunResult {
+  run: PayrollRun;
+  processed: number;
+  failed: FailedRunEmployee[];
+  warnings: string[];
 }
 
 export interface PayrollRunSummaryItem {
