@@ -12,9 +12,12 @@ import UserDropdown from "@/components/UserDropdown";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyEmployee } from "@/store/slices/employeesSlice";
+import { useAuth } from "@/hooks/useAuth";
+import { isPathEnabled } from "@/lib/features";
 
 const DashboardHeader = () => {
   const pathname = usePathname();
+  const { user } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showSides, setShowSides] = useState(true);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -155,7 +158,10 @@ const DashboardHeader = () => {
 
   const routeMap = getRouteMap();
   // Only show items that have a route, so no link can fall back to the wrong page (UI-10)
-  const navItems = getNavItems().filter((item) => routeMap[item]);
+  const navItems = getNavItems().filter((item) => {
+    if (!routeMap[item]) return false;
+    return isPathEnabled(user, routeMap[item]);
+  });
   const settingsRoute = (() => {
     switch (role) {
       case "admin":

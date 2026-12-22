@@ -3,8 +3,11 @@
 import React from "react";
 import { UserPlus, Users, Settings, BarChart3, ArrowRight, Clock } from "lucide-react";
 import Link from "next/link";
+import { useAuth } from "@/hooks/useAuth";
+import { isPathEnabled } from "@/lib/features";
 
 const QuickActionBar: React.FC = () => {
+  const { user } = useAuth();
   const quickActions = [
     {
       title: "Create HR Manager",
@@ -51,7 +54,7 @@ const QuickActionBar: React.FC = () => {
       iconColor: "text-icon-primary",
       hoverColor: "hover-theme-primary"
     }
-  ];
+  ].filter((action) => isPathEnabled(user, action.href));
 
   return (
     <div className="frosted-glass rounded-3xl p-4 h-full flex flex-col">

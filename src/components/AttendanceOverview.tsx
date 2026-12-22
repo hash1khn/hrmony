@@ -7,7 +7,7 @@ import {
   ResponsiveContainer, LineChart, Line,
 } from "recharts";
 import { Users, Clock } from "lucide-react";
-import CalendarCard from "@/components/CalendarCard";
+import SlotCalendarRow from "@/components/SlotCalendarRow";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchAttendances } from "@/store/slices/attendanceSlice";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
@@ -191,12 +191,7 @@ const AttendanceOverview = ({ bottomLeftSlot }: { bottomLeftSlot?: React.ReactNo
       </div>
 
       {/* Today’s Attendance card removed here — HR dashboard passes Leave + Ticket via bottomLeftSlot. */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-        <div className="min-w-0">{bottomLeftSlot}</div>
-        <div className="min-w-0 w-full">
-          <CalendarCard />
-        </div>
-      </div>
+      <SlotCalendarRow slot={bottomLeftSlot} />
     </div>
   );
 };

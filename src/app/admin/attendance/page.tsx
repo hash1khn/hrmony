@@ -63,6 +63,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useTheme } from '@/hooks/useTheme';
 import { useShifts } from '@/hooks/useShifts';
+import { useFeature } from '@/lib/features';
 import { AttendanceQueryDto, AttendanceStatus, OvertimeStatus } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -117,7 +118,8 @@ export default function AdminAttendance() {
   const departments = useAppSelector((state) => state.organization.departments) ?? [];
   const rosterEmployees = useAppSelector((state) => state.employees.employees) ?? [];
   const hrManagers = useAppSelector((state) => state.hrManagers.hrManagers) ?? [];
-  const { shifts } = useShifts();
+  const shiftsOn = useFeature('shifts');
+  const { shifts } = useShifts(undefined, shiftsOn);
 
   const userFilterOptions = useMemo(() => {
     const m = new Map<number, { id: number; name: string; email: string; role?: string }>();
@@ -588,16 +590,18 @@ export default function AdminAttendance() {
                   <option key={status} value={status}>{status.replace('_', ' ').toUpperCase()}</option>
                 ))}
               </select>
-              <select
-                className="px-3 py-2 border border-input rounded-md min-w-[140px] bg-background"
-                value={selectedShiftId || ""}
-                onChange={(e) => { setSelectedShiftId(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
-              >
-                <option value="">All Shifts</option>
-                {shifts.map((shift) => (
-                  <option key={shift.id} value={shift.id}>{shift.name}</option>
-                ))}
-              </select>
+              {shiftsOn && (
+                <select
+                  className="px-3 py-2 border border-input rounded-md min-w-[140px] bg-background"
+                  value={selectedShiftId || ""}
+                  onChange={(e) => { setSelectedShiftId(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
+                >
+                  <option value="">All Shifts</option>
+                  {shifts.map((shift) => (
+                    <option key={shift.id} value={shift.id}>{shift.name}</option>
+                  ))}
+                </select>
+              )}
               <select
                 aria-label="Overtime filter"
                 className="px-3 py-2 border border-input rounded-md min-w-[140px] bg-background"
@@ -936,20 +940,22 @@ export default function AdminAttendance() {
                 onChange={(e) => setUpdateCheckOut(e.target.value ? new Date(e.target.value).toISOString() : "")}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="shiftPatch">Shift</Label>
-              <select
-                id="shiftPatch"
-                className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                value={updateShiftId}
-                onChange={(e) => setUpdateShiftId(e.target.value)}
-              >
-                <option value="">Unchanged / clear selection to keep as-is</option>
-                {shifts.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-              </select>
-            </div>
+            {shiftsOn && (
+              <div className="space-y-2">
+                <Label htmlFor="shiftPatch">Shift</Label>
+                <select
+                  id="shiftPatch"
+                  className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                  value={updateShiftId}
+                  onChange={(e) => setUpdateShiftId(e.target.value)}
+                >
+                  <option value="">Unchanged / clear selection to keep as-is</option>
+                  {shifts.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="reason">Reason for Update *</Label>
               <Textarea

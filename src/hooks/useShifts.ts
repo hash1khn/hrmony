@@ -53,7 +53,7 @@ export interface ShiftQueryDto {
   name?: string;
 }
 
-export function useShifts(query?: ShiftQueryDto) {
+export function useShifts(query: ShiftQueryDto | undefined, enabled: boolean) {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,9 +134,9 @@ export function useShifts(query?: ShiftQueryDto) {
   }, [query, queryPage, queryLimit, querySearch, queryName]);
 
   useEffect(() => {
-    fetchShifts();
+    if (enabled) fetchShifts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryPage, queryLimit, querySearch, queryName]);
+  }, [enabled, queryPage, queryLimit, querySearch, queryName]);
 
   const createShift = async (data: CreateShiftDto) => {
     try {

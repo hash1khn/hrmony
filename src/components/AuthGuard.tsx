@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { UserRole } from '@/types/auth.types';
+import { isPathEnabled } from '@/lib/features';
+import { getDashboardRoute } from '@/lib/dashboard-route';
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -18,12 +20,19 @@ export default function AuthGuard({
 }: AuthGuardProps) {
   const { isAuthenticated, user, isLoading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const blocked = !!user && !isPathEnabled(user, pathname);
 
   useEffect(() => {
     if (!isLoading) {
       // Redirect to login if not authenticated
       if (!isAuthenticated) {
         router.push(redirectTo);
+        return;
+      }
+
+      if (user && blocked) {
+        router.replace(getDashboardRoute(user.role));
         return;
       }
 
@@ -40,30 +49,15 @@ export default function AuthGuard({
         
         if (!hasAccess) {
           // Redirect to appropriate dashboard based on user role
-          const getDashboardRoute = (role: UserRole): string => {
-            switch (role) {
-              case UserRole.SUPER_ADMIN:
-                return '/superadmin';
-              case UserRole.ADMIN:
-                return '/admin';
-              case UserRole.HR_MANAGER:
-                return '/hr-manager';
-              case UserRole.EMPLOYEE:
-                return '/employee';
-              default:
-                return '/employee';
-            }
-          };
-          
           router.push(getDashboardRoute(user.role));
           return;
         }
       }
     }
-  }, [isAuthenticated, user, isLoading, requiredRole, redirectTo, router]);
+  }, [isAuthenticated, user, isLoading, blocked, requiredRole, redirectTo, router]);
 
   // Show loading state while checking authentication
-  if (isLoading) {
+  if (isLoading || blocked) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>

@@ -10,6 +10,7 @@ import { OrganizationProfileCard } from "@/components/superadmin/OrganizationPro
 import { OrganizationStatusActions } from "@/components/superadmin/OrganizationStatusActions";
 import { OrganizationStatusDialog } from "@/components/superadmin/OrganizationStatusDialog";
 import { OrganizationSubscriptionCard } from "@/components/superadmin/OrganizationSubscriptionCard";
+import OrganizationFeaturesDialog from "@/components/superadmin/OrganizationFeaturesDialog";
 import { ApiError, apiClient } from "@/lib/api";
 import { useToast } from "@/components/ui/use-toast";
 import { formatDateOnly, toLocalDateKey } from "@/lib/dateUtils";
@@ -35,6 +36,7 @@ export default function SuperAdminOrganizationDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(id === null);
   const [action, setAction] = useState<StatusAction | null>(null);
+  const [showFeatures, setShowFeatures] = useState(false);
   const { toast } = useToast();
   const loaded = useRef(false);
 
@@ -104,6 +106,9 @@ export default function SuperAdminOrganizationDetailPage() {
         </div>
         <div className="flex gap-2">
           <OrganizationStatusActions status={details.status} idleVariant="default" onSelect={setAction} />
+          <Button variant="outline" onClick={() => setShowFeatures(true)}>
+            Features
+          </Button>
         </div>
       </div>
 
@@ -158,6 +163,10 @@ export default function SuperAdminOrganizationDetailPage() {
         action={action}
         onClose={() => setAction(null)}
         onChanged={load}
+      />
+      <OrganizationFeaturesDialog
+        organization={showFeatures ? { id: details.id, name: details.name } : null}
+        onClose={() => setShowFeatures(false)}
       />
     </div>
   );

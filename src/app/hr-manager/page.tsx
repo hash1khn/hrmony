@@ -9,12 +9,15 @@ import LeaveManagement from "@/components/LeaveManagement";
 import TicketManagement from "@/components/TicketManagement";
 import RecruitmentOverview from "@/components/RecruitmentOverview";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
+import SlotCalendarRow from "@/components/SlotCalendarRow";
+import { useFeature } from "@/lib/features";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchTickets } from "@/store/slices/ticketsSlice";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
 import { AttendanceStatus } from "@/types/attendance.types";
 import { TICKET_STATUS } from "@/types/ticket.types";
 import { localDateString, toLocalDateKey } from "@/lib/dateUtils";
+import { XL_COLS } from "@/lib/grid";
 
 const HRManagerDashboard = () => {
   const dispatch = useAppDispatch();
@@ -29,14 +32,20 @@ const HRManagerDashboard = () => {
     [attendances, todayStr]
   );
 
+  const attendanceOn = useFeature("attendance");
+  const leaveOn = useFeature("leave");
+  const ticketsOn = useFeature("tickets");
+  const recruitmentOn = useFeature("recruitment");
+  const announcementsOn = useFeature("announcements");
+
   // Fetch tickets
   const { tickets, isLoading: ticketsLoading } = useAppSelector((s) => s.tickets);
   useEffect(() => {
-    dispatch(fetchTickets({ limit: 100 }));
-  }, [dispatch]);
+    if (ticketsOn) dispatch(fetchTickets({ limit: 100 }));
+  }, [dispatch, ticketsOn]);
 
   // Fetch pending leave requests — use pagination.total for accurate count across all pages
-  const { rows: leaveRows, pagination: leavePagination, isLoading: leavesLoading } = useHrLeaves({ status: "pending", limit: 100 });
+  const { rows: leaveRows, pagination: leavePagination, isLoading: leavesLoading } = useHrLeaves({ status: "pending", limit: 100 }, leaveOn);
 
   // Derive KPI values from real data
   const todayAbsent = todayAttendancesKpi.filter((a) => a.status === AttendanceStatus.ABSENT).length;
@@ -44,6 +53,35 @@ const HRManagerDashboard = () => {
   const openTickets = tickets.filter((t) => t.status === TICKET_STATUS.OPEN || t.status === TICKET_STATUS.IN_PROGRESS).length;
   // Use pagination.total for the accurate server-side count; fall back to rows.length while loading
   const pendingLeaves = leavePagination?.total ?? leaveRows.length;
+
+  const leaveAndTickets = (
+    <div className="flex flex-col gap-6 min-w-0">
+      {leaveOn && (
+        <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
+              <CalendarDays className="w-5 h-5 text-white" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900">Leave Management</h2>
+          </div>
+          <LeaveManagement />
+        </div>
+      )}
+      {ticketsOn && (
+        <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))] rounded-xl">
+              <Ticket className="w-5 h-5 text-white" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900">Ticket Management</h2>
+          </div>
+          <TicketManagement />
+        </div>
+      )}
+    </div>
+  );
+
+  const leaveAndTicketsSlot = leaveOn || ticketsOn ? leaveAndTickets : undefined;
 
   return (
     <div className="space-y-8">
@@ -53,89 +91,80 @@ const HRManagerDashboard = () => {
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
-          <KPICard
-            title="Today Absent"
-            value={attendanceLoading ? "—" : todayAbsent}
-            description="Employees absent today"
-            trend="Away status"
-            interactiveImage="absent"
-            animationDelay={0}
-          />
-          <KPICard
-            title="Late Arrivals"
-            value={attendanceLoading ? "—" : todayLate}
-            description="Employees arrived late today"
-            trend="Punctuality status"
-            interactiveImage="late"
-            animationDelay={200}
-          />
-          <KPICard
-            title="Open Tickets"
-            value={ticketsLoading ? "—" : openTickets}
-            description="Pending resolution"
-            trend="Active tickets"
-            interactiveImage="tickets"
-            animationDelay={400}
-          />
-          <KPICard
-            title="Leave Requests"
-            value={leavesLoading ? "—" : pendingLeaves}
-            description="Pending approval"
-            trend="Approval queue"
-            interactiveImage="leave-requests"
-            animationDelay={600}
-          />
-        </div>
+        {(attendanceOn || ticketsOn || leaveOn) && <div className={`grid grid-cols-2 ${XL_COLS[(attendanceOn ? 2 : 0) + Number(ticketsOn) + Number(leaveOn)]} gap-3 sm:gap-6`}>
+          {attendanceOn && (
+            <>
+              <KPICard
+                title="Today Absent"
+                value={attendanceLoading ? "—" : todayAbsent}
+                description="Employees absent today"
+                trend="Away status"
+                interactiveImage="absent"
+                animationDelay={0}
+              />
+              <KPICard
+                title="Late Arrivals"
+                value={attendanceLoading ? "—" : todayLate}
+                description="Employees arrived late today"
+                trend="Punctuality status"
+                interactiveImage="late"
+                animationDelay={200}
+              />
+            </>
+          )}
+          {ticketsOn && (
+            <KPICard
+              title="Open Tickets"
+              value={ticketsLoading ? "—" : openTickets}
+              description="Pending resolution"
+              trend="Active tickets"
+              interactiveImage="tickets"
+              animationDelay={400}
+            />
+          )}
+          {leaveOn && (
+            <KPICard
+              title="Leave Requests"
+              value={leavesLoading ? "—" : pendingLeaves}
+              description="Pending approval"
+              trend="Approval queue"
+              interactiveImage="leave-requests"
+              animationDelay={600}
+            />
+          )}
+        </div>}
 
         {/* Attendance Overview - inner cards only (no outer wrapper) */}
-        <div className="space-y-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
-              <Users className="w-5 h-5 text-white" />
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900">Attendance Overview</h2>
-          </div>
-          <AttendanceOverview
-            bottomLeftSlot={
-              <div className="flex flex-col gap-6 min-w-0">
-                <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
-                      <CalendarDays className="w-5 h-5 text-white" />
-                    </div>
-                    <h2 className="text-2xl font-bold text-gray-900">Leave Management</h2>
-                  </div>
-                  <LeaveManagement />
-                </div>
-                <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
-                  <div className="flex items-center gap-3 mb-6">
-                    <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))] rounded-xl">
-                      <Ticket className="w-5 h-5 text-white" />
-                    </div>
-                    <h2 className="text-2xl font-bold text-gray-900">Ticket Management</h2>
-                  </div>
-                  <TicketManagement />
-                </div>
-              </div>
-            }
-          />
-        </div>
-
-        {/* Recruitment Overview and Announcements - Side by Side */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-stretch">
-          <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20 h-full">
-            <div className="flex items-center gap-3 mb-6">
+        {attendanceOn ? (
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
               <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
                 <Users className="w-5 h-5 text-white" />
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">Recruitment Overview</h2>
+              <h2 className="text-2xl font-bold text-gray-900">Attendance Overview</h2>
             </div>
-            <RecruitmentOverview />
+            <AttendanceOverview bottomLeftSlot={leaveAndTicketsSlot} />
           </div>
+        ) : (
+          <SlotCalendarRow slot={leaveAndTicketsSlot} />
+        )}
 
-          <AnnouncementsCard />
-        </div>
+        {/* Recruitment Overview and Announcements - Side by Side */}
+        {(recruitmentOn || announcementsOn) && <div className={`grid grid-cols-1 ${recruitmentOn && announcementsOn ? "xl:grid-cols-2 " : ""}gap-8 items-stretch`}>
+          {recruitmentOn && (
+            <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20 h-full">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
+                  <Users className="w-5 h-5 text-white" />
+                </div>
+                <h2 className="text-2xl font-bold text-gray-900">Recruitment Overview</h2>
+              </div>
+              <RecruitmentOverview />
+            </div>
+          )}
+
+          {announcementsOn && <AnnouncementsCard />}
+        </div>}
     </div>
   );
 };

@@ -37,6 +37,10 @@ import { apiClient } from "@/lib/api";
 import { TICKET_STATUS } from "@/types/ticket.types";
 import type { ReportSummaries, ReportType } from "@/types/report.types";
 import KPICard from "@/components/KPICard";
+import { useEnabledReportTypes, useFeature } from "@/lib/features";
+import { LG_COLS } from "@/lib/grid";
+
+const ALL_REPORT_TYPES: readonly ReportType[] = ["employees", "attendance", "leave", "payroll", "recruitment"];
 
 type DatePreset = "this-week" | "this-month" | "this-quarter" | "this-year" | "custom";
 
@@ -76,6 +80,9 @@ function num(v: unknown, fallback = 0) {
 export default function Reports() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
+  const ticketsOn = useFeature("tickets");
+  const reportTypes = useEnabledReportTypes(ALL_REPORT_TYPES);
+  const reportOn = (type: ReportType) => reportTypes.includes(type);
 
   const [datePreset, setDatePreset] = useState<DatePreset>("this-month");
   const defaultRange = useMemo(() => getRange("this-month"), []);
@@ -106,19 +113,18 @@ export default function Reports() {
   }, [from, to, departmentId]);
 
   useEffect(() => {
-    dispatch(fetchTickets({ limit: 100 }));
+    if (ticketsOn) dispatch(fetchTickets({ limit: 100 }));
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
-  }, [dispatch]);
+  }, [dispatch, ticketsOn]);
 
   const loadAllReports = () => {
-    const types: ReportType[] = ["employees", "attendance", "leave", "payroll", "recruitment"];
-    types.forEach((type) => dispatch(fetchReport({ type, query: reportQuery })));
+    reportTypes.forEach((type) => dispatch(fetchReport({ type, query: reportQuery })));
   };
 
   useEffect(() => {
     loadAllReports();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reportQuery]);
+  }, [reportQuery, reportTypes]);
 
   const onPresetChange = (value: DatePreset) => {
     setDatePreset(value);
@@ -184,10 +190,20 @@ export default function Reports() {
   };
 
   const handleRefresh = () => {
-    dispatch(fetchTickets({ limit: 100 }));
+    if (ticketsOn) dispatch(fetchTickets({ limit: 100 }));
     loadAllReports();
     toast({ title: "Data refreshed", description: "Reports updated for the selected period." });
   };
+
+  const tabs = [
+    { value: "workforce", label: "Employees", icon: Users, on: true },
+    { value: "attendance", label: "Attendance", icon: Calendar, on: reportOn("attendance") },
+    { value: "leave", label: "Leave", icon: FileText, on: reportOn("leave") },
+    { value: "payroll", label: "Payroll", icon: DollarSign, on: reportOn("payroll") },
+    { value: "recruitment", label: "Recruitment", icon: Briefcase, on: reportOn("recruitment") },
+    { value: "tickets", label: "Tickets", icon: AlertCircle, on: ticketsOn },
+  ].filter((tab) => tab.on);
+  const currentTab = tabs.some((tab) => tab.value === activeTab) ? activeTab : "workforce";
 
   const reportLabel = (t: ReportType) => ({ employees: "Employees", attendance: "Attendance", leave: "Leave", payroll: "Payroll", recruitment: "Recruitment" }[t]);
   return (
@@ -240,10 +256,10 @@ export default function Reports() {
                   <DropdownMenuLabel>Export (uses current filters)</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => handleExport("employees")}><Users className="mr-2 h-4 w-4" />Employees report</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleExport("attendance")}><Calendar className="mr-2 h-4 w-4" />Attendance report</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleExport("leave")}><FileText className="mr-2 h-4 w-4" />Leave report</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleExport("payroll")}><DollarSign className="mr-2 h-4 w-4" />Payroll report</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleExport("recruitment")}><Briefcase className="mr-2 h-4 w-4" />Recruitment report</DropdownMenuItem>
+                  {reportOn("attendance") && <DropdownMenuItem onClick={() => handleExport("attendance")}><Calendar className="mr-2 h-4 w-4" />Attendance report</DropdownMenuItem>}
+                  {reportOn("leave") && <DropdownMenuItem onClick={() => handleExport("leave")}><FileText className="mr-2 h-4 w-4" />Leave report</DropdownMenuItem>}
+                  {reportOn("payroll") && <DropdownMenuItem onClick={() => handleExport("payroll")}><DollarSign className="mr-2 h-4 w-4" />Payroll report</DropdownMenuItem>}
+                  {reportOn("recruitment") && <DropdownMenuItem onClick={() => handleExport("recruitment")}><Briefcase className="mr-2 h-4 w-4" />Recruitment report</DropdownMenuItem>}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -267,24 +283,23 @@ export default function Reports() {
       </motion.div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
+      <div className={`grid grid-cols-2 ${LG_COLS[1 + Number(reportOn("attendance")) + 2 * Number(ticketsOn)]} gap-3 sm:gap-6 items-start lg:items-stretch`}>
         <KPICard title="Total Employees" value={totalEmployees} description="In selected scope" interactiveImage="users" animationDelay={100} />
-        <KPICard title="Present (period)" value={presentCount} description={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} interactiveImage="calendar" animationDelay={200} />
-        <KPICard title="Open Tickets" value={pendingTickets} description="Awaiting resolution (tickets module)" interactiveImage="requests" animationDelay={300} />
-        <KPICard title="Resolved Tickets" value={resolvedTickets} description="Closed tickets (tickets module)" interactiveImage="leave-requests" animationDelay={400} />
+        {reportOn("attendance") && (
+          <KPICard title="Present (period)" value={presentCount} description={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} interactiveImage="calendar" animationDelay={200} />
+        )}
+        {ticketsOn && (
+          <>
+            <KPICard title="Open Tickets" value={pendingTickets} description="Awaiting resolution (tickets module)" interactiveImage="requests" animationDelay={300} />
+            <KPICard title="Resolved Tickets" value={resolvedTickets} description="Closed tickets (tickets module)" interactiveImage="leave-requests" animationDelay={400} />
+          </>
+        )}
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs value={currentTab} onValueChange={setActiveTab} className="space-y-6">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
-          <TabsList className="grid h-auto min-h-11 w-full grid-cols-3 lg:grid-cols-6 items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg backdrop-blur-sm sm:p-2">
-            {[
-              { value: "workforce", label: "Employees", icon: Users },
-              { value: "attendance", label: "Attendance", icon: Calendar },
-              { value: "leave", label: "Leave", icon: FileText },
-              { value: "payroll", label: "Payroll", icon: DollarSign },
-              { value: "recruitment", label: "Recruitment", icon: Briefcase },
-              { value: "tickets", label: "Tickets", icon: AlertCircle },
-            ].map(({ value, label, icon: Icon }) => (
+          <TabsList className={`grid h-auto min-h-11 w-full grid-cols-3 ${LG_COLS[tabs.length]} items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg backdrop-blur-sm sm:p-2`}>
+            {tabs.map(({ value, label, icon: Icon }) => (
               <TabsTrigger key={value} value={value} className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300">
                 <Icon className="h-4 w-4 shrink-0" /><span className="truncate">{label}</span>
               </TabsTrigger>
@@ -338,6 +353,7 @@ export default function Reports() {
           </Card>
         </TabsContent>
 
+        {reportOn("attendance") && (
         <TabsContent value="attendance" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="frosted-glass">
@@ -399,7 +415,9 @@ export default function Reports() {
             </Card>
           </div>
         </TabsContent>
+        )}
 
+        {reportOn("leave") && (
         <TabsContent value="leave" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
@@ -423,7 +441,9 @@ export default function Reports() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
+        {reportOn("payroll") && (
         <TabsContent value="payroll" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
@@ -460,7 +480,9 @@ export default function Reports() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
+        {reportOn("recruitment") && (
         <TabsContent value="recruitment" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
@@ -484,8 +506,10 @@ export default function Reports() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
         {/* Ticket Statistics - left as-is (not part of REPORT-01) */}
+        {ticketsOn && (
         <TabsContent value="tickets" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="frosted-glass">
@@ -530,6 +554,7 @@ export default function Reports() {
             </Card>
           </div>
         </TabsContent>
+        )}
       </Tabs>
 
       {/* Export Dialog */}
@@ -546,10 +571,10 @@ export default function Reports() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="employees">Employees</SelectItem>
-                  <SelectItem value="attendance">Attendance</SelectItem>
-                  <SelectItem value="leave">Leave</SelectItem>
-                  <SelectItem value="payroll">Payroll</SelectItem>
-                  <SelectItem value="recruitment">Recruitment</SelectItem>
+                  {reportOn("attendance") && <SelectItem value="attendance">Attendance</SelectItem>}
+                  {reportOn("leave") && <SelectItem value="leave">Leave</SelectItem>}
+                  {reportOn("payroll") && <SelectItem value="payroll">Payroll</SelectItem>}
+                  {reportOn("recruitment") && <SelectItem value="recruitment">Recruitment</SelectItem>}
                 </SelectContent>
               </Select>
             </div>

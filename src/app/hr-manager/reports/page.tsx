@@ -39,9 +39,11 @@ import { fetchReport } from "@/store/slices/reportsSlice";
 import { apiClient } from "@/lib/api";
 import { REPORT_JOB_STATUSES, REPORT_LEAVE_STATUSES, type ReportSummaries, type ReportType } from "@/types/report.types";
 import type { PayrollRun } from "@/types/payroll.types";
+import { useEnabledReportTypes } from "@/lib/features";
+import { GRID_COLS, MD_COLS } from "@/lib/grid";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const TAB_REPORTS: ReportType[] = ["attendance", "leave", "payroll", "recruitment"];
+const TAB_REPORTS: readonly ReportType[] = ["attendance", "leave", "payroll", "recruitment"];
 const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, " ");
 
 type DatePreset = "this-week" | "this-month" | "last-month" | "this-quarter" | "this-year" | "custom";
@@ -84,6 +86,11 @@ export default function HRManagerReports() {
   const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
+  const tabReports = useEnabledReportTypes(TAB_REPORTS);
+  const reportOn = (type: ReportType) => tabReports.includes(type);
+  const leaveOn = reportOn("leave");
+  const payrollOn = reportOn("payroll");
+  const recruitmentOn = reportOn("recruitment");
 
   const departments = useAppSelector((s) => s.organization?.departments ?? []);
   const leaveTypes = useAppSelector((s) => s.leave?.leaveTypes ?? []);
@@ -127,18 +134,23 @@ export default function HRManagerReports() {
 
   useEffect(() => {
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
-    dispatch(fetchLeaveTypes());
-    dispatch(fetchJobs({ page: 1, limit: 100 } as any));
   }, [dispatch]);
+  useEffect(() => {
+    if (leaveOn) dispatch(fetchLeaveTypes());
+  }, [dispatch, leaveOn]);
+  useEffect(() => {
+    if (recruitmentOn) dispatch(fetchJobs({ page: 1, limit: 100 }));
+  }, [dispatch, recruitmentOn]);
 
   useEffect(() => {
+    if (!payrollOn) return;
     let cancelled = false;
     dispatch(fetchPayrollRuns({ page: 1, limit: 100 }))
       .unwrap()
       .then((result) => { if (!cancelled) setPayrollRuns(result.items); })
       .catch(() => { if (!cancelled) setPayrollRuns([]); });
     return () => { cancelled = true; };
-  }, [dispatch]);
+  }, [dispatch, payrollOn]);
 
   // Async employee search (simple debounce)
   useEffect(() => {
@@ -196,13 +208,13 @@ export default function HRManagerReports() {
 
   // The quick-stat cards show all four reports, so every tab's report follows the filters.
   const loadReports = () => {
-    TAB_REPORTS.forEach((type) => dispatch(fetchReport({ type, query: queryFor(type) })));
+    tabReports.forEach((type) => dispatch(fetchReport({ type, query: queryFor(type) })));
   };
 
   useEffect(() => {
     loadReports();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseQuery, leaveTypeId, leaveStatus, attendanceStatus, payrollStatus, payrollRunId, recruitmentJobId, recruitmentStatus]);
+  }, [tabReports, baseQuery, leaveTypeId, leaveStatus, attendanceStatus, payrollStatus, payrollRunId, recruitmentJobId, recruitmentStatus]);
 
   const onPresetChange = (value: DatePreset) => {
     setDatePreset(value);
@@ -273,6 +285,7 @@ export default function HRManagerReports() {
     : employeeOptions.find((e) => String(e.id) === employeeId)?.name || `Employee #${employeeId}`;
   const buckets = { attendance: attendanceReport, leave: leaveReport, payroll: payrollReport, recruitment: recruitmentReport, employees: employeesReport };
   const reportLoading = (type: ReportType) => buckets[type].loading;
+  const currentTab: ReportType = tabReports.includes(activeTab) ? activeTab : (tabReports[0] ?? "employees");
   const reportError = (type: ReportType) => buckets[type].error;
 
   return (
@@ -284,17 +297,18 @@ export default function HRManagerReports() {
           <p className="text-xs text-muted-foreground mt-1">Period: {from} to {to}</p>
         </div>
         <div className="flex gap-3 flex-wrap">
-          <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => openExport(activeTab)}>
-            <Download className="w-4 h-4 mr-2" />Export {activeTab}
+          <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => openExport(currentTab)}>
+            <Download className="w-4 h-4 mr-2" />Export {currentTab}
           </Button>
-          <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(activeTab)}>
-            <RefreshCw className={`w-4 h-4 mr-2 ${reportLoading(activeTab) ? "animate-spin" : ""}`} />Refresh
-          </Button>
+          {tabReports.length > 0 && <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(currentTab)}>
+            <RefreshCw className={`w-4 h-4 mr-2 ${reportLoading(currentTab) ? "animate-spin" : ""}`} />Refresh
+          </Button>}
         </div>
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      {tabReports.length > 0 && <div className={`grid grid-cols-1 ${MD_COLS[tabReports.length]} gap-6`}>
+        {reportOn("attendance") && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.5 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6"><div className="flex items-center justify-between"><div>
@@ -304,6 +318,8 @@ export default function HRManagerReports() {
             </div><div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center"><Clock className="w-6 h-6 text-[hsl(var(--theme-primary))]" /></div></div></CardContent>
           </Card>
         </motion.div>
+        )}
+        {reportOn("leave") && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6"><div className="flex items-center justify-between"><div>
@@ -313,6 +329,8 @@ export default function HRManagerReports() {
             </div><div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center"><Calendar className="w-6 h-6 text-[hsl(var(--theme-primary))]" /></div></div></CardContent>
           </Card>
         </motion.div>
+        )}
+        {reportOn("payroll") && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6"><div className="flex items-center justify-between"><div>
@@ -322,6 +340,8 @@ export default function HRManagerReports() {
             </div><div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center"><DollarSign className="w-6 h-6 text-[hsl(var(--theme-primary))]" /></div></div></CardContent>
           </Card>
         </motion.div>
+        )}
+        {reportOn("recruitment") && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.5 }}>
           <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
             <CardContent className="p-6"><div className="flex items-center justify-between"><div>
@@ -331,7 +351,8 @@ export default function HRManagerReports() {
             </div><div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center"><Briefcase className="w-6 h-6 text-[hsl(var(--theme-primary))]" /></div></div></CardContent>
           </Card>
         </motion.div>
-      </div>
+        )}
+      </div>}
 
       {/* Filters */}
       <Card className="frosted-glass">
@@ -376,9 +397,9 @@ export default function HRManagerReports() {
                 <Filter className="w-4 h-4 mr-2" />{showFilters ? "Hide Filters" : "Advanced Filters"}
               </Button>
               <Button variant="outline" onClick={resetFilters}><X className="w-4 h-4 mr-2" />Reset</Button>
-              <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(activeTab)}>
+              {tabReports.length > 0 && <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(currentTab)}>
                 <Search className="w-4 h-4 mr-2" />Apply
-              </Button>
+              </Button>}
             </div>
           </div>
 
@@ -405,6 +426,7 @@ export default function HRManagerReports() {
                 )}
               </div>
 
+              {leaveOn && (<>
               {/* Leave-specific */}
               <div className="space-y-2">
                 <Label>Leave type (leave tab)</Label>
@@ -427,6 +449,8 @@ export default function HRManagerReports() {
                 </Select>
               </div>
 
+              </>)}
+              {reportOn("attendance") && (<>
               {/* Attendance-specific */}
               <div className="space-y-2">
                 <Label>Attendance status (attendance tab)</Label>
@@ -443,6 +467,8 @@ export default function HRManagerReports() {
                 </Select>
               </div>
 
+              </>)}
+              {payrollOn && (<>
               {/* Payroll-specific */}
               <div className="space-y-2">
                 <Label>Payroll status (payroll tab)</Label>
@@ -467,6 +493,8 @@ export default function HRManagerReports() {
                 </Select>
               </div>
 
+              </>)}
+              {recruitmentOn && (<>
               {/* Recruitment-specific */}
               <div className="space-y-2">
                 <Label>Job (recruitment tab)</Label>
@@ -488,18 +516,27 @@ export default function HRManagerReports() {
                   </SelectContent>
                 </Select>
               </div>
+              </>)}
             </div>
           )}
         </CardContent>
       </Card>
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ReportType)} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="leave">Leave</TabsTrigger>
-          <TabsTrigger value="payroll">Payroll</TabsTrigger>
-          <TabsTrigger value="recruitment">Recruitment</TabsTrigger>
+      {tabReports.length === 0 && (
+        <Card className="frosted-glass">
+          <CardContent className="p-6 text-sm text-muted-foreground">
+            Attendance, leave, payroll and recruitment are turned off for your organization. You can still export the employees report.
+          </CardContent>
+        </Card>
+      )}
+      {tabReports.length > 0 && <Tabs value={currentTab} onValueChange={(v) => setActiveTab(v as ReportType)} className="space-y-6">
+        <TabsList className={`grid w-full ${GRID_COLS[tabReports.length]}`}>
+          {reportOn("attendance") && <TabsTrigger value="attendance">Attendance</TabsTrigger>}
+          {leaveOn && <TabsTrigger value="leave">Leave</TabsTrigger>}
+          {payrollOn && <TabsTrigger value="payroll">Payroll</TabsTrigger>}
+          {recruitmentOn && <TabsTrigger value="recruitment">Recruitment</TabsTrigger>}
         </TabsList>
 
+        {reportOn("attendance") && (
         <TabsContent value="attendance" className="space-y-6">
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("attendance")}><Download className="w-4 h-4 mr-2" />Export attendance</Button></div>
           {reportError("attendance") && <p className="text-sm text-destructive">{reportError("attendance")}</p>}
@@ -532,7 +569,9 @@ export default function HRManagerReports() {
             </Card>
           </div>
         </TabsContent>
+        )}
 
+        {leaveOn && (
         <TabsContent value="leave" className="space-y-6">
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("leave")}><Download className="w-4 h-4 mr-2" />Export leave</Button></div>
           {reportError("leave") && <p className="text-sm text-destructive">{reportError("leave")}</p>}
@@ -564,7 +603,9 @@ export default function HRManagerReports() {
             </Card>
           </div>
         </TabsContent>
+        )}
 
+        {payrollOn && (
         <TabsContent value="payroll" className="space-y-6">
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("payroll")}><Download className="w-4 h-4 mr-2" />Export payroll</Button></div>
           {reportError("payroll") && <p className="text-sm text-destructive">{reportError("payroll")}</p>}
@@ -583,7 +624,9 @@ export default function HRManagerReports() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
+        {recruitmentOn && (
         <TabsContent value="recruitment" className="space-y-6">
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("recruitment")}><Download className="w-4 h-4 mr-2" />Export recruitment</Button></div>
           {reportError("recruitment") && <p className="text-sm text-destructive">{reportError("recruitment")}</p>}
@@ -602,7 +645,8 @@ export default function HRManagerReports() {
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
+        )}
+      </Tabs>}
 
       <Dialog open={showExportDialog} onOpenChange={(open) => { if (!isExporting) setShowExportDialog(open); }}>
         <DialogContent className="max-w-md">
@@ -617,10 +661,9 @@ export default function HRManagerReports() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="employees">Employees</SelectItem>
-                  <SelectItem value="attendance">Attendance</SelectItem>
-                  <SelectItem value="leave">Leave</SelectItem>
-                  <SelectItem value="payroll">Payroll</SelectItem>
-                  <SelectItem value="recruitment">Recruitment</SelectItem>
+                  {tabReports.map((type) => (
+                    <SelectItem key={type} value={type}>{capitalize(type)}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

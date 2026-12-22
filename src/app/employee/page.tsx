@@ -13,12 +13,14 @@ import WelcomeBanner from "@/components/WelcomeBanner";
 import KPICard from "@/components/KPICard";
 import CalendarCard from "@/components/CalendarCard";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
+import { useFeature } from "@/lib/features";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyAttendance } from "@/store/slices/attendanceSlice";
 import { fetchMyLeaves, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
 import { fetchMyTickets } from "@/store/slices/ticketsSlice";
 import { AttendanceViewType } from "@/types/attendance.types";
 import { TICKET_STATUS } from "@/types/ticket.types";
+import { XL_COLS } from "@/lib/grid";
 
 function priorityColor(p: string) {
   if (p === "urgent" || p === "high") return "border-red-400 text-red-700 bg-red-50";
@@ -39,15 +41,28 @@ const EmployeeDashboard = () => {
   const myLeaveBalances = useAppSelector((s) => s.leave.myLeaveBalances) ?? [];
   const myLeaves = useAppSelector((s) => s.leave.myLeaves) ?? [];
   const myLeavesLoading = useAppSelector((s) => s.leave.myLeavesLoading);
+  const myLeaveBalancesLoading = useAppSelector((s) => s.leave.myLeaveBalancesLoading);
   const myTickets = useAppSelector((s) => s.tickets.myTickets) ?? [];
   const ticketsLoading = useAppSelector((s) => s.tickets.isLoading);
 
+  const attendanceOn = useFeature("attendance");
+  const leaveOn = useFeature("leave");
+  const ticketsOn = useFeature("tickets");
+  const announcementsOn = useFeature("announcements");
+
   useEffect(() => {
-    dispatch(fetchMyAttendance({ view: AttendanceViewType.WEEKLY }));
+    if (attendanceOn) dispatch(fetchMyAttendance({ view: AttendanceViewType.WEEKLY }));
+  }, [dispatch, attendanceOn]);
+
+  useEffect(() => {
+    if (!leaveOn) return;
     dispatch(fetchMyLeaves(undefined));
     dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
-    dispatch(fetchMyTickets({ page: 1, limit: 20 }));
-  }, [dispatch]);
+  }, [dispatch, leaveOn]);
+
+  useEffect(() => {
+    if (ticketsOn) dispatch(fetchMyTickets({ page: 1, limit: 20 }));
+  }, [dispatch, ticketsOn]);
 
   const daysPresent = mySummary?.present ?? null;
 
@@ -84,49 +99,57 @@ const EmployeeDashboard = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
-        <KPICard
-          title="Days Present"
-          value={myAttendanceLoading ? "—" : (daysPresent !== null ? daysPresent : 0)}
-          description="This week"
-          trend="Weekly attendance"
-          interactiveImage="present"
-          animationDelay={0}
-        />
-        <KPICard
-          title="Leave Remaining"
-          value={myLeaveBalances.length === 0 && myAttendanceLoading ? "—" : totalLeaveRemaining}
-          description="Days available this year"
-          trend="Balance"
-          interactiveImage="leave-requests"
-          animationDelay={200}
-        />
-        <KPICard
-          title="Pending Leaves"
-          value={myLeavesLoading && myLeaves.length === 0 ? "—" : pendingLeavesCount}
-          description="Awaiting approval"
-          trend="Approval queue"
-          interactiveImage="calendar"
-          animationDelay={400}
-        />
-        <KPICard
-          title="Open Tickets"
-          value={ticketsLoading && myTickets.length === 0 ? "—" : openTicketsCount}
-          description="Active support requests"
-          trend="Support queue"
-          interactiveImage="tickets"
-          animationDelay={600}
-        />
-      </div>
+      {(attendanceOn || leaveOn || ticketsOn) && <div className={`grid grid-cols-2 ${XL_COLS[Number(attendanceOn) + (leaveOn ? 2 : 0) + Number(ticketsOn)]} gap-3 sm:gap-6`}>
+        {attendanceOn && (
+          <KPICard
+            title="Days Present"
+            value={myAttendanceLoading ? "—" : (daysPresent !== null ? daysPresent : 0)}
+            description="This week"
+            trend="Weekly attendance"
+            interactiveImage="present"
+            animationDelay={0}
+          />
+        )}
+        {leaveOn && (
+          <>
+            <KPICard
+              title="Leave Remaining"
+              value={myLeaveBalances.length === 0 && myLeaveBalancesLoading ? "—" : totalLeaveRemaining}
+              description="Days available this year"
+              trend="Balance"
+              interactiveImage="leave-requests"
+              animationDelay={200}
+            />
+            <KPICard
+              title="Pending Leaves"
+              value={myLeavesLoading && myLeaves.length === 0 ? "—" : pendingLeavesCount}
+              description="Awaiting approval"
+              trend="Approval queue"
+              interactiveImage="calendar"
+              animationDelay={400}
+            />
+          </>
+        )}
+        {ticketsOn && (
+          <KPICard
+            title="Open Tickets"
+            value={ticketsLoading && myTickets.length === 0 ? "—" : openTicketsCount}
+            description="Active support requests"
+            trend="Support queue"
+            interactiveImage="tickets"
+            animationDelay={600}
+          />
+        )}
+      </div>}
 
       {/* Calendar and Announcements */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-stretch">
+      <div className={`grid grid-cols-1 ${announcementsOn ? "xl:grid-cols-2 " : ""}gap-8 items-stretch`}>
         <CalendarCard />
-        <AnnouncementsCard />
+        {announcementsOn && <AnnouncementsCard />}
       </div>
 
       {/* Attendance check-in / Today's Summary live on /employee/attendance — was duplicated here */}
-      <div className="grid grid-cols-1 gap-8">
+      {ticketsOn && <div className="grid grid-cols-1 gap-8">
         {/*
         <div className="bg-white/60 backdrop-blur-sm rounded-3xl shadow-xl border border-white/20 overflow-hidden">
           <MyAttendanceSelfService embedded />
@@ -194,7 +217,7 @@ const EmployeeDashboard = () => {
             </div>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 };

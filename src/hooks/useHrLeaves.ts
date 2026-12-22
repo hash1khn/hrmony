@@ -155,7 +155,7 @@ function extractPaginatedLeaves(response: unknown): {
   return { items: [], pagination: null };
 }
 
-export function useHrLeaves(query: LeaveListQueryParams) {
+export function useHrLeaves(query: LeaveListQueryParams, enabled = true) {
   const [rows, setRows] = useState<HrLeaveRequestRow[]>([]);
   const [pagination, setPagination] = useState<LeaveListPaginationMeta | null>(
     null
@@ -222,8 +222,8 @@ export function useHrLeaves(query: LeaveListQueryParams) {
   }, []);
 
   useEffect(() => {
-    void fetchLeaves();
-  }, [querySig, fetchLeaves]);
+    if (enabled) void fetchLeaves();
+  }, [querySig, fetchLeaves, enabled]);
 
   return {
     rows,

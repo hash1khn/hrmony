@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useToast } from '@/components/ui/use-toast';
 import KPICard from '@/components/KPICard';
 import { apiClient } from '@/lib/api';
+import { useFeature } from '@/lib/features';
 import { formatMoney, periodLabel, personName, roleLabel, stageLabel } from '@/lib/approvals';
 import { formatDateOnly, toLocalDateKey } from '@/lib/dateUtils';
 import type { ApprovalHistoryEntry, ApprovalItem, ApprovalStage, ApprovalType, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
@@ -33,14 +34,21 @@ type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
 type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
 type Decision = { kind: 'release'; item: PayrollItem } | { kind: 'approve' | 'reject'; item: LeaveItem };
 
-function useApprovalList<D>(type: ApprovalType) {
+function useApprovalList<D>(type: ApprovalType, enabled: boolean) {
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<ApprovalItem<D>[]>([]);
   const [pagination, setPagination] = useState<LeaveListPaginationMeta | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!enabled) {
+      setItems([]);
+      setPagination(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -59,7 +67,7 @@ function useApprovalList<D>(type: ApprovalType) {
     } finally {
       setLoading(false);
     }
-  }, [type, page]);
+  }, [type, page, enabled]);
 
   useEffect(() => {
     load();
@@ -146,9 +154,13 @@ function ActionsMenu({ label, children }: { label: string; children: React.React
 
 export default function OversightApprovals() {
   const { toast } = useToast();
+  const payrollOn = useFeature('payroll');
+  const leaveOn = useFeature('leave');
   const [selectedTab, setSelectedTab] = useState('payroll');
-  const payroll = useApprovalList<PayrollApprovalDetails>('payroll_run');
-  const leave = useApprovalList<LeaveApprovalDetails>('leave');
+  const payroll = useApprovalList<PayrollApprovalDetails>('payroll_run', payrollOn);
+  const leave = useApprovalList<LeaveApprovalDetails>('leave', leaveOn);
+  const tabCount = Number(payrollOn) + Number(leaveOn);
+  const activeTab = !payrollOn ? 'leaves' : !leaveOn ? 'payroll' : selectedTab;
   const [decision, setDecision] = useState<Decision | null>(null);
   const [decisionOpen, setDecisionOpen] = useState(false);
   const [comment, setComment] = useState('');
@@ -208,30 +220,30 @@ export default function OversightApprovals() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start lg:items-stretch">
-        <KPICard
+      <div className={`grid ${tabCount > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-3 sm:gap-6 items-start lg:items-stretch`}>
+        {payrollOn && <KPICard
           title="Payroll awaiting release"
           value={payroll.pagination?.total ?? '-'}
           description="Payroll runs in review"
           interactiveImage="payroll"
           animationDelay={0}
-        />
-        <KPICard
+        />}
+        {leaveOn && <KPICard
           title="Leave awaiting you"
           value={leave.pagination?.total ?? '-'}
           description="Leave requests you can decide"
           interactiveImage="escalations"
           animationDelay={200}
-        />
+        />}
       </div>
 
-      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="payroll">Payroll</TabsTrigger>
-          <TabsTrigger value="leaves">Leave</TabsTrigger>
+      <Tabs value={activeTab} onValueChange={setSelectedTab} className="space-y-6">
+        <TabsList className={`grid w-full ${tabCount > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {payrollOn && <TabsTrigger value="payroll">Payroll</TabsTrigger>}
+          {leaveOn && <TabsTrigger value="leaves">Leave</TabsTrigger>}
         </TabsList>
 
-        <TabsContent value="payroll" className="space-y-6">
+        {payrollOn && <TabsContent value="payroll" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
               <CardTitle>Payroll</CardTitle>
@@ -265,9 +277,9 @@ export default function OversightApprovals() {
               </ListBody>
             </CardContent>
           </Card>
-        </TabsContent>
+        </TabsContent>}
 
-        <TabsContent value="leaves" className="space-y-6">
+        {leaveOn && <TabsContent value="leaves" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
               <CardTitle>Leave</CardTitle>
@@ -308,7 +320,7 @@ export default function OversightApprovals() {
               </ListBody>
             </CardContent>
           </Card>
-        </TabsContent>
+        </TabsContent>}
       </Tabs>
 
       <Dialog open={decisionOpen} onOpenChange={(open) => { if (!open && !submitting) setDecisionOpen(false); }}>

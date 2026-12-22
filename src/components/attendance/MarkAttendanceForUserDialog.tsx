@@ -18,6 +18,7 @@ import { markAttendance } from "@/store/slices/attendanceSlice";
 import { AttendanceAction } from "@/types/attendance.types";
 import { useTheme } from "@/hooks/useTheme";
 import { useShifts } from "@/hooks/useShifts";
+import { useFeature } from "@/lib/features";
 import { toDateTimeLocalValue } from "@/lib/dateUtils";
 
 export type MarkAttendanceUserOption = {
@@ -47,7 +48,8 @@ export function MarkAttendanceForUserDialog({
   const { themeClasses } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const { shifts } = useShifts();
+  const shiftsOn = useFeature("shifts");
+  const { shifts } = useShifts(undefined, shiftsOn);
 
   const [employeeId, setEmployeeId] = useState<string>("");
   const [action, setAction] = useState<AttendanceAction>(AttendanceAction.CHECK_IN);
@@ -181,22 +183,24 @@ export function MarkAttendanceForUserDialog({
               onChange={(e) => setEventLocal(e.target.value)}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="mark-shift">Shift (optional)</Label>
-            <select
-              id="mark-shift"
-              className="w-full px-3 py-2 border border-input rounded-md bg-background"
-              value={shiftId}
-              onChange={(e) => setShiftId(e.target.value)}
-            >
-              <option value="">Default / auto</option>
-              {shifts.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {shiftsOn && (
+            <div className="space-y-2">
+              <Label htmlFor="mark-shift">Shift (optional)</Label>
+              <select
+                id="mark-shift"
+                className="w-full px-3 py-2 border border-input rounded-md bg-background"
+                value={shiftId}
+                onChange={(e) => setShiftId(e.target.value)}
+              >
+                <option value="">Default / auto</option>
+                {shifts.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="mark-notes">Notes (optional)</Label>
             <Textarea

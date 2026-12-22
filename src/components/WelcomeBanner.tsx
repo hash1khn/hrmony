@@ -5,6 +5,7 @@ import { Users, UserPlus, Briefcase, Clock, CheckCircle, Calendar } from "lucide
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
+import { useFeature } from "@/lib/features";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchWelcomeBannerData } from "@/store/slices/dashboardSlice";
 
@@ -14,9 +15,13 @@ const WelcomeBanner = () => {
   const dispatch = useAppDispatch();
   const { bannerMetrics, bannerStats, bannerLoading } = useAppSelector((s) => s.dashboard);
 
+  const jobsOn = useFeature("recruitment");
+  const attendanceOn = useFeature("attendance");
+  const leaveOn = useFeature("leave");
+
   useEffect(() => {
-    dispatch(fetchWelcomeBannerData(user?.role));
-  }, [dispatch, user?.role]);
+    dispatch(fetchWelcomeBannerData({ role: user?.role, jobsOn, attendanceOn, leaveOn }));
+  }, [dispatch, user?.role, jobsOn, attendanceOn, leaveOn]);
 
   const metrics = bannerMetrics.length > 0
     ? bannerMetrics

@@ -16,15 +16,15 @@ export function pageAfterDelete(page: number, rowCount: number) {
   return rowCount === 1 && page > 1 ? page - 1 : page;
 }
 
-export function useHolidayPage() {
+export function useHolidayPage(enabled: boolean) {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const { holidays, holidaysError } = useAppSelector((s) => s.organization);
   const [page, setPage] = React.useState(1);
 
   React.useEffect(() => {
-    dispatch(fetchHolidays({ page, limit: HOLIDAY_PAGE_SIZE }));
-  }, [dispatch, page]);
+    if (enabled) dispatch(fetchHolidays({ page, limit: HOLIDAY_PAGE_SIZE }));
+  }, [dispatch, page, enabled]);
 
   React.useEffect(() => {
     if (holidaysError) {

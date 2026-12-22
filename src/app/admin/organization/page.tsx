@@ -60,6 +60,7 @@ import AddPenaltyModal from '@/components/AddPenaltyModal';
 import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
 import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
 import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
+import { HOLIDAY_FEATURES, useAnyFeature, useFeature } from '@/lib/features';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -78,6 +79,10 @@ export default function OrganizationSetup() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const [currentStep, setCurrentStep] = useState('profile');
+  const shiftsOn = useFeature('shifts');
+  const leaveOn = useFeature('leave');
+  const payrollOn = useFeature('payroll');
+  const holidaysOn = useAnyFeature(...HOLIDAY_FEATURES);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -113,12 +118,16 @@ export default function OrganizationSetup() {
 
   useEffect(() => {
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
-    dispatch(fetchPenalties(false));
-    dispatch(fetchTaxSlabs());
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
-  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
+  useEffect(() => {
+    if (!payrollOn) return;
+    dispatch(fetchPenalties(false));
+    dispatch(fetchTaxSlabs());
+  }, [dispatch, payrollOn]);
+
+  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage(holidaysOn);
 
   // Memoize query objects to prevent unnecessary re-renders
   const shiftsQuery = useMemo(() => ({ page: 1, limit: 100 }), []);
@@ -134,9 +143,10 @@ export default function OrganizationSetup() {
   const leavePoliciesError = leaveTypesError;
 
   useEffect(() => {
+    if (!leaveOn) return;
     dispatch(fetchLeaveTypes());
     dispatch(fetchLeavePolicies());
-  }, [dispatch]);
+  }, [dispatch, leaveOn]);
 
   // Transform API data to frontend format
   const leavePolicies = apiLeavePolicies.map((policy) => ({
@@ -160,7 +170,7 @@ export default function OrganizationSetup() {
     createShift: createShiftApi,
     updateShift: updateShiftApi,
     deleteShift: deleteShiftApi,
-  } = useShifts(shiftsQuery);
+  } = useShifts(shiftsQuery, shiftsOn);
 
 
   const submitLock = useSubmitLock();
@@ -579,17 +589,26 @@ export default function OrganizationSetup() {
   const steps = [
     { id: 'profile', label: 'Company Profile', icon: Building2 },
     { id: 'departments', label: 'Departments', icon: Users },
-    { id: 'leave-types', label: 'Leave Types', icon: Clock },
-    { id: 'leave-policies', label: 'Leave Policies', icon: Clock },
-    { id: 'penalties', label: 'Penalties', icon: AlertTriangle },
-    { id: 'tax-slabs', label: 'Tax Slabs', icon: Calculator },
-    { id: 'shifts', label: 'Shifts', icon: Settings },
-    { id: 'holidays', label: 'Holidays', icon: CalendarDays },
+    ...(leaveOn
+      ? [
+          { id: 'leave-types', label: 'Leave Types', icon: Clock },
+          { id: 'leave-policies', label: 'Leave Policies', icon: Clock },
+        ]
+      : []),
+    ...(payrollOn
+      ? [
+          { id: 'penalties', label: 'Penalties', icon: AlertTriangle },
+          { id: 'tax-slabs', label: 'Tax Slabs', icon: Calculator },
+        ]
+      : []),
+    ...(shiftsOn ? [{ id: 'shifts', label: 'Shifts', icon: Settings }] : []),
+    ...(holidaysOn ? [{ id: 'holidays', label: 'Holidays', icon: CalendarDays }] : []),
     { id: 'calendar', label: 'Calendar Events', icon: Calendar },
   ];
+  const activeStep = steps.some(step => step.id === currentStep) ? currentStep : steps[0].id;
 
   const getStepStatus = (stepId: string, index: number) => {
-    const currentIndex = steps.findIndex(step => step.id === currentStep);
+    const currentIndex = steps.findIndex(step => step.id === activeStep);
     if (index < currentIndex) return 'completed';
     if (index === currentIndex) return 'current';
     return 'inactive';
@@ -676,10 +695,10 @@ export default function OrganizationSetup() {
 
         {/* Content Area */}
         <div className="flex-1">
-          <Tabs value={currentStep} onValueChange={setCurrentStep} className="space-y-6">
+          <Tabs value={activeStep} onValueChange={setCurrentStep} className="space-y-6">
 
         {/* Company Profile Tab */}
-        <TabsContent value="profile" forceMount hidden={currentStep !== 'profile'} className="space-y-6">
+        <TabsContent value="profile" forceMount hidden={activeStep !== 'profile'} className="space-y-6">
           <CompanyProfileCard />
         </TabsContent>
 
@@ -809,6 +828,7 @@ export default function OrganizationSetup() {
         </TabsContent>
 
         {/* Leave Types Tab */}
+        {leaveOn && (
         <TabsContent value="leave-types" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
@@ -945,8 +965,10 @@ export default function OrganizationSetup() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
         {/* Leave Policies Tab */}
+        {leaveOn && (
         <TabsContent value="leave-policies" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
@@ -1083,8 +1105,10 @@ export default function OrganizationSetup() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
         {/* Penalties Tab */}
+        {payrollOn && (
         <TabsContent value="penalties" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
@@ -1210,8 +1234,10 @@ export default function OrganizationSetup() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
         {/* Tax Slabs Tab */}
+        {payrollOn && (
         <TabsContent value="tax-slabs" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
@@ -1320,10 +1346,11 @@ export default function OrganizationSetup() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
 
         {/* Department Shifts Tab */}
-        <TabsContent value="shifts" className="space-y-6">
+        {shiftsOn && <TabsContent value="shifts" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -1452,9 +1479,10 @@ export default function OrganizationSetup() {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        </TabsContent>}
 
         {/* Holidays Tab */}
+        {holidaysOn && (
         <TabsContent value="holidays" className="space-y-6">
           <Card className="frosted-glass">
             <CardHeader>
@@ -1574,6 +1602,7 @@ export default function OrganizationSetup() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
         {/* Calendar Events Tab */}
         <TabsContent value="calendar" className="space-y-6">

@@ -40,6 +40,7 @@ import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { apiClient } from '@/lib/api';
+import { useFeature } from '@/lib/features';
 import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreateEmployeeAddons, type EmployeeAddonsForm } from '@/components/EmployeeAddonsFields';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
@@ -55,6 +56,7 @@ export default function EmployeeManagement({
   showStats = true 
 }: EmployeeManagementProps) {
   const { user } = useAuth();
+  const payrollOn = useFeature('payroll');
   const { theme, themeClasses, cssVariables } = useTheme();
   const confirm = useConfirm();
   const { toast } = useToast();
@@ -940,7 +942,7 @@ export default function EmployeeManagement({
             {user?.role !== UserRole.SUPER_ADMIN && (
               <ProbationOnHireField value={probationOnHire} onChange={setProbationOnHire} />
             )}
-            <EmployeeAddonsFields value={addons} onChange={setAddons} showPackage={user?.role === UserRole.ADMIN} />
+            {payrollOn && <EmployeeAddonsFields value={addons} onChange={setAddons} showPackage={user?.role === UserRole.ADMIN} />}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>

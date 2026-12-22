@@ -2,7 +2,9 @@ import type { UpdateProfileBody } from "@/lib/profileEditForm";
 import {
   ApiResponse,
   AuthResponse,
+  FeatureKey,
   LoginCredentials,
+  OrganizationFeatureState,
   SignupCredentials,
   User,
 } from "@/types/auth.types";
@@ -198,8 +200,29 @@ export class ApiError extends Error {
   }
 }
 
+const FEATURE_DISABLED_MESSAGE = /^Feature ".+" is not enabled for your organization$/;
+
+const FEATURE_DISABLED_NOTICE = "This module is turned off for your organization.";
+
+const isFeatureDisabled = (status: number, message: unknown) =>
+  status === 403 && typeof message === "string" && FEATURE_DISABLED_MESSAGE.test(message);
+
 export class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
+
+  private featureDisabledListeners = new Set<() => void>();
+
+  onFeatureDisabled(listener: () => void): () => void {
+    this.featureDisabledListeners.add(listener);
+    return () => {
+      this.featureDisabledListeners.delete(listener);
+    };
+  }
+
+  private featureDisabled(): ApiError {
+    this.featureDisabledListeners.forEach((listener) => listener());
+    return new ApiError(FEATURE_DISABLED_NOTICE, 403);
+  }
 
   private getBaseUrl(): string {
     return resolveApiBaseUrl(this.fixedBase ?? null);
@@ -302,6 +325,10 @@ export class ApiClient {
       }
 
       if (!response.ok) {
+        if (isFeatureDisabled(response.status, data.message)) {
+          throw this.featureDisabled();
+        }
+
         // Handle validation errors (array of messages)
         if (Array.isArray(data.message)) {
           throw new ApiError(data.message.join(', '), response.status);
@@ -2302,6 +2329,30 @@ export class ApiClient {
     return this.request<null>(`/organization/event/delete/${id}`, { method: 'DELETE' });
   }
 
+  async getOrganizationFeatures(orgId: number): Promise<ApiResponse<OrganizationFeatureState[]>> {
+    return this.request<OrganizationFeatureState[]>(`/organization-features/${orgId}`, { method: 'GET' });
+  }
+
+  async setOrganizationFeature(
+    orgId: number,
+    key: FeatureKey,
+    enabled: boolean,
+  ): Promise<ApiResponse<OrganizationFeatureState[]>> {
+    return this.request<OrganizationFeatureState[]>(`/organization-features/${orgId}/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ enabled }),
+    });
+  }
+
+  async resetOrganizationFeature(
+    orgId: number,
+    key: FeatureKey,
+  ): Promise<ApiResponse<OrganizationFeatureState[]>> {
+    return this.request<OrganizationFeatureState[]>(`/organization-features/${orgId}/${key}`, {
+      method: 'DELETE',
+    });
+  }
+
   // ── Reports ───────────────────────────────────────────────────────────────
   async getEmployeeReport(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
     const qs = this.buildReportQuery(query);
@@ -2369,6 +2420,7 @@ export class ApiClient {
       } catch {
         // ignore parse errors
       }
+      if (isFeatureDisabled(response.status, message)) throw this.featureDisabled();
       throw new Error(message);
     }
 
