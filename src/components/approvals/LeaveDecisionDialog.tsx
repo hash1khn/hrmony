@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
+import { useSubmitLock } from "@/hooks/useSubmitLock";
 import { personName } from "@/lib/approvals";
 import { formatDateOnly } from "@/lib/dateUtils";
 import type { ApprovalItem, LeaveApprovalDetails } from "@/types/approval.types";
@@ -24,7 +25,8 @@ interface LeaveDecisionDialogProps {
 export function LeaveDecisionDialog({ decision, onClose, onDone }: LeaveDecisionDialogProps) {
   const { toast } = useToast();
   const [comment, setComment] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const submitLock = useSubmitLock();
+  const submitting = submitLock.pending;
 
   useEffect(() => {
     setComment("");
@@ -34,7 +36,6 @@ export function LeaveDecisionDialog({ decision, onClose, onDone }: LeaveDecision
     if (!decision) return;
     const approving = decision.kind === "approve";
     try {
-      setSubmitting(true);
       const res = await apiClient.approveLeave(decision.item.id, {
         status: approving ? "approved" : "rejected",
         comments: comment.trim() || undefined,
@@ -47,8 +48,6 @@ export function LeaveDecisionDialog({ decision, onClose, onDone }: LeaveDecision
         title: approving ? "Approval failed" : "Rejection failed",
         description: e instanceof Error ? e.message : "The action could not be completed.",
       });
-    } finally {
-      setSubmitting(false);
     }
     await onDone();
   };
@@ -90,12 +89,12 @@ export function LeaveDecisionDialog({ decision, onClose, onDone }: LeaveDecision
             Cancel
           </Button>
           {decision?.kind === "reject" ? (
-            <Button variant="destructive" onClick={() => void confirm()} disabled={submitting}>
+            <Button variant="destructive" onClick={() => void submitLock.run(confirm)} disabled={submitting}>
               <X className="w-4 h-4 mr-2" />
               {submitting ? "Rejecting..." : "Confirm rejection"}
             </Button>
           ) : (
-            <Button onClick={() => void confirm()} disabled={submitting} className="bg-chart-2 text-primary-foreground hover:bg-chart-2/90">
+            <Button onClick={() => void submitLock.run(confirm)} disabled={submitting} className="bg-chart-2 text-primary-foreground hover:bg-chart-2/90">
               <Check className="w-4 h-4 mr-2" />
               {submitting ? "Working..." : "Confirm approval"}
             </Button>

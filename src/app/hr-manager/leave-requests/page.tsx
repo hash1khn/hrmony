@@ -81,7 +81,7 @@ import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
 import { EmployeeLeaveOverridesCard } from '@/components/leave/EmployeeLeaveOverridesCard';
 import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
 import { showDepartmentHead, waitingOnLabel } from '@/lib/leaveStages';
-import { DepartmentHeadStageBadge, ManagerStageBadge } from '@/components/leave/LeaveStageBadges';
+import { DepartmentHeadStageBadge, HrStageBadge, ManagerStageBadge } from '@/components/leave/LeaveStageBadges';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
 import { cn } from '@/lib/utils';
@@ -921,17 +921,7 @@ export default function HRManagerLeaveRequests() {
                             <div className="flex gap-1 flex-wrap mt-0.5">
                               <ManagerStageBadge request={request} variant="hrChip" />
                               <DepartmentHeadStageBadge request={request} variant="hrChip" />
-                              <Badge
-                                variant="outline"
-                                className={`text-[12px] px-1.5 py-0 ${
-                                  request.approvedByHr
-                                    ? "border-green-300 text-green-700 bg-green-50"
-                                    : "border-gray-300 text-gray-400"
-                                }`}
-                              >
-                                <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
-                                HR {request.approvedByHr ? "✓" : "…"}
-                              </Badge>
+                              <HrStageBadge request={request} variant="hrChip" />
                             </div>
                           )}
                         </div>
@@ -1677,15 +1667,7 @@ export default function HRManagerLeaveRequests() {
                 )}
                 <div className="flex items-center justify-between">
                   <span className="text-sm">HR / Admin</span>
-                  {selectedRequest.approvedByHr ? (
-                    <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
-                      <CheckCircle2 className="w-3 h-3 mr-1" /> Approved
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-yellow-600 border-yellow-400 bg-yellow-50">
-                      <Clock3 className="w-3 h-3 mr-1" /> Awaiting your decision
-                    </Badge>
-                  )}
+                  <HrStageBadge request={selectedRequest} variant="hrRow" />
                 </div>
                 {selectedRequest.pendingStages.some((stage) => stage !== "hr") && (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mt-1">

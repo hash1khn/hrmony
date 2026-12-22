@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
+import { useSubmitLock } from "@/hooks/useSubmitLock";
 import { ESCALATION_DAYS_MAX, ESCALATION_DAYS_MIN, parseEscalationDays } from "@/lib/leaveStages";
 import type { LeaveApprovalSettings, LeaveDepartmentRule } from "@/types/approval.types";
 
@@ -15,7 +16,8 @@ export function LeaveApprovalSettingsCard() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const saveLock = useSubmitLock();
+  const saving = saveLock.pending;
   const [saveError, setSaveError] = useState("");
   const [departmentHead, setDepartmentHead] = useState(false);
   const [rule, setRule] = useState<LeaveDepartmentRule>("all");
@@ -56,7 +58,6 @@ export function LeaveApprovalSettingsCard() {
     saved.escalation_days === daysNumber;
 
   const handleSave = async () => {
-    setSaving(true);
     setSaveError("");
     try {
       const res = await apiClient.updateLeaveApprovalSettings({
@@ -70,8 +71,6 @@ export function LeaveApprovalSettingsCard() {
       const message = error instanceof Error ? error.message : "Could not save the leave approval settings.";
       setSaveError(message);
       toast({ title: "Could not save the leave approval settings", description: message, variant: "destructive" });
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -137,7 +136,7 @@ export function LeaveApprovalSettingsCard() {
 
           {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
 
-          <Button className="rounded-full" disabled={saving || daysInvalid || unchanged} onClick={() => void handleSave()}>
+          <Button className="rounded-full" disabled={saving || daysInvalid || unchanged} onClick={() => void saveLock.run(handleSave)}>
             Save
           </Button>
         </div>

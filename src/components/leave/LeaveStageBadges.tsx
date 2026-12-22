@@ -17,6 +17,7 @@ const WAITING = "border-yellow-400 text-yellow-700 bg-yellow-50";
 const HR_DONE = "border-green-300 text-green-700 bg-green-50";
 const HR_IDLE = "border-gray-300 text-gray-400";
 const HR_ROW_DONE = "bg-green-100 text-green-700 border-green-200 hover:bg-green-100";
+const HR_ROW_AWAITING = "text-yellow-600 border-yellow-400 bg-yellow-50";
 
 const hrChipIcon = <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />;
 
@@ -62,6 +63,31 @@ export function ManagerStageBadge({ request, variant }: { request: HrLeaveReques
   return (
     <Badge variant="outline" className={`${SIZE[variant]} ${tone}`}>
       {text}
+    </Badge>
+  );
+}
+
+export function HrStageBadge({ request, variant }: { request: HrLeaveRequestRow; variant: StageBadgeVariant }) {
+  const approved = request.approvedByHr;
+  if (variant === "hrRow") {
+    if (approved) return <HrRowApproved />;
+    return (
+      <Badge variant="outline" className={HR_ROW_AWAITING}>
+        <Clock3 className="w-3 h-3 mr-1" /> Awaiting your decision
+      </Badge>
+    );
+  }
+  if (variant === "hrChip") {
+    return (
+      <Badge variant="outline" className={`${SIZE[variant]} ${approved ? HR_DONE : HR_IDLE}`}>
+        {hrChipIcon}
+        HR {approved ? "✓" : "…"}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="outline" className={`${SIZE[variant]} ${approved ? DONE : MUTED}`}>
+      {variant === "teamChip" ? `HR ${approved ? "✓" : "…"}` : approved ? "✓ Approved" : "… Awaiting"}
     </Badge>
   );
 }

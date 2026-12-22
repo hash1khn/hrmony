@@ -61,7 +61,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
 import { downloadLeaveRequestRowCsv } from "@/lib/leaveCsvExport";
 import { showDepartmentHead } from "@/lib/leaveStages";
-import { DepartmentHeadStageBadge, ManagerStageBadge } from "@/components/leave/LeaveStageBadges";
+import { DepartmentHeadStageBadge, HrStageBadge, ManagerStageBadge } from "@/components/leave/LeaveStageBadges";
 
 export function TeamLeaveApprovalsPanel({ refreshSignal = 0, onDecided }: { refreshSignal?: number; onDecided?: () => void }) {
   const confirm = useConfirm();
@@ -383,16 +383,7 @@ export function TeamLeaveApprovalsPanel({ refreshSignal = 0, onDecided }: { refr
                         <div className="flex gap-1 flex-wrap">
                           <ManagerStageBadge request={request} variant="teamChip" />
                           <DepartmentHeadStageBadge request={request} variant="teamChip" />
-                          <Badge
-                            variant="outline"
-                            className={`text-[12px] px-1.5 py-0 ${
-                              request.approvedByHr
-                                ? "border-green-500 text-green-700 bg-green-50"
-                                : "border-gray-300 text-gray-500 bg-gray-50"
-                            }`}
-                          >
-                            {request.approvedByHr ? "HR ✓" : "HR …"}
-                          </Badge>
+                          <HrStageBadge request={request} variant="teamChip" />
                         </div>
                       )}
                     </div>
@@ -570,16 +561,7 @@ export function TeamLeaveApprovalsPanel({ refreshSignal = 0, onDecided }: { refr
                     )}
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">HR / Admin</span>
-                      <Badge
-                        variant="outline"
-                        className={`text-xs ${
-                          detailRequest.approvedByHr
-                            ? "border-green-500 text-green-700 bg-green-50"
-                            : "border-gray-300 text-gray-500 bg-gray-50"
-                        }`}
-                      >
-                        {detailRequest.approvedByHr ? "✓ Approved" : "… Awaiting"}
-                      </Badge>
+                      <HrStageBadge request={detailRequest} variant="teamRow" />
                     </div>
                   </div>
                 </div>
