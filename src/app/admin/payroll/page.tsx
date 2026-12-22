@@ -1606,7 +1606,7 @@ export default function AdminPayroll() {
               <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payroll Breakdown</p>
                 <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
-                  {(calcResult.lines ?? []).map((line: any, i: number) => (
+                  {(calcResult.lines ?? []).filter((line: any) => line.type !== 'employer_contribution').map((line: any, i: number) => (
                     <div key={i} className="flex justify-between items-center text-sm">
                       <span className={line.type === 'earning' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
                         {line.type === 'earning' ? '+' : '−'} {line.name}
@@ -1629,6 +1629,17 @@ export default function AdminPayroll() {
                     <span className="text-primary tabular-nums">{formatCurrency(calcResult.net_salary)}</span>
                   </div>
                 </div>
+                {(calcResult.lines ?? []).some((line: any) => line.type === 'employer_contribution') && (
+                  <div className="pt-2 border-t space-y-1 text-sm text-muted-foreground">
+                    <p className="text-xs">Paid by the company on top of the salary</p>
+                    {(calcResult.lines ?? []).filter((line: any) => line.type === 'employer_contribution').map((line: any, i: number) => (
+                      <div key={i} className="flex justify-between">
+                        <span>{line.name}</span>
+                        <span className="tabular-nums">{formatCurrency(line.amount)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 

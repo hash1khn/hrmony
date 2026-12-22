@@ -94,6 +94,7 @@ import type {
   CreateRunDto,
   UpdateRunEmployeeDto,
   PayrollDetail,
+  PayrollLineType,
 } from '@/types/payroll.types';
 
 const MONTHS = [
@@ -128,10 +129,12 @@ function periodLabel(run: PayrollRun) {
 
 // ─── Edit Lines Modal ─────────────────────────────────────────────────────────
 interface EditLine {
-  type: 'earning' | 'deduction';
+  type: PayrollLineType;
   code: string;
   name: string;
   amount: number;
+  /** How the amount was worked out; dropped once someone changes the line. */
+  meta?: Record<string, any>;
 }
 
 interface EditLinesModalProps {
@@ -161,6 +164,7 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
             code: d.code,
             name: d.name,
             amount: d.amount,
+            meta: d.meta ?? undefined,
           })),
         );
         setNotes(res?.data?.notes ?? '');
@@ -174,7 +178,7 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
   const net = totalEarnings - totalDeductions;
 
   const updateLine = (idx: number, field: keyof EditLine, value: string | number) => {
-    setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, [field]: value } : l)));
+    setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, [field]: value, meta: undefined } : l)));
   };
 
   const handleSave = async () => {
@@ -213,7 +217,7 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {lines.map((line, idx) => (
+                {lines.map((line, idx) => line.type !== 'employer_contribution' && (
                   <TableRow key={idx}>
                     <TableCell>
                       <Select value={line.type} onValueChange={(v) => updateLine(idx, 'type', v)}>
@@ -258,6 +262,12 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
                 <span className="font-semibold">Net Salary</span>
                 <span className="font-bold">PKR {fmt(net)}</span>
               </div>
+              {lines.filter((l) => l.type === 'employer_contribution').map((l) => (
+                <div key={l.code} className="flex justify-between text-muted-foreground">
+                  <span>{l.name} (paid by the company)</span>
+                  <span>PKR {fmt(l.amount)}</span>
+                </div>
+              ))}
             </div>
             <div className="space-y-1">
               <Label>Notes (optional)</Label>

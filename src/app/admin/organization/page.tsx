@@ -29,15 +29,12 @@ import {
   createPenalty as createPenaltyThunk,
   updatePenalty as updatePenaltyThunk,
   deletePenalty as deletePenaltyThunk,
-  fetchTaxSlabs,
-  deleteTaxSlab as deleteTaxSlabThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
   deleteOrgEvent as deleteOrgEventThunk,
   CreatePenaltyDto,
   UpdatePenaltyDto,
-  type TaxSlab,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import {
@@ -56,7 +53,7 @@ import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
-import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
+import { TaxSlabsCard } from '@/components/payroll/TaxSlabsCard';
 import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
 import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
 
@@ -90,7 +87,6 @@ export default function OrganizationSetup() {
   const {
     departments = [],
     penalties: apiPenalties,
-    taxSlabs: apiTaxSlabs,
     holidays: apiHolidays,
     holidaysLoading,
     holidaysTotal,
@@ -107,13 +103,10 @@ export default function OrganizationSetup() {
   const departmentsError = organizationError;
   const penaltiesLoading = organizationLoading;
   const penaltiesError = organizationError;
-  const taxSlabsLoading = organizationLoading;
-  const taxSlabsError = organizationError;
 
   useEffect(() => {
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
     dispatch(fetchPenalties(false));
-    dispatch(fetchTaxSlabs());
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
@@ -167,8 +160,6 @@ export default function OrganizationSetup() {
   const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);
   const [editingPolicy, setEditingPolicy] = useState<(typeof apiLeavePolicies)[number] | null>(null);
   const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
-  const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
-  const [editingTaxSlab, setEditingTaxSlab] = useState<TaxSlab | null>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
   const [editingShift, setEditingShift] = useState<ShiftForm | null>(null);
 
@@ -532,26 +523,6 @@ export default function OrganizationSetup() {
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to delete penalty",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleDeleteTaxSlab = async (taxSlabId: number) => {
-    if (!(await confirm({ title: 'Delete this tax slab?', description: 'Tax in future payroll calculations may change. This cannot be undone.', confirmLabel: 'Delete tax slab' }))) return;
-    try {
-      const result = await dispatch(deleteTaxSlabThunk(taxSlabId));
-      if (deleteTaxSlabThunk.rejected.match(result)) {
-        throw new Error(result.payload as string);
-      }
-      toast({
-        title: "Tax Slab Deleted",
-        description: "Tax slab has been removed successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete tax slab",
         variant: "destructive",
       });
     }
@@ -1211,112 +1182,7 @@ export default function OrganizationSetup() {
 
         {/* Tax Slabs Tab */}
         <TabsContent value="tax-slabs" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calculator className="w-5 h-5" />
-                Tax Slab Management
-              </CardTitle>
-              <CardDescription>Configure income tax brackets and other deduction slabs for payroll processing</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-3">
-                  </div>
-                  <Button onClick={() => { setEditingTaxSlab(null); setShowAddTaxSlabModal(true); }}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Tax Slab
-                  </Button>
-                </div>
-                
-                {taxSlabsError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {taxSlabsError}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Income Range</TableHead>
-                        <TableHead>Tax Rate</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {taxSlabsLoading ? (
-                        <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8">
-                            <div className="flex items-center justify-center gap-2">
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              Loading tax slabs...
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ) : apiTaxSlabs.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8">
-                            <div className="flex flex-col items-center gap-2">
-                              <Calculator className="w-8 h-8 text-muted-foreground" />
-                              <p className="text-muted-foreground">No tax slabs found</p>
-                              <p className="text-sm text-muted-foreground">Create your first tax slab to get started</p>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        apiTaxSlabs.map((slab) => (
-                          <TableRow key={slab.id}>
-                            <TableCell>
-                              <div className="text-sm">
-                                <div className="font-medium">Rs. {Number(slab.min_income).toLocaleString()}</div>
-                                <div className="text-muted-foreground">
-                                  {slab.max_income ? `- Rs. ${Number(slab.max_income).toLocaleString()}` : '+'}
-                                </div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={Number(slab.tax_rate) === 0 ? 'secondary' : 'destructive'}>
-                                {Number(slab.tax_rate)}%
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem onClick={() => { setEditingTaxSlab(slab); setShowAddTaxSlabModal(true); }}>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    Edit Tax Slab
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem 
-                                    onClick={() => handleDeleteTaxSlab(slab.id)}
-                                    className="text-red-600"
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete Tax Slab
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <TaxSlabsCard />
         </TabsContent>
 
 
@@ -1816,11 +1682,6 @@ export default function OrganizationSetup() {
         existingPenalties={apiPenalties}
       />
 
-      <TaxSlabFormDialog
-        open={showAddTaxSlabModal}
-        editing={editingTaxSlab}
-        onOpenChange={setShowAddTaxSlabModal}
-      />
 
       {/* Edit Penalty Modal */}
       <Dialog open={showEditPenaltyModal} onOpenChange={setShowEditPenaltyModal}>

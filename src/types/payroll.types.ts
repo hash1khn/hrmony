@@ -1,3 +1,4 @@
+import type { StatutoryScheme, WorkProvince } from '@/constants/statutory.constant';
 export type PayrollStatus = 'pending' | 'processed' | 'paid';
 
 export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'paid' | 'cancelled';
@@ -50,6 +51,22 @@ export interface FailedRunEmployee {
   employeeName?: string | null;
 }
 
+/** Employer contributions are a cost to the company and never change net pay. */
+export type PayrollLineType = 'earning' | 'deduction' | 'employer_contribution';
+
+export interface ContributionRate {
+  id: number;
+  scheme: StatutoryScheme;
+  province: WorkProvince;
+  /** First day of the first month the rate applies to. */
+  effective_from: string;
+  wage_ceiling: number;
+  employee_rate: number;
+  employer_rate: number;
+}
+
+export type SaveContributionRateDto = Omit<ContributionRate, 'id'>;
+
 /** Response of creating a run or retrying its failed employees. */
 export interface PayrollRunResult {
   run: PayrollRun;
@@ -79,10 +96,11 @@ export interface CreateRunDto {
 
 export interface UpdateRunEmployeeDto {
   lines?: Array<{
-    type: 'earning' | 'deduction';
+    type: PayrollLineType;
     code: string;
     name: string;
     amount: number;
+    meta?: Record<string, any>;
   }>;
   notes?: string;
 }
@@ -115,7 +133,7 @@ export interface Payroll {
 export interface PayrollDetail {
   id: number;
   payroll_id: number;
-  type: 'earning' | 'deduction';
+  type: PayrollLineType;
   code: string;
   name: string;
   amount: number;
@@ -189,6 +207,9 @@ export interface PayslipViewModel {
   /* Section 8 – Net Salary */
   grossSalary: number;
   netSalary: number;
+
+  /* Paid by the employer on top of the salary */
+  employerContributions: { name: string; amount: number }[];
 }
 
 export interface CreatePayrollDto {

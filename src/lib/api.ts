@@ -109,7 +109,10 @@ import {
   PenaltyAssignment,
   PenaltyAssignmentList,
   AssignPenaltyDto,
+  ContributionRate,
+  SaveContributionRateDto,
 } from "@/types/payroll.types";
+import type { TaxSlabTemplate } from "@/store/slices/organizationSlice";
 import {
   Job,
   CreateJobDto,
@@ -1029,6 +1032,17 @@ export class ApiClient {
     });
   }
 
+  async getTaxSlabTemplates(): Promise<ApiResponse<TaxSlabTemplate[]>> {
+    return this.request<TaxSlabTemplate[]>("/organization/tax-slab/templates", { method: "GET" });
+  }
+
+  async applyTaxSlabTemplate(template: string): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>("/organization/tax-slab/apply-template", {
+      method: "POST",
+      body: JSON.stringify({ template }),
+    });
+  }
+
   async getTaxSlabById(id: number): Promise<ApiResponse<any>> {
     return this.request<any>(`/organization/tax-slab/one/${id}`, {
       method: "GET",
@@ -1775,6 +1789,19 @@ export class ApiClient {
 
   async rejectRun(runId: number, reason: string): Promise<ApiResponse<PayrollRun>> {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/reject`, { method: "POST", body: JSON.stringify({ reason }) });
+  }
+
+  // ── EOBI and social security rates ──────────────────────────────────────
+  async getContributionRates(): Promise<ApiResponse<ContributionRate[]>> {
+    return this.request<ContributionRate[]>("/payroll/contribution-rates", { method: "GET" });
+  }
+
+  async saveContributionRate(data: SaveContributionRateDto): Promise<ApiResponse<ContributionRate>> {
+    return this.request<ContributionRate>("/payroll/contribution-rates", { method: "PUT", body: JSON.stringify(data) });
+  }
+
+  async deleteContributionRate(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/contribution-rates/${id}`, { method: "DELETE" });
   }
 
   // ── Payroll Settings ────────────────────────────────────────────────────

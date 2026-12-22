@@ -81,7 +81,7 @@ export default function RevertRunDialog({ runId, onClose }: RevertRunDialogProps
           <DialogDescription>
             {openedWith === 'in_review'
               ? 'The run goes back to draft so it can be edited and submitted again.'
-              : 'Employees will stop seeing these payslips until the run is released again. Loan deductions already applied stay applied and are not taken again.'}
+              : 'Employees will stop seeing these payslips until the run is released again. Loan deductions from this run are given back and taken again on release.'}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2 py-2">

@@ -201,6 +201,12 @@ export function mapToPayslipViewModel(
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((d) => ({ name: d.name, amount: Number(d.amount) }));
 
+  // ── Employer contributions: shown for information, never part of the deductions
+  const employerContributions = details
+    .filter((d) => d.type === 'employer_contribution')
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((d) => ({ name: d.name, amount: Number(d.amount) }));
+
   // ── Attendance Summary (from a separate API; null when it was not loaded, never zeros)
   const att = options.attendanceSummary;
   const attendanceSummary = att
@@ -249,6 +255,7 @@ export function mapToPayslipViewModel(
     earnings: earningLines,
     totalEarnings: payrollGross(payroll),
     deductions: deductionLines,
+    employerContributions,
     totalDeductions: Number(payroll.total_deductions ?? payroll.deductions ?? 0),
     grossSalary: payrollGross(payroll),
     netSalary: Number(payroll.net_salary ?? 0),

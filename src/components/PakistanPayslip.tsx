@@ -168,6 +168,22 @@ export default function PakistanPayslip({ data, onDownload }: PakistanPayslipPro
         </div>
       </div>
 
+      {/* ── Paid by the employer, not taken from the salary ── */}
+      {data.employerContributions.length > 0 && (
+        <div className="px-8 pb-6">
+          <SectionHeading title="Paid by your employer" color="teal" />
+          <div className="space-y-2 mt-3">
+            {data.employerContributions.map((c, i) => (
+              <div key={i} className="flex justify-between">
+                <span className="text-gray-700">{c.name}</span>
+                <span className="font-medium text-gray-900">{fmt(c.amount)}</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500 mt-2">Not deducted from your salary.</p>
+        </div>
+      )}
+
       {/* ── Section 8: Net Salary Banner ── */}
       <div className="mx-8 mb-6 rounded-xl bg-blue-50 border border-blue-200 px-6 py-4 flex items-center justify-between">
         <div>
