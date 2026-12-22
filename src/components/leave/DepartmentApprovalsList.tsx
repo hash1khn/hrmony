@@ -50,7 +50,7 @@ export function DepartmentApprovalsList({ onDecided, refreshSignal = 0 }: { onDe
                   </p>
                   <div className="flex flex-wrap gap-1">
                     {item.stages.map((s) => (
-                      <StageBadge key={s.stage} stage={s} className="text-[10px]" />
+                      <StageBadge key={s.stage} stage={s} className="text-[12px]" />
                     ))}
                   </div>
                 </div>

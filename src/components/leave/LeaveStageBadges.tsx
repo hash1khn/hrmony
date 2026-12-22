@@ -7,9 +7,9 @@ import { managerNotRequired, showDepartmentHead } from "@/lib/leaveStages";
 export type StageBadgeVariant = "teamChip" | "teamRow" | "hrChip" | "hrRow";
 
 const SIZE: Record<StageBadgeVariant, string> = {
-  teamChip: "text-[10px] px-1.5 py-0",
+  teamChip: "text-[12px] px-1.5 py-0",
   teamRow: "text-xs",
-  hrChip: "text-[10px] px-1.5 py-0",
+  hrChip: "text-[12px] px-1.5 py-0",
   hrRow: "",
 };
 const DONE = "border-green-500 text-green-700 bg-green-50";
