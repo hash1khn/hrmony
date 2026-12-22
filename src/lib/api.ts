@@ -111,6 +111,7 @@ import {
   AssignPenaltyDto,
   ContributionRate,
   SaveContributionRateDto,
+  CreateBonusDto,
 } from "@/types/payroll.types";
 import type { RunExportKind } from "@/lib/payroll-exports";
 import type { TaxSlabTemplate } from "@/store/slices/organizationSlice";
@@ -1948,7 +1949,7 @@ export class ApiClient {
   }
 
   // ── Bonuses ───────────────────────────────────────────────────────────────
-  async createBonus(data: { employee_id: number; bonus_type?: string; amount: number; year: number; month?: number; notes?: string }): Promise<ApiResponse<any>> {
+  async createBonus(data: CreateBonusDto): Promise<ApiResponse<any>> {
     return this.request<any>(`/payroll/bonus`, {
       method: "POST",
       body: JSON.stringify(data),

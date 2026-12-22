@@ -31,14 +31,14 @@ const NO_STRUCTURE = "none";
 
 const CALCULATION_ORDER = [
   "Basic salary (prorated for someone who joins or leaves mid-month).",
-  "Medical and OPD from the employee package.",
+  "Medical and OPD allowances from the employee package.",
   "Bonuses and other variable pay for the month.",
   "Attendance: overtime, absence, half-day and late.",
   "Unpaid leave.",
   "Penalties.",
   "Pay component earnings, structure order first, then individual ones; percentages use the basic from step 1.",
   "Loans and advances.",
-  "Income tax on basic plus taxable earnings; overtime and bonuses are taxed as irregular income.",
+  "Income tax on basic, taxable earnings and any medical and OPD allowance above 10% of basic; overtime and bonuses are taxed as irregular income.",
   "EOBI and social security for enrolled employees, on the salary up to the wage limit.",
   "Pay component deductions, reduced so net pay never goes below zero.",
 ];

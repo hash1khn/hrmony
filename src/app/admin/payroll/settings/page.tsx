@@ -65,7 +65,7 @@ import { formatLoanEnd } from "@/lib/loan-end";
 import { fmtPKR } from "@/lib/format-pkr";
 import { toErrorMessage } from "@/lib/utils";
 import { PenaltyAssignmentsCard } from "@/components/payroll/PenaltyAssignmentsCard";
-import { PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
+import { BONUS_TYPE_LABELS, PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type {
   OrgPayrollSettings,
@@ -234,8 +234,8 @@ export default function PayrollSettingsPage() {
   const [bonusModalOpen, setBonusModalOpen] = useState(false);
   const [bonusSaving, setBonusSaving] = useState(false);
   const [deletingBonusId, setDeletingBonusId] = useState<number | null>(null);
-  const [bonusForm, setBonusForm] = useState<{ employee_id: string; bonus_type: BonusType; amount: string; year: string; month: string; notes: string }>({
-    employee_id: "", bonus_type: "performance", amount: "", year: String(new Date().getFullYear()), month: "", notes: "",
+  const [bonusForm, setBonusForm] = useState<{ employee_id: string; type: BonusType; amount: string; year: string; month: string; description: string }>({
+    employee_id: "", type: "bonus", amount: "", year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1), description: "",
   });
 
   // ── Employee Package section ───────────────────────────────────────────
@@ -411,16 +411,16 @@ export default function PayrollSettingsPage() {
       setBonusSaving(true);
       const result = await dispatch(createBonusThunk({
         employee_id: Number(bonusForm.employee_id),
-        bonus_type: bonusForm.bonus_type,
+        type: bonusForm.type,
         amount: Number(bonusForm.amount),
         year: Number(bonusForm.year),
-        month: bonusForm.month ? Number(bonusForm.month) : undefined,
-        notes: bonusForm.notes || undefined,
+        month: Number(bonusForm.month),
+        description: bonusForm.description || undefined,
       }));
       if (createBonusThunk.rejected.match(result)) throw new Error(result.payload as string);
       toast({ title: "Bonus created." });
       setBonusModalOpen(false);
-      setBonusForm({ employee_id: "", bonus_type: "performance", amount: "", year: String(new Date().getFullYear()), month: "", notes: "" });
+      setBonusForm({ employee_id: "", type: "bonus", amount: "", year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1), description: "" });
       if (bonusEmployeeId) dispatch(fetchEmployeeBonuses({ employeeId: Number(bonusEmployeeId), year: bonusYear || undefined }));
     } catch (err: unknown) {
       toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to create bonus.", variant: "destructive" });
@@ -917,7 +917,7 @@ export default function PayrollSettingsPage() {
               <div className="p-2 bg-teal-100 rounded-lg"><Package className="h-5 w-5 text-teal-600" /></div>
               <div>
                 <CardTitle className="text-xl">Employee Benefit Package</CardTitle>
-                <CardDescription>Configure base salary, medical insurance and OPD per employee</CardDescription>
+                <CardDescription>Medical and OPD allowances are paid in cash every month, tax free up to 10% of basic salary together. Do not enter a premium you pay to an insurer.</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -964,7 +964,7 @@ export default function PayrollSettingsPage() {
               <div className="p-2 bg-yellow-100 rounded-lg"><Gift className="h-5 w-5 text-yellow-600" /></div>
               <div>
                 <CardTitle className="text-xl">Bonuses</CardTitle>
-                <CardDescription>Manage performance, festival, and annual bonuses per employee</CardDescription>
+                <CardDescription>Bonuses, commission, arrears and other one-off pay, added to the payroll of the chosen month</CardDescription>
               </div>
             </div>
             <Button size="sm" onClick={() => setBonusModalOpen(true)}><Plus className="mr-2 h-4 w-4" /> Add Bonus</Button>
@@ -993,24 +993,17 @@ export default function PayrollSettingsPage() {
               <p className="text-sm text-muted-foreground text-center py-6">No bonuses found for this employee / year.</p>
             ) : bonuses.length > 0 ? (
               <Table>
-                <TableHeader><TableRow><TableHead>Type</TableHead><TableHead className="text-right">Amount (PKR)</TableHead><TableHead>Year</TableHead><TableHead>Month</TableHead><TableHead>Notes</TableHead><TableHead>Paid</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Type</TableHead><TableHead className="text-right">Amount (PKR)</TableHead><TableHead>Year</TableHead><TableHead>Month</TableHead><TableHead>Notes</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {bonuses.map((b) => (
                     <TableRow key={b.id}>
-                      <TableCell className="capitalize font-medium">{b.bonus_type}</TableCell>
+                      <TableCell className="font-medium">{BONUS_TYPE_LABELS[b.type] ?? b.type}</TableCell>
                       <TableCell className="text-right">{fmtPKR(Number(b.amount))}</TableCell>
                       <TableCell>{b.year}</TableCell>
-                      <TableCell>{b.month ?? '—'}</TableCell>
-                      <TableCell className="max-w-[150px] truncate">{b.notes ?? '—'}</TableCell>
-                      <TableCell>
-                        {b.is_paid ? (
-                          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Yes</Badge>
-                        ) : (
-                          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">No</Badge>
-                        )}
-                      </TableCell>
+                      <TableCell>{b.month}</TableCell>
+                      <TableCell className="max-w-[150px] truncate">{b.description ?? '—'}</TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Delete ${b.bonus_type} bonus`} onClick={() => handleDeleteBonus(b.id)} disabled={deletingBonusId === b.id}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Delete ${BONUS_TYPE_LABELS[b.type] ?? b.type}`} onClick={() => handleDeleteBonus(b.id)} disabled={deletingBonusId === b.id}>
                           {deletingBonusId === b.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                         </Button>
                       </TableCell>
@@ -1044,7 +1037,7 @@ export default function PayrollSettingsPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Add Bonus</DialogTitle>
-            <DialogDescription>Issue a bonus or commission to an employee.</DialogDescription>
+            <DialogDescription>Adding the same type again for the same month replaces the earlier amount.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateBonus} className="space-y-4 py-2">
             <div className="space-y-2">
@@ -1056,13 +1049,10 @@ export default function PayrollSettingsPage() {
             </div>
             <div className="space-y-2">
               <Label>Bonus Type</Label>
-              <Select value={bonusForm.bonus_type} onValueChange={(v) => setBonusForm((p) => ({ ...p, bonus_type: v as BonusType }))}>
+              <Select value={bonusForm.type} onValueChange={(v) => setBonusForm((p) => ({ ...p, type: v as BonusType }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="performance">Performance</SelectItem>
-                  <SelectItem value="festival">Festival</SelectItem>
-                  <SelectItem value="annual">Annual</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
+                  {Object.entries(BONUS_TYPE_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -1070,8 +1060,8 @@ export default function PayrollSettingsPage() {
               <div className="space-y-2"><Label>Amount (PKR) *</Label><Input type="number" min={1} placeholder="e.g. 10000" value={bonusForm.amount} onChange={(e) => setBonusForm((p) => ({ ...p, amount: e.target.value }))} required /></div>
               <div className="space-y-2"><Label>Year *</Label><Input type="number" min={2020} value={bonusForm.year} onChange={(e) => setBonusForm((p) => ({ ...p, year: e.target.value }))} required /></div>
             </div>
-            <div className="space-y-2"><Label>Month (optional)</Label><Input type="number" min={1} max={12} placeholder="1–12" value={bonusForm.month} onChange={(e) => setBonusForm((p) => ({ ...p, month: e.target.value }))} /></div>
-            <div className="space-y-2"><Label>Notes</Label><Textarea rows={2} value={bonusForm.notes} onChange={(e) => setBonusForm((p) => ({ ...p, notes: e.target.value }))} placeholder="Optional remarks..." /></div>
+            <div className="space-y-2"><Label>Month *</Label><Input type="number" min={1} max={12} placeholder="1–12" value={bonusForm.month} onChange={(e) => setBonusForm((p) => ({ ...p, month: e.target.value }))} required /></div>
+            <div className="space-y-2"><Label>Notes</Label><Textarea rows={2} value={bonusForm.description} onChange={(e) => setBonusForm((p) => ({ ...p, description: e.target.value }))} placeholder="Optional remarks..." /></div>
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setBonusModalOpen(false)} disabled={bonusSaving}>Cancel</Button>
               <Button type="submit" disabled={bonusSaving || !bonusForm.employee_id || !bonusForm.amount}>

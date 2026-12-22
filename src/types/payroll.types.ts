@@ -121,7 +121,17 @@ export interface Payroll {
   status: PayrollStatus;
   notes: string | null;
   processed_by: number | null;
-  organizationName?: string | null;
+  payslipInfo?: {
+    companyName: string | null;
+    companyAddress: string | null;
+    companyLogoUrl: string | null;
+    cnic: string | null;
+    joiningDate: string | null;
+    eobiNumber: string | null;
+    socialSecurityNumber: string | null;
+    bankName: string | null;
+    accountMasked: string | null;
+  };
   payroll_run_id?: number | null;
   created_at: string;
   // Joined fields from backend
@@ -152,11 +162,13 @@ export interface PayrollWithDetails extends Payroll {
   };
 }
 
-// ── Payslip View-Model (8-section layout) ─────────────────────────────────
+// ── Payslip View-Model ─────────────────────────────────
 
 export interface PayslipViewModel {
   /* Section 1 – Header */
   companyName: string;
+  companyAddress?: string;
+  companyLogoUrl?: string;
   period: string;           // "June 2025"
   periodStart: string;
   periodEnd: string;
@@ -167,6 +179,11 @@ export interface PayslipViewModel {
   designation: string;
   department: string;
   cnic?: string;
+  joiningDate?: string;
+  bankName?: string;
+  accountMasked?: string;
+  eobiNumber?: string;
+  socialSecurityNumber?: string;
   basicSalary: number;
 
   /* Section 3 – Attendance Summary (null when not loaded) */
@@ -187,25 +204,17 @@ export interface PayslipViewModel {
     remaining: number;
   }[];
 
-  /* Section 5 – Employee Package */
-  employeePackage: {
-    medicalInsuranceAmount: number;
-    medicalInsuranceLimit: number;
-    opdAmount: number;
-    opdBalance: number;
-  };
-
-  /* Section 6 – Allowances (org-level) */
+  /* Section 5 – Allowances (org-level) */
   allowances: { name: string; amount: number }[];
   totalAllowances: number;
 
-  /* Section 7 – Earnings & Deductions */
+  /* Section 6 – Earnings & Deductions */
   earnings: { name: string; amount: number }[];
   totalEarnings: number;
   deductions: { name: string; amount: number }[];
   totalDeductions: number;
 
-  /* Section 8 – Net Salary */
+  /* Section 7 – Net Salary */
   grossSalary: number;
   netSalary: number;
 
@@ -433,30 +442,26 @@ export interface UpsertPackageDto {
 }
 
 // ── Bonus ─────────────────────────────────────────────────────────────────
-export type BonusType = 'performance' | 'festival' | 'annual' | 'other';
+export type BonusType = 'bonus' | 'commission' | 'arrear' | 'retention' | 'others';
 
 export interface Bonus {
   id: number;
   employee_id: number;
-  organization_id: number;
-  bonus_type: BonusType;
+  type: BonusType;
   amount: number;
   year: number;
-  month?: number | null;
-  notes?: string | null;
-  is_paid: boolean;
-  paid_at?: string | null;
+  month: number;
+  description?: string | null;
   created_at: string;
-  employeeName?: string;
 }
 
 export interface CreateBonusDto {
   employee_id: number;
-  bonus_type?: BonusType;
+  type: BonusType;
   amount: number;
   year: number;
-  month?: number;
-  notes?: string;
+  month: number;
+  description?: string;
 }
 
 // ── Calculate Payroll ─────────────────────────────────────────────────────

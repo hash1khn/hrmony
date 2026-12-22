@@ -544,6 +544,10 @@
   display: none;
 }
 
+@page {
+  margin: 12mm;
+}
+
 @media print {
   body:has(> .print-root) > :not(.print-root) {
     display: none !important;

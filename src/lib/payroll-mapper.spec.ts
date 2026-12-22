@@ -100,7 +100,14 @@ describe("mapToPayslipViewModel", () => {
   });
 
   it("shows the company the employee works for", () => {
-    expect(mapToPayslipViewModel({ ...payroll, organizationName: "Acme Ltd" }, employee).companyName).toBe("Acme Ltd");
+    const payslipInfo = {
+      companyName: "Acme Ltd", companyAddress: null, companyLogoUrl: null, cnic: "35202-1234567-1", joiningDate: "2025-01-15",
+      eobiNumber: null, socialSecurityNumber: null, bankName: "HBL", accountMasked: "****6702",
+    };
+    const vm = mapToPayslipViewModel({ ...payroll, payslipInfo }, employee);
+    expect(vm).toMatchObject({ companyName: "Acme Ltd", cnic: "35202-1234567-1", bankName: "HBL", accountMasked: "****6702" });
+    expect(vm.joiningDate).toContain("2025");
+    expect(vm.eobiNumber).toBeUndefined();
   });
 
   it("shows employer contributions apart from the deductions", () => {

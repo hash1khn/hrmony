@@ -1,4 +1,5 @@
 import { FailedRunEmployee, Payroll, PayrollRun, PayrollRunResult, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
+import { formatDateOnly } from '@/lib/dateUtils';
 
 export const RUN_STATUS_LABELS: Record<PayrollRunStatus, string> = {
   draft: 'Draft',
@@ -152,12 +153,6 @@ interface MapperOptions {
     carried_forward?: number | string | null;
     used?: number | string | null;
   }[];
-  employeePackage?: {
-    medical_insurance_amount?: number;
-    medical_insurance_limit?: number;
-    opd_amount?: number;
-    opd_balance?: number;
-  } | null;
 }
 
 export function mapToPayslipViewModel(
@@ -227,17 +222,12 @@ export function mapToPayslipViewModel(
     return { leaveType: lb.leave_types?.name ?? 'Leave', entitled, used, remaining: entitled - used };
   });
 
-  // ── Employee Package
-  const pkg = options.employeePackage;
-  const employeePackage = {
-    medicalInsuranceAmount: pkg?.medical_insurance_amount ?? 0,
-    medicalInsuranceLimit: pkg?.medical_insurance_limit ?? 0,
-    opdAmount: pkg?.opd_amount ?? 0,
-    opdBalance: pkg?.opd_balance ?? 0,
-  };
+  const info = payroll.payslipInfo;
 
   return {
-    companyName: payroll.organizationName ?? '',
+    companyName: info?.companyName ?? '',
+    companyAddress: info?.companyAddress ?? undefined,
+    companyLogoUrl: info?.companyLogoUrl ?? undefined,
     period: period.label,
     periodStart: period.start,
     periodEnd: period.end,
@@ -245,11 +235,15 @@ export function mapToPayslipViewModel(
     employeeId: employee.employeeCode ?? String(payroll.employee_id),
     designation: employee.designation ?? '',
     department: employee.department ?? '',
-    cnic: employee.cnic,
+    cnic: info?.cnic ?? employee.cnic,
+    joiningDate: info?.joiningDate ? formatDateOnly(info.joiningDate) : undefined,
+    bankName: info?.bankName ?? undefined,
+    accountMasked: info?.accountMasked ?? undefined,
+    eobiNumber: info?.eobiNumber ?? undefined,
+    socialSecurityNumber: info?.socialSecurityNumber ?? undefined,
     basicSalary: payroll.basic_salary ?? getAmount(details, 'BASIC'),
     attendanceSummary,
     leaveBalances,
-    employeePackage,
     allowances: allowanceLines,
     totalAllowances,
     earnings: earningLines,
