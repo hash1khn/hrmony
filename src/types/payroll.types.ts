@@ -90,6 +90,7 @@ export interface Payroll {
   status: PayrollStatus;
   notes: string | null;
   processed_by: number | null;
+  payroll_run_id?: number | null;
   created_at: string;
   // Joined fields from backend
   employeeName?: string;
@@ -136,7 +137,7 @@ export interface PayslipViewModel {
   cnic?: string;
   basicSalary: number;
 
-  /* Section 3 – Attendance Summary */
+  /* Section 3 – Attendance Summary (null when not loaded) */
   attendanceSummary: {
     totalDays: number;
     present: number;
@@ -144,10 +145,7 @@ export interface PayslipViewModel {
     late: number;
     halfDay: number;
     onLeave: number;
-    paidHalfDays: number;
-    paidLeaves: number;
-    unpaidLeaves: number;
-  };
+  } | null;
 
   /* Section 4 – Leave Balance */
   leaveBalances: {

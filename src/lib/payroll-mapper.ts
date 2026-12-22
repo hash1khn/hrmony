@@ -1,4 +1,4 @@
-import { FailedRunEmployee, PayrollRun, PayrollRunResult, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
+import { FailedRunEmployee, Payroll, PayrollRun, PayrollRunResult, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
 
 export const RUN_STATUS_LABELS: Record<PayrollRunStatus, string> = {
   draft: 'Draft',
@@ -63,6 +63,36 @@ export const runConfirmation = (action: 'release' | 'paid' | 'cancel', period: s
   })[action];
 
 /**
+ * Gross pay as shown to people: everything earned, so that net = gross - deductions.
+ * `gross_salary` is the contracted monthly salary and leaves out allowances, overtime and bonuses.
+ */
+export const payrollGross = (payroll: Pick<Payroll, 'total_earnings' | 'gross_salary'>) =>
+  Number(payroll.total_earnings ?? payroll.gross_salary ?? 0);
+
+type PayrollPeriodSource = Pick<PayrollWithDetails, 'period_start' | 'period_end' | 'payroll_run' | 'payroll_run_id'>;
+
+/**
+ * The payroll month and its first and last day, read from the stored calendar dates without time-zone shifts.
+ * Runs can be stored one day early (31 Oct to 29 Nov for November), and the end date still falls in the right
+ * month. A run always covers a whole month, so its days are derived from that month.
+ */
+export function payrollPeriod(payroll: PayrollPeriodSource) {
+  const [endYear, endMonth] = payroll.period_end.split('-').map(Number);
+  const year = payroll.payroll_run?.year ?? endYear;
+  const month = payroll.payroll_run?.month ?? endMonth;
+  const label = new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const prefix = `${year}-${String(month).padStart(2, '0')}`;
+  const isRun = payroll.payroll_run != null || payroll.payroll_run_id != null;
+  return {
+    year,
+    month,
+    label,
+    start: isRun ? `${prefix}-01` : payroll.period_start.slice(0, 10),
+    end: isRun ? `${prefix}-${new Date(year, month, 0).getDate()}` : payroll.period_end.slice(0, 10),
+  };
+}
+
+/**
  * Payroll line codes that are NOT allowances –
  * anything not in this set is treated as an org-level allowance.
  */
@@ -115,9 +145,9 @@ interface MapperOptions {
   };
   leaveBalances?: {
     leave_types?: { name: string } | null;
-    entitled_days?: number;
-    used_days?: number;
-    remaining_days?: number;
+    total_allocated?: number | string | null;
+    carried_forward?: number | string | null;
+    used?: number | string | null;
   }[];
   employeePackage?: {
     medical_insurance_amount?: number;
@@ -141,10 +171,7 @@ export function mapToPayslipViewModel(
 ): PayslipViewModel {
   const details = payroll.details ?? [];
 
-  const period = new Date(payroll.period_start).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
+  const period = payrollPeriod(payroll);
 
   // ── Allowances: earning lines whose code is NOT in NON_ALLOWANCE_CODES
   const allowanceLines = details
@@ -171,27 +198,25 @@ export function mapToPayslipViewModel(
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((d) => ({ name: d.name, amount: Number(d.amount) }));
 
-  // ── Attendance Summary (from separate API or defaults)
+  // ── Attendance Summary (from a separate API; null when it was not loaded, never zeros)
   const att = options.attendanceSummary;
-  const attendanceSummary = {
-    totalDays: att?.total_days ?? 0,
-    present: att?.present ?? 0,
-    absent: att?.absent ?? 0,
-    late: att?.late ?? 0,
-    halfDay: att?.half_day ?? 0,
-    onLeave: att?.on_leave ?? 0,
-    paidHalfDays: 0,
-    paidLeaves: 0,
-    unpaidLeaves: 0,
-  };
+  const attendanceSummary = att
+    ? {
+        totalDays: att.total_days,
+        present: att.present,
+        absent: att.absent,
+        late: att.late,
+        halfDay: att.half_day,
+        onLeave: att.on_leave,
+      }
+    : null;
 
   // ── Leave Balances
-  const leaveBalances = (options.leaveBalances ?? []).map((lb) => ({
-    leaveType: lb.leave_types?.name ?? 'Unknown',
-    entitled: lb.entitled_days ?? 0,
-    used: lb.used_days ?? 0,
-    remaining: lb.remaining_days ?? 0,
-  }));
+  const leaveBalances = (options.leaveBalances ?? []).map((lb) => {
+    const entitled = Number(lb.total_allocated ?? 0) + Number(lb.carried_forward ?? 0);
+    const used = Number(lb.used ?? 0);
+    return { leaveType: lb.leave_types?.name ?? 'Leave', entitled, used, remaining: entitled - used };
+  });
 
   // ── Employee Package
   const pkg = options.employeePackage;
@@ -204,9 +229,9 @@ export function mapToPayslipViewModel(
 
   return {
     companyName: 'HRMony',
-    period,
-    periodStart: payroll.period_start,
-    periodEnd: payroll.period_end,
+    period: period.label,
+    periodStart: period.start,
+    periodEnd: period.end,
     employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
     employeeId: employee.employeeCode ?? String(payroll.employee_id),
     designation: employee.designation ?? '',
@@ -219,10 +244,10 @@ export function mapToPayslipViewModel(
     allowances: allowanceLines,
     totalAllowances,
     earnings: earningLines,
-    totalEarnings: payroll.total_earnings ?? payroll.gross_salary,
+    totalEarnings: payrollGross(payroll),
     deductions: deductionLines,
-    totalDeductions: payroll.total_deductions ?? payroll.deductions,
-    grossSalary: payroll.gross_salary,
-    netSalary: payroll.net_salary,
+    totalDeductions: Number(payroll.total_deductions ?? payroll.deductions ?? 0),
+    grossSalary: payrollGross(payroll),
+    netSalary: Number(payroll.net_salary ?? 0),
   };
 }
