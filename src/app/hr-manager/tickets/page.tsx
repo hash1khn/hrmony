@@ -247,7 +247,7 @@ export default function HRManagerTickets() {
       questionAnswers.reload();
       return;
     }
-    toast({ title: "Success", description: "Ticket created successfully!" });
+    toast({ title: "Ticket created" });
     setShowCreateModal(false);
     questionAnswers.reset();
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
@@ -287,7 +287,7 @@ export default function HRManagerTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to update ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket updated successfully!" });
+    toast({ title: "Ticket updated" });
     setShowEditModal(false);
     dispatch(setSelectedTicket(null));
     refetchBoth();
@@ -303,7 +303,7 @@ export default function HRManagerTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to assign ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket assigned successfully!" });
+    toast({ title: "Ticket assigned" });
     setShowAssignModal(false);
     setAssignUserId(null);
     dispatch(setSelectedTicket(null));
@@ -332,7 +332,7 @@ export default function HRManagerTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to resolve ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket resolved successfully!" });
+    toast({ title: "Ticket resolved" });
     setShowResolveModal(false);
     setResolution('');
     dispatch(setSelectedTicket(null));
@@ -346,7 +346,7 @@ export default function HRManagerTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to delete ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket deleted successfully!" });
+    toast({ title: "Ticket deleted" });
     setShowDeleteModal(false);
     dispatch(setSelectedTicket(null));
     dispatch(fetchTickets(filters));

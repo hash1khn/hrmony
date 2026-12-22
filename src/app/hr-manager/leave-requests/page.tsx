@@ -1341,7 +1341,7 @@ export default function HRManagerLeaveRequests() {
                 </p>
               ) : (
                 <p className="text-sm text-muted-foreground mb-2">
-                  Select an employee to load leave balances (HR: employees only; Admin: organization users with profiles).
+                  Select an employee to see their leave balances.
                 </p>
               )}
               <div className="overflow-hidden rounded-xl border border-white/25 bg-white/35 backdrop-blur-sm">
@@ -1450,7 +1450,7 @@ export default function HRManagerLeaveRequests() {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select employee (user id)" />
+                  <SelectValue placeholder="Select employee" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Select…</SelectItem>

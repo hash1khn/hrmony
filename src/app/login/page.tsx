@@ -37,7 +37,7 @@ export default function LoginPage() {
     <AuthShell
       image="/images/landing/auth-login.jpg"
       imageAlt="A smiling employee at his desk in a bright office"
-      tagline="Welcome back. Your team is waiting."
+      tagline="Sign in to your HRMony workspace."
       title="Sign in"
       subtitle="Use your work email to get back to your dashboard."
     >
