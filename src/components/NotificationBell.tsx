@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, Ticket, Megaphone, X, Loader2, Wallet } from "lucide-react";
+import { Bell, CalendarDays, CheckCheck, Ticket, Megaphone, X, Loader2, Wallet } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -13,44 +13,9 @@ import {
   markAllNotificationsRead,
 } from "@/store/slices/notificationsSlice";
 import { useTheme } from "@/hooks/useTheme";
-import { NOTIFICATION_SOURCE_KIND, NOTIFICATION_TYPE } from "@/types/notification.types";
+import { resolveNotificationLink } from "@/lib/notification-link";
+import { NOTIFICATION_SOURCE_KIND } from "@/types/notification.types";
 import type { Notification } from "@/types/notification.types";
-
-// ─── deep-link helpers ───────────────────────────────────────────────────────
-
-function resolveLink(notif: Notification, role: string): string {
-  const kind = notif.source_kind;
-  const id = notif.source_id;
-
-  if (kind === NOTIFICATION_SOURCE_KIND.TICKET && id) {
-    switch (role) {
-      case "admin":       return `/admin/tickets`;
-      case "hr_manager":  return `/hr-manager/tickets`;
-      default:            return `/employee/tickets`;
-    }
-  }
-  if (kind === NOTIFICATION_SOURCE_KIND.ANNOUNCEMENT && id) {
-    switch (role) {
-      case "admin":       return `/admin`;
-      case "hr_manager":  return `/hr-manager`;
-      default:            return `/employee`;
-    }
-  }
-  if (
-    kind === NOTIFICATION_SOURCE_KIND.EMPLOYEE &&
-    id &&
-    (role === "admin" || role === "hr_manager")
-  ) {
-    return `/hr-manager/employees/${id}`;
-  }
-  if (kind === NOTIFICATION_SOURCE_KIND.PAYROLL_RUN) {
-    if (role === "admin") {
-      return notif.type === NOTIFICATION_TYPE.PAYROLL_RUN_SUBMITTED ? "/admin/approvals" : "/admin/payroll";
-    }
-    if (role === "hr_manager") return "/hr-manager/payroll";
-  }
-  return "/";
-}
 
 function timeAgo(iso: string): string {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -61,8 +26,12 @@ function timeAgo(iso: string): string {
 }
 
 function NotifIcon({ kind }: { kind?: string | null }) {
-  const Icon =
-    kind === NOTIFICATION_SOURCE_KIND.TICKET ? Ticket : kind === NOTIFICATION_SOURCE_KIND.PAYROLL_RUN ? Wallet : Megaphone;
+  const icons: Record<string, typeof Megaphone> = {
+    [NOTIFICATION_SOURCE_KIND.TICKET]: Ticket,
+    [NOTIFICATION_SOURCE_KIND.LEAVE]: CalendarDays,
+    [NOTIFICATION_SOURCE_KIND.PAYROLL_RUN]: Wallet,
+  };
+  const Icon = icons[kind ?? ""] ?? Megaphone;
   const gradient =
     Icon === Megaphone
       ? "from-[hsl(var(--theme-primary))]/20 to-[hsl(var(--theme-accent))]/10"
@@ -138,7 +107,7 @@ export default function NotificationBell({ className = "", buttonClassName = "",
         await dispatch(markNotificationRead(notif.id));
       }
       setOpen(false);
-      router.push(resolveLink(notif, role ?? ""));
+      router.push(resolveNotificationLink(notif, role ?? ""));
     },
     [dispatch, router, role],
   );

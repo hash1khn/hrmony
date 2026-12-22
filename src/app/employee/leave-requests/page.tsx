@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Search,
   Download,
@@ -76,13 +77,12 @@ export default function EmployeeLeaveRequests() {
         (myEmployee as Record<string, unknown>).is_manager === true),
   );
 
+  const searchParams = useSearchParams();
   const [mainTab, setMainTab] = useState("requests");
 
   React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "team") setMainTab("team");
-  }, []);
+    if (searchParams.get("tab") === "team") setMainTab("team");
+  }, [searchParams]);
 
   React.useEffect(() => {
     if (mainTab === "team" && !isManager && !myEmployeeLoading) {
