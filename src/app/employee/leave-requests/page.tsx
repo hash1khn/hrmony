@@ -58,6 +58,7 @@ import { apiClient } from '@/lib/api';
 export default function EmployeeLeaveRequests() {
   const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
+  const submitLock = useSubmitLock();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
   const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
@@ -75,7 +76,6 @@ export default function EmployeeLeaveRequests() {
         (myEmployee as Record<string, unknown>).is_manager === true),
   );
 
-  const submitLock = useSubmitLock();
   const [mainTab, setMainTab] = useState("requests");
 
   React.useEffect(() => {
