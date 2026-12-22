@@ -4,6 +4,7 @@ import type {
   Payroll,
   PayrollWithDetails,
   PayrollRun,
+  PayrollRunResult,
   RevertibleRunStatus,
   CreatePayrollDto,
   UpdatePayrollDto,
@@ -190,10 +191,23 @@ export const createPayrollRun = createAsyncThunk(
   async (data: CreateRunDto, { rejectWithValue }) => {
     try {
       const response = await apiClient.createPayrollRun(data);
-      if (response?.data) return response.data as PayrollRun;
+      if (response?.data) return response.data as PayrollRunResult;
       return rejectWithValue('No data returned from createPayrollRun');
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to create payroll run');
+    }
+  },
+);
+
+export const retryFailedEmployees = createAsyncThunk(
+  'payroll/retryFailedEmployees',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.retryFailedEmployees(id);
+      if (response?.data) return response.data;
+      return rejectWithValue('No data returned from retryFailedEmployees');
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to retry employees');
     }
   },
 );

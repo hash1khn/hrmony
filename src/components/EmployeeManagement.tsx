@@ -31,6 +31,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
@@ -54,6 +55,7 @@ export default function EmployeeManagement({
 }: EmployeeManagementProps) {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -272,7 +274,7 @@ export default function EmployeeManagement({
 
   // Handle delete employee
   const handleDeleteEmployee = async (id: number) => {
-    if (confirm('Are you sure you want to delete this employee?')) {
+    if (await confirm({ title: "Delete this employee?", description: "This cannot be undone.", confirmLabel: "Delete employee" })) {
       try {
         await dispatch(deleteEmployee(id)).unwrap();
         toast({

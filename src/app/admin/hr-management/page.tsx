@@ -34,6 +34,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
@@ -49,6 +50,7 @@ import { fetchDepartments } from '@/store/slices/organizationSlice';
 export default function HRManagement() {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables, role } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
@@ -557,7 +559,7 @@ export default function HRManagement() {
                               <DropdownMenuItem 
                                 className="text-red-600"
                                 onClick={async () => {
-                                  if (confirm(`Are you sure you want to delete ${manager.name}?`)) {
+                                  if (await confirm({ title: `Delete ${manager.name}?`, description: "This cannot be undone.", confirmLabel: "Delete manager" })) {
                                     try {
                                       await dispatch(deleteHRManager(manager.id)).unwrap();
                                       toast({

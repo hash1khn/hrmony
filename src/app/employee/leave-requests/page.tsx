@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Search,
   Download,
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui/dialog";
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
 import { fetchMyLeaves, submitLeaveRequest, cancelMyLeave, fetchMyLeaveBalances } from '@/store/slices/leaveSlice';
@@ -56,6 +58,7 @@ import { apiClient } from '@/lib/api';
 
 export default function EmployeeLeaveRequests() {
   const { themeClasses, cssVariables } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
@@ -74,13 +77,12 @@ export default function EmployeeLeaveRequests() {
         (myEmployee as Record<string, unknown>).is_manager === true),
   );
 
+  const searchParams = useSearchParams();
   const [mainTab, setMainTab] = useState("requests");
 
   React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "team") setMainTab("team");
-  }, []);
+    if (searchParams.get("tab") === "team") setMainTab("team");
+  }, [searchParams]);
 
   React.useEffect(() => {
     if (mainTab === "team" && !isManager && !myEmployeeLoading) {
@@ -465,6 +467,7 @@ export default function EmployeeLeaveRequests() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={async () => {
+                                  if (!(await confirm({ title: 'Cancel this leave request?', description: 'This cannot be undone.', confirmLabel: 'Cancel request', cancelLabel: 'Keep request' }))) return;
                                   const result = await dispatch(cancelMyLeave(request.id));
                                   if (cancelMyLeave.rejected.match(result)) {
                                     toast({ title: 'Error', description: 'Failed to cancel leave', variant: 'destructive' });

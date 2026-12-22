@@ -46,6 +46,7 @@ import {
   UpdateLeavePolicyDto,
   LeaveListQueryParams,
   LeaveListPaginationMeta,
+  LeaveReportQuery,
 } from "@/types/leave.types";
 import {
   Employee,
@@ -85,6 +86,7 @@ import {
   Payroll,
   PayrollWithDetails,
   PayrollRun,
+  PayrollRunResult,
   RevertibleRunStatus,
   CreatePayrollDto,
   UpdatePayrollDto,
@@ -108,7 +110,12 @@ import {
   PenaltyAssignment,
   PenaltyAssignmentList,
   AssignPenaltyDto,
+  ContributionRate,
+  SaveContributionRateDto,
+  CreateBonusDto,
 } from "@/types/payroll.types";
+import type { RunExportKind } from "@/lib/payroll-exports";
+import type { TaxSlabTemplate } from "@/store/slices/organizationSlice";
 import {
   Job,
   CreateJobDto,
@@ -1028,6 +1035,17 @@ export class ApiClient {
     });
   }
 
+  async getTaxSlabTemplates(): Promise<ApiResponse<TaxSlabTemplate[]>> {
+    return this.request<TaxSlabTemplate[]>("/organization/tax-slab/templates", { method: "GET" });
+  }
+
+  async applyTaxSlabTemplate(template: string): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>("/organization/tax-slab/apply-template", {
+      method: "POST",
+      body: JSON.stringify({ template }),
+    });
+  }
+
   async getTaxSlabById(id: number): Promise<ApiResponse<any>> {
     return this.request<any>(`/organization/tax-slab/one/${id}`, {
       method: "GET",
@@ -1710,8 +1728,8 @@ export class ApiClient {
   }
 
   // Payroll Runs API methods
-  async createPayrollRun(data: CreateRunDto): Promise<ApiResponse<PayrollRun>> {
-    return this.request<PayrollRun>("/payroll/runs", {
+  async createPayrollRun(data: CreateRunDto): Promise<ApiResponse<PayrollRunResult>> {
+    return this.request<PayrollRunResult>("/payroll/runs", {
       method: "POST",
       body: JSON.stringify(data),
     });
@@ -1744,12 +1762,20 @@ export class ApiClient {
     });
   }
 
+  async retryFailedEmployees(runId: number): Promise<ApiResponse<PayrollRunResult>> {
+    return this.request<PayrollRunResult>(`/payroll/runs/${runId}/retry-failed`, { method: "POST" });
+  }
+
   async submitRunForReview(runId: number): Promise<ApiResponse<PayrollRun>> {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/submit-review`, { method: "POST" });
   }
 
-  async releaseRun(runId: number): Promise<ApiResponse<PayrollRun>> {
-    return this.request<PayrollRun>(`/payroll/runs/${runId}/release`, { method: "POST" });
+  async releaseRun(runId: number, comments?: string): Promise<ApiResponse<PayrollRun>> {
+    const trimmed = comments?.trim();
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/release`, {
+      method: "POST",
+      ...(trimmed ? { body: JSON.stringify({ comments: trimmed }) } : {}),
+    });
   }
 
   async cancelRun(runId: number): Promise<ApiResponse<PayrollRun>> {
@@ -1762,6 +1788,23 @@ export class ApiClient {
 
   async revertRun(runId: number, reason: string, fromStatus: RevertibleRunStatus): Promise<ApiResponse<PayrollRun>> {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/revert`, { method: "POST", body: JSON.stringify({ reason, from_status: fromStatus }) });
+  }
+
+  async rejectRun(runId: number, reason: string): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/reject`, { method: "POST", body: JSON.stringify({ reason }) });
+  }
+
+  // ── EOBI and social security rates ──────────────────────────────────────
+  async getContributionRates(): Promise<ApiResponse<ContributionRate[]>> {
+    return this.request<ContributionRate[]>("/payroll/contribution-rates", { method: "GET" });
+  }
+
+  async saveContributionRate(data: SaveContributionRateDto): Promise<ApiResponse<ContributionRate>> {
+    return this.request<ContributionRate>("/payroll/contribution-rates", { method: "PUT", body: JSON.stringify(data) });
+  }
+
+  async deleteContributionRate(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/contribution-rates/${id}`, { method: "DELETE" });
   }
 
   // ── Payroll Settings ────────────────────────────────────────────────────
@@ -1907,7 +1950,7 @@ export class ApiClient {
   }
 
   // ── Bonuses ───────────────────────────────────────────────────────────────
-  async createBonus(data: { employee_id: number; bonus_type?: string; amount: number; year: number; month?: number; notes?: string }): Promise<ApiResponse<any>> {
+  async createBonus(data: CreateBonusDto): Promise<ApiResponse<any>> {
     return this.request<any>(`/payroll/bonus`, {
       method: "POST",
       body: JSON.stringify(data),
@@ -2044,16 +2087,7 @@ export class ApiClient {
   }
 
   // ── Leave Report ────────────────────────────────────────────
-  async getLeaveReport(query?: {
-    year?: number;
-    month?: number;
-    department_id?: number;
-    employee_id?: number;
-    leave_type_id?: number;
-    /** YYYY-MM-DD — takes precedence over year/month when both from and to are set */
-    from?: string;
-    to?: string;
-  }): Promise<ApiResponse<any>> {
+  async getLeaveReport(query?: LeaveReportQuery): Promise<ApiResponse<any>> {
     const params = new URLSearchParams();
     const hasExplicitRange =
       query?.from &&
@@ -2083,6 +2117,8 @@ export class ApiClient {
       params.append("employee_id", String(query.employee_id));
     if (query?.leave_type_id != null)
       params.append("leave_type_id", String(query.leave_type_id));
+    if (query?.page != null) params.append("page", String(query.page));
+    if (query?.limit != null) params.append("limit", String(query.limit));
     const qs = params.toString();
     return this.request<any>(`/leaves/report${qs ? `?${qs}` : ""}`, { method: "GET" });
   }
@@ -2350,9 +2386,20 @@ export class ApiClient {
     query?: Record<string, string | number | undefined>,
   ): Promise<void> {
     const qs = this.buildReportQuery({ ...(query || {}), format });
-    const base = this.getBaseUrl().replace(/\/$/, '');
-    const path = `/reports/${type}/export${qs}`;
-    const url = `${base}${path}`;
+    await this.downloadFile(`/reports/${type}/export${qs}`, `${type}-report.${format}`, 'Failed to export report');
+  }
+
+  /** The name is built here too: browsers hide the server's file name from other origins. */
+  async downloadRunExport(run: Pick<PayrollRun, "id" | "year" | "month">, kind: RunExportKind): Promise<void> {
+    await this.downloadFile(
+      `/payroll/runs/${run.id}/export/${kind}`,
+      `payroll-${run.year}-${String(run.month).padStart(2, '0')}-${kind}.xlsx`,
+      'Failed to download the file',
+    );
+  }
+
+  private async downloadFile(path: string, fallbackName: string, failure: string): Promise<void> {
+    const url = `${this.getBaseUrl().replace(/\/$/, '')}${path}`;
 
     const doFetch = async (isRetry = false): Promise<Response> => {
       const res = await fetch(url, { method: 'GET', credentials: 'include' });
@@ -2366,7 +2413,7 @@ export class ApiClient {
 
     const response = await doFetch();
     if (!response.ok) {
-      let message = `Failed to export report (${response.status})`;
+      let message = `${failure} (${response.status})`;
       try {
         const data = await response.json();
         if (Array.isArray(data?.message)) message = data.message.join(', ');
@@ -2380,7 +2427,7 @@ export class ApiClient {
     const blob = await response.blob();
     const disposition = response.headers.get('content-disposition') || '';
     const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";\n]+)/i);
-    const filename = match ? decodeURIComponent(match[1].replace(/"/g, '').trim()) : `${type}-report.${format}`;
+    const filename = match ? decodeURIComponent(match[1].replace(/"/g, '').trim()) : fallbackName;
 
     const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');

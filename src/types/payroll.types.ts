@@ -1,3 +1,4 @@
+import type { StatutoryScheme, WorkProvince } from '@/constants/statutory.constant';
 export type PayrollStatus = 'pending' | 'processed' | 'paid';
 
 export type PayrollRunStatus = 'draft' | 'in_review' | 'released' | 'paid' | 'cancelled';
@@ -16,6 +17,7 @@ export interface PayrollRun {
   status: PayrollRunStatus;
   created_by: number;
   submitted_at: string | null;
+  submitted_by: number | null;
   released_at: string | null;
   released_by: number | null;
   cancelled_at: string | null;
@@ -24,6 +26,53 @@ export interface PayrollRun {
   created_at: string;
   payrolls?: PayrollRunSummaryItem[];
   _count?: { payrolls: number };
+  /** True when some employees have no payroll because their calculation failed. */
+  incomplete?: boolean;
+  failed_count?: number;
+  /** Only returned when a single run is fetched. */
+  failed_employees?: FailedRunEmployee[];
+  // What the current user may do with an in_review run, from the backend
+  can_release?: boolean;
+  can_reject?: boolean;
+  approval_logs?: PayrollRunApprovalLog[];
+}
+
+export interface PayrollRunApprovalLog {
+  action: 'submitted' | 'released' | 'rejected';
+  comments: string | null;
+  self_approved: boolean;
+  created_at: string;
+  actor: { id: number; first_name: string | null; last_name: string | null } | null;
+}
+
+export interface FailedRunEmployee {
+  employeeId: number;
+  reason: string;
+  employeeName?: string | null;
+}
+
+/** Employer contributions are a cost to the company and never change net pay. */
+export type PayrollLineType = 'earning' | 'deduction' | 'employer_contribution';
+
+export interface ContributionRate {
+  id: number;
+  scheme: StatutoryScheme;
+  province: WorkProvince;
+  /** First day of the first month the rate applies to. */
+  effective_from: string;
+  wage_ceiling: number;
+  employee_rate: number;
+  employer_rate: number;
+}
+
+export type SaveContributionRateDto = Omit<ContributionRate, 'id'>;
+
+/** Response of creating a run or retrying its failed employees. */
+export interface PayrollRunResult {
+  run: PayrollRun;
+  processed: number;
+  failed: FailedRunEmployee[];
+  warnings: string[];
 }
 
 export interface PayrollRunSummaryItem {
@@ -47,10 +96,11 @@ export interface CreateRunDto {
 
 export interface UpdateRunEmployeeDto {
   lines?: Array<{
-    type: 'earning' | 'deduction';
+    type: PayrollLineType;
     code: string;
     name: string;
     amount: number;
+    meta?: Record<string, any>;
   }>;
   notes?: string;
 }
@@ -71,6 +121,18 @@ export interface Payroll {
   status: PayrollStatus;
   notes: string | null;
   processed_by: number | null;
+  payslipInfo?: {
+    companyName: string | null;
+    companyAddress: string | null;
+    companyLogoUrl: string | null;
+    cnic: string | null;
+    joiningDate: string | null;
+    eobiNumber: string | null;
+    socialSecurityNumber: string | null;
+    bankName: string | null;
+    accountMasked: string | null;
+  };
+  payroll_run_id?: number | null;
   created_at: string;
   // Joined fields from backend
   employeeName?: string;
@@ -82,7 +144,7 @@ export interface Payroll {
 export interface PayrollDetail {
   id: number;
   payroll_id: number;
-  type: 'earning' | 'deduction';
+  type: PayrollLineType;
   code: string;
   name: string;
   amount: number;
@@ -100,11 +162,13 @@ export interface PayrollWithDetails extends Payroll {
   };
 }
 
-// ── Payslip View-Model (8-section layout) ─────────────────────────────────
+// ── Payslip View-Model ─────────────────────────────────
 
 export interface PayslipViewModel {
   /* Section 1 – Header */
   companyName: string;
+  companyAddress?: string;
+  companyLogoUrl?: string;
   period: string;           // "June 2025"
   periodStart: string;
   periodEnd: string;
@@ -115,9 +179,14 @@ export interface PayslipViewModel {
   designation: string;
   department: string;
   cnic?: string;
+  joiningDate?: string;
+  bankName?: string;
+  accountMasked?: string;
+  eobiNumber?: string;
+  socialSecurityNumber?: string;
   basicSalary: number;
 
-  /* Section 3 – Attendance Summary */
+  /* Section 3 – Attendance Summary (null when not loaded) */
   attendanceSummary: {
     totalDays: number;
     present: number;
@@ -125,10 +194,7 @@ export interface PayslipViewModel {
     late: number;
     halfDay: number;
     onLeave: number;
-    paidHalfDays: number;
-    paidLeaves: number;
-    unpaidLeaves: number;
-  };
+  } | null;
 
   /* Section 4 – Leave Balance */
   leaveBalances: {
@@ -138,27 +204,22 @@ export interface PayslipViewModel {
     remaining: number;
   }[];
 
-  /* Section 5 – Employee Package */
-  employeePackage: {
-    medicalInsuranceAmount: number;
-    medicalInsuranceLimit: number;
-    opdAmount: number;
-    opdBalance: number;
-  };
-
-  /* Section 6 – Allowances (org-level) */
+  /* Section 5 – Allowances (org-level) */
   allowances: { name: string; amount: number }[];
   totalAllowances: number;
 
-  /* Section 7 – Earnings & Deductions */
+  /* Section 6 – Earnings & Deductions */
   earnings: { name: string; amount: number }[];
   totalEarnings: number;
   deductions: { name: string; amount: number }[];
   totalDeductions: number;
 
-  /* Section 8 – Net Salary */
+  /* Section 7 – Net Salary */
   grossSalary: number;
   netSalary: number;
+
+  /* Paid by the employer on top of the salary */
+  employerContributions: { name: string; amount: number }[];
 }
 
 export interface CreatePayrollDto {
@@ -381,30 +442,26 @@ export interface UpsertPackageDto {
 }
 
 // ── Bonus ─────────────────────────────────────────────────────────────────
-export type BonusType = 'performance' | 'festival' | 'annual' | 'other';
+export type BonusType = 'bonus' | 'commission' | 'arrear' | 'retention' | 'others';
 
 export interface Bonus {
   id: number;
   employee_id: number;
-  organization_id: number;
-  bonus_type: BonusType;
+  type: BonusType;
   amount: number;
   year: number;
-  month?: number | null;
-  notes?: string | null;
-  is_paid: boolean;
-  paid_at?: string | null;
+  month: number;
+  description?: string | null;
   created_at: string;
-  employeeName?: string;
 }
 
 export interface CreateBonusDto {
   employee_id: number;
-  bonus_type?: BonusType;
+  type: BonusType;
   amount: number;
   year: number;
-  month?: number;
-  notes?: string;
+  month: number;
+  description?: string;
 }
 
 // ── Calculate Payroll ─────────────────────────────────────────────────────

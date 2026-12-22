@@ -36,6 +36,7 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import {
   fetchAnnouncements,
   createAnnouncement,
@@ -506,6 +507,7 @@ function AnnouncementCard({
 export default function AnnouncementsSection() {
   const dispatch = useAppDispatch();
   const { user } = useAuth();
+  const confirm = useConfirm();
   const { toast } = useToast();
 
   const list = useAppSelector((s) => s.announcements.list);
@@ -563,6 +565,7 @@ export default function AnnouncementsSection() {
   };
 
   const handleDelete = async (id: number) => {
+    if (!(await confirm({ title: "Delete this announcement?", description: "This cannot be undone.", confirmLabel: "Delete announcement" }))) return;
     const result = await dispatch(deleteAnnouncement(id));
     if (deleteAnnouncement.rejected.match(result)) {
       toast({
