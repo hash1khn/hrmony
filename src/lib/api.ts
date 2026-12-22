@@ -29,6 +29,8 @@ import {
   Holiday,
   CreateHolidayDto,
   UpdateHolidayDto,
+  CreateOrgEventDto,
+  UpdateOrgEventDto,
 } from "@/types/organization.types";
 import {
   Plan,
@@ -55,6 +57,8 @@ import {
   EmployeeFilters,
   EmployeeBankDetails,
   SaveBankDetailsDto,
+  EmployeeDocument,
+  EmployeeDocumentPage,
 } from "@/types/employee.types";
 import {
   Ticket,
@@ -95,9 +99,17 @@ import {
   OrgPayrollSettings,
   Allowance,
   AllowanceList,
+  UpdateAllowanceDto,
+  SalaryStructure,
+  SalaryStructureList,
+  SaveSalaryStructureDto,
+  EmployeeSalaryStructure,
   CreateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
+  PenaltyAssignment,
+  PenaltyAssignmentList,
+  AssignPenaltyDto,
 } from "@/types/payroll.types";
 import {
   Job,
@@ -204,7 +216,7 @@ export class FeatureDisabledError extends ApiError {
 const isFeatureDisabled = (status: number, message: unknown) =>
   status === 403 && typeof message === "string" && FEATURE_DISABLED_MESSAGE.test(message);
 
-class ApiClient {
+export class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
 
   private featureDisabledListeners = new Set<() => void>();
@@ -914,6 +926,30 @@ class ApiClient {
       method: "PUT",
       body: JSON.stringify(data),
     });
+  }
+
+  async getEmployeeDocuments(id: number): Promise<ApiResponse<EmployeeDocumentPage>> {
+    return this.request<EmployeeDocumentPage>(`/employee/documents/${id}?page=1&limit=50`, { method: "GET" });
+  }
+
+  async uploadEmployeeDocument(id: number, docType: string, file: File): Promise<ApiResponse<EmployeeDocument>> {
+    const formData = new FormData();
+    formData.append("doc_type", docType);
+    formData.append("file", file);
+    return this.request<EmployeeDocument>(`/employee/documents/${id}`, { method: "POST", body: formData });
+  }
+
+  async getEmployeeDocumentDownloadUrl(
+    id: number,
+    documentId: number
+  ): Promise<ApiResponse<{ url: string; expires_in: number }>> {
+    return this.request<{ url: string; expires_in: number }>(`/employee/documents/${id}/${documentId}/download`, {
+      method: "GET",
+    });
+  }
+
+  async deleteEmployeeDocument(id: number, documentId: number): Promise<ApiResponse<{ id: number }>> {
+    return this.request<{ id: number }>(`/employee/documents/${id}/${documentId}`, { method: "DELETE" });
   }
 
   async startProbation(
@@ -1798,7 +1834,7 @@ class ApiClient {
     });
   }
 
-  async updateAllowance(id: number, data: Partial<CreateAllowanceDto>): Promise<ApiResponse<Allowance>> {
+  async updateAllowance(id: number, data: UpdateAllowanceDto): Promise<ApiResponse<Allowance>> {
     return this.request<Allowance>(`/payroll/allowances/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
@@ -1807,6 +1843,39 @@ class ApiClient {
 
   async deleteAllowance(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/payroll/allowances/${id}`, { method: "DELETE" });
+  }
+
+  async getSalaryStructures(): Promise<ApiResponse<SalaryStructureList>> {
+    return this.request<SalaryStructureList>(`/payroll/salary-structures?page=1&limit=100`, { method: "GET" });
+  }
+
+  async createSalaryStructure(data: SaveSalaryStructureDto): Promise<ApiResponse<SalaryStructure>> {
+    return this.request<SalaryStructure>(`/payroll/salary-structures`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateSalaryStructure(id: number, data: Partial<SaveSalaryStructureDto>): Promise<ApiResponse<SalaryStructure>> {
+    return this.request<SalaryStructure>(`/payroll/salary-structures/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteSalaryStructure(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/salary-structures/${id}`, { method: "DELETE" });
+  }
+
+  async getEmployeeSalaryStructure(employeeId: number): Promise<ApiResponse<EmployeeSalaryStructure>> {
+    return this.request<EmployeeSalaryStructure>(`/payroll/salary-structures/employee/${employeeId}`, { method: "GET" });
+  }
+
+  async setEmployeeSalaryStructure(employeeId: number, salaryStructureId: number | null): Promise<ApiResponse<EmployeeSalaryStructure>> {
+    return this.request<EmployeeSalaryStructure>(`/payroll/salary-structures/employee/${employeeId}`, {
+      method: "PUT",
+      body: JSON.stringify({ salary_structure_id: salaryStructureId }),
+    });
   }
 
   // ── Loans ────────────────────────────────────────────────────────────────
@@ -1862,6 +1931,21 @@ class ApiClient {
 
   async revokeEmployeeAllowance(assignmentId: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/payroll/allowances/assignment/${assignmentId}`, { method: "DELETE" });
+  }
+
+  async assignPenalty(data: AssignPenaltyDto): Promise<ApiResponse<PenaltyAssignment>> {
+    return this.request<PenaltyAssignment>(`/payroll/penalties/assign`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getEmployeePenalties(employeeId: number, page = 1, limit = 10): Promise<ApiResponse<PenaltyAssignmentList>> {
+    return this.request<PenaltyAssignmentList>(`/payroll/penalties/employee/${employeeId}?page=${page}&limit=${limit}`, { method: "GET" });
+  }
+
+  async removePenaltyAssignment(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/penalties/assignment/${id}`, { method: "DELETE" });
   }
 
   // ── Bonuses ───────────────────────────────────────────────────────────────
@@ -2243,13 +2327,7 @@ class ApiClient {
 
   // ── Org Calendar Events ───────────────────────────────────────────────────────
 
-  async createOrgEvent(data: {
-    title: string;
-    description?: string;
-    start_date: string;
-    end_date?: string;
-    all_day?: boolean;
-  }): Promise<ApiResponse<any>> {
+  async createOrgEvent(data: CreateOrgEventDto): Promise<ApiResponse<any>> {
     return this.request<any>('/organization/event/create', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -2260,13 +2338,7 @@ class ApiClient {
     return this.request<any[]>('/organization/event/search', { method: 'GET' });
   }
 
-  async updateOrgEvent(id: number, data: {
-    title?: string;
-    description?: string;
-    start_date?: string;
-    end_date?: string;
-    all_day?: boolean;
-  }): Promise<ApiResponse<any>> {
+  async updateOrgEvent(id: number, data: UpdateOrgEventDto): Promise<ApiResponse<any>> {
     return this.request<any>(`/organization/event/update/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),

@@ -230,7 +230,12 @@ const DashboardHeader = () => {
                   transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }}
                   className="pointer-events-auto"
                 >
-                  <Link href={routeMap["Dashboard"] || "/"} className="pointer-events-auto block">
+                  {/* Logo returns the user to their role's home page */}
+                  <Link
+                    href={routeMap["Dashboard"] || "/"}
+                    aria-label="HRMony home"
+                    className="pointer-events-auto block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--theme-primary))]"
+                  >
                     <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 sm:h-12 lg:h-14 w-auto" />
                   </Link>
                 </motion.div>

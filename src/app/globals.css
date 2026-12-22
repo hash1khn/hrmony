@@ -78,6 +78,27 @@
 @layer base {
   html {
     scroll-padding-top: 5rem;
+    /* Inherited: every scroll area gets a quiet thumb in the brand slate instead of the OS grey. */
+    scrollbar-color: hsl(var(--primary) / 0.45) transparent;
+  }
+
+  /* Browser surfaces (UI-53): selection, caret and native controls follow the active role's theme. */
+  ::selection {
+    background-color: hsl(var(--theme-primary) / 0.22);
+    color: hsl(var(--foreground));
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: hsl(var(--theme-primary));
+  }
+
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  progress {
+    accent-color: hsl(var(--theme-primary));
   }
 
   html:has([data-landing-page]) {

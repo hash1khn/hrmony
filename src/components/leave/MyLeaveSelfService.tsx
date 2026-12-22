@@ -274,7 +274,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <CardTitle>{compact ? "My leave (self-service)" : "My leave"}</CardTitle>
+            <CardTitle>My leave</CardTitle>
             <CardDescription className="mt-1 max-w-2xl">
               {subtitle ??
                 "Apply for leave, see your requests, and check remaining days by type. You can cancel pending requests from the list."}

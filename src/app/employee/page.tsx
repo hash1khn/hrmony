@@ -198,10 +198,10 @@ const EmployeeDashboard = () => {
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                    <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${statusColor(ticket.status)}`}>
+                    <Badge variant="outline" className={`text-[12px] px-1.5 py-0 ${statusColor(ticket.status)}`}>
                       {ticket.status.replace(/_/g, " ")}
                     </Badge>
-                    <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${priorityColor(ticket.priority)}`}>
+                    <Badge variant="outline" className={`text-[12px] px-1.5 py-0 ${priorityColor(ticket.priority)}`}>
                       {ticket.priority}
                     </Badge>
                   </div>

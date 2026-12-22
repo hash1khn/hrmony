@@ -232,11 +232,15 @@ export const OVERTIME_ELIGIBLE_TYPES = ['permanent', 'contract', 'intern', 'trai
 export type OvertimeEligibleType = (typeof OVERTIME_ELIGIBLE_TYPES)[number];
 
 // ── Allowances ────────────────────────────────────────────────────────────
+export type PayComponentKind = 'earning' | 'deduction';
+
 export interface Allowance {
   id: number;
   organization_id: number;
   name: string;
-  amount: number;
+  amount: number | string;
+  kind: PayComponentKind;
+  percentage: number | string | null;
   is_taxable: boolean;
   is_active: boolean;
   created_at: string;
@@ -246,8 +250,39 @@ export type AllowanceList = { items: Allowance[]; pagination?: { total: number }
 
 export interface CreateAllowanceDto {
   name: string;
-  amount: number;
+  amount?: number;
+  percentage?: number | null;
+  kind?: PayComponentKind;
   is_taxable?: boolean;
+}
+
+export type UpdateAllowanceDto = Omit<CreateAllowanceDto, 'kind'>;
+
+export interface SalaryStructureComponent {
+  allowance_id: number;
+  sort_order: number;
+  allowance: Pick<Allowance, 'id' | 'name' | 'kind' | 'amount' | 'percentage' | 'is_taxable' | 'is_active'>;
+}
+
+export interface SalaryStructure {
+  id: number;
+  name: string;
+  employee_count: number;
+  components: SalaryStructureComponent[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type SalaryStructureList = { items: SalaryStructure[]; pagination?: { total: number } };
+
+export interface SaveSalaryStructureDto {
+  name: string;
+  allowance_ids: number[];
+}
+
+export interface EmployeeSalaryStructure {
+  employee_id: number;
+  salary_structure: { id: number; name: string } | null;
 }
 
 // ── Loans ─────────────────────────────────────────────────────────────────
@@ -265,6 +300,29 @@ export interface EmployeeLoan {
   notes: string | null;
   created_at: string;
   employeeName?: string;
+  remaining_installments?: number;
+  expected_end_month?: string | null;
+}
+
+export interface PenaltyAssignment {
+  id: number;
+  employee_id: number;
+  penalty_id: number;
+  date_applied: string | null;
+  remarks: string | null;
+  penalties: { id: number; name: string; description: string | null; amount: string | number | null };
+}
+
+export interface AssignPenaltyDto {
+  employee_id: number;
+  penalty_id: number;
+  date_applied?: string;
+  remarks?: string;
+}
+
+export interface PenaltyAssignmentList {
+  items: PenaltyAssignment[];
+  pagination: { page: number; limit: number; total: number; pages: number; hasNext: boolean; hasPrev: boolean };
 }
 
 export interface CreateLoanDto {

@@ -36,20 +36,23 @@ import {
   ShiftSchedule,
 } from '@/store/slices/shiftsSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
+import { fetchDepartments } from '@/store/slices/organizationSlice';
 import AddShiftModal from '@/components/AddShiftModal';
 import { formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 
-// Derive a list of unique departments from loaded shifts so we avoid importing the old hook
-function useDerivedDepartments(shifts: Shift[]) {
+// Departments come from the organization, so a new org with no shifts can still create its first one (#70).
+// Departments referenced by loaded shifts are merged in, in case the org list is paged.
+function useShiftDepartments(orgDepartments: { id: number; name: string }[], shifts: Shift[]) {
   return useMemo(() => {
     const map = new Map<number, { id: number; name: string }>();
+    for (const d of orgDepartments) map.set(d.id, { id: d.id, name: d.name });
     for (const s of shifts) {
-      if (s.department_id && s.departments) {
+      if (s.department_id && s.departments && !map.has(s.department_id)) {
         map.set(s.department_id, { id: s.department_id, name: s.departments.name });
       }
     }
-    return Array.from(map.values());
-  }, [shifts]);
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [orgDepartments, shifts]);
 }
 
 export default function ShiftManagement() {
@@ -66,8 +69,10 @@ export default function ShiftManagement() {
   const allEmployees    = useAppSelector((s) => s.employees.employees ?? []);
   const employeesLoading = useAppSelector((s) => s.employees.isLoading);
 
-  // ── Derived departments from shift data ────────────────────────────────────
-  const departments = useDerivedDepartments(shifts);
+  const orgDepartments  = useAppSelector((s) => s.organization.departments) ?? [];
+
+  // ── Departments: organization list plus any referenced by shifts ───────────
+  const departments = useShiftDepartments(orgDepartments, shifts);
 
   // ── Local UI state ─────────────────────────────────────────────────────────
   const [activeTab, setActiveTab]                     = useState('shifts');
@@ -100,6 +105,7 @@ export default function ShiftManagement() {
   useEffect(() => {
     dispatch(fetchShifts({ page: 1, limit: 100 }));
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
 
   useEffect(() => {

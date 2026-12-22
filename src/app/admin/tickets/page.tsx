@@ -116,6 +116,11 @@ export default function AdminTickets() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const [filters, setFilters] = useState<TicketQueryDto>({ page: 1, limit: 10 });
+  // "My Assigned" pages separately from "All" (#86): filters.page only drives the All tab.
+  const [assignedPage, setAssignedPage] = useState(1);
+  useEffect(() => {
+    setAssignedPage(1);
+  }, [filters.status, filters.priority, filters.category, filters.search]);
   const [searchTerm, setSearchTerm] = useState('');
 
   const [createForm, setCreateForm] = useState<CreateTicketDto>({
@@ -156,7 +161,7 @@ export default function AdminTickets() {
       dispatch(fetchTickets(filters));
     } else {
       dispatch(fetchMyAssignedTickets({
-        page: 1,
+        page: assignedPage,
         limit: 10,
         status: filters.status,
         priority: filters.priority,
@@ -164,7 +169,7 @@ export default function AdminTickets() {
         search: filters.search,
       }));
     }
-  }, [dispatch, activeTab, filters]);
+  }, [dispatch, activeTab, filters, assignedPage]);
 
   const activePagination = activeTab === 'all' ? pagination : assignedPagination;
 
@@ -172,7 +177,7 @@ export default function AdminTickets() {
     dispatch(fetchTickets(filters));
     if (activeTab === 'assigned') {
       dispatch(fetchMyAssignedTickets({
-        page: 1, limit: 10,
+        page: assignedPage, limit: 10,
         status: filters.status, priority: filters.priority,
         category: filters.category, search: filters.search,
       }));
@@ -196,7 +201,7 @@ export default function AdminTickets() {
       questionAnswers.reload();
       return;
     }
-    toast({ title: "Success", description: "Ticket created successfully!" });
+    toast({ title: "Ticket created" });
     setShowCreateModal(false);
     questionAnswers.reset();
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
@@ -235,7 +240,7 @@ export default function AdminTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to update ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket updated successfully!" });
+    toast({ title: "Ticket updated" });
     setShowEditModal(false);
     dispatch(setSelectedTicket(null));
     refetchBoth();
@@ -251,7 +256,7 @@ export default function AdminTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to assign ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket assigned successfully!" });
+    toast({ title: "Ticket assigned" });
     setShowAssignModal(false);
     setAssignUserId(null);
     dispatch(setSelectedTicket(null));
@@ -279,7 +284,7 @@ export default function AdminTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to resolve ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket resolved successfully!" });
+    toast({ title: "Ticket resolved" });
     setShowResolveModal(false);
     setResolution('');
     dispatch(setSelectedTicket(null));
@@ -293,7 +298,7 @@ export default function AdminTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to delete ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket deleted successfully!" });
+    toast({ title: "Ticket deleted" });
     setShowDeleteModal(false);
     dispatch(setSelectedTicket(null));
     dispatch(fetchTickets(filters));
@@ -633,14 +638,14 @@ export default function AdminTickets() {
             <Button
               variant="outline"
               disabled={activePagination.page === 1}
-              onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) - 1 }))}
+              onClick={() => (activeTab === 'assigned' ? setAssignedPage((p) => p - 1) : setFilters(prev => ({ ...prev, page: (prev.page ?? 1) - 1 })))}
             >
               Previous
             </Button>
             <Button
               variant="outline"
               disabled={activePagination.page === activePagination.totalPages}
-              onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
+              onClick={() => (activeTab === 'assigned' ? setAssignedPage((p) => p + 1) : setFilters(prev => ({ ...prev, page: (prev.page ?? 1) + 1 })))}
             >
               Next
             </Button>

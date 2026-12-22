@@ -95,7 +95,10 @@ export interface Holiday {
   organization_id: number | null;
   excluded?: boolean;
   name: string;
+  /** First day (YYYY-MM-DD). */
   date: string;
+  /** Last day, inclusive, for a multi-day holiday; null for a single day. */
+  end_date: string | null;
   description?: string;
   is_recurring: boolean;
   created_at: string;
@@ -112,7 +115,8 @@ export interface CreateHolidayDto {
 export interface UpdateHolidayDto {
   name?: string;
   date?: string;
-  end_date?: string;
+  /** null clears it (single day); omitted keeps the stored end date. */
+  end_date?: string | null;
   description?: string;
   is_recurring?: boolean;
 }
@@ -139,9 +143,27 @@ export interface OrgCalendarEvent {
   title: string;
   description?: string;
   start_date: string;
-  end_date?: string;
+  end_date?: string | null;
   all_day: boolean;
   created_by: number;
   created_at: string;
+}
+
+export interface CreateOrgEventDto {
+  title: string;
+  description?: string;
+  start_date: string;
+  /** Leave out for a single-day event. */
+  end_date?: string;
+  all_day?: boolean;
+}
+
+export interface UpdateOrgEventDto {
+  title?: string;
+  description?: string;
+  start_date?: string;
+  /** null clears the end date; leaving it out keeps the stored one. */
+  end_date?: string | null;
+  all_day?: boolean;
 }
 

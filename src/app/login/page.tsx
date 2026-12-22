@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useLogin } from "@/hooks/useAuth";
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
@@ -16,7 +15,6 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    rememberMe: false,
   });
 
   const { login, isLoading } = useLogin();
@@ -39,7 +37,7 @@ export default function LoginPage() {
     <AuthShell
       image="/images/landing/auth-login.jpg"
       imageAlt="A smiling employee at his desk in a bright office"
-      tagline="Welcome back. Your team is waiting."
+      tagline="Sign in to your HRMony workspace."
       title="Sign in"
       subtitle="Use your work email to get back to your dashboard."
     >
@@ -95,17 +93,8 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="remember"
-              checked={formData.rememberMe}
-              onCheckedChange={(checked) => setFormData({ ...formData, rememberMe: checked as boolean })}
-            />
-            <label htmlFor="remember" className="cursor-pointer text-sm text-[#2c3d46]">
-              Remember me
-            </label>
-          </div>
+        {/* No "Remember me": the session cookie already persists and the API has no option to shorten it. */}
+        <div className="flex items-center justify-end">
           <Link href="/forgot-password" className="rounded-sm text-sm font-bold text-[#1f5f7a] underline underline-offset-4 hover:text-[#0e1a20]">
             Forgot password?
           </Link>

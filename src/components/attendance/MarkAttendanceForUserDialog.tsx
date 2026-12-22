@@ -146,7 +146,7 @@ export function MarkAttendanceForUserDialog({
         </DialogHeader>
         <div className="grid gap-4 py-2">
           <div className="space-y-2">
-            <Label htmlFor="mark-for-user">Person (user id)</Label>
+            <Label htmlFor="mark-for-user">Employee</Label>
             <select
               id="mark-for-user"
               className="w-full px-3 py-2 border border-input rounded-md bg-background"

@@ -420,21 +420,27 @@ function AnnouncementCard({
             <>
               {announcement.status === "draft" && (
                 <button
+                  type="button"
+                  aria-label={`Publish ${announcement.title}`}
                   onClick={() => onPublish(announcement.id)}
                   className="p-1.5 rounded-md hover:bg-green-50 transition-all duration-200 hover:shadow-md"
                   title="Publish — make visible to everyone"
                 >
-                  <Send className="w-4 h-4 text-green-600" />
+                  <Send className="w-4 h-4 text-green-600" aria-hidden="true" />
                 </button>
               )}
               <button
+                type="button"
+                aria-label={`Edit ${announcement.title}`}
                 onClick={() => onEdit(announcement)}
                 className="p-1.5 rounded-md hover:bg-muted transition-all duration-200 hover:shadow-md"
                 title="Edit"
               >
-                <Pencil className="w-4 h-4 text-muted-foreground" />
+                <Pencil className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               </button>
               <button
+                type="button"
+                aria-label={`Delete ${announcement.title}`}
                 onClick={() => onDelete(announcement.id)}
                 className="p-1.5 rounded-md hover:bg-red-50 transition-all duration-200 hover:shadow-md"
                 title="Delete"

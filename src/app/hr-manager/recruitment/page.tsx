@@ -1052,7 +1052,7 @@ export default function HRManagerRecruitment() {
                     </div>
                     <div className="flex-1 min-w-0 z-10">
                       <p className="text-xs font-medium truncate">{f.name}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-[12px] text-muted-foreground">
                         {(f.size / 1024).toFixed(0)} KB · Scanning…
                       </p>
                     </div>
@@ -1123,8 +1123,8 @@ export default function HRManagerRecruitment() {
                         key={i}
                         className="flex items-center gap-2 text-sm bg-muted rounded px-3 py-2"
                       >
-                        <div className="w-6 h-6 rounded flex items-center justify-center bg-primary/10 flex-shrink-0">
-                          <span className="text-[9px] font-bold text-primary uppercase">
+                        <div className="h-8 min-w-[2.5rem] px-1 rounded flex items-center justify-center bg-primary/10 flex-shrink-0">
+                          <span className="text-[12px] font-bold text-primary uppercase">
                             {f.name.split(".").pop()}
                           </span>
                         </div>
@@ -1132,7 +1132,7 @@ export default function HRManagerRecruitment() {
                           <p className="truncate text-xs font-medium">
                             {f.name}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-[12px] text-muted-foreground">
                             {(f.size / 1024).toFixed(0)} KB
                           </p>
                         </div>

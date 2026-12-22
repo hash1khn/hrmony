@@ -1,5 +1,11 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// Teach tailwind-merge the named z-index scale from tailwind.config.ts so a caller's
+// z-* class replaces the component default instead of being appended next to it.
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { z: [{ z: ["header", "overlay", "popover", "toast"] }] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

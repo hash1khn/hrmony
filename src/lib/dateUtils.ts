@@ -56,3 +56,9 @@ export function formatDateOnly(value: string | null | undefined): string {
   const [y, m, d] = value.slice(0, 10).split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
+
+/** "Mar 8, 2027" for one day, "Mar 8, 2027 – Mar 10, 2027" for a range. */
+export function formatDateOnlyRange(start: string | null | undefined, end: string | null | undefined): string {
+  if (!end || !start || end.slice(0, 10) === start.slice(0, 10)) return formatDateOnly(start);
+  return `${formatDateOnly(start)} – ${formatDateOnly(end)}`;
+}

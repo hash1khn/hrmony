@@ -155,7 +155,7 @@ const TotalEmployeeCard = () => {
               ))}
             </div>
             {/* Percentages are based on the loaded employee batch (up to 100 records) */}
-            <p className="text-[10px] text-gray-400 mt-1 text-center">Based on loaded employees</p>
+            <p className="text-[12px] text-gray-400 mt-1 text-center">Based on loaded employees</p>
           </>
         )}
       </div>

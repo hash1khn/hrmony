@@ -369,7 +369,7 @@ export function TeamLeaveApprovalsPanel() {
                         <div className="flex gap-1 flex-wrap">
                           <Badge
                             variant="outline"
-                            className={`text-[10px] px-1.5 py-0 ${
+                            className={`text-[12px] px-1.5 py-0 ${
                               request.approvedByManager
                                 ? "border-green-500 text-green-700 bg-green-50"
                                 : "border-yellow-400 text-yellow-700 bg-yellow-50"
@@ -379,7 +379,7 @@ export function TeamLeaveApprovalsPanel() {
                           </Badge>
                           <Badge
                             variant="outline"
-                            className={`text-[10px] px-1.5 py-0 ${
+                            className={`text-[12px] px-1.5 py-0 ${
                               request.approvedByHr
                                 ? "border-green-500 text-green-700 bg-green-50"
                                 : "border-gray-300 text-gray-500 bg-gray-50"
