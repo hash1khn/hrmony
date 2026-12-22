@@ -70,8 +70,9 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ className, style, open, onO
           size="icon"
           className={className ?? "bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-11 lg:h-11 transition-all duration-300 hover:scale-110"}
           style={style}
+          aria-label="Account menu"
         >
-          <User className="h-5 w-5 font-bold stroke-[2.5]" />
+          <User className="h-5 w-5 font-bold stroke-[2.5]" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent 

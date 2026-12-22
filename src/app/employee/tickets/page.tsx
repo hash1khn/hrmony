@@ -402,12 +402,12 @@ export default function EmployeeTickets() {
                       <TableCell className="text-sm text-foreground/70">{formatDate(ticket.updated_at)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                          <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
-                            <Eye className="w-4 h-4" />
+                          <Button variant="ghost" size="sm" aria-label={`View ticket ${ticket.title}`} onClick={() => handleViewTicket(ticket.id)}>
+                            <Eye className="w-4 h-4" aria-hidden="true" />
                           </Button>
                           {ticket.status !== TICKET_STATUS.CLOSED && (
-                            <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(ticket)}>
-                              <Edit className="w-4 h-4" />
+                            <Button variant="ghost" size="sm" aria-label={`Edit ticket ${ticket.title}`} onClick={() => handleOpenEdit(ticket)}>
+                              <Edit className="w-4 h-4" aria-hidden="true" />
                             </Button>
                           )}
                         </div>

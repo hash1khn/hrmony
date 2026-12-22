@@ -532,8 +532,8 @@ export default function HRManagement() {
                         <TableCell className="text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <MoreHorizontal className="w-4 h-4" />
+                              <Button variant="ghost" size="sm" aria-label={`Actions for ${manager.name}`}>
+                                <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
