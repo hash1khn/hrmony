@@ -19,7 +19,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchMyPayrolls, fetchMyPayrollById } from '@/store/slices/payrollSlice';
 import { PayrollWithDetails, PayslipViewModel } from '@/types/payroll.types';
-import { mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { mapToPayslipViewModel, payrollGross, payrollPeriod } from '@/lib/payroll-mapper';
 import { apiClient } from '@/lib/api';
 import { AttendanceViewType } from '@/types/attendance.types';
 import PakistanPayslip from '@/components/PakistanPayslip';
@@ -32,13 +32,6 @@ function fmtPKR(amount: number | null | undefined): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
-}
-
-function periodLabel(periodStart: string): string {
-  return new Date(periodStart).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
 }
 
 // ── Loading skeleton ───────────────────────────────────────────────────────
@@ -89,20 +82,15 @@ export default function EmployeePayrollPage() {
       const payroll = result.payload as PayrollWithDetails;
       setSelectedPayroll(payroll);
 
-      // Derive year/month from period
-      const periodDate = new Date(payroll.period_start);
-      const year = periodDate.getFullYear();
-      const month = periodDate.getMonth() + 1;
+      const { year, month } = payrollPeriod(payroll);
       const monthlyDate = `${year}-${String(month).padStart(2, '0')}-01`;
 
-      // Fetch package, leave balances, and attendance in parallel
-      const [pkgRes, lbRes, attRes] = await Promise.allSettled([
-        apiClient.getEmployeePackage(payroll.employee_id),
+      // The employee package is left out: its endpoint is admin and HR only.
+      const [lbRes, attRes] = await Promise.allSettled([
         apiClient.getLeaveBalances({ year }),
         apiClient.getMyAttendance({ view: AttendanceViewType.MONTHLY, date: monthlyDate }),
       ]);
 
-      const pkg = pkgRes.status === 'fulfilled' ? pkgRes.value?.data : null;
       const leaveBalances = lbRes.status === 'fulfilled' ? (lbRes.value?.data ?? []) : [];
       const attSummary = attRes.status === 'fulfilled' ? attRes.value?.data?.summary : null;
 
@@ -116,7 +104,6 @@ export default function EmployeePayrollPage() {
       const vm = mapToPayslipViewModel(payroll, employeeDetails, {
         attendanceSummary: attSummary ?? undefined,
         leaveBalances,
-        employeePackage: pkg,
       });
       setPayslipVM(vm);
     } finally {
@@ -228,7 +215,7 @@ export default function EmployeePayrollPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-foreground text-sm sm:text-base">
-                          {periodLabel(payroll.period_start)}
+                          {payrollPeriod(payroll).label}
                         </span>
                         <Badge
                           variant={
@@ -247,7 +234,7 @@ export default function EmployeePayrollPage() {
                         <span className="flex items-center gap-1">
                           <Wallet className={`w-3.5 h-3.5 shrink-0 ${themeClasses.primaryIcon}`} />
                           Gross:{' '}
-                          <strong className="text-foreground">{fmtPKR(payroll.gross_salary)}</strong>
+                          <strong className="text-foreground">{fmtPKR(payrollGross(payroll))}</strong>
                         </span>
                         <span className="flex items-center gap-1">
                           <TrendingDown className="w-3.5 h-3.5 shrink-0 opacity-80" />

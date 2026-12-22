@@ -21,6 +21,7 @@ import {
   EMPLOYMENT_TYPE_OPTIONS,
   WORK_MODEL_OPTIONS,
 } from '@/constants/employee.constant';
+import { PROVINCE_OPTIONS } from '@/constants/statutory.constant';
 import type { Employee } from '@/types/employee.types';
 import ManagerPicker from './ManagerPicker';
 import {
@@ -290,6 +291,49 @@ export default function EditEmployeeDialog({
                   ))}
                 </select>
               </Field>
+            </div>
+          </Section>
+
+          <Section title="Payroll">
+            <div className="grid grid-cols-2 gap-4">
+              <Field id="edit_leaving_date" label="Leaving date" error={errors.leaving_date} hint="Last paid day. Leave blank while employed.">
+                <Input {...text('leaving_date')} type="date" min="1900-01-01" max="2099-12-31" />
+              </Field>
+              <Field id="edit_work_province" label="Works in" error={errors.work_province} hint="Decides the EOBI and social security rates.">
+                <select {...text('work_province')} className={selectClass}>
+                  <option value="">Not specified</option>
+                  {PROVINCE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {(
+                [
+                  { enrolled: 'eobi_enrolled', number: 'eobi_number', name: 'EOBI' },
+                  { enrolled: 'social_security_enrolled', number: 'social_security_number', name: 'Social security' },
+                ] as const
+              ).map(({ enrolled, number, name }) => (
+                <div key={enrolled} className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id={`edit_${enrolled}`}
+                      checked={form[enrolled]}
+                      onCheckedChange={(checked) => set(enrolled, checked === true)}
+                      disabled={saving}
+                    />
+                    <Label htmlFor={`edit_${enrolled}`} className="font-normal">
+                      Enrolled in {name === 'EOBI' ? name : name.toLowerCase()}
+                    </Label>
+                  </div>
+                  <Field id={`edit_${number}`} label={`${name} number`} error={errors[number]}>
+                    <Input {...text(number)} maxLength={30} autoComplete="off" />
+                  </Field>
+                </div>
+              ))}
             </div>
           </Section>
 

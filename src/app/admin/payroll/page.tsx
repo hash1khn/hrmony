@@ -69,6 +69,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
@@ -83,14 +84,17 @@ import {
   fetchPayrollRuns,
   createPayrollRun as createPayrollRunThunk,
   calculatePayroll as calculatePayrollThunk,
+  fetchPayrollRunById,
+  retryFailedEmployees,
   submitRunForReview,
   releaseRun,
   cancelRun,
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
-import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
+import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, PayrollRunResult, CalculatePayrollDto } from '@/types/payroll.types';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
+import { SELF_RELEASE_NOTE, canReleaseRun, isSelfRelease, releaseBlockedLabel } from '@/lib/payroll-approval';
 import {
   PayrollRunsFilters,
   PayrollRunsListMessage,
@@ -98,10 +102,14 @@ import {
   hasRunsListMessage,
   usePayrollRunsList,
 } from '@/components/payroll/PayrollRunsListControls';
-import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, mapToPayslipViewModel, revertLabel } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
+import { IncompleteRunBadge, RunFailuresDialog } from '@/components/payroll/RunFailures';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
+
+// Rows of a payroll run follow the run: release processes them and the run's Mark as Paid pays them
+const RUN_ROW_STATUS_HINT = 'Part of a payroll run: use Release and Mark as Paid on the Payroll Runs tab';
 
 export default function AdminPayroll() {
   const { user } = useAuth();
@@ -136,6 +144,23 @@ export default function AdminPayroll() {
       });
   };
 
+  const [failuresRunId, setFailuresRunId] = useState<number | null>(null);
+
+  const handleRetryFailed = async (runId: number) => {
+    setPendingRunId(runId);
+    try {
+      const result = await dispatch(retryFailedEmployees(runId)).unwrap();
+      toast(runResultToast(result, 'Payroll run is complete.'));
+      if (result.failed.length === 0) setFailuresRunId(null);
+    } catch (err) {
+      toast({ title: 'Cannot retry employees', description: toErrorMessage(err, 'Failed to retry employees.'), variant: 'destructive' });
+    } finally {
+      refreshPayroll();
+      await dispatch(fetchPayrollRunById(runId));
+      setPendingRunId(null);
+    }
+  };
+
   // Create Run modal state
   const [showRunModal, setShowRunModal] = useState(false);
   const [runForm, setRunForm] = useState({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
@@ -150,6 +175,7 @@ export default function AdminPayroll() {
   const [showPayrollModal, setShowPayrollModal] = useState(false);
   const [selectedPayroll, setSelectedPayroll] = useState<Payroll | null>(null);
   const [showProcessPayrollModal, setShowProcessPayrollModal] = useState(false);
+  const confirm = useConfirm();
   const { toast } = useToast();
 
   // Process Payroll Form State (aligned with schema)
@@ -339,7 +365,7 @@ export default function AdminPayroll() {
         ...(processPayrollForm.notes ? { notes: processPayrollForm.notes } : {}),
         status: processPayrollForm.status,
       };
-      await dispatch(createPayrollThunk(dto));
+      await dispatch(createPayrollThunk(dto)).unwrap();
       toast({
         title: "Payroll Processed",
         description: `Payroll created successfully.`,
@@ -361,10 +387,10 @@ export default function AdminPayroll() {
       setCalcWarnings([]);
       setFormErrors({});
       setShowProcessPayrollModal(false);
-    } catch {
+    } catch (err: unknown) {
       toast({
         title: "Error",
-        description: "Failed to process payroll. Please try again.",
+        description: toErrorMessage(err, "Failed to process payroll. Please try again."),
         variant: "destructive",
       });
     }
@@ -453,7 +479,9 @@ export default function AdminPayroll() {
             : msg,
         );
       }
-      toast({ title: 'Payroll run created.', description: `Run for ${['January','February','March','April','May','June','July','August','September','October','November','December'][runForm.month - 1]} ${runForm.year} is now in draft.` });
+      const created = result.payload as PayrollRunResult;
+      toast(runResultToast(created, 'Payroll run created.'));
+      if (created.failed.length > 0) setFailuresRunId(created.run.id);
       dispatch(fetchPayrollRuns(undefined));
       setShowRunModal(false);
       setRunForm({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
@@ -462,6 +490,55 @@ export default function AdminPayroll() {
     } finally {
       setRunSaving(false);
     }
+  };
+
+  const payrollOwner = (payroll: Payroll) => payroll.employeeName ?? `employee #${payroll.employee_id}`;
+
+  /** Reports the real outcome of a payroll record change. Resolves to true on success. */
+  const applyPayrollChange = async (change: { unwrap: () => Promise<unknown> }, success: string, failure: string) => {
+    try {
+      await change.unwrap();
+      toast({ title: success });
+      return true;
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: toErrorMessage(err, failure), variant: 'destructive' });
+      return false;
+    }
+  };
+
+  const handleMarkProcessed = async (payroll: Payroll) => {
+    if (!(await confirm({
+      title: `Mark payroll for ${payrollOwner(payroll)} as processed?`,
+      description: `Net salary: ${formatCurrency(payroll.net_salary)}.`,
+      confirmLabel: 'Mark as processed',
+      destructive: false,
+    }))) return;
+    await applyPayrollChange(
+      dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'processed' } })),
+      'Payroll marked as processed.', 'Failed to update payroll.',
+    );
+  };
+
+  const handleMarkPaid = async (payroll: Payroll) => {
+    if (!(await confirm({
+      title: `Mark payroll for ${payrollOwner(payroll)} as paid?`,
+      description: `Net salary: ${formatCurrency(payroll.net_salary)}. Only do this once the salary has been sent.`,
+      confirmLabel: 'Mark as paid',
+      destructive: false,
+    }))) return false;
+    return applyPayrollChange(
+      dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'paid', paid_date: new Date().toISOString().split('T')[0] } })),
+      'Payroll marked as paid.', 'Failed to update payroll.',
+    );
+  };
+
+  const handleDeletePayroll = async (payroll: Payroll) => {
+    if (!(await confirm({
+      title: `Delete payroll for ${payrollOwner(payroll)}?`,
+      description: 'This cannot be undone.',
+      confirmLabel: 'Delete payroll',
+    }))) return;
+    await applyPayrollChange(dispatch(deletePayrollThunk(payroll.id)), 'Payroll deleted.', 'Failed to delete payroll.');
   };
 
   const handleViewPayroll = (payroll: Payroll) => {
@@ -1080,14 +1157,20 @@ export default function AdminPayroll() {
                               View Details
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            {payroll.status === 'pending' && (
-                              <DropdownMenuItem onClick={() => dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'processed' } }))}>
+                            {payroll.payroll_run_id != null && payroll.status !== 'paid' && (
+                              <DropdownMenuItem disabled>
+                                <Clock className="w-4 h-4 mr-2" />
+                                {RUN_ROW_STATUS_HINT}
+                              </DropdownMenuItem>
+                            )}
+                            {payroll.payroll_run_id == null && payroll.status === 'pending' && (
+                              <DropdownMenuItem onClick={() => handleMarkProcessed(payroll)}>
                                 <Clock className="w-4 h-4 mr-2" />
                                 Mark as Processed
                               </DropdownMenuItem>
                             )}
-                            {payroll.status === 'processed' && (
-                              <DropdownMenuItem onClick={() => dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'paid', paid_date: new Date().toISOString().split('T')[0] } }))}>
+                            {payroll.payroll_run_id == null && payroll.status === 'processed' && (
+                              <DropdownMenuItem onClick={() => handleMarkPaid(payroll)}>
                                 <CheckCircle2 className="w-4 h-4 mr-2" />
                                 Mark as Paid
                               </DropdownMenuItem>
@@ -1104,7 +1187,7 @@ export default function AdminPayroll() {
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className="text-red-600 dark:text-red-400"
-                              onClick={() => dispatch(deletePayrollThunk(payroll.id))}
+                              onClick={() => handleDeletePayroll(payroll)}
                             >
                               <XCircle className="w-4 h-4 mr-2" />
                               Delete
@@ -1180,6 +1263,7 @@ export default function AdminPayroll() {
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${statusColors[run.status] ?? ''}`}>
                               {RUN_STATUS_LABELS[run.status]}
                             </span>
+                            <IncompleteRunBadge run={run} />
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {new Date(run.created_at).toLocaleDateString()}
@@ -1192,18 +1276,27 @@ export default function AdminPayroll() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
+                                {isRunIncomplete(run) && (
+                                  <DropdownMenuItem onClick={() => setFailuresRunId(run.id)}>
+                                    <Eye className="mr-2 h-4 w-4" /> View missing employees
+                                  </DropdownMenuItem>
+                                )}
                                 {run.status === 'draft' && (
-                                  <DropdownMenuItem onClick={() => runAction(run.id, dispatch(submitRunForReview(run.id)), 'Cannot submit run', 'Failed to submit run.')}>
+                                  <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={() => runAction(run.id, dispatch(submitRunForReview(run.id)), 'Cannot submit run', 'Failed to submit run.')}>
                                     <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'in_review' && (
-                                  <DropdownMenuItem onClick={() => runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.')}>
-                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
+                                  <DropdownMenuItem
+                                    disabled={!canReleaseRun(run, user) || isRunIncomplete(run)}
+                                    onClick={async () => { if (await confirm(runConfirmation('release', `${month} ${run.year}`, isSelfRelease(run, user) ? SELF_RELEASE_NOTE : undefined))) runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.'); }}
+                                  >
+                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                                    {!canReleaseRun(run, user) ? releaseBlockedLabel : isSelfRelease(run, user) ? 'Release (self-approved)' : 'Release'}
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (
-                                  <DropdownMenuItem onClick={() => runAction(run.id, dispatch(markRunPaid(run.id)), 'Cannot mark as paid', 'Failed to mark run paid.')}>
+                                  <DropdownMenuItem onClick={async () => { if (await confirm(runConfirmation('paid', `${month} ${run.year}`))) runAction(run.id, dispatch(markRunPaid(run.id)), 'Cannot mark as paid', 'Failed to mark run paid.'); }}>
                                     <CreditCard className="mr-2 h-4 w-4 text-blue-600" /> Mark as Paid
                                   </DropdownMenuItem>
                                 )}
@@ -1215,7 +1308,7 @@ export default function AdminPayroll() {
                                 {canCancelRun(run) && (
                                   <>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-destructive" onClick={() => runAction(run.id, dispatch(cancelRun(run.id)), 'Cannot cancel run', 'Failed to cancel run.')}>
+                                    <DropdownMenuItem className="text-destructive" onClick={async () => { if (await confirm(runConfirmation('cancel', `${month} ${run.year}`))) runAction(run.id, dispatch(cancelRun(run.id)), 'Cannot cancel run', 'Failed to cancel run.'); }}>
                                       <XCircle className="mr-2 h-4 w-4" /> Cancel
                                     </DropdownMenuItem>
                                   </>
@@ -1330,6 +1423,10 @@ export default function AdminPayroll() {
                   </div>
                 )}
 
+                {selectedPayroll.payroll_run_id != null && selectedPayroll.status !== 'paid' && (
+                  <p className="pt-4 border-t text-sm text-muted-foreground">{RUN_ROW_STATUS_HINT}</p>
+                )}
+
                 {selectedPayroll.notes && (
                   <div className="pt-4 border-t">
                     <label className="text-sm font-medium text-muted-foreground">Notes</label>
@@ -1346,12 +1443,11 @@ export default function AdminPayroll() {
                     <Download className="w-4 h-4 mr-2" />
                     Download PDF
                   </Button>
-                  {selectedPayroll.status === 'processed' && (
+                  {selectedPayroll.payroll_run_id == null && selectedPayroll.status === 'processed' && (
                     <Button
                       className={`flex-1 ${theme.primary}`}
-                      onClick={() => {
-                        dispatch(updatePayrollThunk({ id: selectedPayroll.id, data: { status: 'paid', paid_date: new Date().toISOString().split('T')[0] } }));
-                        setShowPayrollModal(false);
+                      onClick={async () => {
+                        if (await handleMarkPaid(selectedPayroll)) setShowPayrollModal(false);
                       }}
                     >
                       <CreditCard className="w-4 h-4 mr-2" />
@@ -1366,6 +1462,9 @@ export default function AdminPayroll() {
       </Dialog>
 
       <RevertRunDialog runId={revertTargetId} onClose={() => setRevertTargetId(null)} />
+
+      <RunFailuresDialog runId={failuresRunId} retrying={failuresRunId !== null && pendingRunId === failuresRunId}
+        onRetry={handleRetryFailed} onClose={() => setFailuresRunId(null)} />
 
       {/* Create Payroll Run Modal */}
       <Dialog open={showRunModal} onOpenChange={(v) => !v && setShowRunModal(false)}>
@@ -1507,7 +1606,7 @@ export default function AdminPayroll() {
               <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payroll Breakdown</p>
                 <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
-                  {(calcResult.lines ?? []).map((line: any, i: number) => (
+                  {(calcResult.lines ?? []).filter((line: any) => line.type !== 'employer_contribution').map((line: any, i: number) => (
                     <div key={i} className="flex justify-between items-center text-sm">
                       <span className={line.type === 'earning' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
                         {line.type === 'earning' ? '+' : '−'} {line.name}
@@ -1530,6 +1629,17 @@ export default function AdminPayroll() {
                     <span className="text-primary tabular-nums">{formatCurrency(calcResult.net_salary)}</span>
                   </div>
                 </div>
+                {(calcResult.lines ?? []).some((line: any) => line.type === 'employer_contribution') && (
+                  <div className="pt-2 border-t space-y-1 text-sm text-muted-foreground">
+                    <p className="text-xs">Paid by the company on top of the salary</p>
+                    {(calcResult.lines ?? []).filter((line: any) => line.type === 'employer_contribution').map((line: any, i: number) => (
+                      <div key={i} className="flex justify-between">
+                        <span>{line.name}</span>
+                        <span className="tabular-nums">{formatCurrency(line.amount)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 

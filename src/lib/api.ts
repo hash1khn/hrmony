@@ -85,6 +85,7 @@ import {
   Payroll,
   PayrollWithDetails,
   PayrollRun,
+  PayrollRunResult,
   RevertibleRunStatus,
   CreatePayrollDto,
   UpdatePayrollDto,
@@ -108,7 +109,10 @@ import {
   PenaltyAssignment,
   PenaltyAssignmentList,
   AssignPenaltyDto,
+  ContributionRate,
+  SaveContributionRateDto,
 } from "@/types/payroll.types";
+import type { TaxSlabTemplate } from "@/store/slices/organizationSlice";
 import {
   Job,
   CreateJobDto,
@@ -1028,6 +1032,17 @@ export class ApiClient {
     });
   }
 
+  async getTaxSlabTemplates(): Promise<ApiResponse<TaxSlabTemplate[]>> {
+    return this.request<TaxSlabTemplate[]>("/organization/tax-slab/templates", { method: "GET" });
+  }
+
+  async applyTaxSlabTemplate(template: string): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>("/organization/tax-slab/apply-template", {
+      method: "POST",
+      body: JSON.stringify({ template }),
+    });
+  }
+
   async getTaxSlabById(id: number): Promise<ApiResponse<any>> {
     return this.request<any>(`/organization/tax-slab/one/${id}`, {
       method: "GET",
@@ -1710,8 +1725,8 @@ export class ApiClient {
   }
 
   // Payroll Runs API methods
-  async createPayrollRun(data: CreateRunDto): Promise<ApiResponse<PayrollRun>> {
-    return this.request<PayrollRun>("/payroll/runs", {
+  async createPayrollRun(data: CreateRunDto): Promise<ApiResponse<PayrollRunResult>> {
+    return this.request<PayrollRunResult>("/payroll/runs", {
       method: "POST",
       body: JSON.stringify(data),
     });
@@ -1744,12 +1759,20 @@ export class ApiClient {
     });
   }
 
+  async retryFailedEmployees(runId: number): Promise<ApiResponse<PayrollRunResult>> {
+    return this.request<PayrollRunResult>(`/payroll/runs/${runId}/retry-failed`, { method: "POST" });
+  }
+
   async submitRunForReview(runId: number): Promise<ApiResponse<PayrollRun>> {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/submit-review`, { method: "POST" });
   }
 
-  async releaseRun(runId: number): Promise<ApiResponse<PayrollRun>> {
-    return this.request<PayrollRun>(`/payroll/runs/${runId}/release`, { method: "POST" });
+  async releaseRun(runId: number, comments?: string): Promise<ApiResponse<PayrollRun>> {
+    const trimmed = comments?.trim();
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/release`, {
+      method: "POST",
+      ...(trimmed ? { body: JSON.stringify({ comments: trimmed }) } : {}),
+    });
   }
 
   async cancelRun(runId: number): Promise<ApiResponse<PayrollRun>> {
@@ -1762,6 +1785,23 @@ export class ApiClient {
 
   async revertRun(runId: number, reason: string, fromStatus: RevertibleRunStatus): Promise<ApiResponse<PayrollRun>> {
     return this.request<PayrollRun>(`/payroll/runs/${runId}/revert`, { method: "POST", body: JSON.stringify({ reason, from_status: fromStatus }) });
+  }
+
+  async rejectRun(runId: number, reason: string): Promise<ApiResponse<PayrollRun>> {
+    return this.request<PayrollRun>(`/payroll/runs/${runId}/reject`, { method: "POST", body: JSON.stringify({ reason }) });
+  }
+
+  // ── EOBI and social security rates ──────────────────────────────────────
+  async getContributionRates(): Promise<ApiResponse<ContributionRate[]>> {
+    return this.request<ContributionRate[]>("/payroll/contribution-rates", { method: "GET" });
+  }
+
+  async saveContributionRate(data: SaveContributionRateDto): Promise<ApiResponse<ContributionRate>> {
+    return this.request<ContributionRate>("/payroll/contribution-rates", { method: "PUT", body: JSON.stringify(data) });
+  }
+
+  async deleteContributionRate(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/contribution-rates/${id}`, { method: "DELETE" });
   }
 
   // ── Payroll Settings ────────────────────────────────────────────────────

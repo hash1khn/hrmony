@@ -163,3 +163,32 @@ describe('localToday', () => {
     expect(localToday(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
   });
 });
+
+describe('leaving date, EOBI and social security', () => {
+  it('sends only what changed', () => {
+    expect(
+      edit({ leaving_date: '2026-11-20', work_province: 'punjab', eobi_enrolled: true, eobi_number: ' 123 ' }),
+    ).toEqual({
+      data: { leaving_date: '2026-11-20', work_province: 'punjab', eobi_enrolled: true, eobi_number: '123' },
+      errors: {},
+    });
+  });
+
+  it('clears saved values with null', () => {
+    const saved = formFromEmployee({ ...employee, leaving_date: '2026-11-20', work_province: 'sindh', social_security_number: '9' });
+    const cleared = { ...saved, leaving_date: '', work_province: '', social_security_number: '' };
+    expect(buildEmployeeUpdate(saved, cleared, TODAY).data).toEqual({
+      leaving_date: null, work_province: null, social_security_number: null,
+    });
+  });
+
+  it('refuses a leaving date before the hire date, and enrolment without a province', () => {
+    expect(edit({ leaving_date: '2024-01-14' }).errors.leaving_date).toBeTruthy();
+    expect(edit({ social_security_enrolled: true }).errors.work_province).toBeTruthy();
+  });
+
+  it('lets unrelated edits through when an old record has no province', () => {
+    const saved = formFromEmployee({ ...employee, eobi_enrolled: true });
+    expect(buildEmployeeUpdate(saved, { ...saved, position: 'Lead' }, TODAY)).toEqual({ data: { position: 'Lead' }, errors: {} });
+  });
+});

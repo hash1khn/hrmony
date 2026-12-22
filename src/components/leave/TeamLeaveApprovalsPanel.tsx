@@ -55,12 +55,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
 import type { HrLeaveRequestRow } from "@/types/leave.types";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { apiClient } from "@/lib/api";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
 import { downloadLeaveRequestRowCsv } from "@/lib/leaveCsvExport";
 
 export function TeamLeaveApprovalsPanel() {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((s) => s.leave.leaveTypes) ?? [];
@@ -204,6 +206,7 @@ export function TeamLeaveApprovalsPanel() {
 
   const handleCancel = async (request: HrLeaveRequestRow) => {
     if (request.statusRaw !== "pending") return;
+    if (!(await confirm({ title: `Cancel the leave request from ${request.name}?`, description: "This cannot be undone.", confirmLabel: "Cancel request", cancelLabel: "Keep request" }))) return;
     try {
       setActionLoading(true);
       await apiClient.cancelLeave(request.id);
