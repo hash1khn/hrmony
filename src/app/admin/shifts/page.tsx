@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import {
   fetchShifts,
   createShift,
@@ -75,6 +76,7 @@ export default function ShiftManagement() {
   const departments = useShiftDepartments(orgDepartments, shifts);
 
   // ── Local UI state ─────────────────────────────────────────────────────────
+  const submitLock = useSubmitLock();
   const [activeTab, setActiveTab]                     = useState('shifts');
   const [searchTerm, setSearchTerm]                   = useState('');
   const [selectedDepartment, setSelectedDepartment]   = useState<string>('all');
@@ -885,7 +887,7 @@ export default function ShiftManagement() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAssignModal(false)}>Cancel</Button>
-            <Button onClick={handleAssignEmployee}>Assign Employee</Button>
+            <Button onClick={() => submitLock.run(handleAssignEmployee)} disabled={submitLock.pending}>Assign Employee</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -951,7 +953,7 @@ export default function ShiftManagement() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowBulkAssignModal(false)}>Cancel</Button>
-            <Button onClick={handleBulkAssignEmployees}>Assign Selected</Button>
+            <Button onClick={() => submitLock.run(handleBulkAssignEmployees)} disabled={submitLock.pending}>Assign Selected</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1002,7 +1004,7 @@ export default function ShiftManagement() {
             }}>
               Cancel
             </Button>
-            <Button onClick={handleUpdateAssignment}>Update Assignment</Button>
+            <Button onClick={() => submitLock.run(handleUpdateAssignment)} disabled={submitLock.pending}>Update Assignment</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1060,7 +1062,7 @@ export default function ShiftManagement() {
               setEditingSchedule(null);
               setScheduleForm({ employee_id: '', shift_id: '', date: '' });
             }}>Cancel</Button>
-            <Button onClick={editingSchedule ? handleUpdateSchedule : handleCreateSchedule}>
+            <Button onClick={() => submitLock.run(editingSchedule ? handleUpdateSchedule : handleCreateSchedule)} disabled={submitLock.pending}>
               {editingSchedule ? 'Update' : 'Create'} Schedule
             </Button>
           </DialogFooter>

@@ -59,6 +59,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { ticketFormError } from '@/lib/ticketForm';
 import {
   fetchTickets,
@@ -107,6 +108,7 @@ export default function AdminTickets() {
   const assignableEmployees = useAppSelector(state => state.employees.employees ?? []);
 
   // UI state
+  const submitLock = useSubmitLock();
   const [activeTab, setActiveTab] = useState<'all' | 'assigned'>('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -607,7 +609,7 @@ export default function AdminTickets() {
                               <Eye className="w-4 h-4" />
                             </Button>
                             {ticket.status === TICKET_STATUS.OPEN && (
-                              <Button variant="ghost" size="sm" onClick={() => handleUpdateStatus(ticket.id, TICKET_STATUS.IN_PROGRESS)}>
+                              <Button variant="ghost" size="sm" disabled={submitLock.pending} onClick={() => submitLock.run(() => handleUpdateStatus(ticket.id, TICKET_STATUS.IN_PROGRESS))}>
                                 <Clock className="w-4 h-4" />
                               </Button>
                             )}
@@ -710,7 +712,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button disabled={isLoading || questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
+            <Button disabled={submitLock.pending || isLoading || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>
@@ -864,7 +866,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditModal(false)}>Cancel</Button>
-            <Button onClick={handleUpdateTicket}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
+            <Button onClick={() => submitLock.run(handleUpdateTicket)} disabled={submitLock.pending}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -903,7 +905,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAssignModal(false)}>Cancel</Button>
-            <Button onClick={handleAssignTicket}><UserPlus className="w-4 h-4 mr-2" />Assign</Button>
+            <Button onClick={() => submitLock.run(handleAssignTicket)} disabled={submitLock.pending}><UserPlus className="w-4 h-4 mr-2" />Assign</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -929,7 +931,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowResolveModal(false)}>Cancel</Button>
-            <Button onClick={handleResolveTicket}><CheckCircle2 className="w-4 h-4 mr-2" />Resolve Ticket</Button>
+            <Button onClick={() => submitLock.run(handleResolveTicket)} disabled={submitLock.pending}><CheckCircle2 className="w-4 h-4 mr-2" />Resolve Ticket</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -943,7 +945,7 @@ export default function AdminTickets() {
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDeleteTicket}>
+            <Button variant="destructive" onClick={() => submitLock.run(handleDeleteTicket)} disabled={submitLock.pending}>
               <Trash2 className="w-4 h-4 mr-2" />Delete
             </Button>
           </DialogFooter>

@@ -35,6 +35,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { apiClient } from '@/lib/api';
@@ -78,6 +79,7 @@ export default function EmployeeManagement({
   }, [fetchedDepartments]);
   
   // Local UI state
+  const submitLock = useSubmitLock();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
@@ -942,7 +944,7 @@ export default function EmployeeManagement({
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreateEmployee} disabled={isLoading}>
+            <Button onClick={() => submitLock.run(handleCreateEmployee)} disabled={submitLock.pending || isLoading}>
               {isLoading ? 'Creating...' : 'Add Employee'}
             </Button>
           </DialogFooter>

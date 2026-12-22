@@ -43,6 +43,7 @@ import {
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
 import { fetchMyLeaves, submitLeaveRequest, cancelMyLeave, fetchMyLeaveBalances } from '@/store/slices/leaveSlice';
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
@@ -74,6 +75,7 @@ export default function EmployeeLeaveRequests() {
         (myEmployee as Record<string, unknown>).is_manager === true),
   );
 
+  const submitLock = useSubmitLock();
   const [mainTab, setMainTab] = useState("requests");
 
   React.useEffect(() => {
@@ -661,10 +663,11 @@ export default function EmployeeLeaveRequests() {
             </Button>
             <Button 
               className={themeClasses.primaryButton}
-              onClick={handleSubmitNewRequest}
+              onClick={() => submitLock.run(handleSubmitNewRequest)}
+              disabled={submitLock.pending}
             >
               <Send className="w-4 h-4 mr-2" />
-              Submit Request
+              {submitLock.pending ? 'Submitting...' : 'Submit Request'}
             </Button>
           </DialogFooter>
         </DialogContent>
