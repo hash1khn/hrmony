@@ -16,7 +16,7 @@ export function pageAfterDelete(page: number, rowCount: number) {
   return rowCount === 1 && page > 1 ? page - 1 : page;
 }
 
-export function useHolidayPage(enabled = true) {
+export function useHolidayPage(enabled: boolean) {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const { holidays, holidaysError } = useAppSelector((s) => s.organization);

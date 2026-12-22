@@ -61,7 +61,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         .then((response) => {
           const features = response.data?.features;
           if (!cancelled && features) {
-            setUser((prev) => (prev ? { ...prev, features } : prev));
+            setUser((prev) => (prev && prev.features?.join() !== features.join() ? { ...prev, features } : prev));
           }
         })
         .catch(() => undefined)

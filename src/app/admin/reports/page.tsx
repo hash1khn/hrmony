@@ -283,7 +283,7 @@ export default function Reports() {
       </motion.div>
 
       {/* Summary Cards */}
-      <div className={`grid grid-cols-2 ${LG_COLS[1 +Number(reportOn("attendance")) + 2 * Number(ticketsOn)]} gap-3 sm:gap-6 items-start lg:items-stretch`}>
+      <div className={`grid grid-cols-2 ${LG_COLS[1 + Number(reportOn("attendance")) + 2 * Number(ticketsOn)]} gap-3 sm:gap-6 items-start lg:items-stretch`}>
         <KPICard title="Total Employees" value={totalEmployees} description="In selected scope" interactiveImage="users" animationDelay={100} />
         {reportOn("attendance") && (
           <KPICard title="Present (period)" value={presentCount} description={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} interactiveImage="calendar" animationDelay={200} />

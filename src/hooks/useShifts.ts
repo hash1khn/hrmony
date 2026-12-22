@@ -53,7 +53,7 @@ export interface ShiftQueryDto {
   name?: string;
 }
 
-export function useShifts(query?: ShiftQueryDto, enabled = true) {
+export function useShifts(query: ShiftQueryDto | undefined, enabled: boolean) {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

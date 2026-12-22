@@ -139,7 +139,7 @@ export default function HRManagerReports() {
     if (leaveOn) dispatch(fetchLeaveTypes());
   }, [dispatch, leaveOn]);
   useEffect(() => {
-    if (recruitmentOn) dispatch(fetchJobs({ page: 1, limit: 100 } as any));
+    if (recruitmentOn) dispatch(fetchJobs({ page: 1, limit: 100 }));
   }, [dispatch, recruitmentOn]);
 
   useEffect(() => {
@@ -300,9 +300,9 @@ export default function HRManagerReports() {
           <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => openExport(currentTab)}>
             <Download className="w-4 h-4 mr-2" />Export {currentTab}
           </Button>
-          <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(currentTab)}>
+          {tabReports.length > 0 && <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(currentTab)}>
             <RefreshCw className={`w-4 h-4 mr-2 ${reportLoading(currentTab) ? "animate-spin" : ""}`} />Refresh
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -397,9 +397,9 @@ export default function HRManagerReports() {
                 <Filter className="w-4 h-4 mr-2" />{showFilters ? "Hide Filters" : "Advanced Filters"}
               </Button>
               <Button variant="outline" onClick={resetFilters}><X className="w-4 h-4 mr-2" />Reset</Button>
-              <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(currentTab)}>
+              {tabReports.length > 0 && <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(currentTab)}>
                 <Search className="w-4 h-4 mr-2" />Apply
-              </Button>
+              </Button>}
             </div>
           </div>
 
