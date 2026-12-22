@@ -1,3 +1,4 @@
+import type { UpdateProfileBody } from "@/lib/profileEditForm";
 import {
   ApiResponse,
   AuthResponse,
@@ -17,11 +18,18 @@ import {
 } from "@/types/department.types";
 import {
   Organization,
+  OrganizationDetails,
+  OrganizationStatus,
+  OrganizationSubscription,
+  ChangeOrganizationStatusDto,
+  UpsertOrganizationSubscriptionDto,
   UpdateOrganizationDto,
   CalendarFeedItem,
   Holiday,
   CreateHolidayDto,
   UpdateHolidayDto,
+  CreateOrgEventDto,
+  UpdateOrgEventDto,
 } from "@/types/organization.types";
 import {
   Plan,
@@ -48,6 +56,8 @@ import {
   EmployeeFilters,
   EmployeeBankDetails,
   SaveBankDetailsDto,
+  EmployeeDocument,
+  EmployeeDocumentPage,
 } from "@/types/employee.types";
 import {
   Ticket,
@@ -69,6 +79,8 @@ import {
   AttendanceQueryDto,
   MyAttendanceResponse,
   PaginatedAttendanceResponse,
+  DecideOvertimeDto,
+  OvertimeStatus,
 } from "@/types/attendance.types";
 import {
   Payroll,
@@ -79,14 +91,24 @@ import {
   UpdatePayrollDto,
   PayrollQueryDto,
   PaginatedPayrollResponse,
+  PayrollRunsQuery,
+  PayrollPagination,
   CreateRunDto,
   UpdateRunEmployeeDto,
   OrgPayrollSettings,
   Allowance,
   AllowanceList,
+  UpdateAllowanceDto,
+  SalaryStructure,
+  SalaryStructureList,
+  SaveSalaryStructureDto,
+  EmployeeSalaryStructure,
   CreateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
+  PenaltyAssignment,
+  PenaltyAssignmentList,
+  AssignPenaltyDto,
 } from "@/types/payroll.types";
 import {
   Job,
@@ -165,7 +187,18 @@ interface RawTicketComment {
   author: { first_name: string | null; last_name: string | null } | null;
 }
 
-class ApiClient {
+/** A non-2xx API response; status is the HTTP status code. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export class ApiClient {
   constructor(private readonly fixedBase?: string | null) {}
 
   private getBaseUrl(): string {
@@ -271,16 +304,20 @@ class ApiClient {
       if (!response.ok) {
         // Handle validation errors (array of messages)
         if (Array.isArray(data.message)) {
-          throw new Error(data.message.join(', '));
+          throw new ApiError(data.message.join(', '), response.status);
         }
 
         // Handle NestJS error format
         if (data.statusCode && data.message) {
-          throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message);
+          throw new ApiError(
+            Array.isArray(data.message) ? data.message.join(', ') : data.message,
+            response.status
+          );
         }
 
-        throw new Error(
-          data.message || data.error || `HTTP error! status: ${response.status}`
+        throw new ApiError(
+          data.message || data.error || `HTTP error! status: ${response.status}`,
+          response.status
         );
       }
 
@@ -513,14 +550,44 @@ class ApiClient {
     page?: number;
     limit?: number;
     search?: string;
+    status?: OrganizationStatus;
+    plan_id?: number;
   }): Promise<ApiResponse<{ items: Organization[]; pagination: PlanPaginatedResponse["pagination"] }>> {
     const params = new URLSearchParams();
     if (query?.page) params.append("page", String(query.page));
     if (query?.limit) params.append("limit", String(query.limit));
     if (query?.search) params.append("search", query.search);
+    if (query?.status) params.append("status", query.status);
+    if (query?.plan_id) params.append("plan_id", String(query.plan_id));
     const qs = params.toString();
     return this.request(`/organization/search${qs ? `?${qs}` : ""}`, {
       method: "GET",
+    });
+  }
+
+  async getOrganizationDetails(id: number): Promise<ApiResponse<OrganizationDetails>> {
+    return this.request<OrganizationDetails>(`/organization/management/${id}`, {
+      method: "GET",
+    });
+  }
+
+  async changeOrganizationStatus(
+    id: number,
+    data: ChangeOrganizationStatusDto
+  ): Promise<ApiResponse<{ id: number; status: OrganizationStatus }>> {
+    return this.request(`/organization/management/${id}/status`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async upsertOrganizationSubscription(
+    id: number,
+    data: UpsertOrganizationSubscriptionDto
+  ): Promise<ApiResponse<OrganizationSubscription>> {
+    return this.request<OrganizationSubscription>(`/organization/management/${id}/subscription`, {
+      method: "PUT",
+      body: JSON.stringify(data),
     });
   }
 
@@ -712,13 +779,7 @@ class ApiClient {
     return this.request<null>(`/leaves/${id}`, { method: "DELETE" });
   }
 
-  async updateProfile(data: {
-    first_name?: string;
-    last_name?: string;
-    phone?: string;
-    date_of_birth?: string;
-    image_url?: string;
-  }): Promise<ApiResponse<any>> {
+  async updateProfile(data: UpdateProfileBody): Promise<ApiResponse<any>> {
     return this.request<any>("/user/update-profile", {
       method: "POST",
       body: JSON.stringify(data),
@@ -833,6 +894,30 @@ class ApiClient {
       method: "PUT",
       body: JSON.stringify(data),
     });
+  }
+
+  async getEmployeeDocuments(id: number): Promise<ApiResponse<EmployeeDocumentPage>> {
+    return this.request<EmployeeDocumentPage>(`/employee/documents/${id}?page=1&limit=50`, { method: "GET" });
+  }
+
+  async uploadEmployeeDocument(id: number, docType: string, file: File): Promise<ApiResponse<EmployeeDocument>> {
+    const formData = new FormData();
+    formData.append("doc_type", docType);
+    formData.append("file", file);
+    return this.request<EmployeeDocument>(`/employee/documents/${id}`, { method: "POST", body: formData });
+  }
+
+  async getEmployeeDocumentDownloadUrl(
+    id: number,
+    documentId: number
+  ): Promise<ApiResponse<{ url: string; expires_in: number }>> {
+    return this.request<{ url: string; expires_in: number }>(`/employee/documents/${id}/${documentId}/download`, {
+      method: "GET",
+    });
+  }
+
+  async deleteEmployeeDocument(id: number, documentId: number): Promise<ApiResponse<{ id: number }>> {
+    return this.request<{ id: number }>(`/employee/documents/${id}/${documentId}`, { method: "DELETE" });
   }
 
   async startProbation(
@@ -1539,6 +1624,8 @@ class ApiClient {
       params.append("department_id", query.department_id.toString());
     if (query?.shift_id) params.append("shift_id", query.shift_id.toString());
     if (query?.status) params.append("status", query.status);
+    if (query?.overtime_status)
+      params.append("overtime_status", query.overtime_status);
     if (query?.from) params.append("from", query.from);
     if (query?.to) params.append("to", query.to);
     if (query?.page) params.append("page", query.page.toString());
@@ -1549,6 +1636,18 @@ class ApiClient {
     }`;
     return this.request<PaginatedAttendanceResponse>(endpoint, {
       method: "GET",
+    });
+  }
+
+  async decideOvertime(
+    id: number,
+    data: DecideOvertimeDto
+  ): Promise<
+    ApiResponse<{ id: number; overtime_minutes: number; overtime_status: OvertimeStatus }>
+  > {
+    return this.request(`/attendance/${id}/overtime`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
     });
   }
 
@@ -1628,13 +1727,16 @@ class ApiClient {
     });
   }
 
-  async getPayrollRuns(query?: { page?: number; limit?: number; status?: string }): Promise<ApiResponse<any>> {
+  async getPayrollRuns(query?: Partial<PayrollRunsQuery>): Promise<ApiResponse<{ items: PayrollRun[]; pagination?: PayrollPagination } | PayrollRun[]>> {
     const params = new URLSearchParams();
     if (query?.page) params.append("page", query.page.toString());
     if (query?.limit) params.append("limit", query.limit.toString());
     if (query?.status) params.append("status", query.status);
+    if (query?.year) params.append("year", query.year.toString());
+    if (query?.sort_by) params.append("sort_by", query.sort_by);
+    if (query?.sort_order) params.append("sort_order", query.sort_order);
     const endpoint = `/payroll/runs${params.toString() ? `?${params.toString()}` : ""}`;
-    return this.request<any>(endpoint, { method: "GET" });
+    return this.request<{ items: PayrollRun[]; pagination?: PayrollPagination } | PayrollRun[]>(endpoint, { method: "GET" });
   }
 
   async getPayrollRunById(runId: number): Promise<ApiResponse<PayrollRun>> {
@@ -1700,7 +1802,7 @@ class ApiClient {
     });
   }
 
-  async updateAllowance(id: number, data: Partial<CreateAllowanceDto>): Promise<ApiResponse<Allowance>> {
+  async updateAllowance(id: number, data: UpdateAllowanceDto): Promise<ApiResponse<Allowance>> {
     return this.request<Allowance>(`/payroll/allowances/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
@@ -1709,6 +1811,39 @@ class ApiClient {
 
   async deleteAllowance(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/payroll/allowances/${id}`, { method: "DELETE" });
+  }
+
+  async getSalaryStructures(): Promise<ApiResponse<SalaryStructureList>> {
+    return this.request<SalaryStructureList>(`/payroll/salary-structures?page=1&limit=100`, { method: "GET" });
+  }
+
+  async createSalaryStructure(data: SaveSalaryStructureDto): Promise<ApiResponse<SalaryStructure>> {
+    return this.request<SalaryStructure>(`/payroll/salary-structures`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateSalaryStructure(id: number, data: Partial<SaveSalaryStructureDto>): Promise<ApiResponse<SalaryStructure>> {
+    return this.request<SalaryStructure>(`/payroll/salary-structures/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteSalaryStructure(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/salary-structures/${id}`, { method: "DELETE" });
+  }
+
+  async getEmployeeSalaryStructure(employeeId: number): Promise<ApiResponse<EmployeeSalaryStructure>> {
+    return this.request<EmployeeSalaryStructure>(`/payroll/salary-structures/employee/${employeeId}`, { method: "GET" });
+  }
+
+  async setEmployeeSalaryStructure(employeeId: number, salaryStructureId: number | null): Promise<ApiResponse<EmployeeSalaryStructure>> {
+    return this.request<EmployeeSalaryStructure>(`/payroll/salary-structures/employee/${employeeId}`, {
+      method: "PUT",
+      body: JSON.stringify({ salary_structure_id: salaryStructureId }),
+    });
   }
 
   // ── Loans ────────────────────────────────────────────────────────────────
@@ -1764,6 +1899,21 @@ class ApiClient {
 
   async revokeEmployeeAllowance(assignmentId: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/payroll/allowances/assignment/${assignmentId}`, { method: "DELETE" });
+  }
+
+  async assignPenalty(data: AssignPenaltyDto): Promise<ApiResponse<PenaltyAssignment>> {
+    return this.request<PenaltyAssignment>(`/payroll/penalties/assign`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getEmployeePenalties(employeeId: number, page = 1, limit = 10): Promise<ApiResponse<PenaltyAssignmentList>> {
+    return this.request<PenaltyAssignmentList>(`/payroll/penalties/employee/${employeeId}?page=${page}&limit=${limit}`, { method: "GET" });
+  }
+
+  async removePenaltyAssignment(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/payroll/penalties/assignment/${id}`, { method: "DELETE" });
   }
 
   // ── Bonuses ───────────────────────────────────────────────────────────────
@@ -1822,6 +1972,40 @@ class ApiClient {
 
   async deleteHoliday(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/organization/holiday/delete/${id}`, { method: "DELETE" });
+  }
+
+  async getGlobalHolidays(query?: { page?: number; limit?: number }): Promise<ApiResponse<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>> {
+    const params = new URLSearchParams();
+    if (query?.page) params.append("page", String(query.page));
+    if (query?.limit) params.append("limit", String(query.limit));
+    const qs = params.toString();
+    return this.request<{ items: Holiday[]; pagination: { page: number; limit: number; total: number } }>(`/organization/global-holiday/search${qs ? `?${qs}` : ""}`, { method: "GET" });
+  }
+
+  async createGlobalHoliday(data: CreateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/global-holiday/create`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateGlobalHoliday(id: number, data: UpdateHolidayDto): Promise<ApiResponse<Holiday>> {
+    return this.request<Holiday>(`/organization/global-holiday/update/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteGlobalHoliday(id: number): Promise<ApiResponse<null>> {
+    return this.request<null>(`/organization/global-holiday/delete/${id}`, { method: "DELETE" });
+  }
+
+  async excludeGlobalHoliday(id: number): Promise<ApiResponse<{ holiday_id: number; excluded: boolean }>> {
+    return this.request<{ holiday_id: number; excluded: boolean }>(`/organization/holiday/exclusion/${id}`, { method: "POST" });
+  }
+
+  async includeGlobalHoliday(id: number): Promise<ApiResponse<{ holiday_id: number; excluded: boolean }>> {
+    return this.request<{ holiday_id: number; excluded: boolean }>(`/organization/holiday/exclusion/${id}`, { method: "DELETE" });
   }
 
   // ── Leave Balance ────────────────────────────────────────────────────────
@@ -2111,13 +2295,7 @@ class ApiClient {
 
   // ── Org Calendar Events ───────────────────────────────────────────────────────
 
-  async createOrgEvent(data: {
-    title: string;
-    description?: string;
-    start_date: string;
-    end_date?: string;
-    all_day?: boolean;
-  }): Promise<ApiResponse<any>> {
+  async createOrgEvent(data: CreateOrgEventDto): Promise<ApiResponse<any>> {
     return this.request<any>('/organization/event/create', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -2128,13 +2306,7 @@ class ApiClient {
     return this.request<any[]>('/organization/event/search', { method: 'GET' });
   }
 
-  async updateOrgEvent(id: number, data: {
-    title?: string;
-    description?: string;
-    start_date?: string;
-    end_date?: string;
-    all_day?: boolean;
-  }): Promise<ApiResponse<any>> {
+  async updateOrgEvent(id: number, data: UpdateOrgEventDto): Promise<ApiResponse<any>> {
     return this.request<any>(`/organization/event/update/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
@@ -2143,6 +2315,92 @@ class ApiClient {
 
   async deleteOrgEvent(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/organization/event/delete/${id}`, { method: 'DELETE' });
+  }
+
+  // ── Reports ───────────────────────────────────────────────────────────────
+  async getEmployeeReport(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/employees${qs}`, { method: 'GET' });
+  }
+
+  async getAttendanceReport(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/attendance${qs}`, { method: 'GET' });
+  }
+
+  async getLeaveReportV2(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/leave${qs}`, { method: 'GET' });
+  }
+
+  async getPayrollReport(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/payroll${qs}`, { method: 'GET' });
+  }
+
+  async getRecruitmentReport(query?: Record<string, string | number | undefined>): Promise<ApiResponse<any>> {
+    const qs = this.buildReportQuery(query);
+    return this.request<any>(`/reports/recruitment${qs}`, { method: 'GET' });
+  }
+
+  private buildReportQuery(query?: Record<string, string | number | undefined>): string {
+    if (!query) return '';
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return;
+      params.append(key, String(value));
+    });
+    const qs = params.toString();
+    return qs ? `?${qs}` : '';
+  }
+
+  async downloadReport(
+    type: 'employees' | 'attendance' | 'leave' | 'payroll' | 'recruitment',
+    format: 'csv' | 'xlsx',
+    query?: Record<string, string | number | undefined>,
+  ): Promise<void> {
+    const qs = this.buildReportQuery({ ...(query || {}), format });
+    const base = this.getBaseUrl().replace(/\/$/, '');
+    const path = `/reports/${type}/export${qs}`;
+    const url = `${base}${path}`;
+
+    const doFetch = async (isRetry = false): Promise<Response> => {
+      const res = await fetch(url, { method: 'GET', credentials: 'include' });
+      if (res.status === 401 && !isRetry) {
+        const refreshed = await this.refreshSession();
+        if (refreshed) return doFetch(true);
+        this.sessionExpiredListeners.forEach((listener) => listener());
+      }
+      return res;
+    };
+
+    const response = await doFetch();
+    if (!response.ok) {
+      let message = `Failed to export report (${response.status})`;
+      try {
+        const data = await response.json();
+        if (Array.isArray(data?.message)) message = data.message.join(', ');
+        else if (typeof data?.message === 'string') message = data.message;
+      } catch {
+        // ignore parse errors
+      }
+      throw new Error(message);
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";\n]+)/i);
+    const filename = match ? decodeURIComponent(match[1].replace(/"/g, '').trim()) : `${type}-report.${format}`;
+
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // Revoking right after click() can cancel the download in Safari.
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
 }
 

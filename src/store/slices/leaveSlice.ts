@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { apiClient } from '@/lib/api';
+import { toErrorMessage } from '@/lib/utils';
 import {
   LeaveType,
   CreateLeaveTypeDto,
@@ -27,9 +28,13 @@ export interface LeaveState {
   // Employee own leaves
   myLeaves: any[];
   myLeavesLoading: boolean;
+  myLeavesError: string | null;
+  myLeavesRequestId: string | null;
   myLeavesPagination: { page: number; limit: number; total: number; pages: number };
   myLeaveBalances: any[];
   myLeaveBalancesLoading: boolean;
+  myLeaveBalancesError: string | null;
+  myLeaveBalancesRequestId: string | null;
 }
 
 const initialState: LeaveState = {
@@ -45,9 +50,13 @@ const initialState: LeaveState = {
   error: null,
   myLeaves: [],
   myLeavesLoading: false,
+  myLeavesError: null,
+  myLeavesRequestId: null,
   myLeavesPagination: { page: 1, limit: 10, total: 0, pages: 0 },
   myLeaveBalances: [],
   myLeaveBalancesLoading: false,
+  myLeaveBalancesError: null,
+  myLeaveBalancesRequestId: null,
 };
 
 // ─── Leave Type Thunks ────────────────────────────────────────────────────────
@@ -551,15 +560,25 @@ const leaveSlice = createSlice({
 
     // fetchMyLeaves
     builder
-      .addCase(fetchMyLeaves.pending, (state) => { state.myLeavesLoading = true; })
+      .addCase(fetchMyLeaves.pending, (state, action) => {
+        state.myLeavesRequestId = action.meta.requestId;
+        state.myLeavesLoading = true;
+        state.myLeavesError = null;
+      })
       .addCase(fetchMyLeaves.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.myLeavesRequestId) return;
         state.myLeavesLoading = false;
+        state.myLeavesError = null;
         state.myLeaves = action.payload.items ?? [];
         if (action.payload.pagination) {
           state.myLeavesPagination = action.payload.pagination;
         }
       })
-      .addCase(fetchMyLeaves.rejected, (state) => { state.myLeavesLoading = false; });
+      .addCase(fetchMyLeaves.rejected, (state, action) => {
+        if (action.meta.requestId !== state.myLeavesRequestId) return;
+        state.myLeavesLoading = false;
+        state.myLeavesError = toErrorMessage(action.payload, 'Failed to fetch leaves');
+      });
 
     // submitLeaveRequest
     builder
@@ -579,12 +598,22 @@ const leaveSlice = createSlice({
 
     // fetchMyLeaveBalances
     builder
-      .addCase(fetchMyLeaveBalances.pending, (state) => { state.myLeaveBalancesLoading = true; })
+      .addCase(fetchMyLeaveBalances.pending, (state, action) => {
+        state.myLeaveBalancesRequestId = action.meta.requestId;
+        state.myLeaveBalancesLoading = true;
+        state.myLeaveBalancesError = null;
+      })
       .addCase(fetchMyLeaveBalances.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.myLeaveBalancesRequestId) return;
         state.myLeaveBalancesLoading = false;
+        state.myLeaveBalancesError = null;
         state.myLeaveBalances = action.payload;
       })
-      .addCase(fetchMyLeaveBalances.rejected, (state) => { state.myLeaveBalancesLoading = false; });
+      .addCase(fetchMyLeaveBalances.rejected, (state, action) => {
+        if (action.meta.requestId !== state.myLeaveBalancesRequestId) return;
+        state.myLeaveBalancesLoading = false;
+        state.myLeaveBalancesError = toErrorMessage(action.payload, 'Failed to fetch leave balances');
+      });
 
     // approveLeaveRequest — no state mutation needed; component refetches after dispatch
     builder

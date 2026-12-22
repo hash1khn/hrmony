@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
@@ -68,6 +69,7 @@ import { halfDayEndDate, parseHalfDaySession, type LeaveHalfDaySession } from '@
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import type { HrLeaveRequestRow } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { apiClient } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchLeaveTypes, fetchLeaveBalances, updateLeaveBalance as updateLeaveBalanceThunk, fetchLeaveReport, clearOrgLeaveBalances, submitLeaveRequest } from '@/store/slices/leaveSlice';
@@ -97,7 +99,9 @@ function leaveBalanceRemainingDays(bal: {
 
 export default function HRManagerLeaveRequests() {
   const { themeClasses, cssVariables, role } = useTheme();
+  const searchParams = useSearchParams();
   const isAdminConsole = role === "admin";
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
@@ -154,7 +158,7 @@ export default function HRManagerLeaveRequests() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
-  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [selectedStatus, setSelectedStatus] = useState(searchParams.get("status") === "Pending" ? "Pending" : "All");
   const [selectedType, setSelectedType] = useState("All");
   const [page, setPage] = useState(1);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
@@ -463,6 +467,7 @@ export default function HRManagerLeaveRequests() {
 
   const handleCancelLeaveForUser = async (request: HrLeaveRequestRow) => {
     if (request.statusRaw !== "pending") return;
+    if (!(await confirm({ title: `Cancel the leave request from ${request.name}?`, description: "This cannot be undone.", confirmLabel: "Cancel request", cancelLabel: "Keep request" }))) return;
     try {
       setActionLoading(true);
       await apiClient.cancelLeave(request.id);
@@ -617,7 +622,7 @@ export default function HRManagerLeaveRequests() {
       ) : null}
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue={isAdminConsole ? "team-requests" : "my-leave"} className="space-y-6">
+      <Tabs defaultValue={searchParams.get("tab") === "team-requests" || isAdminConsole ? "team-requests" : "my-leave"} className="space-y-6">
         <TabsList
           className={cn(
             "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
@@ -919,7 +924,7 @@ export default function HRManagerLeaveRequests() {
                               <DepartmentHeadStageBadge request={request} variant="hrChip" />
                               <Badge
                                 variant="outline"
-                                className={`text-[10px] px-1.5 py-0 ${
+                                className={`text-[12px] px-1.5 py-0 ${
                                   request.approvedByHr
                                     ? "border-green-300 text-green-700 bg-green-50"
                                     : "border-gray-300 text-gray-400"
@@ -1334,7 +1339,7 @@ export default function HRManagerLeaveRequests() {
                 </p>
               ) : (
                 <p className="text-sm text-muted-foreground mb-2">
-                  Select an employee to load leave balances (HR: employees only; Admin: organization users with profiles).
+                  Select an employee to see their leave balances.
                 </p>
               )}
               <div className="overflow-hidden rounded-xl border border-white/25 bg-white/35 backdrop-blur-sm">
@@ -1443,7 +1448,7 @@ export default function HRManagerLeaveRequests() {
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select employee (user id)" />
+                  <SelectValue placeholder="Select employee" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Select…</SelectItem>

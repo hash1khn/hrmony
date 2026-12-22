@@ -36,6 +36,7 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import {
   fetchAnnouncements,
   createAnnouncement,
@@ -420,21 +421,27 @@ function AnnouncementCard({
             <>
               {announcement.status === "draft" && (
                 <button
+                  type="button"
+                  aria-label={`Publish ${announcement.title}`}
                   onClick={() => onPublish(announcement.id)}
                   className="p-1.5 rounded-md hover:bg-green-50 transition-all duration-200 hover:shadow-md"
                   title="Publish — make visible to everyone"
                 >
-                  <Send className="w-4 h-4 text-green-600" />
+                  <Send className="w-4 h-4 text-green-600" aria-hidden="true" />
                 </button>
               )}
               <button
+                type="button"
+                aria-label={`Edit ${announcement.title}`}
                 onClick={() => onEdit(announcement)}
                 className="p-1.5 rounded-md hover:bg-muted transition-all duration-200 hover:shadow-md"
                 title="Edit"
               >
-                <Pencil className="w-4 h-4 text-muted-foreground" />
+                <Pencil className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               </button>
               <button
+                type="button"
+                aria-label={`Delete ${announcement.title}`}
                 onClick={() => onDelete(announcement.id)}
                 className="p-1.5 rounded-md hover:bg-red-50 transition-all duration-200 hover:shadow-md"
                 title="Delete"
@@ -500,6 +507,7 @@ function AnnouncementCard({
 export default function AnnouncementsSection() {
   const dispatch = useAppDispatch();
   const { user } = useAuth();
+  const confirm = useConfirm();
   const { toast } = useToast();
 
   const list = useAppSelector((s) => s.announcements.list);
@@ -557,6 +565,7 @@ export default function AnnouncementsSection() {
   };
 
   const handleDelete = async (id: number) => {
+    if (!(await confirm({ title: "Delete this announcement?", description: "This cannot be undone.", confirmLabel: "Delete announcement" }))) return;
     const result = await dispatch(deleteAnnouncement(id));
     if (deleteAnnouncement.rejected.match(result)) {
       toast({

@@ -31,12 +31,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
-import { fetchEmployees, fetchEmployeeById, createEmployee, updateEmployee, deleteEmployee, setSelectedEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
+import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
+import { apiClient } from '@/lib/api';
 import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreateEmployeeAddons, type EmployeeAddonsForm } from '@/components/EmployeeAddonsFields';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
@@ -53,6 +56,7 @@ export default function EmployeeManagement({
 }: EmployeeManagementProps) {
   const { user } = useAuth();
   const { theme, themeClasses, cssVariables } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -77,6 +81,7 @@ export default function EmployeeManagement({
   }, [fetchedDepartments]);
   
   // Local UI state
+  const submitLock = useSubmitLock();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
@@ -87,6 +92,7 @@ export default function EmployeeManagement({
     if (showAddEmployee) setProbationOnHire('');
   }, [showAddEmployee]);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [bulkImportWorking, setBulkImportWorking] = useState(false);
   const [showCredentialsDialog, setShowCredentialsDialog] = useState(false);
@@ -145,11 +151,10 @@ export default function EmployeeManagement({
     if (selectedWorkModel) filtersToApply.workModel = selectedWorkModel;
     
     dispatch(setFilters(filtersToApply));
-    // Reset to first page when filters change
-    if (currentPage !== 1) {
-      dispatch(setCurrentPage(1));
-    }
-  }, [searchTerm, selectedDepartment, selectedStatus, selectedWorkModel, dispatch, currentPage]);
+    // Reset to first page when filters change. currentPage is deliberately not a
+    // dependency: including it snapped every page change back to page 1 (#69).
+    dispatch(setCurrentPage(1));
+  }, [searchTerm, selectedDepartment, selectedStatus, selectedWorkModel, dispatch]);
 
   // Listen for custom event to open add employee modal (from HR management page)
   useEffect(() => {
@@ -163,31 +168,11 @@ export default function EmployeeManagement({
     };
   }, []);
 
-  // Navigation function - Fetch employee details and navigate
-  const handleViewEmployee = async (employeeId: number) => {
-    try {
-      // Fetch employee details from API using Redux
-      const employee = await dispatch(fetchEmployeeById(employeeId)).unwrap();
-      if (employee) {
-        dispatch(setSelectedEmployee(employee));
-        // Navigate based on user role
-        const route = `/hr-manager/employees/${employeeId}`;
-        router.push(route);
-      } else {
-        toast({
-          title: "Error",
-          description: "Employee not found",
-          variant: "destructive",
-        });
-      }
-    } catch (error: any) {
-      console.error('Fetch employee error:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to fetch employee details",
-        variant: "destructive",
-      });
-    }
+  // Open the details page straight away; it loads the employee itself.
+  // Fetching here first flipped the shared employees loading flag, so this
+  // list flashed "Loading employees..." before the page changed.
+  const handleViewEmployee = (employeeId: number, edit = false) => {
+    router.push(`/hr-manager/employees/${employeeId}${edit ? '?edit=1' : ''}`);
   };
 
   // Handle create employee
@@ -291,7 +276,7 @@ export default function EmployeeManagement({
 
   // Handle delete employee
   const handleDeleteEmployee = async (id: number) => {
-    if (confirm('Are you sure you want to delete this employee?')) {
+    if (await confirm({ title: "Delete this employee?", description: "This cannot be undone.", confirmLabel: "Delete employee" })) {
       try {
         await dispatch(deleteEmployee(id)).unwrap();
         toast({
@@ -368,6 +353,9 @@ export default function EmployeeManagement({
 
   // Employee statistics
   const totalEmployees = totalCount;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const firstRow = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const lastRow = Math.min(totalCount, (currentPage - 1) * pageSize + employees.length);
   const activeEmployees = employees.filter((e) => e.status === "Active").length;
   const onLeave = employees.filter((e) => e.status === "On Leave").length;
   const newThisMonth = employees.filter(
@@ -611,14 +599,30 @@ export default function EmployeeManagement({
                     </option>
                   ))}
                 </select>
-                <Button variant="outline" onClick={() => {
-                  toast({
-                    title: "Export Started",
-                    description: "Employee data export has been initiated.",
-                  });
-                }}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Export
+                <Button
+                  variant="outline"
+                  disabled={isExporting}
+                  onClick={async () => {
+                    setIsExporting(true);
+                    try {
+                      const departmentId = Number(selectedDepartment);
+                      await apiClient.downloadReport('employees', 'xlsx', {
+                        department_id: departmentId > 0 ? departmentId : undefined,
+                      });
+                      toast({ title: "Export downloaded", description: "Employee list saved as an Excel file." });
+                    } catch (err) {
+                      toast({
+                        title: "Export failed",
+                        description: err instanceof Error ? err.message : "Please try again.",
+                        variant: "destructive",
+                      });
+                    } finally {
+                      setIsExporting(false);
+                    }
+                  }}
+                >
+                  <Download className="w-4 h-4 mr-2" aria-hidden="true" />
+                  {isExporting ? "Exporting…" : "Export"}
                 </Button>
               </div>
 
@@ -647,7 +651,9 @@ export default function EmployeeManagement({
               </div>
 
               <p className="text-sm text-muted-foreground">
-                Showing {employees.length} of {totalEmployees} employees{" "}
+                {totalEmployees === 0
+                  ? "No employees"
+                  : `Showing ${firstRow}–${lastRow} of ${totalEmployees} employees`}{" "}
                 {selectedDepartment && selectedDepartment !== ""
                   ? `in ${fetchedDepartments.find(d => d.id.toString() === selectedDepartment)?.name || 'selected department'}`
                   : ""}{" "}
@@ -756,14 +762,9 @@ export default function EmployeeManagement({
                             <Eye className="w-4 h-4 mr-2" />
                             View Details
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleViewEmployee(employee.id, true)}>
                             <Edit className="w-4 h-4 mr-2" />
                             Edit Details
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem>
-                            <Download className="w-4 h-4 mr-2" />
-                            Export Data
                           </DropdownMenuItem>
                           <DropdownMenuItem 
                             className="text-red-600"
@@ -780,6 +781,32 @@ export default function EmployeeManagement({
                   )}
                 </TableBody>
               </Table>
+            )}
+            {totalPages > 1 && (
+              <nav
+                aria-label="Employee list pages"
+                className="flex items-center justify-end gap-2 border-t px-4 py-3"
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoading || currentPage <= 1}
+                  onClick={() => dispatch(setCurrentPage(currentPage - 1))}
+                >
+                  Previous
+                </Button>
+                <span className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoading || currentPage >= totalPages}
+                  onClick={() => dispatch(setCurrentPage(currentPage + 1))}
+                >
+                  Next
+                </Button>
+              </nav>
             )}
           </CardContent>
         </Card>
@@ -919,7 +946,7 @@ export default function EmployeeManagement({
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreateEmployee} disabled={isLoading}>
+            <Button onClick={() => submitLock.run(handleCreateEmployee)} disabled={submitLock.pending || isLoading}>
               {isLoading ? 'Creating...' : 'Add Employee'}
             </Button>
           </DialogFooter>

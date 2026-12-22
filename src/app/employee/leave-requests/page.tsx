@@ -42,7 +42,9 @@ import {
 } from "@/components/ui/dialog";
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
 import { fetchMyLeaves, submitLeaveRequest, cancelMyLeave, fetchMyLeaveBalances } from '@/store/slices/leaveSlice';
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
@@ -52,10 +54,14 @@ import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
+import { downloadMyLeaveRequestsCsv, type MyLeaveRequestCsvRow } from '@/lib/leaveCsvExport';
+import { apiClient } from '@/lib/api';
 
 export default function EmployeeLeaveRequests() {
   const { themeClasses, cssVariables } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
+  const submitLock = useSubmitLock();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((state) => state.leave.leaveTypes) ?? [];
   const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
@@ -146,8 +152,8 @@ export default function EmployeeLeaveRequests() {
   // Helper to normalise status capitalisation for display
   const normaliseStatus = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
-  // Filter leave requests
-  const filteredRequests = leaveRequests.filter((request: any) => {
+  // Filter leave requests (shared by the table and the CSV export)
+  const matchesFilters = (request: any) => {
     const typeName = request.leave_types?.name ?? '';
     const matchesSearch =
       typeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -158,7 +164,37 @@ export default function EmployeeLeaveRequests() {
     const matchesType =
       !selectedType || selectedType === 'All' || typeName === selectedType;
     return matchesSearch && matchesStatus && matchesType;
-  });
+  };
+  const filteredRequests = leaveRequests.filter(matchesFilters);
+
+  // The list above holds one API page; the export fetches every page so nothing is cut off.
+  const [isExporting, setIsExporting] = useState(false);
+  const handleExportCsv = async () => {
+    setIsExporting(true);
+    try {
+      const all: MyLeaveRequestCsvRow[] = [];
+      for (let page = 1, pages = 1; page <= pages && page <= 50; page++) {
+        const res = await apiClient.getMyLeaves({ page, limit: 100 });
+        const data = res?.data as { items?: MyLeaveRequestCsvRow[]; pagination?: { pages?: number } } | undefined;
+        all.push(...(data?.items ?? []));
+        pages = data?.pagination?.pages ?? 1;
+      }
+      const rows = all.filter(matchesFilters);
+      if (rows.length === 0) {
+        toast({ title: "Nothing to export", description: "No leave requests match the current filters." });
+        return;
+      }
+      downloadMyLeaveRequestsCsv(rows);
+    } catch (err) {
+      toast({
+        title: "Export failed",
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   // Calculate statistics
   const totalRequests = leaveRequests.length;
@@ -242,9 +278,14 @@ export default function EmployeeLeaveRequests() {
           </p>
         </div>
         <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-3">
-          <Button variant="outline" className={`w-full sm:w-auto ${themeClasses.secondaryButton}`}>
-            <Download className="w-4 h-4 mr-2" />
-            Export Report
+          <Button
+            variant="outline"
+            className={`w-full sm:w-auto ${themeClasses.secondaryButton}`}
+            disabled={isExporting || leaveRequests.length === 0}
+            onClick={handleExportCsv}
+          >
+            <Download className="w-4 h-4 mr-2" aria-hidden="true" />
+            {isExporting ? "Exporting…" : "Export CSV"}
           </Button>
           <Button 
             className={`w-full sm:w-auto ${themeClasses.primaryButton}`}
@@ -431,6 +472,7 @@ export default function EmployeeLeaveRequests() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={async () => {
+                                  if (!(await confirm({ title: 'Cancel this leave request?', description: 'This cannot be undone.', confirmLabel: 'Cancel request', cancelLabel: 'Keep request' }))) return;
                                   const result = await dispatch(cancelMyLeave(request.id));
                                   if (cancelMyLeave.rejected.match(result)) {
                                     toast({ title: 'Error', description: 'Failed to cancel leave', variant: 'destructive' });
@@ -628,10 +670,11 @@ export default function EmployeeLeaveRequests() {
             </Button>
             <Button 
               className={themeClasses.primaryButton}
-              onClick={handleSubmitNewRequest}
+              onClick={() => submitLock.run(handleSubmitNewRequest)}
+              disabled={submitLock.pending}
             >
               <Send className="w-4 h-4 mr-2" />
-              Submit Request
+              {submitLock.pending ? 'Submitting...' : 'Submit Request'}
             </Button>
           </DialogFooter>
         </DialogContent>

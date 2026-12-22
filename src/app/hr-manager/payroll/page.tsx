@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from "framer-motion";
 import {
   Plus,
@@ -53,6 +53,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchPayrollRuns,
@@ -63,9 +64,17 @@ import {
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
-import { canCancelRun, mapToPayslipViewModel } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, mapToPayslipViewModel, runConfirmation } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
+import {
+  PayrollRunsFilters,
+  PayrollRunsListMessage,
+  PayrollRunsPager,
+  hasRunsListMessage,
+  usePayrollRunsList,
+  type PayrollRunsList,
+} from '@/components/payroll/PayrollRunsListControls';
 import type {
   PayrollRun,
   PayrollRunSummaryItem,
@@ -87,15 +96,15 @@ const fmt = (n: number) =>
 function RunStatusBadge({ status }: { status: PayrollRunStatus }) {
   switch (status) {
     case 'draft':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">Draft</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'in_review':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">In Review</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'released':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Released</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'paid':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">Paid</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     case 'cancelled':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">Cancelled</Badge>;
+      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
     default:
       return <Badge variant="outline">{status}</Badge>;
   }
@@ -313,12 +322,19 @@ interface RunDetailProps {
   onRefresh: () => void;
 }
 
+function BackToRunsButton({ onBack }: { onBack: () => void }) {
+  return <Button variant="ghost" onClick={onBack} className="gap-1.5"><ArrowLeft className="h-4 w-4" /> Back to Runs</Button>;
+}
+
+function RunSpinner() {
+  return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+}
+
 function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh }: RunDetailProps) {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [payslipModalOpen, setPayslipModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<PayrollRunSummaryItem | null>(null);
   const [payslipEmployee, setPayslipEmployee] = useState<PayrollRunSummaryItem | null>(null);
-  const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
 
   const payrolls: PayrollRunSummaryItem[] = run.payrolls ?? [];
   const totalNet = payrolls.reduce((s, p) => s + Number(p.net_salary), 0);
@@ -327,9 +343,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <Button variant="ghost" onClick={onBack} className="gap-1.5">
-          <ArrowLeft className="h-4 w-4" /> Back to Runs
-        </Button>
+        <BackToRunsButton onBack={onBack} />
         <div className="flex items-center gap-2 flex-wrap">
           {run.status === 'draft' && (
             <Button size="sm" variant="outline" onClick={() => onAction('submit')} disabled={!!actionLoading}>
@@ -339,7 +353,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
           )}
           {run.status === 'in_review' && (
             <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => setConfirmReleaseOpen(true)} disabled={!!actionLoading}>
+              onClick={() => onAction('release')} disabled={!!actionLoading}>
               {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Release Payroll
             </Button>
@@ -403,9 +417,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
       </Card>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </div>
+        <RunSpinner />
       ) : payrolls.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
           <DollarSign className="h-10 w-10 mx-auto mb-3 opacity-30" />
@@ -466,37 +478,13 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
         <PayslipModal open={payslipModalOpen} runId={run.id} employee={payslipEmployee}
           onClose={() => setPayslipModalOpen(false)} />
       )}
-
-      <Dialog open={confirmReleaseOpen} onOpenChange={setConfirmReleaseOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Release Payroll</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to release payroll for <strong>{periodLabel(run)}</strong>?
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            This will make payslips visible to all employees. This action cannot be undone.
-          </p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmReleaseOpen(false)}>Cancel</Button>
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => { setConfirmReleaseOpen(false); onAction('release'); }}
-              disabled={!!actionLoading}>
-              {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Confirm Release
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
 
 // ─── Runs List View ───────────────────────────────────────────────────────────
 interface RunsListProps {
-  runs: PayrollRun[];
-  isLoading: boolean;
+  list: PayrollRunsList;
   onViewRun: (id: number) => void;
   onSubmit: (id: number) => void;
   onRelease: (id: number) => void;
@@ -506,7 +494,8 @@ interface RunsListProps {
   onGenerate: () => void;
 }
 
-function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
+function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
+  const { runs, loading: isLoading } = list;
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -517,8 +506,12 @@ function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, o
         <Button onClick={onGenerate}><Plus className="mr-2 h-4 w-4" /> Generate Payroll</Button>
       </div>
 
+      <PayrollRunsFilters list={list} />
+
       {isLoading && runs.length === 0 ? (
         <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+      ) : hasRunsListMessage(list) ? (
+        <PayrollRunsListMessage list={list} />
       ) : runs.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
@@ -600,6 +593,7 @@ function RunsList({ runs, isLoading, onViewRun, onSubmit, onRelease, onCancel, o
           </CardContent>
         </Card>
       )}
+      <PayrollRunsPager list={list} />
     </div>
   );
 }
@@ -717,12 +711,13 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function HRManagerPayroll() {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const runs = useAppSelector((state) => state.payroll.runs) ?? [];
-  const isLoading = useAppSelector((state) => state.payroll.runsLoading);
+  const runsList = usePayrollRunsList();
   const selectedRun = useAppSelector((state) => state.payroll.selectedRun);
   const selectedRunLoading = useAppSelector((state) => state.payroll.selectedRunLoading);
+  const selectedRunError = useAppSelector((state) => state.payroll.selectedRunError);
 
   useEffect(() => {
     dispatch(fetchPayrollRuns(undefined));
@@ -730,13 +725,17 @@ export default function HRManagerPayroll() {
 
   const [view, setView] = useState<'list' | 'detail'>('list');
   const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
+  const viewedRunIdRef = useRef<number | null>(null);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   useEffect(() => {
+    viewedRunIdRef.current = selectedRunId;
     if (selectedRunId) dispatch(fetchPayrollRunById(selectedRunId));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRunId]);
+
+  const refetchIfViewed = (id: number) => viewedRunIdRef.current === id ? dispatch(fetchPayrollRunById(id)) : undefined;
 
   const navigateToRun = (id: number) => {
     setSelectedRunId(id);
@@ -746,6 +745,10 @@ export default function HRManagerPayroll() {
   const handleAction = async (action: 'submit' | 'release' | 'cancel' | 'paid', id?: number) => {
     const runId = id ?? selectedRunId;
     if (!runId) return;
+    if (action !== 'submit') {
+      const run = runsList.runs.find((r) => r.id === runId) ?? (selectedRun?.id === runId ? selectedRun : null);
+      if (!(await confirm(runConfirmation(action, run ? periodLabel(run) : 'this period')))) return;
+    }
     try {
       setActionLoading(action);
       switch (action) {
@@ -758,29 +761,13 @@ export default function HRManagerPayroll() {
       toast({ title: 'Error', description: toErrorMessage(err, 'Operation failed.'), variant: 'destructive' });
     } finally {
       dispatch(fetchPayrollRuns(undefined));
-      if (view === 'detail' && selectedRunId) await dispatch(fetchPayrollRunById(selectedRunId));
+      await refetchIfViewed(runId);
       setActionLoading(null);
     }
   };
 
-  const emptyRun: PayrollRun = {
-    id: selectedRunId ?? 0,
-    organization_id: 0,
-    year: 0,
-    month: 0,
-    period_start: '',
-    period_end: '',
-    status: 'draft',
-    created_by: 0,
-    submitted_at: null,
-    released_at: null,
-    released_by: null,
-    cancelled_at: null,
-    loans_deducted_at: null,
-    notes: null,
-    created_at: '',
-    payrolls: [],
-  };
+  const backToRuns = () => { setView('list'); setSelectedRunId(null); dispatch(fetchPayrollRuns(undefined)); };
+  const runFailed = selectedRunError?.runId === selectedRunId;
 
   return (
     <motion.div
@@ -791,8 +778,7 @@ export default function HRManagerPayroll() {
     >
       {view === 'list' && (
         <RunsList
-          runs={runs}
-          isLoading={isLoading}
+          list={runsList}
           onViewRun={navigateToRun}
           onSubmit={(id) => handleAction('submit', id)}
           onRelease={(id) => handleAction('release', id)}
@@ -802,16 +788,22 @@ export default function HRManagerPayroll() {
           onGenerate={() => setIsGenerateModalOpen(true)}
         />
       )}
-      {view === 'detail' && selectedRunId && (
+      {view === 'detail' && selectedRunId && runFailed && <p role="alert" className="text-center py-3 text-destructive">{selectedRunError?.message}</p>}
+      {view === 'detail' && selectedRunId && (selectedRun?.id === selectedRunId ? (
         <RunDetail
-          run={selectedRun ?? emptyRun}
+          run={selectedRun}
           isLoading={selectedRunLoading}
-          onBack={() => { setView('list'); setSelectedRunId(null); dispatch(fetchPayrollRuns(undefined)); }}
+          onBack={backToRuns}
           onAction={(action) => handleAction(action)}
           actionLoading={actionLoading}
-          onRefresh={() => dispatch(fetchPayrollRunById(selectedRunId))}
+          onRefresh={() => refetchIfViewed(selectedRunId)}
         />
-      )}
+      ) : (
+        <div className="space-y-6">
+          <BackToRunsButton onBack={backToRuns} />
+          {!runFailed && <RunSpinner />}
+        </div>
+      ))}
       <GenerateModal
         open={isGenerateModalOpen}
         onClose={() => setIsGenerateModalOpen(false)}

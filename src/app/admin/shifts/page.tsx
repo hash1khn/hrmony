@@ -14,7 +14,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/components/ui/use-toast';
+import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import {
   fetchShifts,
   createShift,
@@ -36,23 +38,28 @@ import {
   ShiftSchedule,
 } from '@/store/slices/shiftsSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
+import { fetchDepartments } from '@/store/slices/organizationSlice';
 import AddShiftModal from '@/components/AddShiftModal';
+import { formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 
-// Derive a list of unique departments from loaded shifts so we avoid importing the old hook
-function useDerivedDepartments(shifts: Shift[]) {
+// Departments come from the organization, so a new org with no shifts can still create its first one (#70).
+// Departments referenced by loaded shifts are merged in, in case the org list is paged.
+function useShiftDepartments(orgDepartments: { id: number; name: string }[], shifts: Shift[]) {
   return useMemo(() => {
     const map = new Map<number, { id: number; name: string }>();
+    for (const d of orgDepartments) map.set(d.id, { id: d.id, name: d.name });
     for (const s of shifts) {
-      if (s.department_id && s.departments) {
+      if (s.department_id && s.departments && !map.has(s.department_id)) {
         map.set(s.department_id, { id: s.department_id, name: s.departments.name });
       }
     }
-    return Array.from(map.values());
-  }, [shifts]);
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [orgDepartments, shifts]);
 }
 
 export default function ShiftManagement() {
   const dispatch = useAppDispatch();
+  const confirm = useConfirm();
   const { toast } = useToast();
 
   // ── Redux selectors ────────────────────────────────────────────────────────
@@ -65,10 +72,13 @@ export default function ShiftManagement() {
   const allEmployees    = useAppSelector((s) => s.employees.employees ?? []);
   const employeesLoading = useAppSelector((s) => s.employees.isLoading);
 
-  // ── Derived departments from shift data ────────────────────────────────────
-  const departments = useDerivedDepartments(shifts);
+  const orgDepartments  = useAppSelector((s) => s.organization.departments) ?? [];
+
+  // ── Departments: organization list plus any referenced by shifts ───────────
+  const departments = useShiftDepartments(orgDepartments, shifts);
 
   // ── Local UI state ─────────────────────────────────────────────────────────
+  const submitLock = useSubmitLock();
   const [activeTab, setActiveTab]                     = useState('shifts');
   const [searchTerm, setSearchTerm]                   = useState('');
   const [selectedDepartment, setSelectedDepartment]   = useState<string>('all');
@@ -99,6 +109,7 @@ export default function ShiftManagement() {
   useEffect(() => {
     dispatch(fetchShifts({ page: 1, limit: 100 }));
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
+    dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
 
   useEffect(() => {
@@ -185,7 +196,8 @@ export default function ShiftManagement() {
     const result = await dispatch(updateShift({ id: editingShift.id, data: dto }));
     if (updateShift.rejected.match(result)) {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to update shift', variant: 'destructive' });
-      return;
+      // AddShiftModal reports success and closes unless this rejects.
+      throw new Error(result.error.message ?? 'Failed to update shift');
     }
     setShowEditShiftModal(false);
     setEditingShift(null);
@@ -193,6 +205,7 @@ export default function ShiftManagement() {
   };
 
   const handleDeleteShift = async (shiftId: number) => {
+    if (!(await confirm({ title: 'Delete this shift?', description: 'This cannot be undone.', confirmLabel: 'Delete shift' }))) return;
     const result = await dispatch(deleteShift(shiftId));
     if (deleteShift.rejected.match(result)) {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to delete shift', variant: 'destructive' });
@@ -298,6 +311,7 @@ export default function ShiftManagement() {
   };
 
   const handleDeleteAssignment = async (assignmentId: number) => {
+    if (!(await confirm({ title: 'Remove this shift assignment?', description: 'This cannot be undone.', confirmLabel: 'Remove assignment' }))) return;
     const result = await dispatch(deleteShiftAssignment(assignmentId));
     if (deleteShiftAssignment.rejected.match(result)) {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to delete assignment', variant: 'destructive' });
@@ -343,6 +357,7 @@ export default function ShiftManagement() {
   };
 
   const handleDeleteSchedule = async (scheduleId: number) => {
+    if (!(await confirm({ title: 'Delete this schedule?', description: 'This cannot be undone.', confirmLabel: 'Delete schedule' }))) return;
     const result = await dispatch(deleteShiftSchedule(scheduleId));
     if (deleteShiftSchedule.rejected.match(result)) {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to delete schedule', variant: 'destructive' });
@@ -352,8 +367,6 @@ export default function ShiftManagement() {
   };
 
   // ── Helpers ────────────────────────────────────────────────────────────────
-  const formatTime = (timeString: string) =>
-    new Date(timeString).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
   const formatDate = (dateString: string) =>
     new Date(dateString).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -480,7 +493,7 @@ export default function ShiftManagement() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {formatTime(shift.start_time)} - {formatTime(shift.end_time)}
+                                {formatShiftTime(shift.start_time)} - {formatShiftTime(shift.end_time)}
                               </Badge>
                             </TableCell>
                             <TableCell>
@@ -618,7 +631,7 @@ export default function ShiftManagement() {
                           <TableCell>
                             {assignment.shifts ? (
                               <Badge variant="secondary">
-                                {formatTime(assignment.shifts.start_time)} - {formatTime(assignment.shifts.end_time)}
+                                {formatShiftTime(assignment.shifts.start_time)} - {formatShiftTime(assignment.shifts.end_time)}
                               </Badge>
                             ) : (
                               <span className="text-muted-foreground">-</span>
@@ -740,7 +753,7 @@ export default function ShiftManagement() {
                           <TableCell>
                             {schedule.shifts ? (
                               <Badge variant="secondary">
-                                {formatTime(schedule.shifts.start_time)} - {formatTime(schedule.shifts.end_time)}
+                                {formatShiftTime(schedule.shifts.start_time)} - {formatShiftTime(schedule.shifts.end_time)}
                               </Badge>
                             ) : '-'}
                           </TableCell>
@@ -800,8 +813,8 @@ export default function ShiftManagement() {
           id: shift.id,
           department: shift.departments?.name ?? 'Unknown',
           shiftName: shift.name,
-          startTime: formatTime(shift.start_time),
-          endTime: formatTime(shift.end_time),
+          startTime: shiftTimeInputValue(shift.start_time),
+          endTime: shiftTimeInputValue(shift.end_time),
           workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
           description: '',
           isActive: shift.is_active ?? false,
@@ -815,8 +828,8 @@ export default function ShiftManagement() {
           id: editingShift.id,
           department: editingShift.departments?.name ?? 'Unknown',
           shiftName: editingShift.name,
-          startTime: formatTime(editingShift.start_time),
-          endTime: formatTime(editingShift.end_time),
+          startTime: shiftTimeInputValue(editingShift.start_time),
+          endTime: shiftTimeInputValue(editingShift.end_time),
           workDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
           description: '',
           isActive: editingShift.is_active ?? false,
@@ -880,7 +893,7 @@ export default function ShiftManagement() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAssignModal(false)}>Cancel</Button>
-            <Button onClick={handleAssignEmployee}>Assign Employee</Button>
+            <Button onClick={() => submitLock.run(handleAssignEmployee)} disabled={submitLock.pending}>Assign Employee</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -946,7 +959,7 @@ export default function ShiftManagement() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowBulkAssignModal(false)}>Cancel</Button>
-            <Button onClick={handleBulkAssignEmployees}>Assign Selected</Button>
+            <Button onClick={() => submitLock.run(handleBulkAssignEmployees)} disabled={submitLock.pending}>Assign Selected</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -997,7 +1010,7 @@ export default function ShiftManagement() {
             }}>
               Cancel
             </Button>
-            <Button onClick={handleUpdateAssignment}>Update Assignment</Button>
+            <Button onClick={() => submitLock.run(handleUpdateAssignment)} disabled={submitLock.pending}>Update Assignment</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1055,7 +1068,7 @@ export default function ShiftManagement() {
               setEditingSchedule(null);
               setScheduleForm({ employee_id: '', shift_id: '', date: '' });
             }}>Cancel</Button>
-            <Button onClick={editingSchedule ? handleUpdateSchedule : handleCreateSchedule}>
+            <Button onClick={() => submitLock.run(editingSchedule ? handleUpdateSchedule : handleCreateSchedule)} disabled={submitLock.pending}>
               {editingSchedule ? 'Update' : 'Create'} Schedule
             </Button>
           </DialogFooter>

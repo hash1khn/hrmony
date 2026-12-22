@@ -45,6 +45,8 @@ import {
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
+import { ticketFormError } from '@/lib/ticketForm';
 import {
   fetchMyTickets,
   fetchTicketById,
@@ -83,6 +85,7 @@ export default function EmployeeTickets() {
   const pagination = useAppSelector(state => state.tickets.myPagination);
 
   // UI state
+  const submitLock = useSubmitLock();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -121,8 +124,9 @@ export default function EmployeeTickets() {
 
   // Handlers
   const handleCreateTicket = async () => {
-    if (!createForm.title.trim() || !createForm.category) {
-      toast({ title: "Validation Error", description: "Please fill in all required fields", variant: "destructive" });
+    const formError = ticketFormError(createForm);
+    if (formError) {
+      toast({ title: "Validation Error", description: formError, variant: "destructive" });
       return;
     }
     if (questionAnswers.missingRequired) {
@@ -135,7 +139,7 @@ export default function EmployeeTickets() {
       questionAnswers.reload();
       return;
     }
-    toast({ title: "Success", description: "Ticket created successfully!" });
+    toast({ title: "Ticket created" });
     setShowCreateModal(false);
     questionAnswers.reset();
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
@@ -168,12 +172,17 @@ export default function EmployeeTickets() {
 
   const handleUpdateTicket = async () => {
     if (!selectedTicket) return;
+    const formError = ticketFormError(editForm);
+    if (formError) {
+      toast({ title: "Validation Error", description: formError, variant: "destructive" });
+      return;
+    }
     const result = await dispatch(updateTicket({ id: selectedTicket.id, data: editForm }));
     if (updateTicket.rejected.match(result)) {
       toast({ title: "Error", description: result.error.message || "Failed to update ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket updated successfully!" });
+    toast({ title: "Ticket updated" });
     setShowEditModal(false);
     dispatch(setSelectedTicket(null));
     dispatch(fetchMyTickets(filters));
@@ -395,12 +404,12 @@ export default function EmployeeTickets() {
                       <TableCell className="text-sm text-foreground/70">{formatDate(ticket.updated_at)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                          <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
-                            <Eye className="w-4 h-4" />
+                          <Button variant="ghost" size="sm" aria-label={`View ticket ${ticket.title}`} onClick={() => handleViewTicket(ticket.id)}>
+                            <Eye className="w-4 h-4" aria-hidden="true" />
                           </Button>
                           {ticket.status !== TICKET_STATUS.CLOSED && (
-                            <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(ticket)}>
-                              <Edit className="w-4 h-4" />
+                            <Button variant="ghost" size="sm" aria-label={`Edit ticket ${ticket.title}`} onClick={() => handleOpenEdit(ticket)}>
+                              <Edit className="w-4 h-4" aria-hidden="true" />
                             </Button>
                           )}
                         </div>
@@ -498,7 +507,7 @@ export default function EmployeeTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button className={themeClasses.primaryButton} disabled={isLoading || questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
+            <Button className={themeClasses.primaryButton} disabled={submitLock.pending || isLoading || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>
@@ -644,7 +653,7 @@ export default function EmployeeTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowEditModal(false)}>Cancel</Button>
-            <Button className={themeClasses.primaryButton} onClick={handleUpdateTicket}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
+            <Button className={themeClasses.primaryButton} onClick={() => submitLock.run(handleUpdateTicket)} disabled={submitLock.pending}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

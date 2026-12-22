@@ -1,25 +1,25 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { fetchEmployeeById, setSelectedEmployee, updateEmployee, deleteEmployee } from '@/store/slices/employeesSlice';
+import { fetchEmployeeById, setSelectedEmployee, deleteEmployee } from '@/store/slices/employeesSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Trash2 } from 'lucide-react';
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import BankDetailsCard from "@/components/employee/BankDetailsCard";
+import EmployeeDocuments from "@/components/employee/EmployeeDocuments";
 import { Badge } from "@/components/ui/badge";
-import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
+import { workModelLabel } from "@/constants/employee.constant";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import ProbationCard from "@/components/employees/ProbationCard";
+import EditEmployeeDialog from "@/components/employees/EditEmployeeDialog";
 import { 
   ArrowLeft, 
   Edit, 
@@ -33,7 +33,6 @@ import {
   User, 
   Building2, 
   Download, 
-  MoreHorizontal, 
   Linkedin, 
   Twitter, 
   Instagram, 
@@ -157,9 +156,6 @@ const PersonalInfoCard = ({ employee }: { employee: Employee }) => (
   <Card className="shadow-lg rounded-2xl">
     <CardHeader className="flex flex-row items-center justify-between">
       <CardTitle className="text-lg">Personal Info</CardTitle>
-      <Button variant="ghost" size="icon" className="text-gray-500">
-        <MoreHorizontal className="w-5 h-5" />
-      </Button>
     </CardHeader>
     <CardContent className="space-y-5">
       <div className="flex items-start gap-4">
@@ -252,9 +248,6 @@ const PayrollSummaryCard = ({ payroll, total }: { payroll: PayrollItem[]; total:
   <Card className="shadow-lg rounded-2xl">
     <CardHeader className="flex flex-row items-center justify-between">
       <CardTitle className="text-lg">Payroll Summary</CardTitle>
-      <Button variant="ghost" size="icon" className="text-gray-500">
-        <MoreHorizontal className="w-5 h-5" />
-      </Button>
     </CardHeader>
     <CardContent>
       <div className="mb-4">
@@ -292,9 +285,6 @@ const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.Com
           <Icon className="w-5 h-5 text-[hsl(var(--primary))]" />
           {title}
         </CardTitle>
-        <Button variant="ghost" size="icon" className="text-gray-500">
-          <MoreHorizontal className="w-5 h-5" />
-        </Button>
       </CardHeader>
       <CardContent>
         <p className="text-gray-400 text-sm">[ {title} content goes here... ]</p>
@@ -306,6 +296,7 @@ const PlaceholderCard = ({ title, icon: Icon }: { title: string; icon: React.Com
 export default function EmployeeDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const { user } = useAuth();
@@ -313,7 +304,6 @@ export default function EmployeeDetailPage() {
   
   // Get employee from Redux store
   const { selectedEmployee, isLoading, error } = useAppSelector((state) => state.employees);
-  const [isEditing, setIsEditing] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -326,49 +316,27 @@ export default function EmployeeDetailPage() {
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
   
-  // Edit form state
-  const [editForm, setEditForm] = useState({
-    department_id: '',
-    position: '',
-    salary: '',
-    status: 'Active' as 'Active' | 'Inactive' | 'On Leave' | 'Terminated',
-    gender: '',
-    address: '',
-    linkedin_url: '',
-    twitter_url: '',
-    instagram_url: '',
-    employment_type: '',
-    work_model: '',
-  });
-  
-  // Initialize edit form when employee data is loaded
+  // Fetch employee data when component mounts. fetchedId records which id
+  // the last finished fetch was for.
+  const [fetchedId, setFetchedId] = useState<number | null>(null);
   useEffect(() => {
-    if (selectedEmployee) {
-      setEditForm({
-        department_id: selectedEmployee.department_id?.toString() || '',
-        position: selectedEmployee.position || '',
-        salary: selectedEmployee.salary?.toString() || '',
-        status: selectedEmployee.status,
-        gender: selectedEmployee.gender || '',
-        address: selectedEmployee.address || '',
-        linkedin_url: selectedEmployee.linkedin_url || '',
-        twitter_url: selectedEmployee.twitter_url || '',
-        instagram_url: selectedEmployee.instagram_url || '',
-        employment_type: selectedEmployee.employment_type || '',
-        work_model: selectedEmployee.work_model || '',
-      });
-    }
-  }, [selectedEmployee]);
-
-  // Fetch employee data when component mounts
-  useEffect(() => {
-    if (employeeId && !isNaN(employeeId)) {
-      dispatch(fetchEmployeeById(employeeId));
+    if (!Number.isNaN(employeeId)) {
+      dispatch(fetchEmployeeById(employeeId)).finally(() => setFetchedId(employeeId));
     }
   }, [employeeId, dispatch]);
 
-  // Handle loading state
-  if (isLoading) {
+  useEffect(() => {
+    if (searchParams.get('edit') === '1' && selectedEmployee?.id === employeeId) {
+      setShowEditDialog(true);
+      router.replace(`/hr-manager/employees/${employeeId}`);
+    }
+  }, [searchParams, selectedEmployee?.id, employeeId, router]);
+
+  // Handle loading state. Until this page's own fetch has finished, the store
+  // may still hold nothing or a previously opened employee: show the loader
+  // rather than "Employee Not Found" or someone else's details.
+  const awaitingFetch = !Number.isNaN(employeeId) && fetchedId !== employeeId;
+  if (isLoading || awaitingFetch) {
     return (
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
@@ -382,7 +350,7 @@ export default function EmployeeDetailPage() {
   }
 
   // Handle error state
-  if (error || !selectedEmployee) {
+  if (error || !selectedEmployee || selectedEmployee.id !== employeeId) {
     return (
       <div className="container mx-auto p-6">
         <Card className="shadow-lg rounded-2xl">
@@ -401,55 +369,6 @@ export default function EmployeeDetailPage() {
       </div>
     );
   }
-
-  // Handle edit employee
-  const handleEditEmployee = async () => {
-    if (!selectedEmployee) return;
-    
-    try {
-      const updateData: any = {};
-      
-      if (editForm.department_id) {
-        updateData.department_id = parseInt(editForm.department_id);
-      }
-      if (editForm.position) {
-        updateData.position = editForm.position;
-      }
-      if (editForm.salary) {
-        updateData.salary = parseFloat(editForm.salary);
-      }
-      if (editForm.status && editForm.status !== selectedEmployee.status) {
-        updateData.status = editForm.status;
-      }
-      // Always send these so a cleared field is saved as empty (EMP-09)
-      updateData.gender = editForm.gender;
-      updateData.address = editForm.address;
-      updateData.linkedin_url = editForm.linkedin_url;
-      updateData.twitter_url = editForm.twitter_url;
-      updateData.instagram_url = editForm.instagram_url;
-      if (editForm.employment_type) updateData.employment_type = editForm.employment_type;
-      if (editForm.work_model) updateData.work_model = editForm.work_model;
-      
-      await dispatch(updateEmployee({ id: selectedEmployee.id, data: updateData })).unwrap();
-      
-      // Refresh employee data
-      await dispatch(fetchEmployeeById(employeeId));
-      
-      setShowEditDialog(false);
-      setIsEditing(false);
-      
-      toast({
-        title: "Employee Updated",
-        description: "Employee details have been updated successfully.",
-      });
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update employee",
-        variant: "destructive",
-      });
-    }
-  };
 
   // Handle delete employee
   const handleDeleteEmployee = async () => {
@@ -573,9 +492,10 @@ export default function EmployeeDetailPage() {
           <Button
             variant="ghost"
             onClick={() => router.back()}
+            aria-label="Back"
             className="hover:bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))]"
           >
-            <ArrowLeft className="w-6 h-6" />
+            <ArrowLeft className="w-6 h-6" aria-hidden="true" />
           </Button>
           <h1 className="text-2xl font-bold text-gray-900">Employee Details</h1>
         </div>
@@ -664,182 +584,30 @@ export default function EmployeeDetailPage() {
         >
           <PayrollSummaryCard payroll={employee.payroll} total={employee.payrollTotal ?? 0} />
           <BankDetailsCard employeeId={employeeId} />
-          <PlaceholderCard title="Documents" icon={FileText} />
+          <Card className="shadow-lg rounded-2xl">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <FileText className="w-5 h-5 text-[hsl(var(--primary))]" />
+                Documents
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EmployeeDocuments employeeId={employeeId} hrView />
+            </CardContent>
+          </Card>
           <PlaceholderCard title="Internal Notes" icon={MessageSquare} />
         </motion.div>
 
       </div>
 
-      {/* Edit Employee Dialog */}
-      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Edit Employee</DialogTitle>
-            <DialogDescription>
-              Update employee information
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-6 py-4 max-h-[70vh] overflow-y-auto px-1">
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-900 border-b pb-2">Employment Information</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit_department">Department</Label>
-                  <select
-                    id="edit_department"
-                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                    value={editForm.department_id}
-                    onChange={(e) => setEditForm({...editForm, department_id: e.target.value})}
-                    disabled={isLoadingDepartments}
-                  >
-                    <option value="">Select a department</option>
-                    {fetchedDepartments.map((dept) => (
-                      <option key={dept.id} value={dept.id.toString()}>
-                        {dept.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit_position">Position</Label>
-                  <Input
-                    id="edit_position"
-                    value={editForm.position}
-                    onChange={(e) => setEditForm({...editForm, position: e.target.value})}
-                    placeholder="Position"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit_employment_type">Employment Type</Label>
-                  <select
-                    id="edit_employment_type"
-                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                    value={editForm.employment_type}
-                    onChange={(e) => setEditForm({...editForm, employment_type: e.target.value})}
-                  >
-                    <option value="Full-Time">Full-Time</option>
-                    <option value="Part-Time">Part-Time</option>
-                    <option value="Contract">Contract</option>
-                    <option value="Internship">Internship</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit_work_model">Work Model</Label>
-                  <select
-                    id="edit_work_model"
-                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                    value={editForm.work_model}
-                    onChange={(e) => setEditForm({...editForm, work_model: e.target.value})}
-                  >
-                    <option value="" disabled>Select work model</option>
-                    {WORK_MODEL_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit_salary">Salary</Label>
-                  <Input
-                    id="edit_salary"
-                    type="number"
-                    value={editForm.salary}
-                    onChange={(e) => setEditForm({...editForm, salary: e.target.value})}
-                    placeholder="Salary"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit_status">Status</Label>
-                  <select
-                    id="edit_status"
-                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                    value={editForm.status}
-                    onChange={(e) => setEditForm({...editForm, status: e.target.value as 'Active' | 'Inactive' | 'On Leave' | 'Terminated'})}
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                    <option value="On Leave">On Leave</option>
-                    <option value="Terminated">Terminated</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-900 border-b pb-2">Personal Information</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit_gender">Gender</Label>
-                  <select
-                    id="edit_gender"
-                    className="w-full px-3 py-2 border border-input rounded-md bg-background"
-                    value={editForm.gender}
-                    onChange={(e) => setEditForm({...editForm, gender: e.target.value})}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit_address">Address</Label>
-                  <Input
-                    id="edit_address"
-                    value={editForm.address}
-                    onChange={(e) => setEditForm({...editForm, address: e.target.value})}
-                    placeholder="Address"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-900 border-b pb-2">Social Media</h3>
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit_linkedin">LinkedIn</Label>
-                  <Input
-                    id="edit_linkedin"
-                    value={editForm.linkedin_url}
-                    onChange={(e) => setEditForm({...editForm, linkedin_url: e.target.value})}
-                    placeholder="LinkedIn URL"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit_twitter">Twitter</Label>
-                  <Input
-                    id="edit_twitter"
-                    value={editForm.twitter_url}
-                    onChange={(e) => setEditForm({...editForm, twitter_url: e.target.value})}
-                    placeholder="Twitter URL"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit_instagram">Instagram</Label>
-                  <Input
-                    id="edit_instagram"
-                    value={editForm.instagram_url}
-                    onChange={(e) => setEditForm({...editForm, instagram_url: e.target.value})}
-                    placeholder="Instagram URL"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleEditEmployee} disabled={isLoading}>
-              {isLoading ? 'Updating...' : 'Update Employee'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <EditEmployeeDialog
+        open={showEditDialog}
+        onOpenChange={setShowEditDialog}
+        employee={selectedEmployee}
+        departments={fetchedDepartments}
+        departmentsLoading={isLoadingDepartments}
+        onSaved={() => dispatch(fetchEmployeeById(employeeId))}
+      />
 
       {/* Delete Employee Confirmation Dialog */}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

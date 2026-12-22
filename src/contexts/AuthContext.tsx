@@ -1,10 +1,12 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthContextType, User, LoginCredentials, SignupCredentials } from '@/types/auth.types';
 import { apiClient } from '@/lib/api';
 import { getDashboardRoute } from '@/lib/dashboard-route';
+import { useAppDispatch } from '@/store/hooks';
+import { clearRunsList, resetRunsQuery } from '@/store/slices/payrollSlice';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -16,8 +18,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
+  const dispatch = useAppDispatch();
 
   const isAuthenticated = !!user;
+
+  const resetRunsState = useCallback(() => {
+    dispatch(resetRunsQuery());
+    dispatch(clearRunsList());
+  }, [dispatch]);
 
   // Restore the session from the HttpOnly cookies. /auth/me renews an
   // expired access token on its own (see apiClient.request).
@@ -41,13 +49,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Session could not be renewed mid-use: sign out locally. AuthGuard then
     // sends protected pages to /login.
-    const unsubscribe = apiClient.onSessionExpired(() => setUser(null));
+    const unsubscribe = apiClient.onSessionExpired(() => {
+      setUser(null);
+      resetRunsState();
+    });
 
     return () => {
       cancelled = true;
       unsubscribe();
     };
-  }, []);
+  }, [resetRunsState]);
 
   const login = async (credentials: LoginCredentials): Promise<void> => {
     try {
@@ -78,33 +89,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  /**
+   * Creates the account without signing in. Every new organization starts as
+   * pending and the API refuses its users until a super admin approves it.
+   */
   const signup = async (credentials: SignupCredentials): Promise<void> => {
     try {
       setIsLoading(true);
-      const response = await apiClient.signup(credentials);
-      
-      
-      if (response.data && response.data.user) {
-        const userData = response.data.user;
-        
-        if (!userData.role) {
-          console.error('User role is missing:', userData);
-          throw new Error('User role is missing from backend response');
-        }
-        
-        setUser(userData);
-        const dashboardRoute = getDashboardRoute(userData.role);
-        router.push(dashboardRoute);
-      } else {
-        console.error('Invalid response structure:', response);
-        throw new Error(response.message || 'Signup failed - invalid response');
-      }
+      await apiClient.signup(credentials);
+      // The API still sets session cookies on signup. They are useless until
+      // approval and would make every later page load fail with a 401.
+      await apiClient.logout();
+      setUser(null);
+      resetRunsState();
     } catch (error) {
       console.error('Signup error:', error);
       throw error;
     } finally {
       setIsLoading(false);
     }
+  };
+
+  /**
+   * Drops everything the service worker cached, so the next person on a shared
+   * device cannot read this user's pages offline. Best effort: never blocks logout.
+   */
+  const clearCacheStorage = (): void => {
+    if (typeof window === 'undefined' || !('caches' in window)) return;
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .catch(() => undefined);
   };
 
   const logout = async (): Promise<void> => {
@@ -117,6 +132,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       // Clear local state
       setUser(null);
+      resetRunsState();
+      clearCacheStorage();
       router.push('/login');
     }
   };

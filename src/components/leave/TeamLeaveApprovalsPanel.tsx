@@ -55,6 +55,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
 import type { HrLeaveRequestRow } from "@/types/leave.types";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { apiClient } from "@/lib/api";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
@@ -63,6 +64,7 @@ import { showDepartmentHead } from "@/lib/leaveStages";
 import { DepartmentHeadStageBadge, ManagerStageBadge } from "@/components/leave/LeaveStageBadges";
 
 export function TeamLeaveApprovalsPanel({ refreshSignal = 0, onDecided }: { refreshSignal?: number; onDecided?: () => void }) {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((s) => s.leave.leaveTypes) ?? [];
@@ -212,6 +214,7 @@ export function TeamLeaveApprovalsPanel({ refreshSignal = 0, onDecided }: { refr
 
   const handleCancel = async (request: HrLeaveRequestRow) => {
     if (request.statusRaw !== "pending") return;
+    if (!(await confirm({ title: `Cancel the leave request from ${request.name}?`, description: "This cannot be undone.", confirmLabel: "Cancel request", cancelLabel: "Keep request" }))) return;
     try {
       setActionLoading(true);
       await apiClient.cancelLeave(request.id);
@@ -379,7 +382,7 @@ export function TeamLeaveApprovalsPanel({ refreshSignal = 0, onDecided }: { refr
                           <DepartmentHeadStageBadge request={request} variant="teamChip" />
                           <Badge
                             variant="outline"
-                            className={`text-[10px] px-1.5 py-0 ${
+                            className={`text-[12px] px-1.5 py-0 ${
                               request.approvedByHr
                                 ? "border-green-500 text-green-700 bg-green-50"
                                 : "border-gray-300 text-gray-500 bg-gray-50"

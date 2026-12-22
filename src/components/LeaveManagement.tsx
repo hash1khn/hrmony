@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ const LeaveManagement = () => {
   const [processingIds, setProcessingIds] = useState<Set<number>>(new Set());
 
   // Fetch pending leave requests using the existing hook
-  const { rows: pendingLeaves, isLoading, error, refetch } = useHrLeaves({
+  const { rows: pendingLeaves, pagination, isLoading, error, refetch } = useHrLeaves({
     status: "pending",
     limit: 10,
     page: 1,
@@ -124,18 +125,20 @@ const LeaveManagement = () => {
                             size="sm"
                             className="bg-[hsl(var(--theme-primary))] hover:bg-[hsl(var(--theme-secondary))] text-xs px-2 py-1 h-6"
                             disabled={isProcessing}
+                            aria-label={`Approve leave for ${leave.name}`}
                             onClick={() => handleAction(leave.id, "approved")}
                           >
-                            <CheckCircle className="w-3 h-3" />
+                            <CheckCircle className="w-3 h-3" aria-hidden="true" />
                           </Button>
                           <Button
                             size="sm"
                             variant="destructive"
                             className="text-xs px-2 py-1 h-6"
                             disabled={isProcessing}
+                            aria-label={`Reject leave for ${leave.name}`}
                             onClick={() => handleAction(leave.id, "rejected")}
                           >
-                            <XCircle className="w-3 h-3" />
+                            <XCircle className="w-3 h-3" aria-hidden="true" />
                           </Button>
                         </div>
                       </div>
@@ -144,8 +147,10 @@ const LeaveManagement = () => {
                 );
               })}
               <div className="text-center pt-2">
-                <Button variant="outline" size="sm" className="text-xs">
-                  View All ({pendingLeaves.length})
+                <Button asChild variant="outline" size="sm" className="text-xs">
+                  <Link href="/hr-manager/leave-requests?tab=team-requests&status=Pending">
+                    View All ({pagination?.total ?? pendingLeaves.length})
+                  </Link>
                 </Button>
               </div>
             </div>

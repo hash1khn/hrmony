@@ -45,20 +45,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchTaxSlabs,
-  createTaxSlab as createTaxSlabThunk,
-  updateTaxSlab as updateTaxSlabThunk,
   deleteTaxSlab as deleteTaxSlabThunk,
   type TaxSlab,
-  type CreateTaxSlabDto,
-  type UpdateTaxSlabDto,
 } from '@/store/slices/organizationSlice';
+import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
 import {
   fetchEmployeeBonuses,
   createBonus as createBonusThunk,
@@ -70,12 +67,17 @@ import {
   revokeEmployeeAllowance as revokeAllowanceThunk,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from "@/lib/api";
+import { formatLoanEnd } from "@/lib/loan-end";
+import { fmtPKR } from "@/lib/format-pkr";
+import { toErrorMessage } from "@/lib/utils";
+import { PenaltyAssignmentsCard } from "@/components/payroll/PenaltyAssignmentsCard";
 import { PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type {
   OrgPayrollSettings,
   Allowance,
   CreateAllowanceDto,
+  UpdateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
   Bonus,
@@ -85,6 +87,9 @@ import type {
   EmployeeAllowance,
 } from "@/types/payroll.types";
 import type { Employee } from "@/types/employee.types";
+import { PayComponentModal } from "@/components/payroll/PayComponentModal";
+import { SalaryStructuresCard } from "@/components/payroll/SalaryStructuresCard";
+import { componentValueLabel, CUSTOM_AMOUNT_HINT, DEDUCTION_SUFFIX } from "@/lib/pay-components";
 
 // ─── overlap detection ────────────────────────────────────────────────────────
 function hasOverlap(slabs: TaxSlab[]): boolean {
@@ -110,139 +115,6 @@ function fixedAmountJumps(slabs: TaxSlab[]): { id: number; min: number; fixed: n
     const fixed = Number(slab.fixed_amount ?? 0);
     return Math.abs(expected - fixed) >= 0.01 ? [{ id: slab.id, min, fixed, expected }] : [];
   });
-}
-
-const fmtPKR = (n: number) => new Intl.NumberFormat("en-PK").format(n);
-
-// ─── Tax Slab Modal ───────────────────────────────────────────────────────────
-interface TaxSlabModalProps {
-  open: boolean;
-  editing: TaxSlab | null;
-  onSave: (data: CreateTaxSlabDto | UpdateTaxSlabDto) => Promise<void>;
-  onClose: () => void;
-  isSaving: boolean;
-}
-
-function TaxSlabModal({ open, editing, onSave, onClose, isSaving }: TaxSlabModalProps) {
-  const [minIncome, setMinIncome] = useState(editing ? String(editing.min_income) : "");
-  const [maxIncome, setMaxIncome] = useState(editing?.max_income != null ? String(editing.max_income) : "");
-  const [taxRate, setTaxRate] = useState(editing ? String(editing.tax_rate) : "");
-  const [fixedAmount, setFixedAmount] = useState(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
-
-  React.useEffect(() => {
-    setMinIncome(editing ? String(editing.min_income) : "");
-    setMaxIncome(editing?.max_income != null ? String(editing.max_income) : "");
-    setTaxRate(editing ? String(editing.tax_rate) : "");
-    setFixedAmount(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
-  }, [editing, open]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await onSave({
-      min_income: Number(minIncome),
-      tax_rate: Number(taxRate),
-      ...(fixedAmount.trim() !== "" ? { fixed_amount: Number(fixedAmount) } : {}),
-      ...(maxIncome.trim() !== "" ? { max_income: Number(maxIncome) } : {}),
-    });
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{editing ? "Edit Tax Slab" : "Add Tax Slab"}</DialogTitle>
-          <DialogDescription>Configure an income tax bracket for payroll calculation.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="min-income">Min Income (PKR) *</Label>
-            <Input id="min-income" type="number" min={0} step="1" placeholder="e.g. 600000" value={minIncome} onChange={(e) => setMinIncome(e.target.value)} required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="max-income">Max Income (PKR)</Label>
-            <Input id="max-income" type="number" min={0} step="1" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={(e) => setMaxIncome(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="fixed-amount">Fixed Amount (PKR)</Label>
-            <Input id="fixed-amount" type="number" min={0} max={9999999999.99} step="0.01" placeholder={editing ? "Blank = keep current" : "Blank = carry on from the slab below"} value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tax-rate">Tax Rate (%) *</Label>
-            <div className="relative">
-              <Input id="tax-rate" type="number" min={0} max={100} step="0.01" placeholder="e.g. 5" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="pr-8" required />
-              <Percent className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">Annual tax = fixed amount + tax rate on income above Min Income. Start each slab at the previous slab&apos;s Max Income. When adding a slab, leave Fixed Amount blank to carry on from the slab below.</p>
-          <DialogFooter className="pt-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>Cancel</Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {editing ? "Save Changes" : "Add Slab"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ─── Allowance Modal ──────────────────────────────────────────────────────────
-interface AllowanceModalProps {
-  open: boolean;
-  editing: Allowance | null;
-  onSave: (data: CreateAllowanceDto) => Promise<void>;
-  onClose: () => void;
-  isSaving: boolean;
-}
-
-function AllowanceModal({ open, editing, onSave, onClose, isSaving }: AllowanceModalProps) {
-  const [name, setName] = useState(editing?.name ?? "");
-  const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
-  const [isTaxable, setIsTaxable] = useState(editing?.is_taxable ?? false);
-
-  React.useEffect(() => {
-    setName(editing?.name ?? "");
-    setAmount(editing ? String(editing.amount) : "");
-    setIsTaxable(editing?.is_taxable ?? false);
-  }, [editing, open]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await onSave({ name, amount: Number(amount), is_taxable: isTaxable });
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{editing ? "Edit Allowance" : "Add Allowance"}</DialogTitle>
-          <DialogDescription>Define a recurring earning component for payrolls.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="allowance-name">Name *</Label>
-            <Input id="allowance-name" placeholder="e.g. Transport Allowance" value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="allowance-amount">Amount (PKR) *</Label>
-            <Input id="allowance-amount" type="number" min={0} step="1" placeholder="e.g. 5000" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-          </div>
-          <div className="flex items-center gap-3 pt-1">
-            <Checkbox id="is-taxable" checked={isTaxable} onCheckedChange={(v) => setIsTaxable(!!v)} />
-            <Label htmlFor="is-taxable" className="cursor-pointer">Taxable allowance</Label>
-          </div>
-          <DialogFooter className="pt-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>Cancel</Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {editing ? "Save Changes" : "Add Allowance"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
 }
 
 // ─── Loan Modal ───────────────────────────────────────────────────────────────
@@ -357,6 +229,7 @@ function LoanStatusBadge({ status }: { status: EmployeeLoan["status"] }) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function PayrollSettingsPage() {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
 
@@ -369,7 +242,6 @@ export default function PayrollSettingsPage() {
   }, [dispatch]);
   const [taxModalOpen, setTaxModalOpen] = useState(false);
   const [editingSlab, setEditingSlab] = useState<TaxSlab | null>(null);
-  const [taxSaving, setTaxSaving] = useState(false);
   const [deletingTaxId, setDeletingTaxId] = useState<number | null>(null);
   const overlap = useMemo(() => hasOverlap(taxSlabs), [taxSlabs]);
   const jumps = fixedAmountJumps(taxSlabs);
@@ -382,6 +254,8 @@ export default function PayrollSettingsPage() {
   // ── Allowances ─────────────────────────────────────────────────────────────
   const [allowances, setAllowances] = useState<Allowance[]>([]);
   const [allowancesLoading, setAllowancesLoading] = useState(false);
+  const [allowancesFailed, setAllowancesFailed] = useState(false);
+  const [allowancesTotal, setAllowancesTotal] = useState(0);
   const [allowanceModalOpen, setAllowanceModalOpen] = useState(false);
   const [editingAllowance, setEditingAllowance] = useState<Allowance | null>(null);
   const [allowanceSaving, setAllowanceSaving] = useState(false);
@@ -420,7 +294,7 @@ export default function PayrollSettingsPage() {
   const employeeAllowances = useAppSelector((state) => state.payroll.employeeAllowances);
   const defaultAmountFor = (allowanceId: number) => {
     const allowance = allowances.find((a) => a.id === allowanceId);
-    return allowance ? fmtPKR(Number(allowance.amount)) : '—';
+    return allowance ? componentValueLabel(allowance) : '-';
   };
   const isAssignmentActive = (ea: EmployeeAllowance) =>
     !ea.effective_to || new Date(ea.effective_to) > new Date();
@@ -444,9 +318,12 @@ export default function PayrollSettingsPage() {
         .catch(() => {})
         .finally(() => setSettingsLoading(false)),
 
-      apiClient.getOrgAllowances()
-        .then((r) => setAllowances(r?.data?.items ?? []))
-        .catch(() => {})
+      apiClient.getOrgAllowances({ limit: 100 })
+        .then((r) => {
+          setAllowances(r?.data?.items ?? []);
+          setAllowancesTotal(r?.data?.pagination?.total ?? 0);
+        })
+        .catch(() => setAllowancesFailed(true))
         .finally(() => setAllowancesLoading(false)),
 
       apiClient.getLoans()
@@ -495,27 +372,8 @@ export default function PayrollSettingsPage() {
   };
 
   // ── Tax slab handlers ──────────────────────────────────────────────────────
-  const handleTaxSave = async (data: CreateTaxSlabDto | UpdateTaxSlabDto) => {
-    try {
-      setTaxSaving(true);
-      if (editingSlab) {
-        const result = await dispatch(updateTaxSlabThunk({ id: editingSlab.id, data: data as UpdateTaxSlabDto }));
-        if (updateTaxSlabThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: "Tax slab updated." });
-      } else {
-        const result = await dispatch(createTaxSlabThunk(data as CreateTaxSlabDto));
-        if (createTaxSlabThunk.rejected.match(result)) throw new Error(result.payload as string);
-        toast({ title: "Tax slab added." });
-      }
-      setTaxModalOpen(false);
-    } catch {
-      toast({ title: "Error", description: "Failed to save tax slab.", variant: "destructive" });
-    } finally {
-      setTaxSaving(false);
-    }
-  };
-
   const handleDeleteTax = async (id: number) => {
+    if (!(await confirm({ title: "Delete this tax slab?", description: "Tax in future payroll calculations may change. This cannot be undone.", confirmLabel: "Delete tax slab" }))) return;
     try {
       setDeletingTaxId(id);
       const result = await dispatch(deleteTaxSlabThunk(id));
@@ -529,34 +387,45 @@ export default function PayrollSettingsPage() {
   };
 
   // ── Allowance handlers ─────────────────────────────────────────────────────
-  const handleAllowanceSave = async (data: CreateAllowanceDto) => {
+  const handleAllowanceSave = async (data: CreateAllowanceDto | UpdateAllowanceDto) => {
     try {
       setAllowanceSaving(true);
       if (editingAllowance) {
-        const r = await apiClient.updateAllowance(editingAllowance.id, data);
+        const update: UpdateAllowanceDto = {
+          name: data.name,
+          amount: data.amount,
+          percentage: data.percentage,
+          is_taxable: data.is_taxable,
+        };
+        const r = await apiClient.updateAllowance(editingAllowance.id, update);
         if (r?.data) setAllowances((prev) => prev.map((a) => (a.id === editingAllowance.id ? r.data! : a)));
-        toast({ title: "Allowance updated." });
+        toast({ title: "Pay component updated." });
       } else {
         const r = await apiClient.createAllowance(data);
-        if (r?.data) setAllowances((prev) => [...prev, r.data!]);
-        toast({ title: "Allowance added." });
+        if (r?.data) {
+          setAllowances((prev) => [...prev, r.data!]);
+          setAllowancesTotal((prev) => prev + 1);
+        }
+        toast({ title: "Pay component added." });
       }
       setAllowanceModalOpen(false);
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to save allowance.", variant: "destructive" });
+      toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to save pay component.", variant: "destructive" });
     } finally {
       setAllowanceSaving(false);
     }
   };
 
   const handleDeleteAllowance = async (id: number) => {
+    if (!(await confirm({ title: "Delete this pay component?", description: "This cannot be undone.", confirmLabel: "Delete component" }))) return;
     try {
       setDeletingAllowanceId(id);
       await apiClient.deleteAllowance(id);
       setAllowances((prev) => prev.filter((a) => a.id !== id));
-      toast({ title: "Allowance deleted." });
+      setAllowancesTotal((prev) => Math.max(0, prev - 1));
+      toast({ title: "Pay component deleted." });
     } catch (err: unknown) {
-      toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to delete allowance.", variant: "destructive" });
+      toast({ title: "Error", description: err instanceof Error ? err.message : "Failed to delete pay component.", variant: "destructive" });
     } finally {
       setDeletingAllowanceId(null);
     }
@@ -578,6 +447,7 @@ export default function PayrollSettingsPage() {
   };
 
   const handleCancelLoan = async (id: number) => {
+    if (!(await confirm({ title: "Cancel this loan?", description: "This cannot be undone.", confirmLabel: "Cancel loan", cancelLabel: "Keep loan" }))) return;
     try {
       setCancellingLoanId(id);
       await apiClient.cancelLoan(id);
@@ -620,10 +490,13 @@ export default function PayrollSettingsPage() {
   };
 
   const handleDeleteBonus = async (id: number) => {
+    if (!(await confirm({ title: "Delete this bonus?", description: "This cannot be undone.", confirmLabel: "Delete bonus" }))) return;
     try {
       setDeletingBonusId(id);
-      await dispatch(deleteBonusThunk(id));
+      await dispatch(deleteBonusThunk(id)).unwrap();
       toast({ title: "Bonus deleted." });
+    } catch (err: unknown) {
+      toast({ title: "Error", description: toErrorMessage(err, "Failed to delete bonus."), variant: "destructive" });
     } finally {
       setDeletingBonusId(null);
     }
@@ -686,10 +559,13 @@ export default function PayrollSettingsPage() {
   };
 
   const handleRevokeAllowance = async (id: number) => {
+    if (!(await confirm({ title: "Revoke this allowance?", description: "The employee stops receiving it.", confirmLabel: "Revoke allowance" }))) return;
     try {
       setRevokingId(id);
-      await dispatch(revokeAllowanceThunk(id));
+      await dispatch(revokeAllowanceThunk(id)).unwrap();
       toast({ title: "Allowance revoked." });
+    } catch (err: unknown) {
+      toast({ title: "Error", description: toErrorMessage(err, "Failed to revoke allowance."), variant: "destructive" });
     } finally {
       setRevokingId(null);
     }
@@ -821,15 +697,15 @@ export default function PayrollSettingsPage() {
                 <DollarSign className="h-5 w-5 text-blue-600" />
               </div>
               <div>
-                <CardTitle className="text-xl">Allowances Catalog</CardTitle>
-                <CardDescription>Define recurring earning components added to employee payrolls</CardDescription>
+                <CardTitle className="text-xl">Pay Components</CardTitle>
+                <CardDescription>Define recurring earnings and deductions, fixed or as a percentage of basic</CardDescription>
               </div>
             </div>
             <Button
               size="sm"
               onClick={() => { setEditingAllowance(null); setAllowanceModalOpen(true); }}
             >
-              <Plus className="mr-2 h-4 w-4" /> Add Allowance
+              <Plus className="mr-2 h-4 w-4" /> Add Component
             </Button>
           </CardHeader>
           <CardContent>
@@ -837,18 +713,23 @@ export default function PayrollSettingsPage() {
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
+            ) : allowancesFailed ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
+                <p className="font-medium">Could not load pay components.</p>
+              </div>
             ) : allowances.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
                 <DollarSign className="h-10 w-10 mb-3 opacity-30" />
-                <p className="font-medium">No allowances configured</p>
-                <p className="text-sm mt-1">Add allowances here to include them in payroll calculations.</p>
+                <p className="font-medium">No pay components configured</p>
+                <p className="text-sm mt-1">Add pay components here to include them in payroll calculations.</p>
               </div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead className="text-right">Amount (PKR)</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead className="text-right">Value</TableHead>
                     <TableHead>Taxable</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -858,7 +739,8 @@ export default function PayrollSettingsPage() {
                   {allowances.map((a) => (
                     <TableRow key={a.id}>
                       <TableCell className="font-medium">{a.name}</TableCell>
-                      <TableCell className="text-right">{fmtPKR(Number(a.amount))}</TableCell>
+                      <TableCell>{a.kind === "deduction" ? "Deduction" : "Earning"}</TableCell>
+                      <TableCell className="text-right">{componentValueLabel(a)}</TableCell>
                       <TableCell>
                         {a.is_taxable
                           ? <span className="text-amber-600 text-sm font-medium">Yes</span>
@@ -873,13 +755,15 @@ export default function PayrollSettingsPage() {
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost" size="icon" className="h-8 w-8"
+                            aria-label={`Edit ${a.name}`}
                             onClick={() => { setEditingAllowance(a); setAllowanceModalOpen(true); }}
                           >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
                           </Button>
                           <Button
                             variant="ghost" size="icon"
                             className="h-8 w-8 text-destructive hover:text-destructive"
+                            aria-label={`Delete ${a.name}`}
                             onClick={() => handleDeleteAllowance(a.id)}
                             disabled={deletingAllowanceId === a.id}
                           >
@@ -894,9 +778,14 @@ export default function PayrollSettingsPage() {
                 </TableBody>
               </Table>
             )}
+            {allowancesTotal > allowances.length && (
+              <p className="mt-3 text-sm text-muted-foreground">Showing the first 100 pay components.</p>
+            )}
           </CardContent>
         </Card>
       </motion.div>
+
+      <SalaryStructuresCard allowances={allowances} employees={employees} />
 
       {/* ── Section 2: Tax Slabs ─────────────────────────────────────────── */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.4 }}>
@@ -972,13 +861,15 @@ export default function PayrollSettingsPage() {
                           <div className="flex items-center justify-end gap-2">
                             <Button
                               variant="ghost" size="icon" className="h-8 w-8"
+                              aria-label={`Edit tax slab from ${Number(slab.min_income).toLocaleString()}`}
                               onClick={() => { setEditingSlab(slab); setTaxModalOpen(true); }}
                             >
-                              <Pencil className="h-4 w-4" />
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
                             </Button>
                             <Button
                               variant="ghost" size="icon"
                               className="h-8 w-8 text-destructive hover:text-destructive"
+                              aria-label={`Delete tax slab from ${Number(slab.min_income).toLocaleString()}`}
                               onClick={() => handleDeleteTax(slab.id)}
                               disabled={deletingTaxId === slab.id}
                             >
@@ -1052,6 +943,7 @@ export default function PayrollSettingsPage() {
                     <TableHead className="text-right">Total (PKR)</TableHead>
                     <TableHead className="text-right">Remaining (PKR)</TableHead>
                     <TableHead className="text-right">Monthly (PKR)</TableHead>
+                    <TableHead>Expected end</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -1066,12 +958,14 @@ export default function PayrollSettingsPage() {
                       <TableCell className="text-right">{fmtPKR(Number(loan.total_amount))}</TableCell>
                       <TableCell className="text-right">{fmtPKR(Number(loan.remaining_amount))}</TableCell>
                       <TableCell className="text-right">{fmtPKR(Number(loan.monthly_deduction))}</TableCell>
+                      <TableCell>{formatLoanEnd(loan)}</TableCell>
                       <TableCell><LoanStatusBadge status={loan.status} /></TableCell>
                       <TableCell className="text-right">
                         {loan.status === "active" && (
                           <Button
                             variant="ghost" size="icon"
                             className="h-8 w-8 text-destructive hover:text-destructive"
+                            aria-label={`Cancel ${loan.loan_type} loan for ${loan.employeeName ?? `employee #${loan.employee_id}`}`}
                             onClick={() => handleCancelLoan(loan.id)}
                             disabled={cancellingLoanId === loan.id}
                             title="Cancel loan"
@@ -1118,12 +1012,15 @@ export default function PayrollSettingsPage() {
                     <Label>Allowance</Label>
                     <Select value={assignAllowanceId} onValueChange={setAssignAllowanceId}>
                       <SelectTrigger><SelectValue placeholder="Select allowance" /></SelectTrigger>
-                      <SelectContent>{allowances.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}</SelectContent>
+                      <SelectContent>{allowances.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name} ({componentValueLabel(a)}){a.kind === "deduction" ? DEDUCTION_SUFFIX : ""}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="w-36 space-y-2">
                     <Label>Custom Amount (PKR)</Label>
                     <Input type="number" placeholder="Leave blank = default" value={assignCustomAmount} onChange={(e) => setAssignCustomAmount(e.target.value)} />
+                    {allowances.find((a) => String(a.id) === assignAllowanceId)?.percentage != null && (
+                      <p className="text-xs text-muted-foreground">{CUSTOM_AMOUNT_HINT}</p>
+                    )}
                   </div>
                   <Button onClick={handleAssignAllowance} disabled={assigning || !assignAllowanceId}>
                     {assigning ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
@@ -1139,7 +1036,7 @@ export default function PayrollSettingsPage() {
                 <p className="text-sm text-muted-foreground text-center py-6">No allowances assigned to this employee.</p>
               ) : (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Allowance</TableHead><TableHead className="text-right">Default (PKR)</TableHead><TableHead className="text-right">Custom (PKR)</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Allowance</TableHead><TableHead className="text-right">Default</TableHead><TableHead className="text-right">Custom (PKR)</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {employeeAllowances.map((ea) => (
                       <TableRow key={ea.id}>
@@ -1148,7 +1045,7 @@ export default function PayrollSettingsPage() {
                         <TableCell className="text-right">{ea.amount != null ? fmtPKR(Number(ea.amount)) : <span className="text-muted-foreground italic text-sm">default</span>}</TableCell>
                         <TableCell><Badge variant={isAssignmentActive(ea) ? "default" : "secondary"}>{isAssignmentActive(ea) ? "Active" : "Ended"}</Badge></TableCell>
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleRevokeAllowance(ea.id)} disabled={revokingId === ea.id}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Revoke ${ea.allowance?.name ?? "allowance"}`} onClick={() => handleRevokeAllowance(ea.id)} disabled={revokingId === ea.id}>
                             {revokingId === ea.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
                           </Button>
                         </TableCell>
@@ -1160,6 +1057,10 @@ export default function PayrollSettingsPage() {
             )}
           </CardContent>
         </Card>
+      </motion.div>
+
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22, duration: 0.4 }}>
+        <PenaltyAssignmentsCard employees={employees} />
       </motion.div>
 
       {/* ── Section 5: Employee Packages ─────────────────────────────────── */}
@@ -1263,7 +1164,7 @@ export default function PayrollSettingsPage() {
                         )}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDeleteBonus(b.id)} disabled={deletingBonusId === b.id}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Delete ${b.bonus_type} bonus`} onClick={() => handleDeleteBonus(b.id)} disabled={deletingBonusId === b.id}>
                           {deletingBonusId === b.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                         </Button>
                       </TableCell>
@@ -1276,14 +1177,9 @@ export default function PayrollSettingsPage() {
         </Card>
       </motion.div>
 
-      {/* ── Modals ───────────────────────────────────────────────────────── */}      <TaxSlabModal
-        open={taxModalOpen}
-        editing={editingSlab}
-        onSave={handleTaxSave}
-        onClose={() => setTaxModalOpen(false)}
-        isSaving={taxSaving}
-      />
-      <AllowanceModal
+      {/* ── Modals ───────────────────────────────────────────────────────── */}
+      <TaxSlabFormDialog open={taxModalOpen} editing={editingSlab} onOpenChange={setTaxModalOpen} />
+      <PayComponentModal
         open={allowanceModalOpen}
         editing={editingAllowance}
         onSave={handleAllowanceSave}

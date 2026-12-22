@@ -25,6 +25,8 @@ export interface TicketsState {
   filters: TicketQueryDto;
   pagination: TicketPagination;
   assignedPagination: TicketPagination;
+  /** requestId of the latest "My Assigned" fetch; older responses are ignored. */
+  assignedRequestId: string | null;
   myPagination: TicketPagination;
   isLoading: boolean;
   error: string | null;
@@ -50,6 +52,7 @@ const initialState: TicketsState = {
   filters: {},
   pagination: { ...EMPTY_PAGINATION },
   assignedPagination: { ...EMPTY_PAGINATION },
+  assignedRequestId: null,
   myPagination: { ...EMPTY_PAGINATION },
   isLoading: false,
   error: null,
@@ -260,16 +263,20 @@ const ticketsSlice = createSlice({
 
     // fetchMyAssignedTickets
     builder
-      .addCase(fetchMyAssignedTickets.pending, (state) => {
+      .addCase(fetchMyAssignedTickets.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.assignedRequestId = action.meta.requestId;
       })
       .addCase(fetchMyAssignedTickets.fulfilled, (state, action) => {
+        // A filter change can fire two fetches (old page, then page 1); keep only the latest.
+        if (action.meta.requestId !== state.assignedRequestId) return;
         state.isLoading = false;
         state.assignedTickets = action.payload.items;
         state.assignedPagination = action.payload.pagination;
       })
       .addCase(fetchMyAssignedTickets.rejected, (state, action) => {
+        if (action.meta.requestId !== state.assignedRequestId) return;
         state.isLoading = false;
         state.error = action.error.message ?? 'Failed to fetch assigned tickets';
       });

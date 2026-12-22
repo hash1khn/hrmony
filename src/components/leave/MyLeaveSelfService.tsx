@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Plus,
@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   X,
   Send,
-  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +25,9 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/data-states";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -44,6 +46,7 @@ import {
   cancelMyLeave,
   fetchMyLeaveBalances,
 } from "@/store/slices/leaveSlice";
+import { toErrorMessage } from "@/lib/utils";
 import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
 import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
@@ -63,12 +66,23 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
   const myLeaves = useAppSelector((state) => state.leave.myLeaves) ?? [];
   const myLeavesLoading = useAppSelector((state) => state.leave.myLeavesLoading);
+  const myLeavesError = useAppSelector((state) => state.leave.myLeavesError);
+  const myLeavesPagination = useAppSelector((state) => state.leave.myLeavesPagination);
   const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
   const myLeaveBalancesLoading = useAppSelector((state) => state.leave.myLeaveBalancesLoading);
+  const myLeaveBalancesError = useAppSelector((state) => state.leave.myLeaveBalancesError);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("");
-  const [selectedType, setSelectedType] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [selectedType, setSelectedType] = useState("All");
+  const [cancelTarget, setCancelTarget] = useState<{
+    id: number;
+    start_date: string;
+    end_date: string;
+    leave_types?: { name?: string } | null;
+  } | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [showNewRequestModal, setShowNewRequestModal] = useState(false);
   const [newRequest, setNewRequest] = useState({
     leaveTypeId: "",
@@ -78,14 +92,17 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
     halfDaySession: "" as LeaveHalfDaySession | "",
   });
 
-  useEffect(() => {
-    const year = new Date().getFullYear();
-    dispatch(fetchLeaveTypes());
-    dispatch(fetchMyLeaves(undefined));
-    dispatch(fetchMyLeaveBalances(year));
-  }, [dispatch]);
-
   const balanceYear = new Date().getFullYear();
+
+  const refreshMine = useCallback(() => {
+    dispatch(fetchMyLeaves(undefined));
+    dispatch(fetchMyLeaveBalances(balanceYear));
+  }, [dispatch, balanceYear]);
+
+  useEffect(() => {
+    dispatch(fetchLeaveTypes());
+    refreshMine();
+  }, [dispatch, refreshMine]);
 
   const mergedMyLeaveBalances = useMemo(
     () =>
@@ -119,15 +136,14 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       typeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (request.reason ?? "").toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus =
-      !selectedStatus ||
       selectedStatus === "All" ||
       (request.status ?? "").toLowerCase() === selectedStatus.toLowerCase();
-    const matchesType =
-      !selectedType || selectedType === "All" || typeName === selectedType;
+    const matchesType = selectedType === "All" || typeName === selectedType;
     return matchesSearch && matchesStatus && matchesType;
   });
 
   const totalRequests = myLeaves.length;
+  const serverTotal = myLeavesPagination.total;
   const pendingRequests = myLeaves.filter((r: any) => r.status === "pending").length;
 
   const getStatusBadge = (status: string) => {
@@ -215,10 +231,31 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       });
       setShowNewRequestModal(false);
       setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "", halfDaySession: "" });
-      dispatch(fetchMyLeaves(undefined));
-      dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
+      refreshMine();
     } finally {
       setIsSubmittingLeave(false);
+    }
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget || cancellingId !== null) return;
+    const id = cancelTarget.id;
+    setCancellingId(id);
+    setCancelOpen(false);
+    try {
+      const result = await dispatch(cancelMyLeave(id));
+      if (cancelMyLeave.rejected.match(result)) {
+        toast({
+          title: "Error",
+          description: toErrorMessage(result.payload, "Failed to cancel leave"),
+          variant: "destructive",
+        });
+      } else {
+        toast({ title: "Cancelled", description: "Leave request cancelled." });
+      }
+      refreshMine();
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -237,7 +274,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
       <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <CardTitle>{compact ? "My leave (self-service)" : "My leave"}</CardTitle>
+            <CardTitle>My leave</CardTitle>
             <CardDescription className="mt-1 max-w-2xl">
               {subtitle ??
                 "Apply for leave, see your requests, and check remaining days by type. You can cancel pending requests from the list."}
@@ -252,17 +289,23 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
             New request
           </Button>
         </CardHeader>
-        {compact ? (
+        {compact && !(myLeavesError && myLeaveBalancesError) ? (
           <CardContent className="flex flex-wrap gap-4 border-t border-white/20 bg-white/25 pt-4 text-sm text-muted-foreground backdrop-blur-sm">
-            <span>
-              <strong className="text-foreground">{totalRequests}</strong> total
-            </span>
-            <span>
-              <strong className="text-foreground">{pendingRequests}</strong> pending
-            </span>
-            <span>
-              <strong className="text-foreground">{leaveBalance.totalRemaining}</strong> days remaining (all types)
-            </span>
+            {!myLeavesError && (
+              <>
+                <span>
+                  <strong className="text-foreground">{serverTotal}</strong> total
+                </span>
+                <span>
+                  <strong className="text-foreground">{pendingRequests}</strong> pending
+                </span>
+              </>
+            )}
+            {!myLeaveBalancesError && (
+              <span>
+                <strong className="text-foreground">{leaveBalance.totalRemaining}</strong> days remaining (all types)
+              </span>
+            )}
           </CardContent>
         ) : null}
       </Card>
@@ -297,33 +340,42 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
-                  <select
-                    className="w-full rounded-xl border border-white/30 bg-white/50 px-3 py-2 text-sm shadow-sm backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]/25 sm:w-auto"
-                    value={selectedType}
-                    onChange={(e) => setSelectedType(e.target.value)}
-                    disabled={leaveTypesLoading}
-                  >
-                    {leaveTypeOptions.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className="w-full rounded-xl border border-white/30 bg-white/50 px-3 py-2 text-sm shadow-sm backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]/25 sm:w-auto"
-                    value={selectedStatus}
-                    onChange={(e) => setSelectedStatus(e.target.value)}
-                  >
-                    {statuses.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={selectedType} onValueChange={setSelectedType} disabled={leaveTypesLoading}>
+                    <SelectTrigger
+                      aria-label="Filter by leave type"
+                      className="w-full rounded-xl border-white/30 bg-white/50 shadow-sm backdrop-blur-sm sm:w-[180px]"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {leaveTypeOptions.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {type}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                    <SelectTrigger
+                      aria-label="Filter by status"
+                      className="w-full rounded-xl border-white/30 bg-white/50 shadow-sm backdrop-blur-sm sm:w-[180px]"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {statuses.map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {status}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Showing {filteredRequests.length} of {totalRequests} requests
-                </p>
+                {!myLeavesError && (
+                  <p className="text-sm text-muted-foreground">
+                    Showing {filteredRequests.length} of {totalRequests} requests
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -345,14 +397,37 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                   <TableBody>
                     {myLeavesLoading ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                          Loading…
+                        <TableCell colSpan={6}>
+                          <LoadingState label="Loading your leave requests..." />
+                        </TableCell>
+                      </TableRow>
+                    ) : myLeavesError ? (
+                      <TableRow>
+                        <TableCell colSpan={6}>
+                          <ErrorState
+                            title="Could not load your leave requests."
+                            onRetry={() => dispatch(fetchMyLeaves(undefined))}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ) : myLeaves.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6}>
+                          <EmptyState icon={CalendarDays} title="No leave requests yet" description="Use New request to apply." />
                         </TableCell>
                       </TableRow>
                     ) : filteredRequests.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                          No leave requests yet. Use New request to apply.
+                        <TableCell colSpan={6}>
+                          <EmptyState
+                            icon={Search}
+                            title="No requests match your filters"
+                            description={
+                              serverTotal > totalRequests
+                                ? `Filters apply to the ${totalRequests} most recent requests shown.`
+                                : "Change the search, type or status filter."
+                            }
+                          />
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -385,19 +460,12 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={async () => {
-                                  const result = await dispatch(cancelMyLeave(request.id));
-                                  if (cancelMyLeave.rejected.match(result)) {
-                                    toast({
-                                      title: "Error",
-                                      description: "Failed to cancel leave",
-                                      variant: "destructive",
-                                    });
-                                  } else {
-                                    toast({ title: "Cancelled", description: "Leave request cancelled." });
-                                    dispatch(fetchMyLeaves(undefined));
-                                    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
-                                  }
+                                aria-label="Cancel leave request"
+                                title="Cancel leave request"
+                                disabled={cancellingId !== null}
+                                onClick={() => {
+                                  setCancelTarget(request);
+                                  setCancelOpen(true);
                                 }}
                               >
                                 <X className="w-4 h-4" />
@@ -416,15 +484,22 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
 
         <TabsContent value="balance" className="space-y-6">
           {myLeaveBalancesLoading ? (
-            <div className="flex justify-center py-12 text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin" />
-            </div>
+            <LoadingState label="Loading your leave balances..." />
+          ) : myLeaveBalancesError ? (
+            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+              <CardContent>
+                <ErrorState
+                  title="Could not load your leave balances."
+                  onRetry={() => dispatch(fetchMyLeaveBalances(balanceYear))}
+                />
+              </CardContent>
+            </Card>
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
                 {mergedMyLeaveBalances.length === 0 ? (
-                  <div className="sm:col-span-2 xl:col-span-4 text-center py-8 text-muted-foreground">
-                    No leave balance data
+                  <div className="sm:col-span-2 xl:col-span-4">
+                    <EmptyState icon={CalendarDays} title="No leave balances yet" />
                   </div>
                 ) : (
                   mergedMyLeaveBalances.map((b) => (
@@ -483,20 +558,23 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Leave type *</Label>
-              <select
-                className="w-full px-3 py-2 border border-input rounded-md bg-background"
+              <Label htmlFor="selfServiceLeaveType">Leave type *</Label>
+              <Select
                 value={newRequest.leaveTypeId}
-                onChange={(e) => setNewRequest({ ...newRequest, leaveTypeId: e.target.value })}
+                onValueChange={(v) => setNewRequest({ ...newRequest, leaveTypeId: v })}
                 disabled={leaveTypesLoading}
               >
-                <option value="">Select…</option>
-                {leaveTypes.map((lt) => (
-                  <option key={lt.id} value={lt.id}>
-                    {lt.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="selfServiceLeaveType">
+                  <SelectValue placeholder="Select…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {leaveTypes.map((lt) => (
+                    <SelectItem key={lt.id} value={String(lt.id)}>
+                      {lt.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <LeaveDurationSelect
               id="selfServiceLeaveDuration"
@@ -581,6 +659,20 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title="Cancel this leave request?"
+        description={
+          cancelTarget
+            ? `${cancelTarget.leave_types?.name ?? "Leave"}, ${formatDate(cancelTarget.start_date)} to ${formatDate(cancelTarget.end_date)}. This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Cancel request"
+        cancelLabel="Keep request"
+        onConfirm={() => void handleConfirmCancel()}
+      />
     </div>
   );
 }

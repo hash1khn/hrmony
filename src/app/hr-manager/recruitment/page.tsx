@@ -54,7 +54,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTheme } from "@/hooks/useTheme";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useSubmitLock } from "@/hooks/useSubmitLock";
 import {
   fetchJobs,
   createJob,
@@ -79,10 +81,12 @@ import {
   Candidate,
 } from "@/types/job.types";
 import ApplicationStageHistory from "@/components/recruitment/ApplicationStageHistory";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export default function HRManagerRecruitment() {
   const dispatch = useAppDispatch();
   const { themeClasses } = useTheme();
+  const confirm = useConfirm();
   const { toast } = useToast();
 
   // Redux state
@@ -95,12 +99,14 @@ export default function HRManagerRecruitment() {
   const selectedJob = useAppSelector((s) => s.jobs.selectedJob);
 
   // UI state
+  const submitLock = useSubmitLock();
   const [activeTab, setActiveTab] = useState<"jobs" | "candidates">("jobs");
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [candidatePage, setCandidatePage] = useState(1);
   const [candidateDetail, setCandidateDetail] = useState<Candidate | null>(null);
+  const [hireTarget, setHireTarget] = useState<{ jobId: number; applicationId: number } | null>(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -271,6 +277,13 @@ export default function HRManagerRecruitment() {
       });
     }
   };
+
+  const confirmReject = () =>
+    confirm({
+      title: "Reject this candidate?",
+      description: "The candidate is moved to Rejected for this job.",
+      confirmLabel: "Reject candidate",
+    });
 
   const handleStatusChange = async (
     jobId: number,
@@ -777,13 +790,14 @@ export default function HRManagerRecruitment() {
                                   isUpdatingCandidate ||
                                   !c.next_statuses?.includes(APPLICATION_STATUS.REJECTED)
                                 }
-                                onClick={() =>
-                                  handleStatusChange(
+                                onClick={async () => {
+                                  if (!(await confirmReject())) return;
+                                  await handleStatusChange(
                                     selectedJob!.id,
                                     c.id,
                                     APPLICATION_STATUS.REJECTED,
-                                  )
-                                }
+                                  );
+                                }}
                               >
                                 {isRejecting ? (
                                   <RefreshCw className="w-4 h-4 animate-spin text-destructive" />
@@ -887,7 +901,7 @@ export default function HRManagerRecruitment() {
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={isLoading}>
+            <Button onClick={() => submitLock.run(handleCreate)} disabled={submitLock.pending || isLoading}>
               {isLoading ? "Creating..." : "Create Job"}
             </Button>
           </DialogFooter>
@@ -945,7 +959,7 @@ export default function HRManagerRecruitment() {
             <Button variant="outline" onClick={() => setShowEditModal(false)}>
               Cancel
             </Button>
-            <Button onClick={handleEdit} disabled={isLoading}>
+            <Button onClick={() => submitLock.run(handleEdit)} disabled={submitLock.pending || isLoading}>
               {isLoading ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>
@@ -1050,7 +1064,7 @@ export default function HRManagerRecruitment() {
                     </div>
                     <div className="flex-1 min-w-0 z-10">
                       <p className="text-xs font-medium truncate">{f.name}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-[12px] text-muted-foreground">
                         {(f.size / 1024).toFixed(0)} KB · Scanning…
                       </p>
                     </div>
@@ -1121,8 +1135,8 @@ export default function HRManagerRecruitment() {
                         key={i}
                         className="flex items-center gap-2 text-sm bg-muted rounded px-3 py-2"
                       >
-                        <div className="w-6 h-6 rounded flex items-center justify-center bg-primary/10 flex-shrink-0">
-                          <span className="text-[9px] font-bold text-primary uppercase">
+                        <div className="h-8 min-w-[2.5rem] px-1 rounded flex items-center justify-center bg-primary/10 flex-shrink-0">
+                          <span className="text-[12px] font-bold text-primary uppercase">
                             {f.name.split(".").pop()}
                           </span>
                         </div>
@@ -1130,7 +1144,7 @@ export default function HRManagerRecruitment() {
                           <p className="truncate text-xs font-medium">
                             {f.name}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-[12px] text-muted-foreground">
                             {(f.size / 1024).toFixed(0)} KB
                           </p>
                         </div>
@@ -1412,14 +1426,14 @@ export default function HRManagerRecruitment() {
                               className="gap-2"
                               disabled={isUpdatingCandidate}
                               onClick={async () => {
-                                if (
-                                  next === APPLICATION_STATUS.HIRED &&
-                                  !window.confirm(
-                                    "Mark this candidate as hired? This is the final stage and cannot be undone.",
-                                  )
-                                ) {
+                                if (next === APPLICATION_STATUS.HIRED) {
+                                  setHireTarget({
+                                    jobId: candidateDetail.job_id,
+                                    applicationId: candidateDetail.id,
+                                  });
                                   return;
                                 }
+                                if (isReject && !(await confirmReject())) return;
                                 await handleStatusChange(
                                   candidateDetail.job_id,
                                   candidateDetail.id,
@@ -1441,6 +1455,21 @@ export default function HRManagerRecruitment() {
                 </>
               );
             })()}
+          <ConfirmDialog
+            open={hireTarget !== null}
+            onOpenChange={(o) => !o && setHireTarget(null)}
+            title="Mark this candidate as hired?"
+            description="This is the final stage and cannot be undone."
+            confirmLabel="Mark hired"
+            cancelLabel="Cancel"
+            onConfirm={async () => {
+              const t = hireTarget;
+              setHireTarget(null);
+              if (!t) return;
+              await handleStatusChange(t.jobId, t.applicationId, APPLICATION_STATUS.HIRED);
+              setCandidateDetail(null);
+            }}
+          />
         </DialogContent>
       </Dialog>
     </div>

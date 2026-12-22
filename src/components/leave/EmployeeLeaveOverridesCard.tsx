@@ -25,7 +25,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { apiClient, type LeaveOverride } from "@/lib/api";
+import { isWholeNumber } from "@/lib/utils";
 
 type OverrideLeaveType = {
   id: number;
@@ -43,6 +45,7 @@ const isEligibleOverride = (o?: LeaveOverride) => o?.is_eligible !== false;
 const orgDefault = (lt: OverrideLeaveType) => lt.annual_allowance ?? 0;
 
 export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }: Props) {
+  const confirm = useConfirm();
   const { toast } = useToast();
   const [overrides, setOverrides] = useState<LeaveOverride[]>([]);
   const [loading, setLoading] = useState(false);
@@ -101,7 +104,7 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
     const trimmed = allowance.trim();
     let value: number | null = null;
     if (trimmed !== "") {
-      value = /^\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+      value = isWholeNumber(trimmed) ? Number(trimmed) : NaN;
       if (!Number.isInteger(value) || value < 0 || value > 366) {
         toast({
           title: "Invalid entitlement",
@@ -138,6 +141,7 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
   const handleRemove = async (lt: OverrideLeaveType, override: LeaveOverride) => {
     if (employeeId == null) return;
     const actedOn = employeeId;
+    if (!(await confirm({ title: `Remove the ${lt.name} override?`, description: "The employee goes back to the policy entitlement.", confirmLabel: "Remove override" }))) return;
     setRemovingId(override.id);
     try {
       await apiClient.deleteLeaveOverride(override.id);

@@ -69,12 +69,14 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
 import { format } from 'date-fns';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import {
   fetchPayrolls,
   createPayroll as createPayrollThunk,
@@ -91,7 +93,14 @@ import {
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
-import { canCancelRun, isRevertibleStatus, mapToPayslipViewModel, revertLabel } from '@/lib/payroll-mapper';
+import {
+  PayrollRunsFilters,
+  PayrollRunsListMessage,
+  PayrollRunsPager,
+  hasRunsListMessage,
+  usePayrollRunsList,
+} from '@/components/payroll/PayrollRunsListControls';
+import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, mapToPayslipViewModel, revertLabel, runConfirmation } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
@@ -102,8 +111,8 @@ export default function AdminPayroll() {
   const dispatch = useAppDispatch();
   const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
   const isLoading = useAppSelector((state) => state.payroll.isLoading);
-  const payrollRuns = useAppSelector((state) => state.payroll.runs) ?? [];
-  const runsLoading = useAppSelector((state) => state.payroll.runsLoading);
+  const runsList = usePayrollRunsList();
+  const { runs: payrollRuns, loading: runsLoading } = runsList;
 
   const employees = useAppSelector((state) => state.employees.employees) ?? [];
 
@@ -143,9 +152,11 @@ export default function AdminPayroll() {
   const [showPayrollModal, setShowPayrollModal] = useState(false);
   const [selectedPayroll, setSelectedPayroll] = useState<Payroll | null>(null);
   const [showProcessPayrollModal, setShowProcessPayrollModal] = useState(false);
+  const confirm = useConfirm();
   const { toast } = useToast();
 
   // Process Payroll Form State (aligned with schema)
+  const submitLock = useSubmitLock();
   const [processPayrollForm, setProcessPayrollForm] = useState({
     employee_id: "",
     period_year: String(new Date().getFullYear()),
@@ -332,7 +343,7 @@ export default function AdminPayroll() {
         ...(processPayrollForm.notes ? { notes: processPayrollForm.notes } : {}),
         status: processPayrollForm.status,
       };
-      await dispatch(createPayrollThunk(dto));
+      await dispatch(createPayrollThunk(dto)).unwrap();
       toast({
         title: "Payroll Processed",
         description: `Payroll created successfully.`,
@@ -354,10 +365,10 @@ export default function AdminPayroll() {
       setCalcWarnings([]);
       setFormErrors({});
       setShowProcessPayrollModal(false);
-    } catch {
+    } catch (err: unknown) {
       toast({
         title: "Error",
-        description: "Failed to process payroll. Please try again.",
+        description: toErrorMessage(err, "Failed to process payroll. Please try again."),
         variant: "destructive",
       });
     }
@@ -447,6 +458,7 @@ export default function AdminPayroll() {
         );
       }
       toast({ title: 'Payroll run created.', description: `Run for ${['January','February','March','April','May','June','July','August','September','October','November','December'][runForm.month - 1]} ${runForm.year} is now in draft.` });
+      dispatch(fetchPayrollRuns(undefined));
       setShowRunModal(false);
       setRunForm({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
     } catch (err: unknown) {
@@ -454,6 +466,55 @@ export default function AdminPayroll() {
     } finally {
       setRunSaving(false);
     }
+  };
+
+  const payrollOwner = (payroll: Payroll) => payroll.employeeName ?? `employee #${payroll.employee_id}`;
+
+  /** Reports the real outcome of a payroll record change. Resolves to true on success. */
+  const applyPayrollChange = async (change: { unwrap: () => Promise<unknown> }, success: string, failure: string) => {
+    try {
+      await change.unwrap();
+      toast({ title: success });
+      return true;
+    } catch (err: unknown) {
+      toast({ title: 'Error', description: toErrorMessage(err, failure), variant: 'destructive' });
+      return false;
+    }
+  };
+
+  const handleMarkProcessed = async (payroll: Payroll) => {
+    if (!(await confirm({
+      title: `Mark payroll for ${payrollOwner(payroll)} as processed?`,
+      description: `Net salary: ${formatCurrency(payroll.net_salary)}.`,
+      confirmLabel: 'Mark as processed',
+      destructive: false,
+    }))) return;
+    await applyPayrollChange(
+      dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'processed' } })),
+      'Payroll marked as processed.', 'Failed to update payroll.',
+    );
+  };
+
+  const handleMarkPaid = async (payroll: Payroll) => {
+    if (!(await confirm({
+      title: `Mark payroll for ${payrollOwner(payroll)} as paid?`,
+      description: `Net salary: ${formatCurrency(payroll.net_salary)}. Only do this once the salary has been sent.`,
+      confirmLabel: 'Mark as paid',
+      destructive: false,
+    }))) return false;
+    return applyPayrollChange(
+      dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'paid', paid_date: new Date().toISOString().split('T')[0] } })),
+      'Payroll marked as paid.', 'Failed to update payroll.',
+    );
+  };
+
+  const handleDeletePayroll = async (payroll: Payroll) => {
+    if (!(await confirm({
+      title: `Delete payroll for ${payrollOwner(payroll)}?`,
+      description: 'This cannot be undone.',
+      confirmLabel: 'Delete payroll',
+    }))) return;
+    await applyPayrollChange(dispatch(deletePayrollThunk(payroll.id)), 'Payroll deleted.', 'Failed to delete payroll.');
   };
 
   const handleViewPayroll = (payroll: Payroll) => {
@@ -490,9 +551,9 @@ export default function AdminPayroll() {
           <style>
             @media print {
               @page { margin: 1cm; }
-              body { font-family: Arial, sans-serif; }
+              body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; }
             }
-            body { font-family: Arial, sans-serif; padding: 20px; }
+            body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; padding: 20px; }
             h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
             table { width: 100%; border-collapse: collapse; margin-top: 20px; }
             th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
@@ -582,7 +643,7 @@ export default function AdminPayroll() {
           <title>Payroll Report</title>
           <style>
             @page { margin: 1cm; size: A4 landscape; }
-            body { font-family: Arial, sans-serif; padding: 20px; }
+            body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; padding: 20px; }
             h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
             table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 10px; }
             th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
@@ -1073,13 +1134,13 @@ export default function AdminPayroll() {
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {payroll.status === 'pending' && (
-                              <DropdownMenuItem onClick={() => dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'processed' } }))}>
+                              <DropdownMenuItem onClick={() => handleMarkProcessed(payroll)}>
                                 <Clock className="w-4 h-4 mr-2" />
                                 Mark as Processed
                               </DropdownMenuItem>
                             )}
                             {payroll.status === 'processed' && (
-                              <DropdownMenuItem onClick={() => dispatch(updatePayrollThunk({ id: payroll.id, data: { status: 'paid', paid_date: new Date().toISOString().split('T')[0] } }))}>
+                              <DropdownMenuItem onClick={() => handleMarkPaid(payroll)}>
                                 <CheckCircle2 className="w-4 h-4 mr-2" />
                                 Mark as Paid
                               </DropdownMenuItem>
@@ -1096,7 +1157,7 @@ export default function AdminPayroll() {
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className="text-red-600 dark:text-red-400"
-                              onClick={() => dispatch(deletePayrollThunk(payroll.id))}
+                              onClick={() => handleDeletePayroll(payroll)}
                             >
                               <XCircle className="w-4 h-4 mr-2" />
                               Delete
@@ -1127,8 +1188,11 @@ export default function AdminPayroll() {
               <Plus className="w-4 h-4 mr-2" /> Create Payroll Run
             </Button>
           </div>
+          <PayrollRunsFilters list={runsList} />
           {runsLoading && payrollRuns.length === 0 ? (
             <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+          ) : hasRunsListMessage(runsList) ? (
+            <PayrollRunsListMessage list={runsList} />
           ) : payrollRuns.length === 0 ? (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
@@ -1167,7 +1231,7 @@ export default function AdminPayroll() {
                           <TableCell className="text-right">{count}</TableCell>
                           <TableCell>
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${statusColors[run.status] ?? ''}`}>
-                              {run.status.replace('_', ' ')}
+                              {RUN_STATUS_LABELS[run.status]}
                             </span>
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
@@ -1187,12 +1251,12 @@ export default function AdminPayroll() {
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'in_review' && (
-                                  <DropdownMenuItem onClick={() => runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.')}>
+                                  <DropdownMenuItem onClick={async () => { if (await confirm(runConfirmation('release', `${month} ${run.year}`))) runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.'); }}>
                                     <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (
-                                  <DropdownMenuItem onClick={() => runAction(run.id, dispatch(markRunPaid(run.id)), 'Cannot mark as paid', 'Failed to mark run paid.')}>
+                                  <DropdownMenuItem onClick={async () => { if (await confirm(runConfirmation('paid', `${month} ${run.year}`))) runAction(run.id, dispatch(markRunPaid(run.id)), 'Cannot mark as paid', 'Failed to mark run paid.'); }}>
                                     <CreditCard className="mr-2 h-4 w-4 text-blue-600" /> Mark as Paid
                                   </DropdownMenuItem>
                                 )}
@@ -1204,7 +1268,7 @@ export default function AdminPayroll() {
                                 {canCancelRun(run) && (
                                   <>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-destructive" onClick={() => runAction(run.id, dispatch(cancelRun(run.id)), 'Cannot cancel run', 'Failed to cancel run.')}>
+                                    <DropdownMenuItem className="text-destructive" onClick={async () => { if (await confirm(runConfirmation('cancel', `${month} ${run.year}`))) runAction(run.id, dispatch(cancelRun(run.id)), 'Cannot cancel run', 'Failed to cancel run.'); }}>
                                       <XCircle className="mr-2 h-4 w-4" /> Cancel
                                     </DropdownMenuItem>
                                   </>
@@ -1220,6 +1284,7 @@ export default function AdminPayroll() {
               </CardContent>
             </Card>
           )}
+          <PayrollRunsPager list={runsList} />
         </TabsContent>
 
         {/* ── Tab: Settings ────────────────────────────────────────────── */}
@@ -1337,9 +1402,8 @@ export default function AdminPayroll() {
                   {selectedPayroll.status === 'processed' && (
                     <Button
                       className={`flex-1 ${theme.primary}`}
-                      onClick={() => {
-                        dispatch(updatePayrollThunk({ id: selectedPayroll.id, data: { status: 'paid', paid_date: new Date().toISOString().split('T')[0] } }));
-                        setShowPayrollModal(false);
+                      onClick={async () => {
+                        if (await handleMarkPaid(selectedPayroll)) setShowPayrollModal(false);
                       }}
                     >
                       <CreditCard className="w-4 h-4 mr-2" />
@@ -1631,9 +1695,10 @@ export default function AdminPayroll() {
             </Button>
             <Button 
               className={theme.primary} 
-              onClick={handleProcessPayrollSubmit}
+              onClick={() => submitLock.run(handleProcessPayrollSubmit)}
+              disabled={submitLock.pending}
             >
-              Process Payroll
+              {submitLock.pending ? 'Processing...' : 'Process Payroll'}
             </Button>
           </DialogFooter>
         </DialogContent>

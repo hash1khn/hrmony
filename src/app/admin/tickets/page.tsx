@@ -59,6 +59,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
+import { ticketFormError } from '@/lib/ticketForm';
 import {
   fetchTickets,
   fetchMyAssignedTickets,
@@ -106,6 +108,7 @@ export default function AdminTickets() {
   const assignableEmployees = useAppSelector(state => state.employees.employees ?? []);
 
   // UI state
+  const submitLock = useSubmitLock();
   const [activeTab, setActiveTab] = useState<'all' | 'assigned'>('all');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -115,6 +118,11 @@ export default function AdminTickets() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const [filters, setFilters] = useState<TicketQueryDto>({ page: 1, limit: 10 });
+  // "My Assigned" pages separately from "All" (#86): filters.page only drives the All tab.
+  const [assignedPage, setAssignedPage] = useState(1);
+  useEffect(() => {
+    setAssignedPage(1);
+  }, [filters.status, filters.priority, filters.category, filters.search]);
   const [searchTerm, setSearchTerm] = useState('');
 
   const [createForm, setCreateForm] = useState<CreateTicketDto>({
@@ -155,7 +163,7 @@ export default function AdminTickets() {
       dispatch(fetchTickets(filters));
     } else {
       dispatch(fetchMyAssignedTickets({
-        page: 1,
+        page: assignedPage,
         limit: 10,
         status: filters.status,
         priority: filters.priority,
@@ -163,7 +171,7 @@ export default function AdminTickets() {
         search: filters.search,
       }));
     }
-  }, [dispatch, activeTab, filters]);
+  }, [dispatch, activeTab, filters, assignedPage]);
 
   const activePagination = activeTab === 'all' ? pagination : assignedPagination;
 
@@ -171,7 +179,7 @@ export default function AdminTickets() {
     dispatch(fetchTickets(filters));
     if (activeTab === 'assigned') {
       dispatch(fetchMyAssignedTickets({
-        page: 1, limit: 10,
+        page: assignedPage, limit: 10,
         status: filters.status, priority: filters.priority,
         category: filters.category, search: filters.search,
       }));
@@ -180,8 +188,9 @@ export default function AdminTickets() {
 
   // Handlers
   const handleCreateTicket = async () => {
-    if (!createForm.title.trim() || !createForm.category) {
-      toast({ title: "Validation Error", description: "Please fill in all required fields", variant: "destructive" });
+    const formError = ticketFormError(createForm);
+    if (formError) {
+      toast({ title: "Validation Error", description: formError, variant: "destructive" });
       return;
     }
     if (questionAnswers.missingRequired) {
@@ -194,7 +203,7 @@ export default function AdminTickets() {
       questionAnswers.reload();
       return;
     }
-    toast({ title: "Success", description: "Ticket created successfully!" });
+    toast({ title: "Ticket created" });
     setShowCreateModal(false);
     questionAnswers.reset();
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
@@ -223,12 +232,17 @@ export default function AdminTickets() {
 
   const handleUpdateTicket = async () => {
     if (!selectedTicket) return;
+    const formError = ticketFormError(editForm);
+    if (formError) {
+      toast({ title: "Validation Error", description: formError, variant: "destructive" });
+      return;
+    }
     const result = await dispatch(updateTicket({ id: selectedTicket.id, data: editForm }));
     if (updateTicket.rejected.match(result)) {
       toast({ title: "Error", description: result.error.message || "Failed to update ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket updated successfully!" });
+    toast({ title: "Ticket updated" });
     setShowEditModal(false);
     dispatch(setSelectedTicket(null));
     refetchBoth();
@@ -244,7 +258,7 @@ export default function AdminTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to assign ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket assigned successfully!" });
+    toast({ title: "Ticket assigned" });
     setShowAssignModal(false);
     setAssignUserId(null);
     dispatch(setSelectedTicket(null));
@@ -272,7 +286,7 @@ export default function AdminTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to resolve ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket resolved successfully!" });
+    toast({ title: "Ticket resolved" });
     setShowResolveModal(false);
     setResolution('');
     dispatch(setSelectedTicket(null));
@@ -286,7 +300,7 @@ export default function AdminTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to delete ticket.", variant: "destructive" });
       return;
     }
-    toast({ title: "Success", description: "Ticket deleted successfully!" });
+    toast({ title: "Ticket deleted" });
     setShowDeleteModal(false);
     dispatch(setSelectedTicket(null));
     dispatch(fetchTickets(filters));
@@ -595,7 +609,7 @@ export default function AdminTickets() {
                               <Eye className="w-4 h-4" />
                             </Button>
                             {ticket.status === TICKET_STATUS.OPEN && (
-                              <Button variant="ghost" size="sm" onClick={() => handleUpdateStatus(ticket.id, TICKET_STATUS.IN_PROGRESS)}>
+                              <Button variant="ghost" size="sm" disabled={submitLock.pending} onClick={() => submitLock.run(() => handleUpdateStatus(ticket.id, TICKET_STATUS.IN_PROGRESS))}>
                                 <Clock className="w-4 h-4" />
                               </Button>
                             )}
@@ -626,14 +640,14 @@ export default function AdminTickets() {
             <Button
               variant="outline"
               disabled={activePagination.page === 1}
-              onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) - 1 }))}
+              onClick={() => (activeTab === 'assigned' ? setAssignedPage((p) => p - 1) : setFilters(prev => ({ ...prev, page: (prev.page ?? 1) - 1 })))}
             >
               Previous
             </Button>
             <Button
               variant="outline"
               disabled={activePagination.page === activePagination.totalPages}
-              onClick={() => setFilters(prev => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
+              onClick={() => (activeTab === 'assigned' ? setAssignedPage((p) => p + 1) : setFilters(prev => ({ ...prev, page: (prev.page ?? 1) + 1 })))}
             >
               Next
             </Button>
@@ -698,7 +712,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button disabled={isLoading || questionAnswers.status === 'loading'} onClick={handleCreateTicket}>
+            <Button disabled={submitLock.pending || isLoading || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>
@@ -852,7 +866,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditModal(false)}>Cancel</Button>
-            <Button onClick={handleUpdateTicket}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
+            <Button onClick={() => submitLock.run(handleUpdateTicket)} disabled={submitLock.pending}><Send className="w-4 h-4 mr-2" />Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -891,7 +905,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAssignModal(false)}>Cancel</Button>
-            <Button onClick={handleAssignTicket}><UserPlus className="w-4 h-4 mr-2" />Assign</Button>
+            <Button onClick={() => submitLock.run(handleAssignTicket)} disabled={submitLock.pending}><UserPlus className="w-4 h-4 mr-2" />Assign</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -917,7 +931,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowResolveModal(false)}>Cancel</Button>
-            <Button onClick={handleResolveTicket}><CheckCircle2 className="w-4 h-4 mr-2" />Resolve Ticket</Button>
+            <Button onClick={() => submitLock.run(handleResolveTicket)} disabled={submitLock.pending}><CheckCircle2 className="w-4 h-4 mr-2" />Resolve Ticket</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -931,7 +945,7 @@ export default function AdminTickets() {
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDeleteTicket}>
+            <Button variant="destructive" onClick={() => submitLock.run(handleDeleteTicket)} disabled={submitLock.pending}>
               <Trash2 className="w-4 h-4 mr-2" />Delete
             </Button>
           </DialogFooter>
