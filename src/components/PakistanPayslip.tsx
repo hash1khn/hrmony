@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { PayslipViewModel } from '@/types/payroll.types';
+import { formatDateOnlyRange } from '@/lib/dateUtils';
 
 interface PakistanPayslipProps {
   data: PayslipViewModel;
@@ -28,8 +29,7 @@ export default function PakistanPayslip({ data, onDownload }: PakistanPayslipPro
           <div className="text-right">
             <p className="text-lg font-semibold">{data.period}</p>
             <p className="text-blue-200 text-xs mt-0.5">
-              {new Date(data.periodStart).toLocaleDateString()} –{' '}
-              {new Date(data.periodEnd).toLocaleDateString()}
+              {formatDateOnlyRange(data.periodStart, data.periodEnd)}
             </p>
           </div>
         </div>
@@ -48,20 +48,19 @@ export default function PakistanPayslip({ data, onDownload }: PakistanPayslipPro
       </div>
 
       {/* ── Section 3: Attendance Summary ── */}
-      <div className="px-8 py-5 border-b border-gray-200">
-        <SectionHeading title="Attendance Summary" color="blue" />
-        <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-3">
-          <StatCard label="Total Days" value={data.attendanceSummary.totalDays} />
-          <StatCard label="Present" value={data.attendanceSummary.present} color="green" />
-          <StatCard label="Absent" value={data.attendanceSummary.absent} color="red" />
-          <StatCard label="Late" value={data.attendanceSummary.late} color="amber" />
-          <StatCard label="Half Day" value={data.attendanceSummary.halfDay} color="orange" />
-          <StatCard label="On Leave" value={data.attendanceSummary.onLeave} color="purple" />
-          <StatCard label="Paid Half Days" value={data.attendanceSummary.paidHalfDays} color="teal" />
-          <StatCard label="Paid Leaves" value={data.attendanceSummary.paidLeaves} color="green" />
-          <StatCard label="Unpaid Leaves" value={data.attendanceSummary.unpaidLeaves} color="red" />
+      {data.attendanceSummary && (
+        <div className="px-8 py-5 border-b border-gray-200">
+          <SectionHeading title="Attendance Summary" color="blue" />
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-3 mt-3">
+            <StatCard label="Total Days" value={data.attendanceSummary.totalDays} />
+            <StatCard label="Present" value={data.attendanceSummary.present} color="green" />
+            <StatCard label="Absent" value={data.attendanceSummary.absent} color="red" />
+            <StatCard label="Late" value={data.attendanceSummary.late} color="amber" />
+            <StatCard label="Half Day" value={data.attendanceSummary.halfDay} color="orange" />
+            <StatCard label="On Leave" value={data.attendanceSummary.onLeave} color="purple" />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── Section 4: Leave Balance ── */}
       {data.leaveBalances.length > 0 && (
