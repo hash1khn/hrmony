@@ -133,3 +133,15 @@ export interface HrLeaveRequestRow {
   approvedByHr: boolean;
 }
 
+export interface LeaveReportQuery {
+  year?: number;
+  month?: number;
+  department_id?: number;
+  employee_id?: number;
+  leave_type_id?: number;
+  /** YYYY-MM-DD; from and to together take precedence over year and month. */
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}

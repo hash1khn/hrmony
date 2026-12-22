@@ -46,6 +46,7 @@ import {
   UpdateLeavePolicyDto,
   LeaveListQueryParams,
   LeaveListPaginationMeta,
+  LeaveReportQuery,
 } from "@/types/leave.types";
 import {
   Employee,
@@ -2086,16 +2087,7 @@ export class ApiClient {
   }
 
   // ── Leave Report ────────────────────────────────────────────
-  async getLeaveReport(query?: {
-    year?: number;
-    month?: number;
-    department_id?: number;
-    employee_id?: number;
-    leave_type_id?: number;
-    /** YYYY-MM-DD — takes precedence over year/month when both from and to are set */
-    from?: string;
-    to?: string;
-  }): Promise<ApiResponse<any>> {
+  async getLeaveReport(query?: LeaveReportQuery): Promise<ApiResponse<any>> {
     const params = new URLSearchParams();
     const hasExplicitRange =
       query?.from &&
@@ -2125,6 +2117,8 @@ export class ApiClient {
       params.append("employee_id", String(query.employee_id));
     if (query?.leave_type_id != null)
       params.append("leave_type_id", String(query.leave_type_id));
+    if (query?.page != null) params.append("page", String(query.page));
+    if (query?.limit != null) params.append("limit", String(query.limit));
     const qs = params.toString();
     return this.request<any>(`/leaves/report${qs ? `?${qs}` : ""}`, { method: "GET" });
   }

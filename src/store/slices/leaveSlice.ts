@@ -8,6 +8,7 @@ import {
   LeavePolicyWithType,
   CreateLeavePolicyDto,
   UpdateLeavePolicyDto,
+  LeaveReportQuery,
 } from '@/types/leave.types';
 import { normalizeLeaveBalancesFromApi } from '@/lib/leaveBalanceApi';
 import type { LeaveHalfDaySession } from '@/lib/leaveHalfDay';
@@ -232,17 +233,7 @@ export const updateLeaveBalance = createAsyncThunk(
 export const fetchLeaveReport = createAsyncThunk(
   'leave/fetchLeaveReport',
   async (
-    query:
-      | {
-          year?: number;
-          month?: number;
-          department_id?: number;
-          employee_id?: number;
-          leave_type_id?: number;
-          from?: string;
-          to?: string;
-        }
-      | undefined,
+    query: LeaveReportQuery | undefined,
     { rejectWithValue },
   ) => {
     try {
