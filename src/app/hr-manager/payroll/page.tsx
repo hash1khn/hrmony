@@ -65,6 +65,16 @@ import {
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
+import RejectRunDialog from '@/components/payroll/RejectRunDialog';
+import {
+  SELF_RELEASE_NOTE,
+  canRejectRun,
+  canReleaseRun,
+  isSelfRelease,
+  lastReleaseSelfApproved,
+  releaseBlockedLabel,
+} from '@/lib/payroll-approval';
 import { RUN_STATUS_LABELS, canCancelRun, isRunIncomplete, mapToPayslipViewModel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
@@ -337,10 +347,15 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
   const [payslipModalOpen, setPayslipModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<PayrollRunSummaryItem | null>(null);
   const [payslipEmployee, setPayslipEmployee] = useState<PayrollRunSummaryItem | null>(null);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const { user } = useAuth();
 
   const payrolls: PayrollRunSummaryItem[] = run.payrolls ?? [];
   const totalNet = payrolls.reduce((s, p) => s + Number(p.net_salary), 0);
-  const canEdit = run.status === 'draft' || run.status === 'in_review';
+  // Only draft runs can be edited; reject an in-review run back to draft to change it
+  const canEdit = run.status === 'draft';
+  const canRelease = canReleaseRun(run, user);
+  const canReject = canRejectRun(run, user);
 
   return (
     <div className="space-y-6">
@@ -353,11 +368,18 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
               Submit for Review
             </Button>
           )}
+          {canReject && (
+            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive"
+              onClick={() => setRejectOpen(true)} disabled={!!actionLoading}>
+              Reject
+            </Button>
+          )}
           {run.status === 'in_review' && (
             <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => onAction('release')} disabled={!!actionLoading || isRunIncomplete(run)}>
+              onClick={() => onAction('release')} disabled={!!actionLoading || !canRelease || isRunIncomplete(run)}
+              title={canRelease ? undefined : 'You submitted this run, so another admin or HR manager must release it.'}>
               {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Release Payroll
+              {canRelease ? 'Release Payroll' : releaseBlockedLabel}
             </Button>
           )}
           {run.status === 'released' && (
@@ -411,7 +433,10 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
             {run.released_at && (
               <div>
                 <p className="text-muted-foreground">Released</p>
-                <p className="font-semibold">{new Date(run.released_at).toLocaleDateString()}</p>
+                <p className="font-semibold">
+                  {new Date(run.released_at).toLocaleDateString()}
+                  {lastReleaseSelfApproved(run) && <Badge variant="outline" className="ml-2">Self-approved</Badge>}
+                </p>
               </div>
             )}
           </div>
@@ -483,6 +508,12 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
         <PayslipModal open={payslipModalOpen} runId={run.id} employee={payslipEmployee}
           onClose={() => setPayslipModalOpen(false)} />
       )}
+
+      <RejectRunDialog
+        run={rejectOpen ? { id: run.id, label: periodLabel(run) } : null}
+        onClose={() => setRejectOpen(false)}
+        onRejected={onRefresh}
+      />
     </div>
   );
 }
@@ -501,6 +532,7 @@ interface RunsListProps {
 
 function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
   const { runs, loading: isLoading } = list;
+  const { user } = useAuth();
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -570,8 +602,9 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                               </DropdownMenuItem>
                             )}
                             {run.status === 'in_review' && (
-                              <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={() => onRelease(run.id)}>
-                                <CheckCircle2 className="mr-2 h-4 w-4 text-primary" /> Release Payroll
+                              <DropdownMenuItem disabled={!canReleaseRun(run, user) || isRunIncomplete(run)} onClick={() => onRelease(run.id)}>
+                                <CheckCircle2 className="mr-2 h-4 w-4 text-primary" />
+                                {canReleaseRun(run, user) ? 'Release Payroll' : releaseBlockedLabel}
                               </DropdownMenuItem>
                             )}
                             {run.status === 'released' && (
@@ -714,6 +747,7 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function HRManagerPayroll() {
+  const { user } = useAuth();
   const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
@@ -750,7 +784,8 @@ export default function HRManagerPayroll() {
     if (!runId) return;
     if (action !== 'submit' && action !== 'retry') {
       const run = runsList.runs.find((r) => r.id === runId) ?? (selectedRun?.id === runId ? selectedRun : null);
-      if (!(await confirm(runConfirmation(action, run ? periodLabel(run) : 'this period')))) return;
+      const note = action === 'release' && run && isSelfRelease(run, user) ? SELF_RELEASE_NOTE : undefined;
+      if (!(await confirm(runConfirmation(action, run ? periodLabel(run) : 'this period', note)))) return;
     }
     try {
       setActionLoading(action);

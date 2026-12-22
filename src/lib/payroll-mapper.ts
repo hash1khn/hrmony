@@ -38,12 +38,15 @@ export const isRevertibleStatus = (status: PayrollRunStatus | undefined): status
 export const revertLabel = (status: RevertibleRunStatus) =>
   status === 'released' ? 'Revert to Review' : 'Revert to Draft';
 
-/** Confirmation text for the run actions that need one. Submit has none: it can be reverted and pays nobody. */
-export const runConfirmation = (action: 'release' | 'paid' | 'cancel', period: string) =>
+/**
+ * Confirmation text for the run actions that need one. Submit has none: it can be reverted and pays nobody.
+ * `note` is added to the release text, for someone releasing their own run.
+ */
+export const runConfirmation = (action: 'release' | 'paid' | 'cancel', period: string, note?: string) =>
   ({
     release: {
       title: `Release payroll for ${period}?`,
-      description: 'Payslips become visible to all employees in this run.',
+      description: ['Payslips become visible to all employees in this run.', note].filter(Boolean).join(' '),
       confirmLabel: 'Release payroll',
       destructive: false,
     },

@@ -16,6 +16,7 @@ export interface PayrollRun {
   status: PayrollRunStatus;
   created_by: number;
   submitted_at: string | null;
+  submitted_by: number | null;
   released_at: string | null;
   released_by: number | null;
   cancelled_at: string | null;
@@ -29,6 +30,18 @@ export interface PayrollRun {
   failed_count?: number;
   /** Only returned when a single run is fetched. */
   failed_employees?: FailedRunEmployee[];
+  // What the current user may do with an in_review run, from the backend
+  can_release?: boolean;
+  can_reject?: boolean;
+  approval_logs?: PayrollRunApprovalLog[];
+}
+
+export interface PayrollRunApprovalLog {
+  action: 'submitted' | 'released' | 'rejected';
+  comments: string | null;
+  self_approved: boolean;
+  created_at: string;
+  actor: { id: number; first_name: string | null; last_name: string | null } | null;
 }
 
 export interface FailedRunEmployee {
