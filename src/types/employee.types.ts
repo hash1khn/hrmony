@@ -60,6 +60,14 @@ export interface CreateEmployeeDto {
   work_model?: WorkModel | null;
   allowances?: { allowance_id: number; amount?: number }[];
   package?: Partial<Record<PackageKey, number>>;
+  bonuses?: {
+    type: 'commission' | 'bonus' | 'arrear' | 'retention' | 'others';
+    amount: number;
+    month?: number;
+    year?: number;
+    description?: string;
+  }[];
+  loans?: { loan_type?: string; total_amount: number; monthly_deduction: number; notes?: string }[];
 }
 
 // Mirrors PUT /employee/update/:id. An omitted field is left as it is; null
