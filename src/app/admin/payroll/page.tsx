@@ -27,7 +27,6 @@ import {
   Plus,
   RefreshCw,
   Printer,
-  Users,
   Loader2,
   Undo2
 } from 'lucide-react';
@@ -95,6 +94,7 @@ import {
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, PayrollRunResult, CalculatePayrollDto } from '@/types/payroll.types';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
+import PayrollDepartmentDistributionCard from '@/components/payroll/PayrollDepartmentDistributionCard';
 import {
   PayrollRunsFilters,
   PayrollRunsListMessage,
@@ -948,7 +948,7 @@ export default function AdminPayroll() {
       </div>
 
       {/* Additional Admin Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <Card className="frosted-glass hover:shadow-xl transition-all duration-300">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -964,31 +964,7 @@ export default function AdminPayroll() {
           </CardContent>
         </Card>
 
-        <Card className="frosted-glass hover:shadow-xl transition-all duration-300">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="w-5 h-5" />
-              Department Distribution
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {departments.slice(0, 3).map(dept => {
-                const deptCount = payrolls.filter(p => p.department === dept).length;
-                const deptTotal = payrolls.filter(p => p.department === dept).reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
-                return (
-                  <div key={dept} className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{dept}</span>
-                    <div className="text-right">
-                      <div className="text-sm font-bold">{formatCurrency(deptTotal)}</div>
-                      <div className="text-xs text-muted-foreground">{deptCount} employees</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+        <PayrollDepartmentDistributionCard className="lg:col-span-2" />
       </div>
 
       {/* Filters and Search */}

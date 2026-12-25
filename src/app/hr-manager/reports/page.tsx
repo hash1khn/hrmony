@@ -39,43 +39,13 @@ import { fetchReport } from "@/store/slices/reportsSlice";
 import { apiClient } from "@/lib/api";
 import { REPORT_JOB_STATUSES, REPORT_LEAVE_STATUSES, type ReportSummaries, type ReportType } from "@/types/report.types";
 import type { PayrollRun } from "@/types/payroll.types";
+import PayrollDepartmentCharts from "@/components/payroll/PayrollDepartmentCharts";
+import { getRange, type DatePreset } from "@/lib/report-range";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TAB_REPORTS: ReportType[] = ["attendance", "leave", "payroll", "recruitment"];
 const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, " ");
 
-type DatePreset = "this-week" | "this-month" | "last-month" | "this-quarter" | "this-year" | "custom";
-
-function fmtDate(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-function getRange(preset: DatePreset): { from: string; to: string } {
-  const now = new Date();
-  const to = fmtDate(now);
-  const start = new Date(now);
-  if (preset === "this-week") {
-    const day = start.getDay();
-    const diff = day === 0 ? 6 : day - 1;
-    start.setDate(start.getDate() - diff);
-  } else if (preset === "this-month") {
-    start.setDate(1);
-  } else if (preset === "last-month") {
-    start.setMonth(start.getMonth() - 1, 1);
-    const end = new Date(now.getFullYear(), now.getMonth(), 0);
-    return { from: fmtDate(start), to: fmtDate(end) };
-  } else if (preset === "this-quarter") {
-    const qStartMonth = Math.floor(start.getMonth() / 3) * 3;
-    start.setMonth(qStartMonth, 1);
-  } else if (preset === "this-year") {
-    start.setMonth(0, 1);
-  } else {
-    start.setDate(1);
-  }
-  return { from: fmtDate(start), to };
-}
 function num(v: unknown, fallback = 0) { const n = Number(v); return Number.isFinite(n) ? n : fallback; }
 
 type EmployeeOption = { id: number; name: string };
@@ -582,6 +552,12 @@ export default function HRManagerReports() {
               <div className="p-4 bg-muted/20 rounded-lg"><p className="text-xl font-bold">{num(payrollByStatus.paid)}</p><p className="text-sm text-muted-foreground">Paid</p></div>
             </CardContent>
           </Card>
+          {!reportError("payroll") && (
+            <Card className="frosted-glass">
+              <CardHeader><CardTitle className="text-lg">By department</CardTitle><CardDescription>Net pay and employees paid for the filters above</CardDescription></CardHeader>
+              <CardContent><PayrollDepartmentCharts rows={payroll?.by_department} loading={reportLoading("payroll")} /></CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="recruitment" className="space-y-6">
