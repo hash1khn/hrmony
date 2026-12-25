@@ -54,9 +54,9 @@ export function toCreateEmployeeAddons(form: EmployeeAddonsForm): CreateEmployee
   return { ...out, ...toBonusLoanPayload(form) };
 }
 
-export function invalidAddonAmounts(form: EmployeeAddonsForm): boolean {
+export function invalidAddonAmounts(form: EmployeeAddonsForm, hireDate: string): boolean {
   const texts = [...Object.values(form.allowances), ...PACKAGE_FIELDS.map(({ key }) => form.package[key])];
-  return texts.some((raw) => raw.trim() !== '' && !AMOUNT_PATTERN.test(raw.trim())) || invalidBonusLoanRows(form);
+  return texts.some((raw) => raw.trim() !== '' && !AMOUNT_PATTERN.test(raw.trim())) || invalidBonusLoanRows(form, hireDate);
 }
 
 interface Props {

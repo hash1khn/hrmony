@@ -196,10 +196,10 @@ export default function EmployeeManagement({
       return;
     }
 
-    if (invalidAddonAmounts(addons)) {
+    if (invalidAddonAmounts(addons, newEmployee.hire_date)) {
       toast({
         title: "Invalid amount",
-        description: firstBonusLoanProblem(addons) ?? "Add-on amounts must be numbers of 0 or more with up to 2 decimals. A bonus month needs a year, and a loan's monthly deduction cannot exceed its total.",
+        description: firstBonusLoanProblem(addons, newEmployee.hire_date) ?? "Add-on amounts must be numbers of 0 or more with up to 2 decimals.",
         variant: "destructive",
       });
       return;

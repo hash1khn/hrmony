@@ -63,19 +63,24 @@ function checkLoan(row: LoanRow): RowCheck {
 const bonusState = (row: BonusRow) => checkBonus(row).state;
 const loanState = (row: LoanRow) => checkLoan(row).state;
 
-const bonusKey = (row: BonusRow) => {
+const bonusKey = (row: BonusRow, hireDate: string) => {
   const month = row.month.trim();
-  return `${row.type}|${month === '' ? '' : Number(month)}|${row.year.trim()}`;
+  if (month !== '') return `${row.type}|${Number(month)}|${Number(row.year.trim())}`;
+  const match = /^(\d{4})-(\d{2})/.exec(hireDate.trim());
+  const [year, hireMonth] = match
+    ? [Number(match[1]), Number(match[2])]
+    : [new Date().getUTCFullYear(), new Date().getUTCMonth() + 1];
+  return `${row.type}|${hireMonth}|${year}`;
 };
 
-export function firstBonusLoanProblem(form: BonusLoanForm): string | null {
+export function firstBonusLoanProblem(form: BonusLoanForm, hireDate: string): string | null {
   const seen = new Map<string, number>();
   for (let i = 0; i < form.bonuses.length; i++) {
     const row = form.bonuses[i];
     const { state, problem } = checkBonus(row);
     if (state === 'invalid') return `Bonus ${i + 1}: ${problem}`;
     if (state === 'empty') continue;
-    const key = bonusKey(row);
+    const key = bonusKey(row, hireDate);
     const first = seen.get(key);
     if (first !== undefined) return `Bonus ${i + 1} repeats the type and month of bonus ${first}.`;
     seen.set(key, i + 1);
@@ -87,8 +92,8 @@ export function firstBonusLoanProblem(form: BonusLoanForm): string | null {
   return null;
 }
 
-export function invalidBonusLoanRows(form: BonusLoanForm): boolean {
-  return firstBonusLoanProblem(form) !== null;
+export function invalidBonusLoanRows(form: BonusLoanForm, hireDate: string): boolean {
+  return firstBonusLoanProblem(form, hireDate) !== null;
 }
 
 export function toBonusLoanPayload(form: BonusLoanForm): Pick<CreateEmployeeDto, 'bonuses' | 'loans'> {
