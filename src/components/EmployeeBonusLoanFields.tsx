@@ -4,12 +4,11 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AMOUNT_PATTERN } from '@/constants/payroll.constant';
 import type { CreateEmployeeDto } from '@/types/employee.types';
 
 type BonusItem = NonNullable<CreateEmployeeDto['bonuses']>[number];
 type LoanItem = NonNullable<CreateEmployeeDto['loans']>[number];
-
-export const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
 const MAX_BONUSES = 20;
 const MAX_LOANS = 10;
@@ -28,30 +27,68 @@ const blankLoan = (): LoanRow => ({ loan_type: DEFAULT_LOAN_TYPE, total_amount: 
 
 const isBlank = (...texts: string[]) => texts.every((t) => t.trim() === '');
 const validMonth = (t: string) => /^\d{1,2}$/.test(t) && Number(t) >= 1 && Number(t) <= 12;
-const validYear = (t: string) => /^\d{4}$/.test(t);
+const validYear = (t: string) => /^\d{4}$/.test(t) && Number(t) >= 1900 && Number(t) <= 2099;
 
-function bonusState(row: BonusRow): 'empty' | 'valid' | 'invalid' {
+type RowCheck = { state: 'empty' | 'valid' | 'invalid'; problem?: string };
+
+const EMPTY: RowCheck = { state: 'empty' };
+const VALID: RowCheck = { state: 'valid' };
+const invalid = (problem: string): RowCheck => ({ state: 'invalid', problem });
+
+function checkBonus(row: BonusRow): RowCheck {
   const month = row.month.trim();
   const year = row.year.trim();
-  if (row.type === DEFAULT_BONUS_TYPE && isBlank(row.amount, month, year, row.description)) return 'empty';
-  if (!AMOUNT_PATTERN.test(row.amount.trim())) return 'invalid';
-  if (month === '' && year === '') return 'valid';
-  return validMonth(month) && validYear(year) ? 'valid' : 'invalid';
+  if (row.type === DEFAULT_BONUS_TYPE && isBlank(row.amount, month, year, row.description)) return EMPTY;
+  if (!AMOUNT_PATTERN.test(row.amount.trim())) return invalid('enter an amount of 0 or more with up to 2 decimals.');
+  if (month === '' && year === '') return VALID;
+  return validMonth(month) && validYear(year)
+    ? VALID
+    : invalid('month must be 1 to 12 and year 4 digits, both or neither.');
 }
 
-function loanState(row: LoanRow): 'empty' | 'valid' | 'invalid' {
+function checkLoan(row: LoanRow): RowCheck {
   const loanType = row.loan_type.trim();
   if ((loanType === '' || loanType === DEFAULT_LOAN_TYPE) && isBlank(row.total_amount, row.monthly_deduction, row.notes)) {
-    return 'empty';
+    return EMPTY;
   }
   const total = row.total_amount.trim();
   const monthly = row.monthly_deduction.trim();
-  if (loanType === '' || !AMOUNT_PATTERN.test(total) || !AMOUNT_PATTERN.test(monthly)) return 'invalid';
-  return Number(total) >= 1 && Number(monthly) >= 1 && Number(monthly) <= Number(total) ? 'valid' : 'invalid';
+  if (loanType === '') return invalid('enter a loan type.');
+  if (!AMOUNT_PATTERN.test(total) || !AMOUNT_PATTERN.test(monthly) || Number(total) < 1 || Number(monthly) < 1) {
+    return invalid('total and monthly deduction must be at least 1 with up to 2 decimals.');
+  }
+  return Number(monthly) <= Number(total) ? VALID : invalid('the monthly deduction cannot exceed the total.');
+}
+
+const bonusState = (row: BonusRow) => checkBonus(row).state;
+const loanState = (row: LoanRow) => checkLoan(row).state;
+
+const bonusKey = (row: BonusRow) => {
+  const month = row.month.trim();
+  return `${row.type}|${month === '' ? '' : Number(month)}|${row.year.trim()}`;
+};
+
+export function firstBonusLoanProblem(form: BonusLoanForm): string | null {
+  const seen = new Map<string, number>();
+  for (let i = 0; i < form.bonuses.length; i++) {
+    const row = form.bonuses[i];
+    const { state, problem } = checkBonus(row);
+    if (state === 'invalid') return `Bonus ${i + 1}: ${problem}`;
+    if (state === 'empty') continue;
+    const key = bonusKey(row);
+    const first = seen.get(key);
+    if (first !== undefined) return `Bonus ${i + 1} repeats the type and month of bonus ${first}.`;
+    seen.set(key, i + 1);
+  }
+  for (let i = 0; i < form.loans.length; i++) {
+    const { state, problem } = checkLoan(form.loans[i]);
+    if (state === 'invalid') return `Loan ${i + 1}: ${problem}`;
+  }
+  return null;
 }
 
 export function invalidBonusLoanRows(form: BonusLoanForm): boolean {
-  return form.bonuses.some((r) => bonusState(r) === 'invalid') || form.loans.some((r) => loanState(r) === 'invalid');
+  return firstBonusLoanProblem(form) !== null;
 }
 
 export function toBonusLoanPayload(form: BonusLoanForm): Pick<CreateEmployeeDto, 'bonuses' | 'loans'> {
@@ -95,11 +132,17 @@ interface Props {
 }
 
 export default function EmployeeBonusLoanFields({ value, onChange }: Props) {
-  const text = (label: string, current: string, onText: (v: string) => void, className = '', decimal = true) => (
+  const text = (
+    label: string,
+    current: string,
+    onText: (v: string) => void,
+    className = '',
+    inputMode?: 'decimal' | 'numeric',
+  ) => (
     <Input
       aria-label={label}
       type="text"
-      inputMode={decimal ? 'decimal' : undefined}
+      inputMode={inputMode}
       className={className}
       placeholder={label.split(' ').slice(2).join(' ')}
       value={current}
@@ -111,7 +154,7 @@ export default function EmployeeBonusLoanFields({ value, onChange }: Props) {
     <div className="space-y-4">
       <div className="space-y-2">
         <h4 className="text-sm font-medium">Bonuses</h4>
-        <p className="text-sm text-muted-foreground">Month and year default to the hire month. Fill both or neither.</p>
+        <p className="text-sm text-muted-foreground">Amounts are in PKR. Month and year default to the hire month. Fill both or neither.</p>
         {value.bonuses.map((row, i) => {
           const n = i + 1;
           const set = (patch: Partial<BonusRow>) => onChange({ ...value, bonuses: replaceAt(value.bonuses, i, patch) });
@@ -129,10 +172,10 @@ export default function EmployeeBonusLoanFields({ value, onChange }: Props) {
                   ))}
                 </SelectContent>
               </Select>
-              {text(`Bonus ${n} amount`, row.amount, (v) => set({ amount: v }), 'w-28')}
-              {text(`Bonus ${n} month`, row.month, (v) => set({ month: v }), 'w-20', false)}
-              {text(`Bonus ${n} year`, row.year, (v) => set({ year: v }), 'w-20', false)}
-              {text(`Bonus ${n} description`, row.description, (v) => set({ description: v }), 'min-w-40 flex-1', false)}
+              {text(`Bonus ${n} amount`, row.amount, (v) => set({ amount: v }), 'w-28', 'decimal')}
+              {text(`Bonus ${n} month`, row.month, (v) => set({ month: v }), 'w-20', 'numeric')}
+              {text(`Bonus ${n} year`, row.year, (v) => set({ year: v }), 'w-20', 'numeric')}
+              {text(`Bonus ${n} description`, row.description, (v) => set({ description: v }), 'min-w-40 flex-1')}
               <Button
                 type="button"
                 variant="outline"
@@ -145,29 +188,34 @@ export default function EmployeeBonusLoanFields({ value, onChange }: Props) {
             </div>
           );
         })}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={value.bonuses.length >= MAX_BONUSES}
-          onClick={() => onChange({ ...value, bonuses: [...value.bonuses, blankBonus()] })}
-        >
-          Add a bonus
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={value.bonuses.length >= MAX_BONUSES}
+            onClick={() => onChange({ ...value, bonuses: [...value.bonuses, blankBonus()] })}
+          >
+            Add a bonus
+          </Button>
+          {value.bonuses.length >= MAX_BONUSES && (
+            <span className="text-sm text-muted-foreground">Maximum {MAX_BONUSES} bonuses.</span>
+          )}
+        </div>
       </div>
 
       <div className="space-y-2">
         <h4 className="text-sm font-medium">Loans</h4>
-        <p className="text-sm text-muted-foreground">The monthly deduction cannot exceed the total.</p>
+        <p className="text-sm text-muted-foreground">Amounts are in PKR. The monthly deduction cannot exceed the total.</p>
         {value.loans.map((row, i) => {
           const n = i + 1;
           const set = (patch: Partial<LoanRow>) => onChange({ ...value, loans: replaceAt(value.loans, i, patch) });
           return (
             <div key={i} className="flex flex-wrap items-center gap-2">
-              {text(`Loan ${n} type`, row.loan_type, (v) => set({ loan_type: v }), 'w-32', false)}
-              {text(`Loan ${n} total`, row.total_amount, (v) => set({ total_amount: v }), 'w-28')}
-              {text(`Loan ${n} monthly deduction`, row.monthly_deduction, (v) => set({ monthly_deduction: v }), 'w-36')}
-              {text(`Loan ${n} notes`, row.notes, (v) => set({ notes: v }), 'min-w-40 flex-1', false)}
+              {text(`Loan ${n} type`, row.loan_type, (v) => set({ loan_type: v }), 'w-32')}
+              {text(`Loan ${n} total`, row.total_amount, (v) => set({ total_amount: v }), 'w-28', 'decimal')}
+              {text(`Loan ${n} monthly deduction`, row.monthly_deduction, (v) => set({ monthly_deduction: v }), 'w-36', 'decimal')}
+              {text(`Loan ${n} notes`, row.notes, (v) => set({ notes: v }), 'min-w-40 flex-1')}
               <Button
                 type="button"
                 variant="outline"
@@ -180,15 +228,20 @@ export default function EmployeeBonusLoanFields({ value, onChange }: Props) {
             </div>
           );
         })}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={value.loans.length >= MAX_LOANS}
-          onClick={() => onChange({ ...value, loans: [...value.loans, blankLoan()] })}
-        >
-          Add a loan
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={value.loans.length >= MAX_LOANS}
+            onClick={() => onChange({ ...value, loans: [...value.loans, blankLoan()] })}
+          >
+            Add a loan
+          </Button>
+          {value.loans.length >= MAX_LOANS && (
+            <span className="text-sm text-muted-foreground">Maximum {MAX_LOANS} loans.</span>
+          )}
+        </div>
       </div>
     </div>
   );

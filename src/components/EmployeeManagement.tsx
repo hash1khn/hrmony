@@ -40,6 +40,7 @@ import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { apiClient } from '@/lib/api';
+import { firstBonusLoanProblem } from '@/components/EmployeeBonusLoanFields';
 import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreateEmployeeAddons, type EmployeeAddonsForm } from '@/components/EmployeeAddonsFields';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
@@ -198,7 +199,7 @@ export default function EmployeeManagement({
     if (invalidAddonAmounts(addons)) {
       toast({
         title: "Invalid amount",
-        description: "Add-on amounts must be numbers of 0 or more with up to 2 decimals. A bonus month needs a year, and a loan's monthly deduction cannot exceed its total.",
+        description: firstBonusLoanProblem(addons) ?? "Add-on amounts must be numbers of 0 or more with up to 2 decimals. A bonus month needs a year, and a loan's monthly deduction cannot exceed its total.",
         variant: "destructive",
       });
       return;

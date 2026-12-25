@@ -7,11 +7,10 @@ import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api';
 import { PayComponentLabel } from '@/components/payroll/PayComponentLabel';
 import { CUSTOM_AMOUNT_HINT } from '@/lib/pay-components';
-import { PACKAGE_FIELDS, type PackageKey } from '@/constants/payroll.constant';
+import { AMOUNT_PATTERN, PACKAGE_FIELDS, type PackageKey } from '@/constants/payroll.constant';
 import type { Allowance } from '@/types/payroll.types';
 import type { CreateEmployeeDto } from '@/types/employee.types';
 import EmployeeBonusLoanFields, {
-  AMOUNT_PATTERN,
   emptyBonusLoan,
   invalidBonusLoanRows,
   toBonusLoanPayload,
