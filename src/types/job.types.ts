@@ -123,6 +123,7 @@ export interface Candidate {
   status: APPLICATION_STATUS;
   failure_reason?: string | null;
   candidate_email?: string | null;
+  candidate_name?: string | null;
   interview_at?: string | null;
   candidate_email_source?: string | null;
   screened_at?: string | null;
