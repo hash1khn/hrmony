@@ -82,6 +82,7 @@ import {
 } from "@/types/job.types";
 import ApplicationStageHistory from "@/components/recruitment/ApplicationStageHistory";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { getCandidateDisplayName } from "@/lib/candidate-display";
 
 export default function HRManagerRecruitment() {
   const dispatch = useAppDispatch();
@@ -681,11 +682,7 @@ export default function HRManagerRecruitment() {
                       const screening = c.application_screenings;
                       const score = screening?.match_score_percent;
                       const matchedSkills = screening?.matched_skills ?? [];
-                      const displayName = c.users
-                        ? `${c.users.first_name} ${c.users.last_name}`
-                        : (c.candidate_email ??
-                          c.original_file_name ??
-                          `Candidate #${c.id}`);
+                      const displayName = getCandidateDisplayName(c);
                       const isShortlisting = isCandidateActionLoading(
                         c.id,
                         APPLICATION_STATUS.SHORTLISTED,
@@ -1201,11 +1198,7 @@ export default function HRManagerRecruitment() {
                 s?.match_score_percent != null
                   ? Number(s.match_score_percent)
                   : null;
-              const displayName = candidateDetail.users
-                ? `${candidateDetail.users.first_name} ${candidateDetail.users.last_name}`
-                : (candidateDetail.candidate_email ??
-                  candidateDetail.original_file_name ??
-                  `Candidate #${candidateDetail.id}`);
+              const displayName = getCandidateDisplayName(candidateDetail);
               const isUpdatingCandidate = isCandidateBusy(candidateDetail.id);
               return (
                 <>
