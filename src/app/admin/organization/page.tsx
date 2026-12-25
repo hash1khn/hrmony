@@ -1246,6 +1246,7 @@ export default function OrganizationSetup() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Income Range</TableHead>
+                        <TableHead>Fixed Amount</TableHead>
                         <TableHead>Tax Rate</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
@@ -1253,7 +1254,7 @@ export default function OrganizationSetup() {
                     <TableBody>
                       {taxSlabsLoading ? (
                         <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8">
+                          <TableCell colSpan={4} className="text-center py-8">
                             <div className="flex items-center justify-center gap-2">
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading tax slabs...
@@ -1262,7 +1263,7 @@ export default function OrganizationSetup() {
                         </TableRow>
                       ) : apiTaxSlabs.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8">
+                          <TableCell colSpan={4} className="text-center py-8">
                             <div className="flex flex-col items-center gap-2">
                               <Calculator className="w-8 h-8 text-muted-foreground" />
                               <p className="text-muted-foreground">No tax slabs found</p>
@@ -1281,6 +1282,7 @@ export default function OrganizationSetup() {
                                 </div>
                               </div>
                             </TableCell>
+                            <TableCell>Rs. {Number(slab.fixed_amount ?? 0).toLocaleString()}</TableCell>
                             <TableCell>
                               <Badge variant={Number(slab.tax_rate) === 0 ? 'secondary' : 'destructive'}>
                                 {Number(slab.tax_rate)}%
