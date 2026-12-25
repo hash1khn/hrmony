@@ -11,7 +11,7 @@ type Props = {
   error?: string | null;
 };
 
-export type Datum = {
+type Datum = {
   id: number | null;
   name: string;
   net: number;

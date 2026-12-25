@@ -416,10 +416,12 @@ export default function Reports() {
                     <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_tax_amount)}</p><p className="text-sm text-muted-foreground">Tax</p></div>
                     <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_net_salary)}</p><p className="text-sm text-muted-foreground">Net salary</p></div>
                   </div>
-                  <div className="space-y-2">
-                    <h4 className="font-medium">By department</h4>
-                    <PayrollDepartmentCharts rows={payrollSummary?.by_department} />
-                  </div>
+                  {payrollSummary && (
+                    <div className="space-y-2">
+                      <h4 className="font-medium">By department</h4>
+                      <PayrollDepartmentCharts rows={payrollSummary.by_department} />
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
