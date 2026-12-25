@@ -7,26 +7,31 @@ import { Label } from '@/components/ui/label';
 import { apiClient } from '@/lib/api';
 import { PayComponentLabel } from '@/components/payroll/PayComponentLabel';
 import { CUSTOM_AMOUNT_HINT } from '@/lib/pay-components';
-import { PACKAGE_FIELDS, type PackageKey } from '@/constants/payroll.constant';
+import { AMOUNT_PATTERN, PACKAGE_FIELDS, type PackageKey } from '@/constants/payroll.constant';
 import type { Allowance } from '@/types/payroll.types';
 import type { CreateEmployeeDto } from '@/types/employee.types';
+import EmployeeBonusLoanFields, {
+  emptyBonusLoan,
+  invalidBonusLoanRows,
+  toBonusLoanPayload,
+  type BonusLoanForm,
+} from '@/components/EmployeeBonusLoanFields';
 
-type CreateEmployeeAddons = Pick<CreateEmployeeDto, 'allowances' | 'package'>;
+type CreateEmployeeAddons = Pick<CreateEmployeeDto, 'allowances' | 'package' | 'bonuses' | 'loans'>;
 type AllowancePick = NonNullable<CreateEmployeeDto['allowances']>[number];
 
-export type EmployeeAddonsForm = {
+export type EmployeeAddonsForm = BonusLoanForm & {
   allowances: Record<number, string>;
   package: Record<PackageKey, string>;
 };
 
 export function emptyEmployeeAddons(): EmployeeAddonsForm {
   return {
+    ...emptyBonusLoan(),
     allowances: {},
     package: Object.fromEntries(PACKAGE_FIELDS.map(({ key }) => [key, ''])) as Record<PackageKey, string>,
   };
 }
-
-const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
 export function toCreateEmployeeAddons(form: EmployeeAddonsForm): CreateEmployeeAddons {
   const out: CreateEmployeeAddons = {};
@@ -46,12 +51,12 @@ export function toCreateEmployeeAddons(form: EmployeeAddonsForm): CreateEmployee
   });
   if (Object.keys(pkg).length > 0) out.package = pkg;
 
-  return out;
+  return { ...out, ...toBonusLoanPayload(form) };
 }
 
-export function invalidAddonAmounts(form: EmployeeAddonsForm): boolean {
+export function invalidAddonAmounts(form: EmployeeAddonsForm, hireDate: string): boolean {
   const texts = [...Object.values(form.allowances), ...PACKAGE_FIELDS.map(({ key }) => form.package[key])];
-  return texts.some((raw) => raw.trim() !== '' && !AMOUNT_PATTERN.test(raw.trim()));
+  return texts.some((raw) => raw.trim() !== '' && !AMOUNT_PATTERN.test(raw.trim())) || invalidBonusLoanRows(form, hireDate);
 }
 
 interface Props {
@@ -164,6 +169,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
           </div>
         </div>
       )}
+      <EmployeeBonusLoanFields value={value} onChange={(next) => onChange({ ...value, ...next })} />
     </div>
   );
 }
