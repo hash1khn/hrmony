@@ -130,6 +130,7 @@ export interface MyAttendanceResponse {
   view: AttendanceViewType;
   dateFrom: string;
   dateTo: string;
+  openOvernightAttendance: Attendance | null;
 }
 
 // Paginated Attendance Response (matches backend SerializePaginatedResponse: { items, pagination })
