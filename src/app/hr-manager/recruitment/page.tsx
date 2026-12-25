@@ -305,6 +305,17 @@ export default function HRManagerRecruitment() {
       );
 
       if (updateCandidateStatus.fulfilled.match(result)) {
+        const schedulingWarning = result.payload?.scheduling_warning;
+
+        if (status === APPLICATION_STATUS.SHORTLISTED && schedulingWarning) {
+          toast({
+            title: "Candidate shortlisted.",
+            description: schedulingWarning,
+            duration: 15000,
+          });
+          return;
+        }
+
         const statusLabel = APPLICATION_STATUS_LABELS[status] ?? status;
         const successMessage =
           status === APPLICATION_STATUS.SHORTLISTED
