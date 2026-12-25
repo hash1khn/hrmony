@@ -56,7 +56,7 @@ export default function RootLayout({
           </AuthProvider>
         </ReduxProvider>
         <Toaster />
-        <Analytics />
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   );
