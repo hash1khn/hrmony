@@ -11,7 +11,8 @@ type Props = {
   error?: string | null;
 };
 
-type Datum = {
+export type Datum = {
+  id: number | null;
   name: string;
   net: number;
   headcount: number;
@@ -22,6 +23,19 @@ type Datum = {
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 const shortName = (v: string) => (v.length > 22 ? v.slice(0, 21) + "..." : v);
 const tick = { fill: "hsl(var(--muted-foreground))", fontSize: 11 };
+
+export function departmentChartData(rows: PayrollReportSummary["by_department"]): Datum[] {
+  return [...rows]
+    .sort((a, b) => Number(b.net_salary) - Number(a.net_salary))
+    .map((r) => ({
+      id: r.department_id,
+      name: r.department_name,
+      net: Number(r.net_salary),
+      headcount: r.headcount,
+      net_salary: r.net_salary,
+      gross_total: r.gross_total,
+    }));
+}
 
 function DepartmentTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: Datum }> }) {
   if (!active || !payload || payload.length === 0) return null;
@@ -89,15 +103,7 @@ export default function PayrollDepartmentCharts({ rows, loading, error }: Props)
   if (!rows) return null;
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">No payroll in this period.</p>;
 
-  const data: Datum[] = [...rows]
-    .sort((a, b) => Number(b.net_salary) - Number(a.net_salary))
-    .map((r) => ({
-      name: r.department_name,
-      net: Number(r.net_salary),
-      headcount: r.headcount,
-      net_salary: r.net_salary,
-      gross_total: r.gross_total,
-    }));
+  const data = departmentChartData(rows);
 
   return (
     <div className="space-y-2">
@@ -106,8 +112,8 @@ export default function PayrollDepartmentCharts({ rows, loading, error }: Props)
         <DepartmentBars title="Employees paid" data={data} dataKey="headcount" fill="hsl(var(--chart-2))" integer />
       </div>
       <ul className="sr-only" aria-label="Payroll by department">
-        {data.map((d, i) => (
-          <li key={i}>
+        {data.map((d) => (
+          <li key={d.id ?? "none"}>
             {d.name}: net {formatMoney(d.net_salary)}, {d.headcount} employees paid
           </li>
         ))}
