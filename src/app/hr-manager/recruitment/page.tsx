@@ -311,6 +311,7 @@ export default function HRManagerRecruitment() {
           toast({
             title: "Candidate shortlisted.",
             description: schedulingWarning,
+            duration: 15000,
           });
           return;
         }
