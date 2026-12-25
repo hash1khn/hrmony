@@ -83,6 +83,17 @@ import {
 import ApplicationStageHistory from "@/components/recruitment/ApplicationStageHistory";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
+type UploadItem = {
+  file_name: string;
+  status: string;
+  failure_reason?: string;
+};
+
+const getUploadItems = (payload: any): UploadItem[] => {
+  const items = payload?.data?.items ?? payload?.items;
+  return Array.isArray(items) ? items : [];
+};
+
 export default function HRManagerRecruitment() {
   const dispatch = useAppDispatch();
   const { themeClasses } = useTheme();
@@ -254,9 +265,23 @@ export default function HRManagerRecruitment() {
       uploadResumes({ jobId: uploadJobId, files: selectedFiles }),
     );
     if (uploadResumes.fulfilled.match(result)) {
-      toast({
-        title: `${selectedFiles.length} resume(s) uploaded — AI screening in progress`,
-      });
+      const items = getUploadItems(result.payload);
+      const failed = items.filter((i) => i.status === "failed");
+      if (failed.length > 0) {
+        const payload: any = result.payload;
+        toast({
+          title: String(payload?.message ?? "Some resumes could not be screened"),
+          description: failed
+            .slice(0, 3)
+            .map((i) => `${i.file_name}: ${i.failure_reason ?? "Screening failed"}`)
+            .join("\n"),
+          variant: failed.length === items.length ? "destructive" : "default",
+        });
+      } else {
+        toast({
+          title: `${selectedFiles.length} resume(s) uploaded — AI screening in progress`,
+        });
+      }
       setShowUploadModal(false);
       setSelectedFiles([]);
       const uploadedJob = jobs.find((j) => j.id === uploadJobId);
