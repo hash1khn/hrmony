@@ -81,6 +81,17 @@ import {
   Candidate,
 } from "@/types/job.types";
 import ApplicationStageHistory from "@/components/recruitment/ApplicationStageHistory";
+import ApplicationNotes from "@/components/recruitment/ApplicationNotes";
+import JobDetailsFields from "@/components/recruitment/JobDetailsFields";
+import {
+  EMPTY_JOB_DETAILS,
+  JobDetailsForm,
+  formatJobMeta,
+  jobDetailsForCreate,
+  jobDetailsForUpdate,
+  jobDetailsFromJob,
+  validateJobDetails,
+} from "@/components/recruitment/jobDetails";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export default function HRManagerRecruitment() {
@@ -125,6 +136,8 @@ export default function HRManagerRecruitment() {
     status: JOB_STATUS.OPEN,
   });
   const [editForm, setEditForm] = useState<UpdateJobDto>({});
+  const [createDetails, setCreateDetails] = useState<JobDetailsForm>(EMPTY_JOB_DETAILS);
+  const [editDetails, setEditDetails] = useState<JobDetailsForm>(EMPTY_JOB_DETAILS);
 
   // Initial load
   useEffect(() => {
@@ -158,11 +171,19 @@ export default function HRManagerRecruitment() {
       toast({ title: "Title is required", variant: "destructive" });
       return;
     }
-    const result = await dispatch(createJob(createForm));
+    const detailsError = validateJobDetails(createDetails);
+    if (detailsError) {
+      toast({ title: detailsError, variant: "destructive" });
+      return;
+    }
+    const result = await dispatch(
+      createJob({ ...createForm, ...jobDetailsForCreate(createDetails) }),
+    );
     if (createJob.fulfilled.match(result)) {
       toast({ title: "Job created successfully" });
       setShowCreateModal(false);
       setCreateForm({ title: "", description: "", status: JOB_STATUS.OPEN });
+      setCreateDetails(EMPTY_JOB_DETAILS);
       dispatch(fetchJobs({ page, limit: 10 }));
     } else {
       toast({
@@ -174,8 +195,16 @@ export default function HRManagerRecruitment() {
 
   const handleEdit = async () => {
     if (!jobToEdit) return;
+    const detailsError = validateJobDetails(editDetails);
+    if (detailsError) {
+      toast({ title: detailsError, variant: "destructive" });
+      return;
+    }
     const result = await dispatch(
-      updateJob({ id: jobToEdit.id, data: editForm }),
+      updateJob({
+        id: jobToEdit.id,
+        data: { ...editForm, ...jobDetailsForUpdate(editDetails, jobToEdit) },
+      }),
     );
     if (updateJob.fulfilled.match(result)) {
       toast({ title: "Job updated successfully" });
@@ -212,6 +241,7 @@ export default function HRManagerRecruitment() {
       department_id: job.department_id,
       status: job.status,
     });
+    setEditDetails(jobDetailsFromJob(job));
     setShowEditModal(true);
   };
 
@@ -529,6 +559,14 @@ export default function HRManagerRecruitment() {
                       <TableRow key={job.id}>
                         <TableCell className="font-medium">
                           {job.title}
+                          {formatJobMeta(job) && (
+                            <p
+                              className="text-xs font-normal text-muted-foreground"
+                              data-testid="job-meta"
+                            >
+                              {formatJobMeta(job)}
+                            </p>
+                          )}
                         </TableCell>
                         <TableCell>{job.departments?.name ?? "—"}</TableCell>
                         <TableCell>{getJobStatusBadge(job.status)}</TableCell>
@@ -896,6 +934,11 @@ export default function HRManagerRecruitment() {
                 </SelectContent>
               </Select>
             </div>
+            <JobDetailsFields
+              idPrefix="create-job"
+              value={createDetails}
+              onChange={setCreateDetails}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>
@@ -954,6 +997,11 @@ export default function HRManagerRecruitment() {
                 </SelectContent>
               </Select>
             </div>
+            <JobDetailsFields
+              idPrefix="edit-job"
+              value={editDetails}
+              onChange={setEditDetails}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditModal(false)}>
@@ -1396,6 +1444,11 @@ export default function HRManagerRecruitment() {
                     )}
 
                     <ApplicationStageHistory
+                      jobId={candidateDetail.job_id}
+                      applicationId={candidateDetail.id}
+                    />
+
+                    <ApplicationNotes
                       jobId={candidateDetail.job_id}
                       applicationId={candidateDetail.id}
                     />

@@ -119,6 +119,7 @@ import {
   Candidate,
   CandidateQueryDto,
   ApplicationStatusHistoryEntry,
+  ApplicationNote,
 } from "@/types/job.types";
 import {
   Announcement,
@@ -2155,6 +2156,27 @@ export class ApiClient {
     return this.request<ApplicationStatusHistoryEntry[]>(
       `/jobs/${jobId}/candidates/${applicationId}/status-history`,
       { method: "GET" },
+    );
+  }
+
+  async getApplicationNotes(
+    jobId: number,
+    applicationId: number,
+  ): Promise<ApiResponse<ApplicationNote[]>> {
+    return this.request<ApplicationNote[]>(
+      `/jobs/${jobId}/candidates/${applicationId}/notes`,
+      { method: "GET" },
+    );
+  }
+
+  async createApplicationNote(
+    jobId: number,
+    applicationId: number,
+    body: string,
+  ): Promise<ApiResponse<ApplicationNote>> {
+    return this.request<ApplicationNote>(
+      `/jobs/${jobId}/candidates/${applicationId}/notes`,
+      { method: "POST", body: JSON.stringify({ body }) },
     );
   }
 
