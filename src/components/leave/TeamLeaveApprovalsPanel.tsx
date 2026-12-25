@@ -53,6 +53,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
+import { halfDayEndDate, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
+import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
 import type { HrLeaveRequestRow } from "@/types/leave.types";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ui/confirm-provider";
@@ -84,6 +86,7 @@ export function TeamLeaveApprovalsPanel() {
     end_date: string;
     leave_type_id: string;
     reason: string;
+    half_day_session: LeaveHalfDaySession | "";
   } | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
@@ -224,6 +227,9 @@ export function TeamLeaveApprovalsPanel() {
         end_date: editState.end_date,
         leave_type_id: ltid,
         reason: editState.reason.trim() || undefined,
+        ...(editState.half_day_session !== (editState.request.halfDaySession ?? "")
+          ? { half_day_session: editState.half_day_session || null }
+          : {}),
       });
       toast({ title: "Updated", description: "Pending leave was updated." });
       setEditState(null);
@@ -450,6 +456,7 @@ export function TeamLeaveApprovalsPanel() {
                                 end_date: request.endDate,
                                 leave_type_id: String(request.leaveTypeId),
                                 reason: request.reason === "—" ? "" : request.reason,
+                                half_day_session: request.halfDaySession ?? "",
                               })
                             }
                           >
@@ -607,6 +614,21 @@ export function TeamLeaveApprovalsPanel() {
                   </SelectContent>
                 </Select>
               </div>
+              <LeaveDurationSelect
+                id="teamEditLeaveDuration"
+                value={editState.half_day_session}
+                onChange={(half_day_session) =>
+                  setEditState((s) =>
+                    s
+                      ? {
+                          ...s,
+                          half_day_session,
+                          end_date: halfDayEndDate(half_day_session, s.start_date, s.end_date),
+                        }
+                      : s,
+                  )
+                }
+              />
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="grid gap-2">
                   <Label htmlFor="team-leave-approvals-panel-start">Start</Label>
@@ -614,7 +636,15 @@ export function TeamLeaveApprovalsPanel() {
                     type="date"
                     value={editState.start_date}
                     onChange={(e) =>
-                      setEditState((s) => (s ? { ...s, start_date: e.target.value } : s))
+                      setEditState((s) =>
+                        s
+                          ? {
+                              ...s,
+                              start_date: e.target.value,
+                              end_date: halfDayEndDate(s.half_day_session, e.target.value, s.end_date),
+                            }
+                          : s,
+                      )
                     }
                   />
                 </div>
@@ -622,6 +652,8 @@ export function TeamLeaveApprovalsPanel() {
                   <Label htmlFor="team-leave-approvals-panel-end">End</Label>
                   <Input id="team-leave-approvals-panel-end"
                     type="date"
+                    disabled={Boolean(editState.half_day_session)}
+                    aria-describedby={editState.half_day_session ? "teamEditLeaveDuration-hint" : undefined}
                     value={editState.end_date}
                     onChange={(e) =>
                       setEditState((s) => (s ? { ...s, end_date: e.target.value } : s))

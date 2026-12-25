@@ -787,6 +787,7 @@ export class ApiClient {
       end_date: string;
       leave_type_id: number;
       reason?: string;
+      half_day_session?: LeaveHalfDaySession | null;
     }
   ): Promise<ApiResponse<unknown>> {
     return this.request<unknown>(`/leaves/${id}`, {
