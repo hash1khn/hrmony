@@ -104,7 +104,7 @@ import {
 } from '@/components/payroll/PayrollRunsListControls';
 import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { IncompleteRunBadge, RunFailuresDialog } from '@/components/payroll/RunFailures';
-import { toErrorMessage } from '@/lib/utils';
+import { plural, toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
 
@@ -597,7 +597,7 @@ export default function AdminPayroll() {
             <div class="stat-card">
               <div>Total Payroll</div>
               <div class="stat-value">${formatCurrency(stats.totalPayroll)}</div>
-              <div>${stats.totalEmployees} employees</div>
+              <div>${plural(stats.totalEmployees, 'employee')}</div>
             </div>
             <div class="stat-card">
               <div>Pending</div>
@@ -687,7 +687,7 @@ export default function AdminPayroll() {
             <div class="stat-card">
               <div>Total Payroll</div>
               <div class="stat-value">${formatCurrency(stats.totalPayroll)}</div>
-              <div>${stats.totalEmployees} employees</div>
+              <div>${plural(stats.totalEmployees, 'employee')}</div>
             </div>
             <div class="stat-card">
               <div>Pending</div>
@@ -835,7 +835,7 @@ export default function AdminPayroll() {
                 </div>
               </div>
               <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
-                {stats.totalEmployees} employees
+                {plural(stats.totalEmployees, 'employee')}
               </span>
             </div>
             <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
@@ -981,7 +981,7 @@ export default function AdminPayroll() {
                     <span className="text-sm font-medium">{dept}</span>
                     <div className="text-right">
                       <div className="text-sm font-bold">{formatCurrency(deptTotal)}</div>
-                      <div className="text-xs text-muted-foreground">{deptCount} employees</div>
+                      <div className="text-xs text-muted-foreground">{plural(deptCount, 'employee')}</div>
                     </div>
                   </div>
                 );
@@ -1051,7 +1051,7 @@ export default function AdminPayroll() {
             <div>
               <CardTitle>Payroll Records</CardTitle>
               <CardDescription>
-                {filteredPayroll.length} payroll record{filteredPayroll.length !== 1 ? 's' : ''} found
+                {plural(filteredPayroll.length, 'payroll record')} found
               </CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={refreshPayroll}>

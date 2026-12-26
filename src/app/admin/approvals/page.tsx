@@ -180,7 +180,7 @@ export default function OversightApprovals() {
               comments: comment.trim() || undefined,
             });
       toast({
-        title: decision.kind === 'release' ? 'Payroll released' : 'Leave updated',
+        title: decision.kind === 'release' ? 'Payroll released' : decision.kind === 'approve' ? 'Leave approved' : 'Leave rejected',
         description: res.message || 'Done.',
       });
       setDecisionOpen(false);

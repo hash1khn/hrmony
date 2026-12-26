@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 const cols = [
   { title: "Product", links: [{ label: "Features", href: "/#features" }, { label: "Hiring", href: "/#ai" }, { label: "Roles", href: "/#roles" }] },
@@ -13,10 +14,10 @@ export function LandingFooter() {
         <div className="flex max-w-[360px] flex-col gap-4">
           <Image src="/logo.svg" alt="HRMony" width={110} height={60} className="h-12 w-auto self-start brightness-0 invert" />
           <p className="text-sm leading-relaxed text-slate-400">
-            HR management with AI hiring. Built by FAST NUCES Karachi students with Design Henge Software House.
+            HR management with AI hiring.
           </p>
-          <a href="mailto:hashirahmedkhan123@gmail.com" className="self-start rounded-sm text-sm font-semibold text-white underline underline-offset-4 hover:text-[#bfe3f0]">
-            hashirahmedkhan123@gmail.com
+          <a href={`mailto:${CONTACT_EMAIL}`} className="self-start rounded-sm text-sm font-semibold text-white underline underline-offset-4 hover:text-[#bfe3f0]">
+            {CONTACT_EMAIL}
           </a>
         </div>
         <div className="flex flex-wrap gap-16">
