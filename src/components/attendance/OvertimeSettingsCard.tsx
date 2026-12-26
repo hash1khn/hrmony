@@ -49,7 +49,7 @@ export function OvertimeSettingsCard() {
   }, []);
 
   const minutes = Number(threshold);
-  const invalid = threshold.trim() === "" || !Number.isInteger(minutes) || minutes < 0 || minutes > MAX_THRESHOLD_MINUTES;
+  const invalid = threshold.trim() === "" || !Number.isInteger(minutes) || minutes < 1 || minutes > MAX_THRESHOLD_MINUTES;
   const locked = loading || saving || loadFailed;
 
   const toggleType = (type: OvertimeEligibleType, on: boolean) =>
@@ -89,13 +89,13 @@ export function OvertimeSettingsCard() {
           <Input
             id="overtimeMinutes"
             type="number"
-            min={0}
+            min={1}
             max={MAX_THRESHOLD_MINUTES}
             value={threshold}
             onChange={(e) => setThreshold(e.target.value)}
             disabled={locked}
           />
-          {invalid && !loading && <p className="text-sm text-red-600">Enter a whole number from 0 to {MAX_THRESHOLD_MINUTES}.</p>}
+          {invalid && !loading && <p className="text-sm text-red-600">Enter a whole number from 1 to {MAX_THRESHOLD_MINUTES}.</p>}
         </div>
         <div className="flex items-center gap-3">
           <Switch id="overtimeApproval" className={SWITCH_CLASS} checked={requiresApproval} onCheckedChange={setRequiresApproval} disabled={locked} />
