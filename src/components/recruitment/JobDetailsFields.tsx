@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EMPLOYMENT_TYPE_OPTIONS } from "@/constants/employee.constant";
-import { JobDetailsForm, validateJobDetails } from "./jobDetails";
+import { JobDetailsField, JobDetailsForm, jobDetailsIssue } from "./jobDetails";
 
 const NOT_SET = "not_set";
 
@@ -26,7 +26,9 @@ export default function JobDetailsFields({
   idPrefix,
 }: JobDetailsFieldsProps) {
   const set = (patch: Partial<JobDetailsForm>) => onChange({ ...value, ...patch });
-  const error = validateJobDetails(value);
+  const issue = jobDetailsIssue(value);
+  const invalid = (field: JobDetailsField) =>
+    issue?.fields.includes(field) || undefined;
 
   return (
     <div className="space-y-4">
@@ -42,12 +44,14 @@ export default function JobDetailsFields({
         />
       </div>
       <div className="space-y-1">
-        <Label>Employment type</Label>
+        <Label htmlFor={`${idPrefix}-employment-type`}>Employment type</Label>
         <Select
           value={value.employment_type || NOT_SET}
           onValueChange={(v) => set({ employment_type: v === NOT_SET ? "" : v })}
         >
-          <SelectTrigger data-testid={`${idPrefix}-employment-type`}>
+          <SelectTrigger
+            id={`${idPrefix}-employment-type`}
+            data-testid={`${idPrefix}-employment-type`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -68,6 +72,8 @@ export default function JobDetailsFields({
             data-testid={`${idPrefix}-salary-min`}
             type="number"
             min={0}
+            step="0.01"
+            aria-invalid={invalid("salary_min")}
             value={value.salary_min}
             onChange={(e) => set({ salary_min: e.target.value })}
           />
@@ -79,6 +85,8 @@ export default function JobDetailsFields({
             data-testid={`${idPrefix}-salary-max`}
             type="number"
             min={0}
+            step="0.01"
+            aria-invalid={invalid("salary_max")}
             value={value.salary_max}
             onChange={(e) => set({ salary_max: e.target.value })}
           />
@@ -90,17 +98,19 @@ export default function JobDetailsFields({
             data-testid={`${idPrefix}-currency`}
             placeholder="PKR"
             maxLength={3}
+            aria-invalid={invalid("salary_currency")}
             value={value.salary_currency}
             onChange={(e) => set({ salary_currency: e.target.value.toUpperCase() })}
           />
         </div>
       </div>
-      {error && (
+      {issue && (
         <p
+          role="alert"
           className="text-sm text-destructive"
           data-testid={`${idPrefix}-details-error`}
         >
-          {error}
+          {issue.message}
         </p>
       )}
     </div>

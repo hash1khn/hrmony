@@ -555,16 +555,18 @@ export default function HRManagerRecruitment() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    jobs.map((job) => (
+                    jobs.map((job) => {
+                      const meta = formatJobMeta(job);
+                      return (
                       <TableRow key={job.id}>
                         <TableCell className="font-medium">
                           {job.title}
-                          {formatJobMeta(job) && (
+                          {meta && (
                             <p
                               className="text-xs font-normal text-muted-foreground"
                               data-testid="job-meta"
                             >
-                              {formatJobMeta(job)}
+                              {meta}
                             </p>
                           )}
                         </TableCell>
@@ -616,7 +618,8 @@ export default function HRManagerRecruitment() {
                           </div>
                         </TableCell>
                       </TableRow>
-                    ))
+                      );
+                    })
                   )}
                 </TableBody>
               </Table>

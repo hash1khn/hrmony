@@ -28,26 +28,55 @@ export const jobDetailsFromJob = (job: Job): JobDetailsForm => ({
   salary_currency: job.salary_currency ?? "",
 });
 
-export const validateJobDetails = (form: JobDetailsForm): string | null => {
+export type JobDetailsField = "salary_min" | "salary_max" | "salary_currency";
+
+const MAX_AMOUNT = 9999999999.99;
+
+export const jobDetailsIssue = (
+  form: JobDetailsForm,
+): { message: string; fields: JobDetailsField[] } | null => {
   const min = form.salary_min.trim();
   const max = form.salary_max.trim();
   const currency = form.salary_currency.trim();
-  for (const v of [min, max]) {
-    if (v !== "" && !(Number.isFinite(Number(v)) && Number(v) >= 0)) {
-      return "Salary amounts must be numbers of 0 or more";
+  const amounts: Array<[JobDetailsField, string]> = [
+    ["salary_min", min],
+    ["salary_max", max],
+  ];
+  for (const [field, v] of amounts) {
+    if (v === "") continue;
+    if (!(Number.isFinite(Number(v)) && Number(v) >= 0)) {
+      return { message: "Salary amounts must be numbers of 0 or more", fields: [field] };
+    }
+    if (/\.\d{3,}/.test(v)) {
+      return { message: "Salary amounts can have at most 2 decimal places", fields: [field] };
+    }
+    if (Number(v) > MAX_AMOUNT) {
+      return { message: "Salary amounts cannot exceed 9,999,999,999.99", fields: [field] };
     }
   }
   if (min !== "" && max !== "" && Number(min) > Number(max)) {
-    return "Salary from cannot be greater than Salary to";
+    return {
+      message: "Salary from cannot be greater than Salary to",
+      fields: ["salary_min", "salary_max"],
+    };
   }
   if ((min !== "" || max !== "") && currency === "") {
-    return "Currency is required when a salary is set";
+    return {
+      message: "Currency is required when a salary is set",
+      fields: ["salary_currency"],
+    };
   }
   if (currency !== "" && !/^[A-Z]{3}$/.test(currency)) {
-    return "Currency must be 3 letters, for example PKR";
+    return {
+      message: "Currency must be 3 letters, for example PKR",
+      fields: ["salary_currency"],
+    };
   }
   return null;
 };
+
+export const validateJobDetails = (form: JobDetailsForm): string | null =>
+  jobDetailsIssue(form)?.message ?? null;
 
 export const jobDetailsForCreate = (form: JobDetailsForm): Partial<CreateJobDto> => {
   const out: Partial<CreateJobDto> = {};
@@ -79,7 +108,7 @@ export const jobDetailsForUpdate = (form: JobDetailsForm, job: Job): Partial<Upd
 
 const money = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-export const formatSalaryRange = (job: Job): string | null => {
+const formatSalaryRange = (job: Job): string | null => {
   const min = job.salary_min == null ? null : Number(job.salary_min);
   const max = job.salary_max == null ? null : Number(job.salary_max);
   const prefix = job.salary_currency ? `${job.salary_currency} ` : "";

@@ -6,6 +6,7 @@ import { apiClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
+import { useSubmitLock } from "@/hooks/useSubmitLock";
 import { ApplicationNote } from "@/types/job.types";
 
 interface ApplicationNotesProps {
@@ -21,7 +22,7 @@ export default function ApplicationNotes({
   const [notes, setNotes] = useState<ApplicationNote[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState("");
-  const [saving, setSaving] = useState(false);
+  const submitLock = useSubmitLock();
 
   useEffect(() => {
     let cancelled = false;
@@ -42,7 +43,6 @@ export default function ApplicationNotes({
   }, [jobId, applicationId]);
 
   const addNote = async () => {
-    setSaving(true);
     try {
       const res = await apiClient.createApplicationNote(jobId, applicationId, draft.trim());
       const created = res.data;
@@ -53,8 +53,6 @@ export default function ApplicationNotes({
         title: err instanceof Error && err.message ? err.message : "Failed to add note",
         variant: "destructive",
       });
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -63,13 +61,13 @@ export default function ApplicationNotes({
       <p className="text-sm font-semibold mb-2 flex items-center gap-2">
         <StickyNote className="w-4 h-4 text-primary" /> Notes
       </p>
-      {failed ? (
-        <p className="text-sm text-destructive">Could not load notes</p>
-      ) : notes === null ? (
+      {failed && <p className="text-sm text-destructive mb-2">Could not load notes</p>}
+      {!failed && notes === null && (
         <p className="text-sm text-muted-foreground">Loading notes...</p>
-      ) : (
+      )}
+      {(failed || notes !== null) && (
         <>
-          {notes.length === 0 ? (
+          {notes === null ? null : notes.length === 0 ? (
             <p className="text-sm text-muted-foreground mb-2">No notes yet</p>
           ) : (
             <ul className="space-y-2 mb-3" data-testid="application-notes-list">
@@ -94,6 +92,7 @@ export default function ApplicationNotes({
           )}
           <Textarea
             data-testid="application-note-input"
+            aria-label="Note about this candidate"
             placeholder="Add a note about this candidate"
             rows={3}
             maxLength={2000}
@@ -104,10 +103,10 @@ export default function ApplicationNotes({
             size="sm"
             className="mt-2"
             data-testid="application-note-add"
-            disabled={saving || draft.trim() === ""}
-            onClick={addNote}
+            disabled={submitLock.pending || draft.trim() === ""}
+            onClick={() => submitLock.run(addNote)}
           >
-            {saving ? "Adding..." : "Add note"}
+            {submitLock.pending ? "Adding..." : "Add note"}
           </Button>
         </>
       )}
