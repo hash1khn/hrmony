@@ -36,7 +36,7 @@ const initialState: DashboardState = {
   error: null,
 };
 
-const unavailable = "—";
+export const unavailable = "—";
 
 const getItems = (response: any): any[] => {
   const data = response?.data ?? response;

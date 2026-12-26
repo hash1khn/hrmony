@@ -147,7 +147,6 @@ export default function ShiftManagement() {
   }) => {
     const department = departments.find((d) => d.name === shiftData.department);
     if (!department) {
-      toast({ title: 'Error', description: 'Department not found', variant: 'destructive' });
       throw new Error('Department not found');
     }
     const today = new Date().toISOString().split('T')[0];
@@ -164,8 +163,7 @@ export default function ShiftManagement() {
     };
     const result = await dispatch(createShift(dto));
     if (createShift.rejected.match(result)) {
-      toast({ title: 'Error', description: result.error.message ?? 'Failed to create shift', variant: 'destructive' });
-      throw new Error(result.error.message);
+      throw new Error(result.error.message ?? 'Failed to create shift');
     }
   };
 
@@ -195,7 +193,6 @@ export default function ShiftManagement() {
     };
     const result = await dispatch(updateShift({ id: editingShift.id, data: dto }));
     if (updateShift.rejected.match(result)) {
-      toast({ title: 'Error', description: result.error.message ?? 'Failed to update shift', variant: 'destructive' });
       // AddShiftModal reports success and closes unless this rejects.
       throw new Error(result.error.message ?? 'Failed to update shift');
     }

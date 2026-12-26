@@ -19,6 +19,7 @@ describe("parseLocation", () => {
   it("reads the location note", () => {
     expect(parseLocation("Location: Remote")).toBe("Remote");
     expect(parseLocation("Location: Home")).toBe("Home");
+    expect(parseLocation("Location: Remote\nLate train")).toBe("Remote");
   });
 
   it("falls back to Office", () => {
@@ -26,6 +27,7 @@ describe("parseLocation", () => {
     expect(parseLocation("")).toBe("Office");
     expect(parseLocation(undefined)).toBe("Office");
     expect(parseLocation("Forgot badge")).toBe("Office");
+    expect(parseLocation("Location: ")).toBe("Office");
   });
 });
 

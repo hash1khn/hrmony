@@ -19,7 +19,7 @@ export const isWholeNumber = (value: string) => /^\d+$/.test(value);
 export const plural = (n: number, singular: string, pluralForm = `${singular}s`) =>
   `${n} ${n === 1 ? singular : pluralForm}`;
 
-export const parseLocation = (notes?: string | null) => /^Location: (.+)$/.exec(notes ?? "")?.[1] ?? "Office";
+export const parseLocation = (notes?: string | null) => /^Location: (.+)/.exec(notes ?? "")?.[1] ?? "Office";
 
 const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
   permanent: "Permanent",

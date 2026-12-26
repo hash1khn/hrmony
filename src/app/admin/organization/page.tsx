@@ -1364,7 +1364,6 @@ export default function OrganizationSetup() {
                 
                 <div className="space-y-6">
                   {shiftGroups.map((group) => {
-                    const deptShifts = group.shifts;
                     return (
                       <Card key={group.key} className="border-l-4 border-l-primary">
                         <CardHeader className="pb-3">
@@ -1372,7 +1371,7 @@ export default function OrganizationSetup() {
                             <Users className="w-5 h-5" />
                             {group.title}
                             <Badge variant="outline" className="ml-auto">
-                              {plural(deptShifts.length, 'shift')}
+                              {plural(group.shifts.length, 'shift')}
                             </Badge>
                           </CardTitle>
                         </CardHeader>
@@ -1381,7 +1380,7 @@ export default function OrganizationSetup() {
                             <div className="flex items-center justify-center py-8">
                               <Loader2 className="w-4 h-4 animate-spin" />
                             </div>
-                          ) : deptShifts.length > 0 ? (
+                          ) : group.shifts.length > 0 ? (
                             <div className="rounded-md border">
                               <Table>
                                 <TableHeader>
@@ -1393,7 +1392,7 @@ export default function OrganizationSetup() {
                                   </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                  {deptShifts.map((shift) => {
+                                  {group.shifts.map((shift) => {
                                     const startTime = formatShiftTime(shift.start_time);
                                     const endTime = formatShiftTime(shift.end_time);
                                     return (
