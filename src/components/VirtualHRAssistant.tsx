@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getRoleTheme } from "@/lib/theme";
 import { UserRole } from "@/types/auth.types";
 import { apiClient } from "@/lib/api";
+import { ChatReplyText } from "@/components/chat/ChatReplyText";
 
 interface VirtualHRAssistantProps {
   className?: string;
@@ -201,7 +202,15 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
                       : undefined
                   }
                 >
-                  {msg.text}
+                  {msg.role === "user" ? (
+                    msg.text
+                  ) : (
+                    <ChatReplyText
+                      text={msg.text}
+                      role={user?.role}
+                      color={theme.primaryColor}
+                    />
+                  )}
                 </div>
               </div>
             ))}
