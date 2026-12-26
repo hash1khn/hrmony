@@ -553,7 +553,9 @@
   }
 
   [role="switch"],
-  [role="checkbox"] {
+  [role="checkbox"],
+  input[type="checkbox"],
+  input[type="radio"] {
     min-height: 24px !important;
     min-width: 24px !important;
   }
