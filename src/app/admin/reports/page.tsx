@@ -518,7 +518,7 @@ export default function Reports() {
                         <div key={cat} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
                           <span className="font-medium capitalize">{CATEGORY_LABELS[cat as TICKET_CATEGORY] ?? cat.replace(/_/g, " ")}</span>
                           <div className="flex items-center gap-4">
-                            <span className="text-sm text-foreground/70">{count} tickets</span>
+                            <span className="text-sm text-foreground/70">{plural(count, "ticket")}</span>
                             <div className="w-20 bg-muted/30 rounded-full h-2"><div className="bg-chart-2 h-2 rounded-full" style={{ width: `${pct}%` }} /></div>
                             <span className="text-sm font-medium">{pct}%</span>
                           </div>

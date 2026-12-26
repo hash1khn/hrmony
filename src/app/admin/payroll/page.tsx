@@ -1051,7 +1051,7 @@ export default function AdminPayroll() {
             <div>
               <CardTitle>Payroll Records</CardTitle>
               <CardDescription>
-                {filteredPayroll.length} payroll record{filteredPayroll.length !== 1 ? 's' : ''} found
+                {plural(filteredPayroll.length, 'payroll record')} found
               </CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={refreshPayroll}>

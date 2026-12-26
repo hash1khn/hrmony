@@ -50,9 +50,17 @@ export default function SuperAdminPlansPage() {
   }, [loadPlans]);
 
   /** Refresh the public pages after any change and tell the user if that failed. */
-  const afterChange = async (title: string) => {
+  const guarded = async (run: () => Promise<unknown>) => {
     setRefreshing(true);
     try {
+      await run();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const afterChange = (title: string) =>
+    guarded(async () => {
       const [refreshed] = await Promise.all([revalidatePlanPages(), loadPlans()]);
       toast({
         title,
@@ -60,10 +68,7 @@ export default function SuperAdminPlansPage() {
           ? "The landing page has been refreshed."
           : "Saved, but the landing page may take up to an hour to update.",
       });
-    } finally {
-      setRefreshing(false);
-    }
-  };
+    });
 
   const handleSubmit = async (data: CreatePlanDto) => {
     if (editing) {
@@ -105,7 +110,7 @@ export default function SuperAdminPlansPage() {
         description: err instanceof Error ? err.message : "Please try again.",
         variant: "destructive",
       });
-      await loadPlans();
+      await guarded(loadPlans);
     }
   };
 
