@@ -25,6 +25,7 @@ export default function SuperAdminPlansPage() {
   const { toast } = useToast();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Plan | null>(null);
   const [deleting, setDeleting] = useState<Plan | null>(null);
@@ -50,14 +51,18 @@ export default function SuperAdminPlansPage() {
 
   /** Refresh the public pages after any change and tell the user if that failed. */
   const afterChange = async (title: string) => {
-    const refreshed = await revalidatePlanPages();
-    toast({
-      title,
-      description: refreshed
-        ? "The landing page has been refreshed."
-        : "Saved, but the landing page may take up to an hour to update.",
-    });
-    await loadPlans();
+    setRefreshing(true);
+    try {
+      const [refreshed] = await Promise.all([revalidatePlanPages(), loadPlans()]);
+      toast({
+        title,
+        description: refreshed
+          ? "The landing page has been refreshed."
+          : "Saved, but the landing page may take up to an hour to update.",
+      });
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleSubmit = async (data: CreatePlanDto) => {
@@ -143,7 +148,10 @@ export default function SuperAdminPlansPage() {
       <Card className="frosted-glass">
         <CardHeader>
           <CardTitle>All plans</CardTitle>
-          <CardDescription>Order here is the order shown on the landing page.</CardDescription>
+          <CardDescription>
+            Order here is the order shown on the landing page.
+            {refreshing && <span className="ml-2">Updating...</span>}
+          </CardDescription>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           {loading ? (
@@ -184,26 +192,27 @@ export default function SuperAdminPlansPage() {
                     <TableCell>{limit(plan.max_resumes_per_month)}</TableCell>
                     <TableCell>{plan.subscriber_count ?? 0}</TableCell>
                     <TableCell>
-                      <Switch aria-label={`${plan.name} active`} checked={plan.is_active} disabled={plan.is_default && plan.is_active} onCheckedChange={(v) => toggle(plan, "is_active", v)} />
+                      <Switch aria-label={`${plan.name} active`} checked={plan.is_active} disabled={refreshing || (plan.is_default && plan.is_active)} onCheckedChange={(v) => toggle(plan, "is_active", v)} />
                     </TableCell>
                     <TableCell>
-                      <Switch aria-label={`${plan.name} public`} checked={plan.is_public} onCheckedChange={(v) => toggle(plan, "is_public", v)} />
+                      <Switch aria-label={`${plan.name} public`} checked={plan.is_public} disabled={refreshing} onCheckedChange={(v) => toggle(plan, "is_public", v)} />
                     </TableCell>
                     <TableCell>
-                      <Switch aria-label={`${plan.name} most popular`} checked={plan.is_featured} onCheckedChange={(v) => toggle(plan, "is_featured", v)} />
+                      <Switch aria-label={`${plan.name} most popular`} checked={plan.is_featured} disabled={refreshing} onCheckedChange={(v) => toggle(plan, "is_featured", v)} />
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" aria-label={`Move ${plan.name} up`} disabled={index === 0} onClick={() => move(index, -1)}>
+                        <Button variant="ghost" size="icon" aria-label={`Move ${plan.name} up`} disabled={refreshing || index === 0} onClick={() => move(index, -1)}>
                           <ArrowUp className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" aria-label={`Move ${plan.name} down`} disabled={index === plans.length - 1} onClick={() => move(index, 1)}>
+                        <Button variant="ghost" size="icon" aria-label={`Move ${plan.name} down`} disabled={refreshing || index === plans.length - 1} onClick={() => move(index, 1)}>
                           <ArrowDown className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           aria-label={`Edit ${plan.name}`}
+                          disabled={refreshing}
                           onClick={() => {
                             setEditing(plan);
                             setModalOpen(true);
@@ -211,7 +220,7 @@ export default function SuperAdminPlansPage() {
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" aria-label={`Delete ${plan.name}`} onClick={() => setDeleting(plan)}>
+                        <Button variant="ghost" size="icon" aria-label={`Delete ${plan.name}`} disabled={refreshing} onClick={() => setDeleting(plan)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>

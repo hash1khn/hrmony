@@ -45,6 +45,7 @@ import { fetchMyAttendance, markAttendance } from "@/store/slices/attendanceSlic
 import { fetchLeaveTypes, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
 import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 import { localDateString } from "@/lib/dateUtils";
+import { parseLocation } from "@/lib/utils";
 import {
   AttendanceViewType,
   AttendanceStatus,
@@ -697,7 +698,7 @@ export function MyAttendanceSelfService({
                         <span className="text-sm font-medium text-foreground/80">Location</span>
                         <div className="flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-foreground/50" />
-                          <span className="text-sm font-medium">{location}</span>
+                          <span className="text-sm font-medium">{parseLocation(todayRow?.notes)}</span>
                         </div>
                       </div>
                     </div>
@@ -804,7 +805,7 @@ export function MyAttendanceSelfService({
                             <TableCell>
                               <div className="flex items-center gap-1">
                                 <MapPin className="w-3 h-3 text-foreground/50" />
-                                <span className="text-sm">{record.notes || "Office"}</span>
+                                <span className="text-sm">{parseLocation(record.notes)}</span>
                               </div>
                             </TableCell>
                           </TableRow>

@@ -341,7 +341,7 @@ export default function AdminAttendance() {
         <AlertTitle>Administrator access</AlertTitle>
         <AlertDescription>
           You can query and update attendance for any account in your organization.
-          The Account role column shows the linked user account role returned by the API. HR managers only receive rows for employee-role accounts.
+          The Account role column shows each person's account type. HR managers only see employees.
         </AlertDescription>
       </Alert>
 

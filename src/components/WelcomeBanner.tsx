@@ -50,7 +50,7 @@ const WelcomeBanner = () => {
           
           {/* Pill Metrics */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {metrics.map((metric, index) => (
+            {metrics.filter((metric) => metric.value !== String.fromCharCode(8212)).map((metric, index) => (
               <motion.div
                 key={index}
                 className={`px-3 sm:px-5 py-2 rounded-full text-xs sm:text-sm ${

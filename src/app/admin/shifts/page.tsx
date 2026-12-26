@@ -41,6 +41,7 @@ import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 import AddShiftModal from '@/components/AddShiftModal';
 import { formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
+import { plural } from '@/lib/utils';
 
 // Departments come from the organization, so a new org with no shifts can still create its first one (#70).
 // Departments referenced by loaded shifts are merged in, in case the org list is paged.
@@ -166,7 +167,6 @@ export default function ShiftManagement() {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to create shift', variant: 'destructive' });
       throw new Error(result.error.message);
     }
-    toast({ title: 'Shift Added', description: `${shiftData.shiftName} has been created successfully.` });
   };
 
   const handleEditShift = (shift: Shift) => {
@@ -201,7 +201,6 @@ export default function ShiftManagement() {
     }
     setShowEditShiftModal(false);
     setEditingShift(null);
-    toast({ title: 'Shift Updated', description: `${shiftData.shiftName} has been updated successfully.` });
   };
 
   const handleDeleteShift = async (shiftId: number) => {
@@ -270,7 +269,7 @@ export default function ShiftManagement() {
       return;
     }
 
-    toast({ title: 'Bulk assign successful', description: `${successCount} employees assigned successfully.` });
+    toast({ title: 'Bulk assign successful', description: `${plural(successCount, 'employee')} assigned successfully.` });
   };
 
   const openEditAssignmentModal = (assignment: ShiftAssignment) => {

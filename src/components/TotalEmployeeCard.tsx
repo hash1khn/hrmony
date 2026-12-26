@@ -6,6 +6,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchEmployees } from "@/store/slices/employeesSlice";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
+import { plural } from "@/lib/utils";
 
 const CHART_COLORS = [
   "hsl(var(--admin-primary))",
@@ -82,7 +83,7 @@ const TotalEmployeeCard = () => {
             <span className="text-sm font-medium">{data.name}</span>
           </div>
           <div className="text-sm text-muted-foreground">
-            {data.value} employees ({data.percentage}%)
+            {plural(data.value, "employee")} ({data.percentage}%)
           </div>
         </div>
       );

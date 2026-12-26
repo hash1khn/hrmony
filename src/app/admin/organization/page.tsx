@@ -49,7 +49,7 @@ import {
   toCreateOrgEventDto,
   toUpdateOrgEventDto,
 } from '@/lib/orgEventForm';
-import { toErrorMessage } from '@/lib/utils';
+import { plural, toErrorMessage } from '@/lib/utils';
 import { formatDateOnly, formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
 import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
@@ -595,6 +595,16 @@ export default function OrganizationSetup() {
     return 'inactive';
   };
 
+  const orgWideShifts = apiShifts.filter(shift => shift.department_id == null);
+  const shiftGroups = [
+    ...(orgWideShifts.length > 0 ? [{ key: 'org', title: 'Organization-wide shifts', shifts: orgWideShifts }] : []),
+    ...departments.map(dept => ({
+      key: `dept-${dept.id}`,
+      title: /department$/i.test(dept.name) ? dept.name : `${dept.name} Department`,
+      shifts: apiShifts.filter(shift => shift.department_id === dept.id),
+    })),
+  ];
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -765,12 +775,12 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="secondary">
-                                {dept._count?.employees || 0} employees
+                                {plural(dept._count?.employees || 0, 'employee')}
                               </Badge>
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {dept._count?.jobs || 0} jobs
+                                {plural(dept._count?.jobs || 0, 'job')}
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">
@@ -1353,16 +1363,16 @@ export default function OrganizationSetup() {
                 )}
                 
                 <div className="space-y-6">
-                  {departments.map((dept) => {
-                    const deptShifts = apiShifts.filter(shift => shift.department_id === dept.id);
+                  {shiftGroups.map((group) => {
+                    const deptShifts = group.shifts;
                     return (
-                      <Card key={dept.id} className="border-l-4 border-l-primary">
+                      <Card key={group.key} className="border-l-4 border-l-primary">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-lg flex items-center gap-2">
                             <Users className="w-5 h-5" />
-                            {dept.name} Department
+                            {group.title}
                             <Badge variant="outline" className="ml-auto">
-                              {deptShifts.length} shifts
+                              {plural(deptShifts.length, 'shift')}
                             </Badge>
                           </CardTitle>
                         </CardHeader>
@@ -1440,7 +1450,7 @@ export default function OrganizationSetup() {
                             <Alert>
                               <AlertTriangle className="h-4 w-4" />
                               <AlertDescription>
-                                No shifts configured for {dept.name} department. Add a shift to get started.
+                                No department-specific shifts.
                               </AlertDescription>
                             </Alert>
                           )}

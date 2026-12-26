@@ -17,6 +17,7 @@ import BankDetailsCard from "@/components/employee/BankDetailsCard";
 import EmployeeDocuments from "@/components/employee/EmployeeDocuments";
 import { Badge } from "@/components/ui/badge";
 import { workModelLabel } from "@/constants/employee.constant";
+import { employmentTypeLabel } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import ProbationCard from "@/components/employees/ProbationCard";
 import EditEmployeeDialog from "@/components/employees/EditEmployeeDialog";
@@ -464,7 +465,7 @@ export default function EmployeeDetailPage() {
     hireDate: selectedEmployee.hireDate,
     avatar: selectedEmployee.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${selectedEmployee.name}`,
     address: selectedEmployee.address || "—",
-    employmentType: selectedEmployee.employment_type || "—",
+    employmentType: employmentTypeLabel(selectedEmployee.employment_type),
     workModel: workModelLabel(selectedEmployee.work_model),
     gender: selectedEmployee.gender || "—",
     dob: selectedEmployee.dob || "—",
@@ -561,8 +562,7 @@ export default function EmployeeDetailPage() {
             <LeaveKPICard 
               title="Casual Leaves" 
               taken={employee.leaves.casual.taken} 
-              total={employee.leaves.casual.total} 
-              unit="Hours"
+              total={employee.leaves.casual.total}
             />
             <LeaveKPICard 
               title="Sick Leaves" 

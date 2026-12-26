@@ -3,7 +3,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
-import { AlertCircle, Calendar, CalendarDays, CheckCircle, Clock, DollarSign, FileText, Ticket, TrendingDown, TrendingUp, UserCheck, Users, UserX } from "lucide-react";
+import { AlertCircle, Building2, Calendar, CalendarDays, CheckCircle, Clock, DollarSign, FileText, Ticket, TrendingDown, TrendingUp, UserCheck, Users, UserX } from "lucide-react";
 import CountUp from "react-countup";
 
 interface KPICardProps {
@@ -74,6 +74,18 @@ const KPICard: React.FC<KPICardProps> = ({
                 style={{ backgroundColor: 'hsl(var(--theme-primary))' }}
               ></div>
             </motion.div>
+          </motion.div>
+        );
+      case "departments":
+        return (
+          <motion.div
+            className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
+            style={{ background: `linear-gradient(135deg, hsl(var(--theme-primary)), hsl(var(--theme-accent)))` }}
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          >
+            <Building2 {...iconProps} />
           </motion.div>
         );
       case "managers":
