@@ -277,7 +277,7 @@ const CalendarCard = () => {
                 aria-label={`${longDate(day)}, ${countLabel}`}
                 onClick={() => setSelectedDay(day)}
                 onKeyDown={(event) => onDayKeyDown(event, day)}
-                className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--theme-primary))] focus-visible:ring-offset-1 sm:min-h-14 ${
+                className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--theme-primary))] focus-visible:ring-offset-1 sm:min-h-14 ${
                   isSelected
                     ? "border-[hsl(var(--theme-primary))] bg-[hsl(var(--theme-primary))] text-white"
                     : isToday
@@ -390,7 +390,7 @@ const CalendarCard = () => {
                 </p>
                 {canManage && (
                   <p className="text-xs text-muted-foreground">
-                    <Link href={manageLink} className="font-medium text-[hsl(var(--theme-primary))] underline underline-offset-2 hover:opacity-90">
+                    <Link href={manageLink} className="inline-flex min-h-[44px] items-center font-medium text-[hsl(var(--theme-primary))] underline underline-offset-2 hover:opacity-90">
                       Add holidays &amp; events →
                     </Link>
                   </p>

@@ -604,9 +604,9 @@ export default function OrganizationSetup() {
         </div>
       </div>
 
-      <div className="flex gap-8 items-start">
+      <div className="flex flex-col gap-8 md:flex-row md:items-start">
         {/* Vertical Step Navigation */}
-        <div className="w-64 flex-shrink-0">
+        <div className="w-full md:w-64 flex-shrink-0">
           <Card className="frosted-glass">
             <CardHeader>
               <CardTitle className="text-lg">Setup Steps</CardTitle>
@@ -675,7 +675,7 @@ export default function OrganizationSetup() {
         </div>
 
         {/* Content Area */}
-        <div className="flex-1">
+        <div className="w-full min-w-0 md:flex-1">
           <Tabs value={currentStep} onValueChange={setCurrentStep} className="space-y-6">
 
         {/* Company Profile Tab */}

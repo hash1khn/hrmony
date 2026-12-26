@@ -228,7 +228,7 @@ const DashboardHeader = () => {
                   <Link
                     href={routeMap["Dashboard"] || "/"}
                     aria-label="HRMony home"
-                    className="pointer-events-auto block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--theme-primary))]"
+                    className="pointer-events-auto flex min-h-[44px] min-w-[44px] items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--theme-primary))]"
                   >
                     <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 sm:h-12 lg:h-14 w-auto" />
                   </Link>
