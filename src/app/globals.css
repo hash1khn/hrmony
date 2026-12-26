@@ -540,7 +540,7 @@
 }
 
 @media (pointer: coarse), (max-width: 767px) {
-  button,
+  button:not([role="switch"]):not([role="checkbox"]),
   [role="button"],
   [role="tab"],
   [role="menuitem"],
@@ -550,5 +550,11 @@
   a {
     min-height: 44px !important;
     min-width: 44px !important;
+  }
+
+  [role="switch"],
+  [role="checkbox"] {
+    min-height: 24px !important;
+    min-width: 24px !important;
   }
 }
