@@ -382,102 +382,100 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
 
           <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardContent className="p-0">
-              <div className="w-full overflow-x-auto">
-                <Table className="min-w-[720px]">
-                  <TableHeader>
-                    <TableRow className="border-b border-border/60 bg-[hsl(var(--primary))]/5 hover:bg-muted/40">
-                      <TableHead className={themeClasses.primaryText}>Leave type</TableHead>
-                      <TableHead className={themeClasses.primaryText}>Dates</TableHead>
-                      <TableHead className={themeClasses.primaryText}>Duration</TableHead>
-                      <TableHead className={themeClasses.primaryText}>Reason</TableHead>
-                      <TableHead className={themeClasses.primaryText}>Status</TableHead>
-                      <TableHead className={`text-right ${themeClasses.primaryText}`}>Actions</TableHead>
+              <Table containerLabel="My leave balances table" className="min-w-[720px]">
+                <TableHeader>
+                  <TableRow className="border-b border-border/60 bg-[hsl(var(--primary))]/5 hover:bg-muted/40">
+                    <TableHead className={themeClasses.primaryText}>Leave type</TableHead>
+                    <TableHead className={themeClasses.primaryText}>Dates</TableHead>
+                    <TableHead className={themeClasses.primaryText}>Duration</TableHead>
+                    <TableHead className={themeClasses.primaryText}>Reason</TableHead>
+                    <TableHead className={themeClasses.primaryText}>Status</TableHead>
+                    <TableHead className={`text-right ${themeClasses.primaryText}`}>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {myLeavesLoading ? (
+                    <TableRow>
+                      <TableCell colSpan={6}>
+                        <LoadingState label="Loading your leave requests..." />
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {myLeavesLoading ? (
-                      <TableRow>
-                        <TableCell colSpan={6}>
-                          <LoadingState label="Loading your leave requests..." />
+                  ) : myLeavesError ? (
+                    <TableRow>
+                      <TableCell colSpan={6}>
+                        <ErrorState
+                          title="Could not load your leave requests."
+                          onRetry={() => dispatch(fetchMyLeaves(undefined))}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ) : myLeaves.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6}>
+                        <EmptyState icon={CalendarDays} title="No leave requests yet" description="Use New request to apply." />
+                      </TableCell>
+                    </TableRow>
+                  ) : filteredRequests.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6}>
+                        <EmptyState
+                          icon={Search}
+                          title="No requests match your filters"
+                          description={
+                            serverTotal > totalRequests
+                              ? `Filters apply to the ${totalRequests} most recent requests shown.`
+                              : "Change the search, type or status filter."
+                          }
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredRequests.map((request: any) => (
+                      <TableRow
+                        key={request.id}
+                        className="border-b border-border/40 transition-colors hover:bg-white/40"
+                      >
+                        <TableCell className="font-medium">
+                          {request.leave_types?.name ?? "—"}
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-mono text-sm">{formatDate(request.start_date)}</div>
+                          <div className="font-mono text-sm text-muted-foreground">
+                            to {formatDate(request.end_date)}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <CalendarDays className="w-4 h-4 text-muted-foreground" />
+                            <span>{halfDayLabel(request.half_day_session) ?? `${request.calculated_days ?? request.days_taken ?? "—"} days`}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="max-w-[200px] truncate" title={request.reason}>
+                          {request.reason ?? "—"}
+                        </TableCell>
+                        <TableCell>{getStatusBadge(request.status)}</TableCell>
+                        <TableCell className="text-right">
+                          {request.status === "pending" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label="Cancel leave request"
+                              title="Cancel leave request"
+                              disabled={cancellingId !== null}
+                              onClick={() => {
+                                setCancelTarget(request);
+                                setCancelOpen(true);
+                              }}
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
-                    ) : myLeavesError ? (
-                      <TableRow>
-                        <TableCell colSpan={6}>
-                          <ErrorState
-                            title="Could not load your leave requests."
-                            onRetry={() => dispatch(fetchMyLeaves(undefined))}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ) : myLeaves.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6}>
-                          <EmptyState icon={CalendarDays} title="No leave requests yet" description="Use New request to apply." />
-                        </TableCell>
-                      </TableRow>
-                    ) : filteredRequests.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6}>
-                          <EmptyState
-                            icon={Search}
-                            title="No requests match your filters"
-                            description={
-                              serverTotal > totalRequests
-                                ? `Filters apply to the ${totalRequests} most recent requests shown.`
-                                : "Change the search, type or status filter."
-                            }
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      filteredRequests.map((request: any) => (
-                        <TableRow
-                          key={request.id}
-                          className="border-b border-border/40 transition-colors hover:bg-white/40"
-                        >
-                          <TableCell className="font-medium">
-                            {request.leave_types?.name ?? "—"}
-                          </TableCell>
-                          <TableCell>
-                            <div className="font-mono text-sm">{formatDate(request.start_date)}</div>
-                            <div className="font-mono text-sm text-muted-foreground">
-                              to {formatDate(request.end_date)}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1">
-                              <CalendarDays className="w-4 h-4 text-muted-foreground" />
-                              <span>{halfDayLabel(request.half_day_session) ?? `${request.calculated_days ?? request.days_taken ?? "—"} days`}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="max-w-[200px] truncate" title={request.reason}>
-                            {request.reason ?? "—"}
-                          </TableCell>
-                          <TableCell>{getStatusBadge(request.status)}</TableCell>
-                          <TableCell className="text-right">
-                            {request.status === "pending" && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                aria-label="Cancel leave request"
-                                title="Cancel leave request"
-                                disabled={cancellingId !== null}
-                                onClick={() => {
-                                  setCancelTarget(request);
-                                  setCancelOpen(true);
-                                }}
-                              >
-                                <X className="w-4 h-4" />
-                              </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         </TabsContent>
