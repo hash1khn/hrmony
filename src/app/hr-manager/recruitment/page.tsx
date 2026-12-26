@@ -651,7 +651,12 @@ export default function HRManagerRecruitment() {
                   <TableRow>
                     <TableHead>Candidate</TableHead>
                     <TableHead>Email</TableHead>
-                    <TableHead>Match Score</TableHead>
+                    <TableHead>
+                      Match Score
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        AI-estimated
+                      </span>
+                    </TableHead>
                     <TableHead>Matched Skills</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -1248,6 +1253,9 @@ export default function HRManagerRecruitment() {
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
                           Match Score
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Indicative only: AI-estimated, not an exact measure
                         </p>
                       </div>
                       <div className="h-10 w-px bg-border" />
