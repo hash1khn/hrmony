@@ -29,6 +29,8 @@ export default function JobDetailsFields({
   const issue = jobDetailsIssue(value);
   const invalid = (field: JobDetailsField) =>
     issue?.fields.includes(field) || undefined;
+  const errorId = `${idPrefix}-details-error`;
+  const describedBy = (field: JobDetailsField) => (invalid(field) ? errorId : undefined);
 
   return (
     <div className="space-y-4">
@@ -51,7 +53,8 @@ export default function JobDetailsFields({
         >
           <SelectTrigger
             id={`${idPrefix}-employment-type`}
-            data-testid={`${idPrefix}-employment-type`}>
+            data-testid={`${idPrefix}-employment-type`}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -74,6 +77,7 @@ export default function JobDetailsFields({
             min={0}
             step="0.01"
             aria-invalid={invalid("salary_min")}
+            aria-describedby={describedBy("salary_min")}
             value={value.salary_min}
             onChange={(e) => set({ salary_min: e.target.value })}
           />
@@ -87,6 +91,7 @@ export default function JobDetailsFields({
             min={0}
             step="0.01"
             aria-invalid={invalid("salary_max")}
+            aria-describedby={describedBy("salary_max")}
             value={value.salary_max}
             onChange={(e) => set({ salary_max: e.target.value })}
           />
@@ -99,6 +104,7 @@ export default function JobDetailsFields({
             placeholder="PKR"
             maxLength={3}
             aria-invalid={invalid("salary_currency")}
+            aria-describedby={describedBy("salary_currency")}
             value={value.salary_currency}
             onChange={(e) => set({ salary_currency: e.target.value.toUpperCase() })}
           />
@@ -106,6 +112,7 @@ export default function JobDetailsFields({
       </div>
       {issue && (
         <p
+          id={errorId}
           role="alert"
           className="text-sm text-destructive"
           data-testid={`${idPrefix}-details-error`}

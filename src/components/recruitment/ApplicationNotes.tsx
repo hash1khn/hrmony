@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StickyNote } from "lucide-react";
 import { apiClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ export default function ApplicationNotes({
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState("");
   const submitLock = useSubmitLock();
+  const currentKey = useRef(`${jobId}:${applicationId}`);
+  currentKey.current = `${jobId}:${applicationId}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -43,11 +45,15 @@ export default function ApplicationNotes({
   }, [jobId, applicationId]);
 
   const addNote = async () => {
+    const sentApplicationId = applicationId;
+    const sentJobId = jobId;
+    const sentText = draft.trim();
     try {
-      const res = await apiClient.createApplicationNote(jobId, applicationId, draft.trim());
+      const res = await apiClient.createApplicationNote(sentJobId, sentApplicationId, sentText);
+      if (currentKey.current !== `${sentJobId}:${sentApplicationId}`) return;
       const created = res.data;
       if (created) setNotes((current) => [created, ...(current ?? [])]);
-      setDraft("");
+      setDraft((current) => (current.trim() === sentText ? "" : current));
     } catch (err) {
       toast({
         title: err instanceof Error && err.message ? err.message : "Failed to add note",
@@ -61,9 +67,11 @@ export default function ApplicationNotes({
       <p className="text-sm font-semibold mb-2 flex items-center gap-2">
         <StickyNote className="w-4 h-4 text-primary" /> Notes
       </p>
-      {failed && <p className="text-sm text-destructive mb-2">Could not load notes</p>}
+      {failed && (
+        <p role="alert" className="text-sm text-destructive mb-2">Could not load notes</p>
+      )}
       {!failed && notes === null && (
-        <p className="text-sm text-muted-foreground">Loading notes...</p>
+        <p role="status" className="text-sm text-muted-foreground">Loading notes...</p>
       )}
       {(failed || notes !== null) && (
         <>

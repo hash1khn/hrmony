@@ -89,7 +89,7 @@ export const jobDetailsForCreate = (form: JobDetailsForm): Partial<CreateJobDto>
 };
 
 export const jobDetailsForUpdate = (form: JobDetailsForm, job: Job): Partial<UpdateJobDto> => {
-  const pick =<T>(entered: T | undefined, previous: unknown): T | null | undefined =>
+  const pick = <T>(entered: T | undefined, previous: unknown): T | null | undefined =>
     entered !== undefined ? entered : previous != null && previous !== "" ? null : undefined;
   const location = form.location.trim() || undefined;
   const type = (form.employment_type || undefined) as EmploymentType | undefined;
@@ -103,7 +103,9 @@ export const jobDetailsForUpdate = (form: JobDetailsForm, job: Job): Partial<Upd
     salary_max: pick(max, job.salary_max),
     salary_currency: pick(currency, job.salary_currency),
   };
-  return Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)) as Partial<UpdateJobDto>;
+  return Object.fromEntries(
+    Object.entries(values).filter(([, v]) => v !== undefined),
+  ) as Partial<UpdateJobDto>;
 };
 
 const money = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });

@@ -558,66 +558,66 @@ export default function HRManagerRecruitment() {
                     jobs.map((job) => {
                       const meta = formatJobMeta(job);
                       return (
-                      <TableRow key={job.id}>
-                        <TableCell className="font-medium">
-                          {job.title}
-                          {meta && (
-                            <p
-                              className="text-xs font-normal text-muted-foreground"
-                              data-testid="job-meta"
-                            >
-                              {meta}
-                            </p>
-                          )}
-                        </TableCell>
-                        <TableCell>{job.departments?.name ?? "—"}</TableCell>
-                        <TableCell>{getJobStatusBadge(job.status)}</TableCell>
-                        <TableCell>
-                          {job._count?.job_applications ?? 0}
-                        </TableCell>
-                        <TableCell>
-                          {new Date(job.created_at).toLocaleDateString()}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              title="View candidates"
-                              onClick={() => openCandidates(job)}
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              title="Upload resumes"
-                              onClick={() => openUploadModal(job)}
-                            >
-                              <Upload className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              title="Edit"
-                              onClick={() => openEditModal(job)}
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              title="Delete"
-                              onClick={() => {
-                                setJobToDelete(job);
-                                setShowDeleteModal(true);
-                              }}
-                            >
-                              <Trash2 className="w-4 h-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                        <TableRow key={job.id}>
+                          <TableCell className="font-medium">
+                            {job.title}
+                            {meta && (
+                              <p
+                                className="text-xs font-normal text-muted-foreground"
+                                data-testid="job-meta"
+                              >
+                                {meta}
+                              </p>
+                            )}
+                          </TableCell>
+                          <TableCell>{job.departments?.name ?? "—"}</TableCell>
+                          <TableCell>{getJobStatusBadge(job.status)}</TableCell>
+                          <TableCell>
+                            {job._count?.job_applications ?? 0}
+                          </TableCell>
+                          <TableCell>
+                            {new Date(job.created_at).toLocaleDateString()}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="View candidates"
+                                onClick={() => openCandidates(job)}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Upload resumes"
+                                onClick={() => openUploadModal(job)}
+                              >
+                                <Upload className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Edit"
+                                onClick={() => openEditModal(job)}
+                              >
+                                <Edit className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Delete"
+                                onClick={() => {
+                                  setJobToDelete(job);
+                                  setShowDeleteModal(true);
+                                }}
+                              >
+                                <Trash2 className="w-4 h-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
                       );
                     })
                   )}
