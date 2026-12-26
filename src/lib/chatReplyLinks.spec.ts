@@ -68,6 +68,65 @@ describe("splitChatReply", () => {
     ]);
   });
 
+  it("keeps invented paths as text", () => {
+    expect(splitChatReply("/employee/leave", UserRole.EMPLOYEE)).toEqual([
+      { text: "/employee/leave" },
+    ]);
+    expect(splitChatReply("/admin/employees", UserRole.ADMIN)).toEqual([
+      { text: "/admin/employees" },
+    ]);
+    expect(splitChatReply("/employee/leave-requests", UserRole.EMPLOYEE)).toEqual([
+      link("/employee/leave-requests"),
+    ]);
+  });
+
+  it("returns one empty segment for an empty string", () => {
+    expect(splitChatReply("", UserRole.EMPLOYEE)).toEqual([{ text: "" }]);
+  });
+
+  it("links the bare role root", () => {
+    expect(splitChatReply("home: /employee", UserRole.EMPLOYEE)).toEqual([
+      { text: "home: " },
+      link("/employee"),
+    ]);
+  });
+
+  it("does not link inside a URL or a double slash", () => {
+    expect(
+      splitChatReply("https://x.com/employee/payroll", UserRole.EMPLOYEE)
+    ).toEqual([{ text: "https://x.com/employee/payroll" }]);
+    expect(splitChatReply("//employee/payroll", UserRole.EMPLOYEE)).toEqual([
+      { text: "//employee/payroll" },
+    ]);
+  });
+
+  it("links own paths for admin and hr manager", () => {
+    expect(splitChatReply("/admin/shifts", UserRole.ADMIN)).toEqual([
+      link("/admin/shifts"),
+    ]);
+    expect(splitChatReply("/hr-manager/recruitment", UserRole.HR_MANAGER)).toEqual([
+      link("/hr-manager/recruitment"),
+    ]);
+  });
+
+  it("keeps another role's path with a query as text", () => {
+    expect(
+      splitChatReply("/admin/leave-requests?tab=team", UserRole.EMPLOYEE)
+    ).toEqual([{ text: "/admin/leave-requests?tab=team" }]);
+  });
+
+  it("keeps a path with a trailing slash as text", () => {
+    expect(splitChatReply("/employee/payroll/", UserRole.EMPLOYEE)).toEqual([
+      { text: "/employee/payroll/" },
+    ]);
+  });
+
+  it("accepts a hyphenated tab name", () => {
+    expect(
+      splitChatReply("/employee/leave-requests?tab=my-team", UserRole.EMPLOYEE)
+    ).toEqual([link("/employee/leave-requests?tab=my-team")]);
+  });
+
   it("links nothing without a role", () => {
     expect(splitChatReply("/employee/payroll", undefined)).toEqual([
       { text: "/employee/payroll" },
