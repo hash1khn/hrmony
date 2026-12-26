@@ -21,16 +21,6 @@ export const plural = (n: number, singular: string, pluralForm = `${singular}s`)
 
 export const parseLocation = (notes?: string | null) => /^Location: (.+)/.exec(notes ?? "")?.[1] ?? "Office";
 
-const EMPLOYMENT_TYPE_LABELS: Record<string, string> = {
-  permanent: "Permanent",
-  contract: "Contract",
-  intern: "Intern",
-  trainee: "Trainee",
-};
-
-export const employmentTypeLabel = (type?: string | null) =>
-  type ? (EMPLOYMENT_TYPE_LABELS[type] ?? type) : String.fromCharCode(8212);
-
 export const formatDateTime = (value: string) =>
   new Date(value).toLocaleString(undefined, {
     year: "numeric",

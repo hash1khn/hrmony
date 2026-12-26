@@ -49,7 +49,6 @@ export default function SuperAdminPlansPage() {
     loadPlans();
   }, [loadPlans]);
 
-  /** Refresh the public pages after any change and tell the user if that failed. */
   const guarded = async (run: () => Promise<unknown>) => {
     setRefreshing(true);
     try {
@@ -59,6 +58,7 @@ export default function SuperAdminPlansPage() {
     }
   };
 
+  /** Refresh the public pages after any change and tell the user if that failed. */
   const afterChange = (title: string) =>
     guarded(async () => {
       const [refreshed] = await Promise.all([revalidatePlanPages(), loadPlans()]);

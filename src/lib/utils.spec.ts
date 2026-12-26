@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cn, employmentTypeLabel, parseLocation, plural } from "./utils";
+import { cn, parseLocation, plural } from "./utils";
 
 describe("plural", () => {
   it("pluralises by count", () => {
@@ -28,20 +28,6 @@ describe("parseLocation", () => {
     expect(parseLocation(undefined)).toBe("Office");
     expect(parseLocation("Forgot badge")).toBe("Office");
     expect(parseLocation("Location: ")).toBe("Office");
-  });
-});
-
-describe("employmentTypeLabel", () => {
-  it("labels known types", () => {
-    expect(employmentTypeLabel("permanent")).toBe("Permanent");
-    expect(employmentTypeLabel("contract")).toBe("Contract");
-    expect(employmentTypeLabel("intern")).toBe("Intern");
-    expect(employmentTypeLabel("trainee")).toBe("Trainee");
-  });
-
-  it("handles missing and unknown values", () => {
-    expect(employmentTypeLabel(undefined)).toBe(String.fromCharCode(8212));
-    expect(employmentTypeLabel("x")).toBe("x");
   });
 });
 
