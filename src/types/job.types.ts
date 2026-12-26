@@ -1,3 +1,5 @@
+import type { EmploymentType } from '@/constants/employee.constant';
+
 export enum JOB_STATUS {
   OPEN = 'open',
   CLOSED = 'closed',
@@ -56,6 +58,11 @@ export interface Job {
   created_by?: number;
   created_at: string;
   deleted_at?: string | null;
+  location?: string | null;
+  employment_type?: EmploymentType | null;
+  salary_min?: string | number | null;
+  salary_max?: string | number | null;
+  salary_currency?: string | null;
   departments?: { id: number; name: string } | null;
   users?: { id: number; first_name: string; last_name: string } | null;
   _count?: { job_applications: number };
@@ -66,6 +73,11 @@ export interface CreateJobDto {
   description?: string;
   department_id?: number;
   status?: JOB_STATUS;
+  location?: string;
+  employment_type?: EmploymentType;
+  salary_min?: number;
+  salary_max?: number;
+  salary_currency?: string;
 }
 
 export interface UpdateJobDto {
@@ -73,6 +85,11 @@ export interface UpdateJobDto {
   description?: string;
   department_id?: number;
   status?: JOB_STATUS;
+  location?: string | null;
+  employment_type?: EmploymentType | null;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  salary_currency?: string | null;
 }
 
 export interface JobQueryDto {
@@ -140,6 +157,17 @@ export interface ApplicationStatusHistoryEntry {
   to_status: APPLICATION_STATUS;
   created_at: string;
   changed_by_user: {
+    id: number;
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
+}
+
+export interface ApplicationNote {
+  id: number;
+  body: string;
+  created_at: string;
+  author: {
     id: number;
     first_name: string | null;
     last_name: string | null;
