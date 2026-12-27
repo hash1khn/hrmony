@@ -52,7 +52,6 @@ import {
   type Attendance,
 } from "@/types/attendance.types";
 import { apiClient } from "@/lib/api";
-import { formatClock, formatHours } from "@/lib/attendanceCsvExport";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export type MyAttendanceSelfServiceProps = {
@@ -316,7 +315,7 @@ export function MyAttendanceSelfService({
             hour12: true,
           })
         : "-";
-      const hours = formatHours(record.check_in_time, record.check_out_time);
+      const hours = calculateHours(record.check_in_time, record.check_out_time);
       return [date, ci, co, hours, record.status || "-", record.late_minutes ?? 0, record.notes || ""];
     });
     const csv = [headers, ...rows].map((row) => row.map((v) => `"${v}"`).join(",")).join("\n");
@@ -383,6 +382,25 @@ export function MyAttendanceSelfService({
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
+  };
+
+  const formatTime = (timeString: string | null) => {
+    if (!timeString) return "-";
+    return new Date(timeString).toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  const calculateHours = (checkIn: string | null, checkOut: string | null) => {
+    if (!checkIn || !checkOut) return "0h 0m";
+    const checkInTime = new Date(checkIn);
+    const checkOutTime = new Date(checkOut);
+    const diffMs = checkOutTime.getTime() - checkInTime.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    return `${diffHours}h ${diffMinutes}m`;
   };
 
   const formatDate = (dateString: string) => {
@@ -757,7 +775,7 @@ export function MyAttendanceSelfService({
                       </TableRow>
                     ) : (
                       attendances.map((record) => {
-                        const hours = formatHours(record.check_in_time, record.check_out_time);
+                        const hours = calculateHours(record.check_in_time, record.check_out_time);
                         return (
                           <TableRow
                             key={record.id}
@@ -768,7 +786,7 @@ export function MyAttendanceSelfService({
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-2">
-                                <span className="font-mono text-sm">{formatClock(record.check_in_time)}</span>
+                                <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
                                 {record.late_minutes > 0 && (
                                   <Badge variant="destructive" className="text-xs">
                                     +{record.late_minutes}m
@@ -777,7 +795,7 @@ export function MyAttendanceSelfService({
                               </div>
                             </TableCell>
                             <TableCell>
-                              <span className="font-mono text-sm">{formatClock(record.check_out_time)}</span>
+                              <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
                             </TableCell>
                             <TableCell>
                               <span className="font-mono text-sm">{hours}</span>
