@@ -96,7 +96,7 @@ const SuperAdminDashboard = () => {
         <h2 id="platform-figures" className="text-lg font-semibold">
           Platform
         </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-busy={loading}>
+        <div className="stagger-in grid grid-cols-2 gap-3 lg:grid-cols-5" aria-busy={loading}>
           <StatTile label="Organizations" value={data?.counts.total ?? placeholder} href="/superadmin/organizations" />
           {STATUSES.map((status) => (
             <StatTile key={status} label={STATUS_LABEL[status]} value={data?.counts[status] ?? placeholder} />

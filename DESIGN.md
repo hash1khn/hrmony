@@ -52,7 +52,11 @@ Use the named z-index steps: `z-header` (40), `z-overlay` (50), `z-popover` (60)
 
 ## Motion
 
-- The app uses only short colour and opacity transitions, plus the open and close animations of the Radix components. The dashboard header also slides, and its active tab highlight moves between tabs.
+- Motion is short and plays once. It switches off for people who prefer reduced motion.
+- Every signed-in page fades in through its role's `template.tsx`. Do not add entrance animations to single pages, cards or table rows.
+- `stagger-in` eases children in one after another. Use it only for the welcome banner and the dashboard number cards.
+- Clickable `StatTile`s lift slightly on hover and buttons press in slightly. Things that are not clickable do not move.
+- Menus, dialogs and popovers keep the open and close animations of the Radix components. The dashboard header also slides, and its active tab highlight moves between tabs.
 - Nothing loops except a loading spinner.
 
 ## Accessibility

@@ -72,7 +72,7 @@ const EmployeeDashboard = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
+      <div className="stagger-in grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
         <StatTile
           label="Days Present"
           value={myAttendanceLoading ? "—" : (daysPresent !== null ? daysPresent : 0)}
