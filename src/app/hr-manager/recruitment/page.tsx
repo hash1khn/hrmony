@@ -56,6 +56,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useSubmitLock } from "@/hooks/useSubmitLock";
 import {
   fetchJobs,
   createJob,
@@ -98,6 +99,7 @@ export default function HRManagerRecruitment() {
   const selectedJob = useAppSelector((s) => s.jobs.selectedJob);
 
   // UI state
+  const submitLock = useSubmitLock();
   const [activeTab, setActiveTab] = useState<"jobs" | "candidates">("jobs");
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -899,7 +901,7 @@ export default function HRManagerRecruitment() {
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={isLoading}>
+            <Button onClick={() => submitLock.run(handleCreate)} disabled={submitLock.pending || isLoading}>
               {isLoading ? "Creating..." : "Create Job"}
             </Button>
           </DialogFooter>
@@ -957,7 +959,7 @@ export default function HRManagerRecruitment() {
             <Button variant="outline" onClick={() => setShowEditModal(false)}>
               Cancel
             </Button>
-            <Button onClick={handleEdit} disabled={isLoading}>
+            <Button onClick={() => submitLock.run(handleEdit)} disabled={submitLock.pending || isLoading}>
               {isLoading ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>

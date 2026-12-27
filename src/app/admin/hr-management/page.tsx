@@ -42,6 +42,7 @@ import EmployeeManagement from '@/components/EmployeeManagement';
 import EditHRManagerDialog from '@/components/hr/EditHRManagerDialog';
 import { HRManager } from '@/types/hrManager.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { fetchHRManagers, createHRManager, updateHRManager, deleteHRManager, setSelectedHRManager, setFilters as setHRManagerFilters, clearFilters as clearHRManagerFilters } from '@/store/slices/hrManagersSlice';
 import { fetchEmployees, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
@@ -54,6 +55,7 @@ export default function HRManagement() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
+  const submitLock = useSubmitLock();
   const [activeTab, setActiveTab] = useState("managers");
   const actionHandled = useRef(false);
   
@@ -763,7 +765,7 @@ export default function HRManagement() {
             >
               Cancel
             </Button>
-            <Button onClick={handleCreateHRManager} disabled={hrManagersLoading}>
+            <Button onClick={() => submitLock.run(handleCreateHRManager)} disabled={submitLock.pending || hrManagersLoading}>
               {hrManagersLoading ? 'Creating...' : 'Create HR Manager'}
             </Button>
           </DialogFooter>
