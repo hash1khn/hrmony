@@ -138,17 +138,17 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
       )}
 
       {loading ? (
-        <p className="text-sm text-gray-400">Loading documents...</p>
+        <p className="text-sm text-muted-foreground">Loading documents...</p>
       ) : loadError ? (
         <p className="text-sm text-red-500">Documents could not be loaded.</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-gray-400">No documents uploaded yet.</p>
+        <p className="text-sm text-muted-foreground">No documents uploaded yet.</p>
       ) : (
         <>
           <ul className="divide-y divide-gray-100">
             {items.map((doc) => (
               <li key={doc.id} className="flex items-center gap-3 py-2">
-                <FileText className="w-5 h-5 shrink-0 text-gray-400" />
+                <FileText className="w-5 h-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{doc.file_name}</p>
                   <p className="text-xs text-gray-500">

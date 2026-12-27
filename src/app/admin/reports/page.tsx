@@ -1,19 +1,18 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import {
   BarChart3,
   Download,
   Users,
   Calendar,
   AlertCircle,
-  Building2,
+  
   Clock,
   PieChart,
   MoreHorizontal,
   FileText,
-  Filter,
+  
   RefreshCw,
   DollarSign,
   Briefcase,
@@ -21,7 +20,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -37,9 +36,10 @@ import { apiClient } from "@/lib/api";
 import { plural } from "@/lib/utils";
 import { CATEGORY_LABELS, TICKET_CATEGORY, TICKET_STATUS } from "@/types/ticket.types";
 import type { ReportSummaries, ReportType } from "@/types/report.types";
-import KPICard from "@/components/KPICard";
+import { StatTile } from "@/components/StatTile";
 import PayrollDepartmentCharts from "@/components/payroll/PayrollDepartmentCharts";
 import { getRange, type DatePreset } from "@/lib/report-range";
+import { formatPKR } from "@/lib/format-pkr";
 
 function num(v: unknown, fallback = 0) {
   const n = Number(v);
@@ -120,7 +120,7 @@ export default function Reports() {
   const totalJobs = Object.values(recruitSummary?.jobs_by_status ?? {}).reduce((sum, n) => sum + num(n), 0);
   const leaveTypeCount = Object.keys(leaveSummary?.by_leave_type ?? {}).length;
   const employeesOnLeave = leaveSummary?.by_employee.length ?? 0;
-  const money = (v: string | undefined) => num(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const money = (v: string | undefined) => formatPKR(num(v));
 
   const deptDistribution: Array<{ name: string; count: number }> = useMemo(
     () =>
@@ -162,27 +162,20 @@ export default function Reports() {
     toast({ title: "Data refreshed", description: "Reports updated for the selected period." });
   };
 
-  const reportLabel = (t: ReportType) => ({ employees: "Employees", attendance: "Attendance", leave: "Leave", payroll: "Payroll", recruitment: "Recruitment" }[t]);
   return (
-    <div className="space-y-8 p-6 bg-gradient-to-br from-background via-background to-muted/20 min-h-screen">
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="relative">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 rounded-3xl blur-3xl"></div>
-        <div className="relative bg-background/60 backdrop-blur-xl border border-border/50 rounded-3xl p-8 shadow-2xl">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg">
-                <BarChart3 className="w-8 h-8 text-primary-foreground" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Analytics Dashboard</h1>
-                <p className="text-muted-foreground mt-2 text-lg">Comprehensive workforce insights and reports</p>
-              </div>
+    <div className="space-y-6">
+      <div>
+        <div>
+          <div className="flex items-end justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground">Reports</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Employees, attendance, leave, payroll and hiring for the period you choose</p>
             </div>
             <div className="flex gap-3 flex-wrap items-end">
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Period</Label>
+                <Label htmlFor="reports-period" className="text-xs text-muted-foreground">Period</Label>
                 <Select value={datePreset} onValueChange={(v) => onPresetChange(v as DatePreset)}>
-                  <SelectTrigger className="w-[160px] bg-background/50"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="reports-period" className="w-[160px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="this-week">This week</SelectItem>
                     <SelectItem value="this-month">This month</SelectItem>
@@ -193,19 +186,19 @@ export default function Reports() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">From</Label>
-                <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setDatePreset("custom"); }} className="w-[150px] bg-background/50" />
+                <Label htmlFor="reports-from" className="text-xs text-muted-foreground">From</Label>
+                <Input id="reports-from" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setDatePreset("custom"); }} className="w-[150px]" />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">To</Label>
-                <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setDatePreset("custom"); }} className="w-[150px] bg-background/50" />
+                <Label htmlFor="reports-to" className="text-xs text-muted-foreground">To</Label>
+                <Input id="reports-to" type="date" value={to} onChange={(e) => { setTo(e.target.value); setDatePreset("custom"); }} className="w-[150px]" />
               </div>
               <Button variant="outline" onClick={handleRefresh} className="hover:bg-muted/50">
                 <RefreshCw className="w-4 h-4 mr-2" />Refresh
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="bg-gradient-to-r from-primary to-accent hover:shadow-lg hover:shadow-primary/50 transition-all duration-300">
+                  <Button className="bg-primary transition-all">
                     <Download className="w-4 h-4 mr-2" />Export Report<MoreHorizontal className="w-4 h-4 ml-2" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -223,9 +216,9 @@ export default function Reports() {
           </div>
           <div className="mt-4 flex items-center gap-3 flex-wrap">
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Department filter</Label>
+              <Label htmlFor="reports-department-filter" className="text-xs text-muted-foreground">Department filter</Label>
               <Select value={departmentId} onValueChange={setDepartmentId}>
-                <SelectTrigger className="w-[220px] bg-background/50"><SelectValue placeholder="All departments" /></SelectTrigger>
+                <SelectTrigger id="reports-department-filter" className="w-[220px]"><SelectValue placeholder="All departments" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All departments</SelectItem>
                   {departments.map((d: any) => (
@@ -237,19 +230,19 @@ export default function Reports() {
             <p className="text-xs text-muted-foreground mt-5">Showing data for {from} to {to}. Summary totals are computed over the full filtered dataset.</p>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
-        <KPICard title="Total Employees" value={totalEmployees} description="In selected scope" interactiveImage="users" animationDelay={100} />
-        <KPICard title="Present (period)" value={presentCount} description={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} interactiveImage="calendar" animationDelay={200} />
-        <KPICard title="Open Tickets" value={pendingTickets} description="Awaiting resolution (tickets module)" interactiveImage="requests" animationDelay={300} />
-        <KPICard title="Resolved Tickets" value={resolvedTickets} description="Closed tickets (tickets module)" interactiveImage="leave-requests" animationDelay={400} />
+        <StatTile label="Total Employees" value={totalEmployees} hint="In selected scope" />
+        <StatTile label="Present (period)" value={presentCount} hint={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} />
+        <StatTile label="Open Tickets" value={pendingTickets} hint="Awaiting resolution (tickets module)" />
+        <StatTile label="Resolved Tickets" value={resolvedTickets} hint="Closed tickets (tickets module)" />
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
-          <TabsList className="grid h-auto min-h-11 w-full grid-cols-3 lg:grid-cols-6 items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg backdrop-blur-sm sm:p-2">
+        <div>
+          <TabsList className="grid h-auto min-h-11 w-full grid-cols-3 lg:grid-cols-6 items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg sm:p-2">
             {[
               { value: "workforce", label: "Employees", icon: Users },
               { value: "attendance", label: "Attendance", icon: Calendar },
@@ -258,15 +251,15 @@ export default function Reports() {
               { value: "recruitment", label: "Recruitment", icon: Briefcase },
               { value: "tickets", label: "Tickets", icon: AlertCircle },
             ].map(({ value, label, icon: Icon }) => (
-              <TabsTrigger key={value} value={value} className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300">
+              <TabsTrigger key={value} value={value} className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
                 <Icon className="h-4 w-4 shrink-0" /><span className="truncate">{label}</span>
               </TabsTrigger>
             ))}
           </TabsList>
-        </motion.div>
+        </div>
 
         <TabsContent value="workforce" className="space-y-6">
-          <Card className="p-5 hover:shadow-xl transition-all duration-300 rounded-2xl frosted-glass">
+          <Card className="p-5 transition-all rounded-2xl">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -313,7 +306,7 @@ export default function Reports() {
 
         <TabsContent value="attendance" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-4 flex-wrap">
                   <div>
@@ -349,7 +342,7 @@ export default function Reports() {
                 )}
               </CardContent>
             </Card>
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><PieChart className="w-5 h-5" />Attendance rate</CardTitle>
                 <CardDescription>Overall rate for selected period</CardDescription>
@@ -374,7 +367,7 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="leave" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -398,7 +391,7 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="payroll" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -430,7 +423,7 @@ export default function Reports() {
         </TabsContent>
 
         <TabsContent value="recruitment" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -456,14 +449,14 @@ export default function Reports() {
         {/* Ticket Statistics - left as-is (not part of REPORT-01) */}
         <TabsContent value="tickets" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><BarChart3 className="w-5 h-5" />Ticket Overview</CardTitle>
                 <CardDescription>Summary of support tickets (tickets module, not report API)</CardDescription>
               </CardHeader>
               <CardContent>
                 {tickets.length === 0 ? <p className="text-muted-foreground text-sm py-4 text-center">No ticket data available.</p> : (
-                  <div className="grid grid-cols-3 gap-4 mb-6">
+                  <div className="grid grid-cols-1 gap-4 mb-6 sm:grid-cols-3">
                     <div className="p-4 bg-muted/20 rounded-lg text-center"><p className="text-2xl font-bold">{ticketTotal}</p><p className="text-sm text-foreground/70">Total Tickets</p></div>
                     <div className="p-4 bg-muted/20 rounded-lg text-center"><p className="text-2xl font-bold text-chart-2">{resolvedTickets}</p><p className="text-sm text-foreground/70">Resolved</p></div>
                     <div className="p-4 bg-muted/20 rounded-lg text-center"><p className="text-2xl font-bold text-primary">{pendingTickets}</p><p className="text-sm text-foreground/70">Open</p></div>
@@ -471,7 +464,7 @@ export default function Reports() {
                 )}
               </CardContent>
             </Card>
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><PieChart className="w-5 h-5" />Tickets by Category</CardTitle>
                 <CardDescription>Distribution by ticket type</CardDescription>
@@ -509,9 +502,9 @@ export default function Reports() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Report type</Label>
+              <Label htmlFor="reports-report-type">Report type</Label>
               <Select value={exportType} onValueChange={(v) => setExportType(v as ReportType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="reports-report-type"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="employees">Employees</SelectItem>
                   <SelectItem value="attendance">Attendance</SelectItem>
@@ -522,9 +515,9 @@ export default function Reports() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Format</Label>
+              <Label htmlFor="reports-format">Format</Label>
               <Select value={exportFormat} onValueChange={(v) => setExportFormat(v as "csv" | "xlsx")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="reports-format"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="xlsx">XLSX (Excel)</SelectItem>
                   <SelectItem value="csv">CSV</SelectItem>

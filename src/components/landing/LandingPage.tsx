@@ -1,7 +1,6 @@
 import { SkipLink } from "../SkipLink";
 import { AuthRedirect } from "./AuthRedirect";
 import { MotionProvider } from "./MotionProvider";
-import { ScrollProgress } from "./ScrollProgress";
 import { LandingNav } from "./LandingNav";
 import { Hero } from "./Hero";
 import { Features } from "./Features";
@@ -18,7 +17,6 @@ export function LandingPage() {
     <MotionProvider>
     <div data-landing-page className="min-h-screen overflow-x-hidden bg-[#f5f6f2] text-[#0e1a20]">
       <SkipLink />
-      <ScrollProgress />
       <AuthRedirect />
       <LandingNav />
       <main id="main">

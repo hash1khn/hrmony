@@ -1,16 +1,12 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Reveal } from "./Reveal";
 import { HeroMedia } from "./HeroMedia";
 
 export function Hero() {
   return (
     <section id="top" className="overflow-hidden">
       <div className="mx-auto grid max-w-[1240px] items-center gap-14 px-6 pb-20 pt-28 lg:grid-cols-[1.05fr_1fr] lg:pt-32">
-        <Reveal className="flex flex-col gap-8">
-          <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1f5f7a]">
-            HR management system, with AI hiring
-          </p>
+        <div className="flex flex-col gap-8">
           <h1 className="text-[46px] font-extrabold leading-[0.98] tracking-[-0.045em] text-[#0e1a20] sm:text-[78px]">
             Everything HR, in one{" "}
             <span className="underline decoration-[#e2552d] decoration-[6px] underline-offset-[10px]">system</span>.
@@ -36,11 +32,11 @@ export function Hero() {
           <p className="text-sm text-[#4a5b64]">
             Installable on mobile. Role-based access for employees, HR managers and admins.
           </p>
-        </Reveal>
+        </div>
 
-        <Reveal delay={0.1} className="min-w-0">
+        <div className="min-w-0">
           <HeroMedia />
-        </Reveal>
+        </div>
       </div>
     </section>
   );

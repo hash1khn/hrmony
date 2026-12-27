@@ -24,12 +24,6 @@ export interface StatusAction {
   reasonRequired: boolean;
 }
 
-export function organizationStatusBadgeVariant(status?: OrganizationStatus) {
-  if (status === "active") return "default";
-  if (status === "inactive") return "destructive";
-  return "secondary";
-}
-
 export function organizationStatusActions(status?: OrganizationStatus): StatusAction[] {
   if (status === "pending") {
     return [

@@ -115,7 +115,7 @@ export function CompanyProfileCard() {
   };
 
   return (
-    <Card className="frosted-glass">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Building2 className="w-5 h-5" />
@@ -207,7 +207,7 @@ export function CompanyProfileCard() {
             </div>
             {organization?.logo_url && (
               <div className="space-y-2">
-                <Label>Company Logo</Label>
+                <p className="text-sm font-medium">Company Logo</p>
                 <div className="mt-2">
                   <img
                     src={organization.logo_url}

@@ -178,7 +178,7 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
           <div className="space-y-2">
             <Label htmlFor="penalty-type">Penalty Type *</Label>
             <Select value={formData.penalty_type} onValueChange={(value) => handleInputChange('penalty_type', value)}>
-              <SelectTrigger className={errors.penalty_type ? 'border-red-500' : ''}>
+              <SelectTrigger id="penalty-type" className={errors.penalty_type ? 'border-red-500' : ''}>
                 <SelectValue placeholder="Select penalty type">
                   {selectedPenaltyType && (
                     <div className="flex items-center gap-2">

@@ -8,7 +8,7 @@ const Table = React.forwardRef<
   React.HTMLAttributes<HTMLTableElement> & { containerLabel?: string }
 >(({ className, containerLabel, ...props }, ref) => (
   <ScrollRegion label={containerLabel ?? "Scrollable table"}>
-    <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
+    <table ref={ref} className={cn("w-full caption-bottom text-sm tabular-nums", className)} {...props} />
   </ScrollRegion>
 ));
 Table.displayName = "Table";

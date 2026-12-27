@@ -4,19 +4,19 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useToast } from "@/components/ui/use-toast";
+import { StatusBadge } from "@/components/StatusBadge";
 import { OrganizationStatusActions } from "@/components/superadmin/OrganizationStatusActions";
 import { OrganizationStatusDialog } from "@/components/superadmin/OrganizationStatusDialog";
 import { apiClient } from "@/lib/api";
 import {
   describeSubscription,
   ORGANIZATION_STATUS_LABELS,
-  organizationStatusBadgeVariant,
   type StatusAction,
 } from "@/lib/organization-status";
 import type { Organization, OrganizationStatus } from "@/types/organization.types";
@@ -28,6 +28,7 @@ const PAGE_SIZE = 20;
 
 export default function SuperAdminOrganizationsPage() {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [search, setSearch] = useState("");
@@ -105,6 +106,15 @@ export default function SuperAdminOrganizationsPage() {
 
   const assignPlan = async (org: Organization, value: string) => {
     const planId = value === NO_PLAN ? null : Number(value);
+    const planName = (id: number | null | undefined) =>
+      id ? plans.find((p) => p.id === id)?.name ?? "current plan" : "No plan (unlimited)";
+    const confirmed = await confirm({
+      title: `Change the plan for ${org.name}?`,
+      description: `${planName(org.plan_id)} → ${planName(planId)}. The new limits apply immediately.`,
+      confirmLabel: "Change plan",
+      destructive: false,
+    });
+    if (!confirmed) return;
     setSavingId(org.id);
     try {
       await apiClient.updateOrganization(org.id, { plan_id: planId });
@@ -125,14 +135,14 @@ export default function SuperAdminOrganizationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Organizations</h1>
+        <h1 className="text-2xl font-semibold text-foreground">Organizations</h1>
         <p className="text-sm text-muted-foreground">
           Assign each organization a plan. Organizations without a plan have no limits.
         </p>
       </div>
 
       {pendingCount > 0 && (
-        <div className="flex items-center justify-between rounded-md border bg-background/60 p-3 text-sm">
+        <div className="flex items-center justify-between rounded-md border bg-card p-3 text-sm">
           <span>
             {pendingCount} {pendingCount === 1 ? "organization" : "organizations"} awaiting approval
           </span>
@@ -147,7 +157,7 @@ export default function SuperAdminOrganizationsPage() {
         </div>
       )}
 
-      <Card className="frosted-glass">
+      <Card>
         <CardHeader>
           <CardTitle>All organizations</CardTitle>
           <CardDescription>Search by name, email or phone.</CardDescription>
@@ -218,9 +228,7 @@ export default function SuperAdminOrganizationsPage() {
                       <div className="text-xs text-muted-foreground">{org.email}</div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={organizationStatusBadgeVariant(org.status)}>
-                        {org.status ? ORGANIZATION_STATUS_LABELS[org.status] : "Unknown"}
-                      </Badge>
+                      <StatusBadge status={org.status ?? "Unknown"} />
                     </TableCell>
                     <TableCell>
                       <Select

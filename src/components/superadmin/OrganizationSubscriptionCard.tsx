@@ -59,7 +59,7 @@ export function OrganizationSubscriptionCard({ organizationId, subscription, onS
   };
 
   return (
-    <Card className="frosted-glass">
+    <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle>Subscription</CardTitle>
         {!editing && (
@@ -72,9 +72,9 @@ export function OrganizationSubscriptionCard({ organizationId, subscription, onS
         {editing ? (
           <div className="grid max-w-md gap-4">
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label htmlFor="organization-subscription-card-status">Status</Label>
               <Select value={status} onValueChange={(v) => setStatus(v as SubscriptionStatus)}>
-                <SelectTrigger aria-label="Subscription status">
+                <SelectTrigger id="organization-subscription-card-status" aria-label="Subscription status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

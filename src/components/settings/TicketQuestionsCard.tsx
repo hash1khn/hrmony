@@ -141,7 +141,7 @@ export function TicketQuestionsCard() {
   };
 
   return (
-    <Card className="glass rounded-3xl p-8 border-0">
+    <Card className="p-6">
       <h3 className="text-xl font-semibold mb-2">Ticket questions</h3>
       <p className="text-sm text-muted-foreground mb-6">
         Extra questions people answer when they create a ticket in a category.

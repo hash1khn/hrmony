@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { motion } from "framer-motion";
 import {
   Download,
   Plus,
@@ -224,7 +223,7 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
                   <TableRow key={idx}>
                     <TableCell>
                       <Select value={line.type} onValueChange={(v) => updateLine(idx, 'type', v)}>
-                        <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
+                        <SelectTrigger aria-label="Filter by leave type" className="h-8 w-28"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="earning">Earning</SelectItem>
                           <SelectItem value="deduction">Deduction</SelectItem>
@@ -232,14 +231,14 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
                       </Select>
                     </TableCell>
                     <TableCell>
-                      <Input className="h-8" value={line.name} onChange={(e) => updateLine(idx, 'name', e.target.value)} />
+                      <Input aria-label="Line name" className="h-8" value={line.name} onChange={(e) => updateLine(idx, 'name', e.target.value)} />
                     </TableCell>
                     <TableCell>
-                      <Input className="h-8 text-right" type="number" min={0} value={line.amount}
+                      <Input aria-label="Line amount" className="h-8 text-right" type="number" min={0} value={line.amount}
                         onChange={(e) => updateLine(idx, 'amount', parseFloat(e.target.value) || 0)} />
                     </TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive"
+                      <Button aria-label={`Remove ${line.name || "line"}`} variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive"
                         onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -273,8 +272,8 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
               ))}
             </div>
             <div className="space-y-1">
-              <Label>Notes (optional)</Label>
-              <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Any remarks…" />
+              <Label htmlFor="payroll-notes-optional">Notes (optional)</Label>
+              <Textarea id="payroll-notes-optional" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Any remarks…" />
             </div>
           </div>
         )}
@@ -422,7 +421,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
               Cancel Run
             </Button>
           )}
-          <Button variant="ghost" size="icon" onClick={onRefresh} disabled={isLoading}>
+          <Button aria-label="Refresh" variant="ghost" size="icon" onClick={onRefresh} disabled={isLoading}>
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           </Button>
         </div>
@@ -508,12 +507,12 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         {canEdit && (
-                          <Button variant="ghost" size="icon" className="h-8 w-8"
+                          <Button aria-label="Edit pay lines" variant="ghost" size="icon" className="h-8 w-8"
                             onClick={() => { setEditingEmployee(p); setEditModalOpen(true); }}>
                             <Pencil className="h-4 w-4" />
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-8 w-8"
+                        <Button aria-label="View payslip" variant="ghost" size="icon" className="h-8 w-8"
                           onClick={() => { setPayslipEmployee(p); setPayslipModalOpen(true); }}>
                           <Eye className="h-4 w-4" />
                         </Button>
@@ -564,7 +563,7 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold text-foreground">Payroll Management</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Payroll Management</h1>
           <p className="text-muted-foreground mt-1">Generate, review, and release monthly payroll runs.</p>
         </div>
         <Button onClick={onGenerate}><Plus className="mr-2 h-4 w-4" /> Generate Payroll</Button>
@@ -614,7 +613,7 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Button aria-label="Payroll run actions" variant="ghost" size="icon" className="h-8 w-8">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -730,11 +729,11 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
           </div>
         ) : (
           <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Month</Label>
+                <Label htmlFor="payroll-month">Month</Label>
                 <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="payroll-month"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {MONTHS.map((m, i) => (
                       <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
@@ -743,13 +742,13 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Year</Label>
-                <Input type="number" value={year} onChange={handleYearChange} min={2020} max={2100} />
+                <Label htmlFor="payroll-year">Year</Label>
+                <Input id="payroll-year" type="number" value={year} onChange={handleYearChange} min={2020} max={2100} />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Notes (optional)</Label>
-              <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Q1 bonus included" />
+              <Label htmlFor="payroll-notes-optional-2">Notes (optional)</Label>
+              <Textarea id="payroll-notes-optional-2" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Q1 bonus included" />
             </div>
             {error && (
               <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
@@ -835,10 +834,7 @@ export default function HRManagerPayroll() {
   const runFailed = selectedRunError?.runId === selectedRunId;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+    <div
       className="space-y-6"
     >
       {view === 'list' && (
@@ -874,6 +870,6 @@ export default function HRManagerPayroll() {
         onClose={() => setIsGenerateModalOpen(false)}
         onGenerated={(run) => { setIsGenerateModalOpen(false); navigateToRun(run.id); }}
       />
-    </motion.div>
+    </div>
   );
 }

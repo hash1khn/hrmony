@@ -62,7 +62,7 @@ export function ProbationDefaultCard() {
   };
 
   return (
-    <Card data-testid="probation-default-card" className="glass rounded-3xl p-8 border-0">
+    <Card data-testid="probation-default-card" className="p-6">
       <h3 className="text-xl font-semibold mb-2">Probation</h3>
       <p className="text-sm text-muted-foreground mb-6">
         New employees start probation for this long from their hire date, unless it would already be over by the day

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo } from "react";
 import { Users, CalendarDays, Ticket } from "lucide-react";
-import KPICard from "@/components/KPICard";
+import { StatTile } from "@/components/StatTile";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import AttendanceOverview from "@/components/AttendanceOverview";
 import LeaveManagement from "@/components/LeaveManagement";
@@ -54,66 +54,58 @@ const HRManagerDashboard = () => {
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
-          <KPICard
-            title="Today Absent"
+          <StatTile
+            label="Today Absent"
             value={attendanceLoading ? "—" : todayAbsent}
-            description="Employees absent today"
-            trend="Away status"
-            interactiveImage="absent"
-            animationDelay={0}
+            hint="Employees absent today"
+  href="/hr-manager/attendance"
           />
-          <KPICard
-            title="Late Arrivals"
+          <StatTile
+            label="Late Arrivals"
             value={attendanceLoading ? "—" : todayLate}
-            description="Employees arrived late today"
-            trend="Punctuality status"
-            interactiveImage="late"
-            animationDelay={200}
+            hint="Employees arrived late today"
+  href="/hr-manager/attendance"
           />
-          <KPICard
-            title="Open Tickets"
+          <StatTile
+            label="Open Tickets"
             value={ticketsLoading ? "—" : openTickets}
-            description="Pending resolution"
-            trend="Active tickets"
-            interactiveImage="tickets"
-            animationDelay={400}
+            hint="Pending resolution"
+  href="/hr-manager/tickets"
           />
-          <KPICard
-            title="Leave Requests"
+          <StatTile
+            label="Leave Requests"
             value={leavesLoading ? "—" : pendingLeaves}
-            description="Pending approval"
-            trend="Approval queue"
-            interactiveImage="leave-requests"
-            animationDelay={600}
+            hint="Pending approval"
+  href="/hr-manager/leave-requests"
           />
         </div>
 
         {/* Attendance Overview - inner cards only (no outer wrapper) */}
         <div className="space-y-6">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
+            <div className="p-2 bg-primary rounded-xl">
               <Users className="w-5 h-5 text-white" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900">Attendance Overview</h2>
+            <h2 className="text-lg font-semibold text-foreground">Attendance Overview</h2>
           </div>
           <AttendanceOverview
             bottomLeftSlot={
               <div className="flex flex-col gap-6 min-w-0">
-                <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
+                <div className="bg-card rounded-xl p-8 shadow-sm border">
                   <div className="flex items-center gap-3 mb-6">
-                    <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
+                    <div className="p-2 bg-primary rounded-xl">
                       <CalendarDays className="w-5 h-5 text-white" />
                     </div>
-                    <h2 className="text-2xl font-bold text-gray-900">Leave Management</h2>
+                    <h2 className="text-lg font-semibold text-foreground">Leave Management</h2>
                   </div>
                   <LeaveManagement />
                 </div>
-                <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
+                <div className="bg-card rounded-xl p-8 shadow-sm border">
                   <div className="flex items-center gap-3 mb-6">
-                    <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))] rounded-xl">
+                    <div className="p-2 bg-primary rounded-xl">
                       <Ticket className="w-5 h-5 text-white" />
                     </div>
-                    <h2 className="text-2xl font-bold text-gray-900">Ticket Management</h2>
+                    <h2 className="text-lg font-semibold text-foreground">Ticket Management</h2>
                   </div>
                   <TicketManagement />
                 </div>
@@ -124,12 +116,12 @@ const HRManagerDashboard = () => {
 
         {/* Recruitment Overview and Announcements - Side by Side */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-stretch">
-          <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20 h-full">
+          <div className="bg-card rounded-xl p-8 shadow-sm border h-full">
             <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-xl">
+              <div className="p-2 bg-primary rounded-xl">
                 <Users className="w-5 h-5 text-white" />
               </div>
-              <h2 className="text-2xl font-bold text-gray-900">Recruitment Overview</h2>
+              <h2 className="text-lg font-semibold text-foreground">Recruitment Overview</h2>
             </div>
             <RecruitmentOverview />
           </div>

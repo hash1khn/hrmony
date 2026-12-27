@@ -151,7 +151,7 @@ export default function EmployeeAddonsFields({ value, onChange, showPackage }: P
         <div className="space-y-2">
           <h4 className="text-sm font-medium">Package</h4>
           <p className="text-sm text-muted-foreground">If you fill any package field, the blank ones are saved as 0.</p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {PACKAGE_FIELDS.map(({ key, label }) => (
               <div key={key} className="space-y-2">
                 <Label htmlFor={`addon-package-${key}`}>{label}</Label>

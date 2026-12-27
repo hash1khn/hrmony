@@ -77,7 +77,7 @@ const TotalEmployeeCard = () => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="bg-background/95 backdrop-blur-sm border border-border rounded-lg p-3 shadow-lg">
+        <div className="bg-background/95 border border-border rounded-lg p-3 shadow-lg">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full" style={{ backgroundColor: data.color }} />
             <span className="text-sm font-medium">{data.name}</span>
@@ -97,9 +97,9 @@ const TotalEmployeeCard = () => {
     : [{ name: "", value: 1, percentage: 0, color: "hsl(var(--muted))" }];
 
   return (
-    <Card className="h-full p-3 sm:p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass cursor-default flex flex-col relative overflow-hidden">
+    <Card className="h-full p-3 sm:p-5 transition-all rounded-2xl cursor-default flex flex-col relative overflow-hidden">
       {/* Background Pattern */}
-      <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-green-50 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
+      <div className="absolute top-0 right-0 w-32 h-32 bg-muted/40 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
 
       {/* Main Content */}
       <div className="flex flex-col items-center justify-center h-full relative z-10">
@@ -140,9 +140,9 @@ const TotalEmployeeCard = () => {
 
         {/* Department Breakdown */}
         {isLoading ? (
-          <div className="text-xs text-gray-400">Loading…</div>
+          <div className="text-xs text-muted-foreground">Loading…</div>
         ) : departmentData.length === 0 ? (
-          <div className="text-xs text-gray-400">No data</div>
+          <div className="text-xs text-muted-foreground">No data</div>
         ) : (
           <>
             <div className="flex flex-wrap gap-1 sm:gap-2 justify-center">
@@ -156,7 +156,7 @@ const TotalEmployeeCard = () => {
               ))}
             </div>
             {/* Percentages are based on the loaded employee batch (up to 100 records) */}
-            <p className="text-[12px] text-gray-400 mt-1 text-center">Based on loaded employees</p>
+            <p className="text-[12px] text-muted-foreground mt-1 text-center">Based on loaded employees</p>
           </>
         )}
       </div>

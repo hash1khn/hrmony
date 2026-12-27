@@ -16,7 +16,6 @@ import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch } from "@/store/hooks";
 import { markAttendance } from "@/store/slices/attendanceSlice";
 import { AttendanceAction } from "@/types/attendance.types";
-import { useTheme } from "@/hooks/useTheme";
 import { useShifts } from "@/hooks/useShifts";
 import { toDateTimeLocalValue } from "@/lib/dateUtils";
 
@@ -44,7 +43,6 @@ export function MarkAttendanceForUserDialog({
   title = "Record attendance for someone else",
   description = "Choose who to record attendance for, then check in or out. The date and time you set are stored with the record.",
 }: MarkAttendanceForUserDialogProps) {
-  const { themeClasses } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const { shifts } = useShifts();
@@ -214,7 +212,6 @@ export function MarkAttendanceForUserDialog({
           </Button>
           <Button
             type="button"
-            className={themeClasses.primaryButton}
             disabled={submitting}
             onClick={handleSubmit}
           >

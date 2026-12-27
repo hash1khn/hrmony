@@ -175,7 +175,7 @@ export function NotificationPreferencesCard({
   };
 
   return (
-    <Card className={cn("glass rounded-3xl p-8 border-0", className)}>
+    <Card className={cn("p-6", className)}>
       <h3 className="text-xl font-semibold mb-2">{title}</h3>
       <p className="text-sm text-muted-foreground mb-6">{description}</p>
 

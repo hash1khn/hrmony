@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Reveal } from "./Reveal";
 
 const roles = [
   {
@@ -10,7 +9,7 @@ const roles = [
     image: "/images/landing/role-employee.jpg",
     alt: "A smiling employee working at a laptop at her desk",
     label: "Employees",
-    headline: "Do it yourself, without emailing HR.",
+    headline: "Your own attendance, leave and payslips.",
     points: ["Check in and out, and see your own attendance", "Apply for leave and follow the request", "View and print your payslips", "Raise a ticket or ask the HR assistant"],
   },
   {
@@ -18,7 +17,7 @@ const roles = [
     image: "/images/landing/role-hr.jpg",
     alt: "HR team members talking through a decision around a table",
     label: "HR managers",
-    headline: "Decisions in one place, not twenty threads.",
+    headline: "Every request and decision in one place.",
     points: ["Approve leave and review attendance", "Post jobs, screen resumes and shortlist candidates", "Assign and close employee tickets", "Import staff and manage the directory"],
   },
   {
@@ -35,12 +34,11 @@ export function Roles() {
   return (
     <section id="roles" className="scroll-mt-24 border-t border-[#d9dcd4]">
       <div className="mx-auto max-w-[1240px] px-6 py-24">
-        <Reveal className="max-w-[720px]">
-          <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1f5f7a]">03 / Roles</p>
-          <h2 className="mt-5 text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] text-[#0e1a20] sm:text-[52px]">
+        <div className="max-w-[720px]">
+          <h2 className="text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] text-[#0e1a20] sm:text-[52px]">
             Everyone sees their own side of HR.
           </h2>
-        </Reveal>
+        </div>
 
         <Tabs defaultValue="employee" orientation="vertical" className="mt-14 grid gap-10 lg:grid-cols-[1fr_1.5fr] lg:gap-20">
           <TabsList className="h-auto flex-col items-stretch justify-start gap-0 rounded-none bg-transparent p-0">
@@ -48,7 +46,7 @@ export function Roles() {
               <TabsTrigger
                 key={r.id}
                 value={r.id}
-                className="justify-start rounded-none border-t border-[#d9dcd4] bg-transparent px-0 py-5 text-left text-[26px] font-extrabold tracking-[-0.02em] text-[#5f7079] shadow-none transition-colors last:border-b hover:text-[#0e1a20] data-[state=active]:bg-transparent data-[state=active]:text-[#0e1a20] data-[state=active]:shadow-none data-[state=active]:border-l-4 data-[state=active]:border-l-[#e2552d] data-[state=active]:pl-5 sm:text-[32px]"
+                className="justify-start rounded-none border-t border-[#d9dcd4] bg-transparent px-0 py-5 text-left text-[26px] font-extrabold tracking-[-0.02em] text-[#5f7079] shadow-none transition-colors last:border-b hover:text-[#0e1a20] data-[state=active]:bg-transparent data-[state=active]:text-[#0e1a20] data-[state=active]:shadow-none data-[state=active]:underline data-[state=active]:decoration-[#e2552d] data-[state=active]:decoration-4 data-[state=active]:underline-offset-8 sm:text-[32px]"
               >
                 {r.label}
               </TabsTrigger>
@@ -64,9 +62,8 @@ export function Roles() {
                 <div className="p-8 sm:p-10">
                 <h3 className="text-[26px] font-extrabold leading-tight tracking-[-0.025em] text-[#0e1a20] sm:text-[32px]">{r.headline}</h3>
                 <ul className="mt-6 divide-y divide-[#eef0ea]">
-                  {r.points.map((p, i) => (
-                    <li key={p} className="flex gap-5 py-4 text-[17px] text-[#2c3d46]">
-                      <span className="font-mono text-sm font-semibold text-[#5f7079]">0{i + 1}</span>
+                  {r.points.map((p) => (
+                    <li key={p} className="py-4 text-[17px] text-[#2c3d46]">
                       {p}
                     </li>
                   ))}

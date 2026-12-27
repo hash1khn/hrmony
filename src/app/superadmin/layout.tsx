@@ -5,7 +5,6 @@ import AuthGuard from "@/components/AuthGuard";
 import ThemeApplier from "@/components/ThemeApplier";
 import { UserRole } from "@/types/auth.types";
 import { MAIN_CONTENT_ID } from "@/components/SkipLink";
-// import Footer from "@/components/Footer";
 
 export const metadata: Metadata = { title: { default: "Dashboard", template: "%s - HRMony" } };
 
@@ -16,13 +15,12 @@ export default function SuperAdminLayout({
 }) {
   return (
     <AuthGuard requiredRole={UserRole.SUPER_ADMIN}>
-      <ThemeApplier roleClass="bg-gradient-superadmin" />
-      <div className="min-h-screen bg-gradient-superadmin">
+      <ThemeApplier roleClass="theme-superadmin" />
+      <div className="min-h-screen theme-superadmin">
         <DashboardHeader />
         <main id={MAIN_CONTENT_ID} tabIndex={-1} className="pb-32 px-4 sm:px-6 lg:px-8 xl:px-10 pt-20 focus:outline-none">
           {children}
         </main>
-        {/* <Footer /> */}
       </div>
     </AuthGuard>
   );

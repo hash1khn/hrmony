@@ -172,7 +172,7 @@ export default function EditEmployeeDialog({
           className="space-y-6 py-4 max-h-[70vh] overflow-y-auto px-1"
         >
           <Section title="Personal Information">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="edit_first_name" label="First name" error={errors.first_name}>
                 <Input {...text('first_name')} maxLength={100} autoComplete="off" />
               </Field>
@@ -185,7 +185,7 @@ export default function EditEmployeeDialog({
                 <Input id="edit_email" value={employee.email} readOnly disabled />
               </Field>
             )}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="edit_phone" label="Phone" error={errors.phone}>
                 <Input {...text('phone')} type="tel" maxLength={20} placeholder="+923001234567" />
               </Field>
@@ -193,7 +193,7 @@ export default function EditEmployeeDialog({
                 <Input {...text('date_of_birth')} type="date" min="1900-01-01" max={localToday()} />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="edit_cnic" label="CNIC" error={errors.cnic}>
                 <Input {...text('cnic')} inputMode="numeric" maxLength={15} placeholder="00000-0000000-0" />
               </Field>
@@ -212,7 +212,7 @@ export default function EditEmployeeDialog({
           </Section>
 
           <Section title="Employment Information">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="edit_department_id" label="Department">
                 <select {...text('department_id')} className={selectClass} disabled={saving || departmentsLoading}>
                   <option value="">No department</option>
@@ -227,7 +227,7 @@ export default function EditEmployeeDialog({
                 <Input {...text('position')} maxLength={100} />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="edit_manager" label="Manager">
                 <ManagerPicker
                   id="edit_manager"
@@ -252,7 +252,7 @@ export default function EditEmployeeDialog({
                 Manages other employees
               </Label>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="edit_employment_type" label="Employment type">
                 <select {...text('employment_type')} className={selectClass}>
                   {!form.employment_type && <option value="">Select employment type</option>}
@@ -274,7 +274,7 @@ export default function EditEmployeeDialog({
                 </select>
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="edit_salary" label="Salary" error={errors.salary}>
                 <Input {...text('salary')} type="number" min={0} step="0.01" />
               </Field>
@@ -295,7 +295,7 @@ export default function EditEmployeeDialog({
           </Section>
 
           <Section title="Payroll">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field id="edit_leaving_date" label="Leaving date" error={errors.leaving_date} hint="Last paid day. Leave blank while employed.">
                 <Input {...text('leaving_date')} type="date" min="1900-01-01" max="2099-12-31" />
               </Field>
@@ -310,7 +310,7 @@ export default function EditEmployeeDialog({
                 </select>
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {(
                 [
                   { enrolled: 'eobi_enrolled', number: 'eobi_number', name: 'EOBI' },
@@ -338,7 +338,7 @@ export default function EditEmployeeDialog({
           </Section>
 
           <Section title="Social Media">
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Field id="edit_linkedin_url" label="LinkedIn">
                 <Input {...text('linkedin_url')} maxLength={255} placeholder="LinkedIn URL" />
               </Field>

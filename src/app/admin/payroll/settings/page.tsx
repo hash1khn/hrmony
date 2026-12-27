@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
-import { motion } from "framer-motion";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Plus,
   Pencil,
@@ -46,6 +45,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
+import { ErrorState } from "@/components/ui/data-states";
 import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { ContributionRatesCard } from '@/components/payroll/ContributionRatesCard';
@@ -74,8 +74,8 @@ import type {
   UpdateAllowanceDto,
   EmployeeLoan,
   CreateLoanDto,
-  Bonus,
-  CreateBonusDto,
+  
+  
   BonusType,
   UpsertPackageDto,
   EmployeeAllowance,
@@ -134,9 +134,9 @@ function LoanModal({ open, employees, onSave, onClose, isSaving }: LoanModalProp
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label>Employee *</Label>
+            <Label htmlFor="payroll-settings-employee">Employee *</Label>
             <Select value={employeeId} onValueChange={setEmployeeId}>
-              <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+              <SelectTrigger id="payroll-settings-employee"><SelectValue placeholder="Select employee" /></SelectTrigger>
               <SelectContent>
                 {employees.map((e) => (
                   <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>
@@ -145,32 +145,32 @@ function LoanModal({ open, employees, onSave, onClose, isSaving }: LoanModalProp
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Type</Label>
+            <Label htmlFor="payroll-settings-type">Type</Label>
             <Select value={loanType} onValueChange={(v) => setLoanType(v as "loan" | "advance")}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="payroll-settings-type"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="loan">Loan</SelectItem>
                 <SelectItem value="advance">Salary Advance</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Total Amount (PKR) *</Label>
-              <Input type="number" min={1} placeholder="e.g. 50000" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} required />
+              <Label htmlFor="payroll-settings-total-amount-pkr">Total Amount (PKR) *</Label>
+              <Input id="payroll-settings-total-amount-pkr" type="number" min={1} placeholder="e.g. 50000" value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} required />
             </div>
             <div className="space-y-2">
-              <Label>Monthly Deduction (PKR) *</Label>
-              <Input type="number" min={1} placeholder="e.g. 5000" value={monthlyDeduction} onChange={(e) => setMonthlyDeduction(e.target.value)} required />
+              <Label htmlFor="payroll-settings-monthly-deduction-pkr">Monthly Deduction (PKR) *</Label>
+              <Input id="payroll-settings-monthly-deduction-pkr" type="number" min={1} placeholder="e.g. 5000" value={monthlyDeduction} onChange={(e) => setMonthlyDeduction(e.target.value)} required />
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Start Date</Label>
-            <Input type="date" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
+            <Label htmlFor="payroll-settings-start-date">Start Date</Label>
+            <Input id="payroll-settings-start-date" type="date" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label>Notes</Label>
-            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional remarks..." />
+            <Label htmlFor="payroll-settings-notes">Notes</Label>
+            <Textarea id="payroll-settings-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional remarks..." />
           </div>
           <DialogFooter className="pt-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>Cancel</Button>
@@ -203,6 +203,7 @@ export default function PayrollSettingsPage() {
 
   // ── Payroll Settings ───────────────────────────────────────────────────────
   const [settings, setSettings] = useState<OrgPayrollSettings | null>(null);
+  const [settingsFailed, setSettingsFailed] = useState(false);
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
 
@@ -218,6 +219,7 @@ export default function PayrollSettingsPage() {
 
   // ── Loans ──────────────────────────────────────────────────────────────────
   const [loans, setLoans] = useState<EmployeeLoan[]>([]);
+  const [loansFailed, setLoansFailed] = useState(false);
   const [loansLoading, setLoansLoading] = useState(false);
   const [loanModalOpen, setLoanModalOpen] = useState(false);
   const [loanSaving, setLoanSaving] = useState(false);
@@ -259,37 +261,46 @@ export default function PayrollSettingsPage() {
   const [assignCustomAmount, setAssignCustomAmount] = useState<string>("");
   const [assigning, setAssigning] = useState(false);
   const [revokingId, setRevokingId] = useState<number | null>(null);
+  const loadSettings = useCallback(() => {
+    setSettingsLoading(true);
+    setSettingsFailed(false);
+    return apiClient.getPayrollSettings()
+      .then((r) => { if (r?.data) setSettings(r.data); })
+      .catch(() => setSettingsFailed(true))
+      .finally(() => setSettingsLoading(false));
+  }, []);
+
+  const loadAllowances = useCallback(() => {
+    setAllowancesLoading(true);
+    setAllowancesFailed(false);
+    return apiClient.getOrgAllowances({ limit: 100 })
+      .then((r) => {
+        setAllowances(r?.data?.items ?? []);
+        setAllowancesTotal(r?.data?.pagination?.total ?? 0);
+      })
+      .catch(() => setAllowancesFailed(true))
+      .finally(() => setAllowancesLoading(false));
+  }, []);
+
+  const loadLoans = useCallback(() => {
+    setLoansLoading(true);
+    setLoansFailed(false);
+    return apiClient.getLoans()
+      .then((r) => {
+        const list = r?.data?.items ?? r?.data ?? [];
+        setLoans(Array.isArray(list) ? list : []);
+      })
+      .catch(() => setLoansFailed(true))
+      .finally(() => setLoansLoading(false));
+  }, []);
+
   // Load everything on mount
   useEffect(() => {
-    setSettingsLoading(true);
-    setAllowancesLoading(true);
-    setLoansLoading(true);
-
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
-
-    Promise.all([
-      apiClient.getPayrollSettings()
-        .then((r) => { if (r?.data) setSettings(r.data); })
-        .catch(() => {})
-        .finally(() => setSettingsLoading(false)),
-
-      apiClient.getOrgAllowances({ limit: 100 })
-        .then((r) => {
-          setAllowances(r?.data?.items ?? []);
-          setAllowancesTotal(r?.data?.pagination?.total ?? 0);
-        })
-        .catch(() => setAllowancesFailed(true))
-        .finally(() => setAllowancesLoading(false)),
-
-      apiClient.getLoans()
-        .then((r) => {
-          const list = r?.data?.items ?? r?.data ?? [];
-          setLoans(Array.isArray(list) ? list : []);
-        })
-        .catch(() => {})
-        .finally(() => setLoansLoading(false)),
-    ]);
-  }, []);
+    void loadSettings();
+    void loadAllowances();
+    void loadLoans();
+  }, [dispatch, loadSettings, loadAllowances, loadLoans]);
 
   // ── Settings handlers ──────────────────────────────────────────────────────
   const settingsField = <K extends keyof OrgPayrollSettings>(key: K, value: OrgPayrollSettings[K]) => {
@@ -526,15 +537,15 @@ export default function PayrollSettingsPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-10">
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <h1 className="text-3xl font-semibold text-foreground">Payroll Settings</h1>
+      <div>
+        <h1 className="text-2xl font-semibold text-foreground">Payroll Settings</h1>
         <p className="text-muted-foreground mt-1">
           Configure working days, allowances, tax brackets, and loan policies used in payroll calculation.
         </p>
-      </motion.div>
+      </div>
 
       {/* ── Section 0: Calculation Settings ─────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.0, duration: 0.4 }}>
+      <div>
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
@@ -552,12 +563,14 @@ export default function PayrollSettingsPage() {
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
+            ) : settingsFailed ? (
+              <ErrorState title="Could not load the payroll settings." onRetry={() => void loadSettings()} />
             ) : (
               <div className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label>Working Days / Month</Label>
-                    <Input
+                    <Label htmlFor="payroll-settings-working-days-month">Working Days / Month</Label>
+                    <Input id="payroll-settings-working-days-month"
                       type="number" min={1} max={31}
                       value={currentSettings.default_working_days}
                       onChange={settingsNumberField("default_working_days", 26)}
@@ -565,8 +578,8 @@ export default function PayrollSettingsPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Hours / Day</Label>
-                    <Input
+                    <Label htmlFor="payroll-settings-hours-day">Hours / Day</Label>
+                    <Input id="payroll-settings-hours-day"
                       type="number" min={1} max={24}
                       value={currentSettings.hours_per_day}
                       onChange={settingsNumberField("hours_per_day", 8)}
@@ -574,8 +587,8 @@ export default function PayrollSettingsPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Overtime Multiplier</Label>
-                    <Input
+                    <Label htmlFor="payroll-settings-overtime-multiplier">Overtime Multiplier</Label>
+                    <Input id="payroll-settings-overtime-multiplier"
                       type="number" min={1} max={5} step={0.1}
                       value={currentSettings.overtime_multiplier}
                       onChange={settingsNumberField("overtime_multiplier", 1.5)}
@@ -585,12 +598,12 @@ export default function PayrollSettingsPage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label>Late Deduction Type</Label>
+                    <Label htmlFor="payroll-settings-late-deduction-type">Late Deduction Type</Label>
                     <Select
                       value={currentSettings.late_deduction_type}
                       onValueChange={(v) => settingsField("late_deduction_type", v as OrgPayrollSettings["late_deduction_type"])}
                     >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="payroll-settings-late-deduction-type"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="per_occurrence">Per Occurrence</SelectItem>
                         <SelectItem value="threshold">Threshold-based</SelectItem>
@@ -609,8 +622,8 @@ export default function PayrollSettingsPage() {
                   </div>
                   {currentSettings.late_deduction_type === "per_occurrence" && (
                     <div className="space-y-2">
-                      <Label>Late Deduction Amount (PKR)</Label>
-                      <Input
+                      <Label htmlFor="payroll-settings-late-deduction-amount-pkr">Late Deduction Amount (PKR)</Label>
+                      <Input id="payroll-settings-late-deduction-amount-pkr"
                         type="number" min={0} step={1}
                         value={currentSettings.late_deduction_amount || ''}
                         placeholder="e.g. 1000"
@@ -621,8 +634,8 @@ export default function PayrollSettingsPage() {
                   )}
                   {currentSettings.late_deduction_type === "threshold" && (
                     <div className="space-y-2">
-                      <Label>Lates per half-day deduction</Label>
-                      <Input
+                      <Label htmlFor="payroll-settings-lates-per-half-day-deduction">Lates per half-day deduction</Label>
+                      <Input id="payroll-settings-lates-per-half-day-deduction"
                         type="number" min={1}
                         value={currentSettings.late_threshold_count || ''}
                         placeholder="e.g. 3"
@@ -642,10 +655,10 @@ export default function PayrollSettingsPage() {
             )}
           </CardContent>
         </Card>
-      </motion.div>
+      </div>
 
       {/* ── Section 1: Allowances ────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4 }}>
+      <div>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <div className="flex items-center gap-3">
@@ -670,9 +683,7 @@ export default function PayrollSettingsPage() {
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : allowancesFailed ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-                <p className="font-medium">Could not load pay components.</p>
-              </div>
+              <ErrorState title="Could not load pay components." onRetry={() => void loadAllowances()} />
             ) : allowances.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
                 <DollarSign className="h-10 w-10 mb-3 opacity-30" />
@@ -739,19 +750,19 @@ export default function PayrollSettingsPage() {
             )}
           </CardContent>
         </Card>
-      </motion.div>
+      </div>
 
       <SalaryStructuresCard allowances={allowances} employees={employees} />
 
       {/* ── Section 2: Tax Slabs ─────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.4 }}>
+      <div>
         <TaxSlabsCard />
-      </motion.div>
+      </div>
 
       <ContributionRatesCard />
 
       {/* ── Section 3: Loans & Advances ──────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.4 }}>
+      <div>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <div className="flex items-center gap-3">
@@ -770,9 +781,9 @@ export default function PayrollSettingsPage() {
           <CardContent className="space-y-4">
             {/* Status filter */}
             <div className="flex items-center gap-2">
-              <Label className="shrink-0 text-sm text-muted-foreground">Filter by status:</Label>
+              <Label htmlFor="payroll-settings-filter-by-status" className="shrink-0 text-sm text-muted-foreground">Filter by status:</Label>
               <Select value={loanStatusFilter} onValueChange={setLoanStatusFilter}>
-                <SelectTrigger className="w-40 h-8"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="payroll-settings-filter-by-status" className="w-40 h-8"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All</SelectItem>
                   <SelectItem value="active">Active</SelectItem>
@@ -786,6 +797,8 @@ export default function PayrollSettingsPage() {
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
+            ) : loansFailed ? (
+              <ErrorState title="Could not load loans." onRetry={() => void loadLoans()} />
             ) : filteredLoans.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
                 <CreditCard className="h-10 w-10 mb-3 opacity-30" />
@@ -845,10 +858,10 @@ export default function PayrollSettingsPage() {
             )}
           </CardContent>
         </Card>
-      </motion.div>
+      </div>
 
       {/* ── Section 4: Assign Allowances to Employees ────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.4 }}>
+      <div>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <div className="flex items-center gap-3">
@@ -862,24 +875,24 @@ export default function PayrollSettingsPage() {
           <CardContent className="space-y-4">
             <div className="flex gap-3 flex-wrap items-end">
               <div className="flex-1 min-w-[200px] space-y-2">
-                <Label>Employee</Label>
+                <Label htmlFor="payroll-settings-employee-2">Employee</Label>
                 <Select value={assignEmpId} onValueChange={setAssignEmpId}>
-                  <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+                  <SelectTrigger id="payroll-settings-employee-2"><SelectValue placeholder="Select employee" /></SelectTrigger>
                   <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               {assignEmpId && (
                 <>
                   <div className="flex-1 min-w-[180px] space-y-2">
-                    <Label>Allowance</Label>
+                    <Label htmlFor="payroll-settings-allowance">Allowance</Label>
                     <Select value={assignAllowanceId} onValueChange={setAssignAllowanceId}>
-                      <SelectTrigger><SelectValue placeholder="Select allowance" /></SelectTrigger>
+                      <SelectTrigger id="payroll-settings-allowance"><SelectValue placeholder="Select allowance" /></SelectTrigger>
                       <SelectContent>{allowances.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name} ({componentValueLabel(a)}){a.kind === "deduction" ? DEDUCTION_SUFFIX : ""}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div className="w-36 space-y-2">
-                    <Label>Custom Amount (PKR)</Label>
-                    <Input type="number" placeholder="Leave blank = default" value={assignCustomAmount} onChange={(e) => setAssignCustomAmount(e.target.value)} />
+                    <Label htmlFor="payroll-settings-custom-amount-pkr">Custom Amount (PKR)</Label>
+                    <Input id="payroll-settings-custom-amount-pkr" type="number" placeholder="Leave blank = default" value={assignCustomAmount} onChange={(e) => setAssignCustomAmount(e.target.value)} />
                     {allowances.find((a) => String(a.id) === assignAllowanceId)?.percentage != null && (
                       <p className="text-xs text-muted-foreground">{CUSTOM_AMOUNT_HINT}</p>
                     )}
@@ -919,14 +932,14 @@ export default function PayrollSettingsPage() {
             )}
           </CardContent>
         </Card>
-      </motion.div>
+      </div>
 
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22, duration: 0.4 }}>
+      <div>
         <PenaltyAssignmentsCard employees={employees} />
-      </motion.div>
+      </div>
 
       {/* ── Section 5: Employee Packages ─────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.4 }}>
+      <div>
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
@@ -940,9 +953,9 @@ export default function PayrollSettingsPage() {
           <CardContent className="space-y-4">
             <div className="flex gap-3 items-end flex-wrap">
               <div className="w-64 space-y-2">
-                <Label>Select Employee</Label>
+                <Label htmlFor="payroll-settings-select-employee">Select Employee</Label>
                 <Select value={pkgEmployeeId} onValueChange={setPkgEmployeeId}>
-                  <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+                  <SelectTrigger id="payroll-settings-select-employee"><SelectValue placeholder="Select employee" /></SelectTrigger>
                   <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
@@ -954,10 +967,10 @@ export default function PayrollSettingsPage() {
                 <div className="space-y-4 pt-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">Base salary is the employee&apos;s salary, edited on their profile.</p>
-                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.medical_insurance_amount}</Label><Input type="number" min={0} placeholder="e.g. 5000" value={pkgForm.medical_insurance_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.medical_insurance_limit}</Label><Input type="number" min={0} placeholder="e.g. 100000" value={pkgForm.medical_insurance_limit || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_limit: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.opd_amount}</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
-                    <div className="space-y-2"><Label>{PACKAGE_FIELD_LABELS.opd_balance}</Label><Input type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_balance || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_balance: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label htmlFor="payroll-settings-field">{PACKAGE_FIELD_LABELS.medical_insurance_amount}</Label><Input id="payroll-settings-field" type="number" min={0} placeholder="e.g. 5000" value={pkgForm.medical_insurance_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label htmlFor="payroll-settings-field-2">{PACKAGE_FIELD_LABELS.medical_insurance_limit}</Label><Input id="payroll-settings-field-2" type="number" min={0} placeholder="e.g. 100000" value={pkgForm.medical_insurance_limit || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, medical_insurance_limit: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label htmlFor="payroll-settings-field-3">{PACKAGE_FIELD_LABELS.opd_amount}</Label><Input id="payroll-settings-field-3" type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_amount || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_amount: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
+                    <div className="space-y-2"><Label htmlFor="payroll-settings-field-4">{PACKAGE_FIELD_LABELS.opd_balance}</Label><Input id="payroll-settings-field-4" type="number" min={0} placeholder="e.g. 3000" value={pkgForm.opd_balance || ''} onFocus={(e) => e.target.select()} onChange={(e) => setPkgForm((p) => ({ ...p, opd_balance: e.target.value === '' ? 0 : Number(e.target.value) }))} /></div>
                   </div>
                   <div className="flex justify-end">
                     <Button onClick={handleSavePackage} disabled={pkgSaving}>
@@ -970,10 +983,10 @@ export default function PayrollSettingsPage() {
             )}
           </CardContent>
         </Card>
-      </motion.div>
+      </div>
 
       {/* ── Section 6: Bonuses ───────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.4 }}>
+      <div>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
             <div className="flex items-center gap-3">
@@ -988,15 +1001,15 @@ export default function PayrollSettingsPage() {
           <CardContent className="space-y-4">
             <div className="flex gap-3 items-end flex-wrap">
               <div className="w-56 space-y-2">
-                <Label>Employee</Label>
+                <Label htmlFor="payroll-settings-employee-3">Employee</Label>
                 <Select value={bonusEmployeeId} onValueChange={setBonusEmployeeId}>
-                  <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+                  <SelectTrigger id="payroll-settings-employee-3"><SelectValue placeholder="Select employee" /></SelectTrigger>
                   <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="w-28 space-y-2">
-                <Label>Year</Label>
-                <Input type="number" value={bonusYear} onChange={(e) => setBonusYear(Number(e.target.value))} />
+                <Label htmlFor="payroll-settings-year">Year</Label>
+                <Input id="payroll-settings-year" type="number" value={bonusYear} onChange={(e) => setBonusYear(Number(e.target.value))} />
               </div>
               <Button variant="outline" onClick={handleLoadBonuses} disabled={!bonusEmployeeId || bonusesLoading}>
                 {bonusesLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
@@ -1030,7 +1043,7 @@ export default function PayrollSettingsPage() {
             ) : null}
           </CardContent>
         </Card>
-      </motion.div>
+      </div>
 
       {/* ── Modals ───────────────────────────────────────────────────────── */}
       <PayComponentModal
@@ -1057,27 +1070,27 @@ export default function PayrollSettingsPage() {
           </DialogHeader>
           <form onSubmit={handleCreateBonus} className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Employee *</Label>
+              <Label htmlFor="payroll-settings-employee-4">Employee *</Label>
               <Select value={bonusForm.employee_id} onValueChange={(v) => setBonusForm((p) => ({ ...p, employee_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+                <SelectTrigger id="payroll-settings-employee-4"><SelectValue placeholder="Select employee" /></SelectTrigger>
                 <SelectContent>{employees.map((e) => <SelectItem key={e.id} value={String(e.id)}>{e.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Bonus Type</Label>
+              <Label htmlFor="payroll-settings-bonus-type">Bonus Type</Label>
               <Select value={bonusForm.type} onValueChange={(v) => setBonusForm((p) => ({ ...p, type: v as BonusType }))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="payroll-settings-bonus-type"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {Object.entries(BONUS_TYPE_LABELS).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2"><Label>Amount (PKR) *</Label><Input type="number" min={1} placeholder="e.g. 10000" value={bonusForm.amount} onChange={(e) => setBonusForm((p) => ({ ...p, amount: e.target.value }))} required /></div>
-              <div className="space-y-2"><Label>Year *</Label><Input type="number" min={2020} value={bonusForm.year} onChange={(e) => setBonusForm((p) => ({ ...p, year: e.target.value }))} required /></div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2"><Label htmlFor="payroll-settings-amount-pkr">Amount (PKR) *</Label><Input id="payroll-settings-amount-pkr" type="number" min={1} placeholder="e.g. 10000" value={bonusForm.amount} onChange={(e) => setBonusForm((p) => ({ ...p, amount: e.target.value }))} required /></div>
+              <div className="space-y-2"><Label htmlFor="payroll-settings-year-2">Year *</Label><Input id="payroll-settings-year-2" type="number" min={2020} value={bonusForm.year} onChange={(e) => setBonusForm((p) => ({ ...p, year: e.target.value }))} required /></div>
             </div>
-            <div className="space-y-2"><Label>Month *</Label><Input type="number" min={1} max={12} placeholder="1–12" value={bonusForm.month} onChange={(e) => setBonusForm((p) => ({ ...p, month: e.target.value }))} required /></div>
-            <div className="space-y-2"><Label>Notes</Label><Textarea rows={2} value={bonusForm.description} onChange={(e) => setBonusForm((p) => ({ ...p, description: e.target.value }))} placeholder="Optional remarks..." /></div>
+            <div className="space-y-2"><Label htmlFor="payroll-settings-month">Month *</Label><Input id="payroll-settings-month" type="number" min={1} max={12} placeholder="1–12" value={bonusForm.month} onChange={(e) => setBonusForm((p) => ({ ...p, month: e.target.value }))} required /></div>
+            <div className="space-y-2"><Label htmlFor="payroll-settings-notes-2">Notes</Label><Textarea id="payroll-settings-notes-2" rows={2} value={bonusForm.description} onChange={(e) => setBonusForm((p) => ({ ...p, description: e.target.value }))} placeholder="Optional remarks..." /></div>
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setBonusModalOpen(false)} disabled={bonusSaving}>Cancel</Button>
               <Button type="submit" disabled={bonusSaving || !bonusForm.employee_id || !bonusForm.amount}>

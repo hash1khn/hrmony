@@ -1,16 +1,13 @@
 "use client";
 
 import React, { useEffect, useMemo } from "react";
-import { Info } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  SelectValue } from "@/components/ui/select";
 import {
   BarChart,
   Bar,
@@ -18,8 +15,7 @@ import {
   YAxis,
   CartesianGrid,
   ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+  Tooltip } from "recharts";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchAttendances } from "@/store/slices/attendanceSlice";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
@@ -130,16 +126,13 @@ const DailyAttendanceBarChart = () => {
     : 120;
 
   return (
-    <Card className="p-4 sm:p-6 frosted-glass min-w-0">
+    <Card className="p-4 sm:p-6 min-w-0">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-4">
         <div className="flex items-center gap-2 min-w-0">
           <h2 className="text-xl font-semibold text-foreground">
-            Daily Attendance Bar Chart
+            Daily attendance
           </h2>
-          <Button variant="ghost" size="icon" className="h-5 w-5 hover-theme-primary">
-            <Info className="h-4 w-4 text-icon-primary hover-icon-accent transition-colors duration-200" />
-          </Button>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
@@ -176,13 +169,13 @@ const DailyAttendanceBarChart = () => {
 
           {/* Period Selector */}
           <Select defaultValue="daily">
-            <SelectTrigger className="w-[120px] bg-background border border-theme-primary rounded-lg shadow-sm hover:shadow-md hover:border-theme-secondary transition-all duration-200 text-foreground">
+            <SelectTrigger aria-label="Date range" className="w-[120px] bg-background border border-theme-primary rounded-lg shadow-sm hover:shadow-md hover:border-theme-secondary transition-all duration-200 text-foreground">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-lg border border-border shadow-lg">
-              <SelectItem value="daily" className="hover-theme-primary text-foreground">Daily</SelectItem>
-              <SelectItem value="weekly" className="hover-theme-primary text-foreground">Weekly</SelectItem>
-              <SelectItem value="monthly" className="hover-theme-primary text-foreground">Monthly</SelectItem>
+              <SelectItem value="daily" className="text-foreground">Daily</SelectItem>
+              <SelectItem value="weekly" className="text-foreground">Weekly</SelectItem>
+              <SelectItem value="monthly" className="text-foreground">Monthly</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -191,9 +184,9 @@ const DailyAttendanceBarChart = () => {
       {/* Chart */}
       <div className="w-full h-[320px] sm:h-[350px]">
         {isLoading ? (
-          <div className="flex items-center justify-center h-full text-gray-400">Loading attendance data…</div>
+          <div className="flex items-center justify-center h-full text-muted-foreground">Loading attendance data…</div>
         ) : attendanceData.length === 0 ? (
-          <div className="flex items-center justify-center h-full text-gray-400">No attendance data for today</div>
+          <div className="flex items-center justify-center h-full text-muted-foreground">No attendance data for today</div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
@@ -212,7 +205,7 @@ const DailyAttendanceBarChart = () => {
                   if (active && payload && payload.length) {
                     const data = payload[0].payload;
                     return (
-                      <div className="bg-background/95 backdrop-blur-sm border border-border rounded-lg p-3 shadow-lg">
+                      <div className="bg-background/95 border border-border rounded-lg p-3 shadow-lg">
                         <p className="font-semibold text-foreground mb-2">{label}</p>
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">

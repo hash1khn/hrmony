@@ -3,10 +3,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrganizationProfileCard } from "@/components/superadmin/OrganizationProfileCard";
+import { StatusBadge } from "@/components/StatusBadge";
 import { OrganizationStatusActions } from "@/components/superadmin/OrganizationStatusActions";
 import { OrganizationStatusDialog } from "@/components/superadmin/OrganizationStatusDialog";
 import { OrganizationSubscriptionCard } from "@/components/superadmin/OrganizationSubscriptionCard";
@@ -15,7 +15,6 @@ import { useToast } from "@/components/ui/use-toast";
 import { formatDateOnly, toLocalDateKey } from "@/lib/dateUtils";
 import {
   ORGANIZATION_STATUS_LABELS,
-  organizationStatusBadgeVariant,
   type StatusAction,
 } from "@/lib/organization-status";
 import type { OrganizationDetails, OrganizationStatusChange } from "@/types/organization.types";
@@ -98,8 +97,8 @@ export default function SuperAdminOrganizationDetailPage() {
             Back to organizations
           </Link>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold">{details.name}</h1>
-            <Badge variant={organizationStatusBadgeVariant(details.status)}>{ORGANIZATION_STATUS_LABELS[details.status]}</Badge>
+            <h1 className="text-2xl font-semibold text-foreground">{details.name}</h1>
+            <StatusBadge status={details.status} />
           </div>
         </div>
         <div className="flex gap-2">
@@ -107,9 +106,9 @@ export default function SuperAdminOrganizationDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {counts.map(([key, label, value]) => (
-          <Card key={key} className="frosted-glass">
+          <Card key={key}>
             <CardContent className="pt-6">
               <div className="text-sm text-muted-foreground">{label}</div>
               <div className="text-2xl font-semibold" data-testid={`count-${key}`}>
@@ -118,7 +117,7 @@ export default function SuperAdminOrganizationDetailPage() {
             </CardContent>
           </Card>
         ))}
-        <Card className="frosted-glass">
+        <Card>
           <CardContent className="pt-6">
             <div className="text-sm text-muted-foreground">Plan</div>
             <div className="text-2xl font-semibold" data-testid="detail-plan">
@@ -131,7 +130,7 @@ export default function SuperAdminOrganizationDetailPage() {
       <OrganizationProfileCard organization={details} onSaved={load} />
       <OrganizationSubscriptionCard organizationId={details.id} subscription={details.subscription} onSaved={load} />
 
-      <Card className="frosted-glass">
+      <Card>
         <CardHeader>
           <CardTitle>Status history</CardTitle>
         </CardHeader>

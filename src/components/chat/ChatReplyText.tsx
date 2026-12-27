@@ -7,10 +7,17 @@ import { UserRole } from "@/types/auth.types";
 interface ChatReplyTextProps {
   text: string;
   role: UserRole | undefined;
-  color: string;
 }
 
-export function ChatReplyText({ text, role, color }: ChatReplyTextProps) {
+/** The assistant writes simple markdown: show **bold** as bold and "* item" as a bullet. */
+function formatText(text: string) {
+  return text
+    .replace(/^(\s*)[*-] /gm, "$1• ")
+    .split(/\*\*(.+?)\*\*/g)
+    .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part.replace(/\*\*/g, "")));
+}
+
+export function ChatReplyText({ text, role }: ChatReplyTextProps) {
   return (
     <>
       {splitChatReply(text, role).map((seg, i) =>
@@ -18,13 +25,12 @@ export function ChatReplyText({ text, role, color }: ChatReplyTextProps) {
           <Link
             key={i}
             href={seg.href}
-            className="underline font-medium"
-            style={{ color }}
+            className="font-medium text-primary underline"
           >
             {seg.text}
           </Link>
         ) : (
-          <span key={i}>{seg.text}</span>
+          <span key={i}>{formatText(seg.text)}</span>
         )
       )}
     </>

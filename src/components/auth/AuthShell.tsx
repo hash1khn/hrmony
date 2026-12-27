@@ -11,7 +11,7 @@ interface AuthShellProps {
   children: ReactNode;
 }
 
-// Split layout shared by the login and signup pages: photo on the left, form on the right.
+// Split layout shared by the sign-in, sign-up and password pages: photo on the left, form on the right.
 export function AuthShell({ image, imageAlt, tagline, title, subtitle, children }: AuthShellProps) {
   return (
     <div className="min-h-screen bg-[#f5f6f2] lg:grid lg:grid-cols-[1.05fr_1fr]">
@@ -33,8 +33,7 @@ export function AuthShell({ image, imageAlt, tagline, title, subtitle, children 
           <Image src="/logo.svg" alt="HRMony" width={110} height={60} className="h-12 w-auto" />
         </Link>
         <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center py-6">
-          <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#1f5f7a]">HRMony</p>
-          <h1 className="mt-3 text-[36px] font-extrabold leading-[1.05] tracking-[-0.035em] text-[#0e1a20] sm:text-[44px]">{title}</h1>
+          <h1 className="text-[36px] font-extrabold leading-[1.05] tracking-[-0.035em] text-[#0e1a20] sm:text-[44px]">{title}</h1>
           <p className="mt-3 text-[16px] leading-relaxed text-[#2c3d46]">{subtitle}</p>
           <div className="mt-8">{children}</div>
         </div>
@@ -44,9 +43,13 @@ export function AuthShell({ image, imageAlt, tagline, title, subtitle, children 
 }
 
 export const authInputClass =
-  "h-12 rounded-lg border-[#cfd3ca] bg-white pl-10 text-[#0e1a20] placeholder:text-[#7a8a92] focus-visible:border-[#1f5f7a] focus-visible:ring-2 focus-visible:ring-[#1f5f7a]/30";
+  "h-12 rounded-lg border-[#7a8a92] bg-white pl-10 text-[#0e1a20] placeholder:text-[#5f7079] focus-visible:border-[#1f5f7a] focus-visible:ring-2 focus-visible:ring-[#1f5f7a]/30";
 
 export const authLabelClass = "text-sm font-bold text-[#0e1a20]";
 
 export const authButtonClass =
   "h-12 w-full rounded-lg bg-[#0e1a20] text-base font-bold text-white transition-colors hover:bg-[#1f5f7a] disabled:cursor-not-allowed disabled:opacity-60";
+
+export const authLinkClass = "rounded-sm font-bold text-[#1f5f7a] underline underline-offset-4 hover:text-[#0e1a20]";
+
+export const authErrorClass = "mb-5 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800";

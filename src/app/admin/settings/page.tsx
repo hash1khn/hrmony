@@ -5,7 +5,6 @@ import { User, Bell, Lock, Sparkles, Ticket, UserCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import AiUsagePanel from "@/components/admin/AiUsagePanel";
@@ -16,8 +15,7 @@ import { ProbationDefaultCard } from "@/components/settings/ProbationDefaultCard
 import { TicketQuestionsCard } from "@/components/settings/TicketQuestionsCard";
 import {
   NOTIFICATION_CATEGORIES,
-  type NotificationCategory,
-} from "@/types/notification.types";
+  type NotificationCategory } from "@/types/notification.types";
 
 const ADMIN_OWN_CATEGORIES: readonly NotificationCategory[] = ["tickets", "leaves"];
 
@@ -46,12 +44,12 @@ export default function Settings() {
       <div className="space-y-8">
         {/* Header */}
         <div>
-          <h1 className="text-4xl font-semibold text-foreground mb-2">Settings</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Settings</h1>
           <p className="text-muted-foreground">Manage your account and application preferences</p>
         </div>
 
         <Tabs defaultValue="account" className="space-y-6">
-          <TabsList className="glass rounded-full p-1 max-w-full overflow-x-auto justify-start">
+          <TabsList className="rounded-full p-1 max-w-full overflow-x-auto justify-start">
             <TabsTrigger value="account" className="rounded-full">
               <User className="mr-2 h-4 w-4" />
               Account
@@ -86,7 +84,7 @@ export default function Settings() {
 
           {/* Account Settings */}
           <TabsContent value="account">
-            <Card className="glass rounded-3xl p-8 border-0">
+            <Card className="p-6">
               <h3 className="text-xl font-semibold mb-6">Account Information</h3>
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -179,22 +177,9 @@ export default function Settings() {
           {/* Security Settings */}
           <TabsContent value="security">
             <div className="space-y-6">
-              <Card className="glass rounded-3xl p-8 border-0">
+              <Card className="p-6">
                 <h3 className="text-xl font-semibold mb-6">Change Password</h3>
                 <ChangePasswordForm />
-              </Card>
-
-              <Card className="glass rounded-3xl p-8 border-0">
-                <h3 className="text-xl font-semibold mb-6">Two-Factor Authentication</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">Enable 2FA</p>
-                      <p className="text-sm text-muted-foreground">Not available — coming soon</p>
-                    </div>
-                    <Switch disabled />
-                  </div>
-                </div>
               </Card>
             </div>
           </TabsContent>

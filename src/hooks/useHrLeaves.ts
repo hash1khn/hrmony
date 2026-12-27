@@ -100,9 +100,7 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
     status: statusLabel(leave.status as string),
     statusRaw: normalized,
     submittedDate: created ? created.slice(0, 10) : "—",
-    avatar:
-      imageUrl ||
-      `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`,
+    avatar: imageUrl || "",
     manager: managerName || "—",
     approvedByManager: Boolean(leave.approved_by_manager),
     approvedByHr: Boolean(leave.approved_by_hr),

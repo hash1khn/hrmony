@@ -87,7 +87,7 @@ export default function SuperAdminHolidaysPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Global Holidays</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Global Holidays</h1>
           <p className="text-sm text-muted-foreground">
             Global holidays apply to every organization unless an organization excludes them.
           </p>
@@ -103,7 +103,7 @@ export default function SuperAdminHolidaysPage() {
         </Button>
       </div>
 
-      <Card className="frosted-glass">
+      <Card>
         <CardHeader>
           <CardTitle>All global holidays</CardTitle>
           <CardDescription>Changes here reach every organization.</CardDescription>

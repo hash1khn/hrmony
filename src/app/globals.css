@@ -2,79 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom animations for Virtual HR Assistant */
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 30px rgba(59, 130, 246, 0.6), 0 0 40px rgba(99, 102, 241, 0.3);
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slide-in-from-bottom {
-  from {
-    opacity: 0;
-    transform: translateY(20px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes wiggle {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(-3deg);
-  }
-  75% {
-    transform: rotate(3deg);
-  }
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-.animate-fade-in {
-  animation: fade-in 0.5s ease-out;
-}
-
-.animate-slide-in-from-bottom {
-  animation: slide-in-from-bottom 0.3s ease-out;
-}
-
-.animate-wiggle {
-  animation: wiggle 0.5s ease-in-out;
-}
-
 @layer base {
   html {
     scroll-padding-top: 5rem;
@@ -125,27 +52,27 @@
   }
 
   :root {
-    /* Sophisticated Gray Glassmorphism Theme */
+    /* White text on --primary, --accent and --destructive is at least 4.5:1, and --input borders are 3:1 on white. */
     --background: 0 0% 100%;
     --foreground: 200 15% 20%;
-    --card: 0 0% 100% / 0.08;
+    --card: 0 0% 100%;
     --card-foreground: 200 15% 20%;
     /* Opaque: menus, selects and popovers float over content and must stay readable (UI-01) */
     --popover: 0 0% 100%;
     --popover-foreground: 200 15% 20%;
-    --primary: 200 25% 45%;
+    --primary: 200 25% 38%;
     --primary-foreground: 0 0% 100%;
     --secondary: 200 15% 25%;
     --secondary-foreground: 0 0% 100%;
     --muted: 0 0% 96%;
-    --muted-foreground: 200 10% 45%;
-    --accent: 200 30% 55%;
+    --muted-foreground: 200 10% 40%;
+    --accent: 200 30% 42%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 98%;
     --border: 200 10% 88% / 0.8;
-    --input: 0 0% 94%;
-    --ring: 200 25% 45%;
+    --input: 200 10% 57%;
+    --ring: 200 25% 38%;
     --radius: 1rem;
     --chart-1: 220 70% 50%;
     --chart-2: 142 70% 50%;
@@ -153,59 +80,49 @@
     --chart-4: 0 70% 50%;
     --chart-5: 38 70% 50%;
     
-    --status-present: 200 50% 75%;
+    --status-present: 200 45% 45%;
     --status-absent: 200 15% 25%;
-    --status-leave: 200 30% 50%;
+    --status-leave: 38 80% 45%;
     --chart-background: 200 10% 88% / 0.3;
     --chart-grid: 200 10% 88% / 0.5;
     
-    --theme-primary: 200 25% 45%;
+    --theme-primary: 200 25% 38%;
     --theme-primary-light: 200 40% 65%;
     --theme-primary-dark: 200 15% 25%;
-    --theme-secondary: 200 30% 55%;
+    --theme-secondary: 200 30% 42%;
     --theme-accent: 200 50% 75%;
     --theme-muted: 200 10% 88%;
     
-    --icon-primary: 200 25% 45%;
-    --icon-secondary: 200 30% 55%;
-    --icon-accent: 200 50% 75%;
-    --icon-muted: 200 10% 45%;
     
-    --button-hover-primary: 200 30% 55%;
-    --button-hover-secondary: 200 40% 65%;
-    --button-hover-accent: 200 60% 80%;
-    --glass-bg: 0 0% 100% / 0.7;
-    --glass-border: 200 10% 88% / 0.6;
-    --glass-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.15);
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 200 15% 20%;
-    --sidebar-primary: 200 25% 45%;
+    --sidebar-primary: 200 25% 38%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 200 30% 55%;
+    --sidebar-accent: 200 30% 42%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 200 10% 88%;
-    --sidebar-ring: 200 25% 45%;
+    --sidebar-ring: 200 25% 38%;
     
     /* Role-specific color themes */
     --superadmin-primary: 0 25% 45%;
     --superadmin-primary-foreground: 0 0% 100%;
     --superadmin-secondary: 0 15% 25%;
     --superadmin-secondary-foreground: 0 0% 100%;
-    --superadmin-accent: 0 30% 55%;
+    --superadmin-accent: 0 30% 45%;
     --superadmin-accent-foreground: 0 0% 100%;
     
-    --admin-primary: 200 25% 45%;
+    --admin-primary: 200 25% 38%;
     --admin-primary-foreground: 0 0% 100%;
     --admin-secondary: 200 15% 25%;
     --admin-secondary-foreground: 0 0% 100%;
-    --admin-accent: 200 30% 55%;
+    --admin-accent: 200 30% 42%;
     --admin-accent-foreground: 0 0% 100%;
     
     --hr-manager-primary: 280 25% 45%;
     --hr-manager-primary-foreground: 0 0% 100%;
     --hr-manager-secondary: 280 15% 25%;
     --hr-manager-secondary-foreground: 0 0% 100%;
-    --hr-manager-accent: 280 30% 55%;
+    --hr-manager-accent: 280 30% 48%;
     --hr-manager-accent-foreground: 0 0% 100%;
     
     /* Employee: primary blue ~#2F65F1 */
@@ -213,7 +130,7 @@
     --employee-primary-foreground: 0 0% 100%;
     --employee-secondary: 224 45% 22%;
     --employee-secondary-foreground: 0 0% 100%;
-    --employee-accent: 220 78% 52%;
+    --employee-accent: 220 78% 48%;
     --employee-accent-foreground: 0 0% 100%;
   }
 
@@ -224,139 +141,8 @@
 }
 
 @layer utilities {
-  /* Custom Animations - Optimized with GPU acceleration */
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 30px, 0);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-
-  @keyframes slideInLeft {
-    from {
-      opacity: 0;
-      transform: translate3d(-30px, 0, 0);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-
-  @keyframes slideInRight {
-    from {
-      opacity: 0;
-      transform: translate3d(30px, 0, 0);
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-    }
-  }
-
-  @keyframes pulse {
-    0%, 100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.5;
-    }
-  }
-
-  .animate-fade-in-up {
-    animation: fadeInUp 0.6s ease-out;
-    will-change: transform, opacity;
-  }
-
-  .animate-slide-in-left {
-    animation: slideInLeft 0.5s ease-out;
-    will-change: transform, opacity;
-  }
-
-  .animate-slide-in-right {
-    animation: slideInRight 0.5s ease-out;
-    will-change: transform, opacity;
-  }
-
-  .animate-pulse-slow {
-    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  @keyframes shimmer {
-    0% {
-      background-position: -200px 0;
-    }
-    100% {
-      background-position: calc(200px + 100%) 0;
-    }
-  }
-
-  .animate-shimmer {
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-    background-size: 200px 100%;
-    animation: shimmer 1.5s infinite;
-  }
-
-  /* Theme color utilities */
-  .text-theme-primary { color: hsl(var(--theme-primary)); }
-  .text-theme-secondary { color: hsl(var(--theme-secondary)); }
-  .text-theme-accent { color: hsl(var(--theme-accent)); }
-  .text-icon-primary { color: hsl(var(--icon-primary)); }
-  .text-icon-secondary { color: hsl(var(--icon-secondary)); }
-  .text-icon-accent { color: hsl(var(--icon-accent)); }
-  
-  .bg-theme-primary { background-color: hsl(var(--theme-primary)); }
-  .bg-theme-secondary { background-color: hsl(var(--theme-secondary)); }
-  .bg-theme-accent { background-color: hsl(var(--theme-accent)); }
-  
-  /* Enhanced hover effects - Optimized with transform */
-  .hover-theme-primary:hover { 
-    background-color: hsl(var(--button-hover-primary) / 0.25) !important;
-    border-color: hsl(var(--button-hover-primary) / 0.5) !important;
-    transform: translateY(-2px);
-    transition: all 0.2s ease;
-  }
-  
-  .hover-theme-secondary:hover { 
-    background-color: hsl(var(--button-hover-secondary) / 0.25) !important;
-    border-color: hsl(var(--button-hover-secondary) / 0.5) !important;
-    transform: translateY(-2px);
-    transition: all 0.2s ease;
-  }
-  
-  .hover-theme-accent:hover { 
-    background-color: hsl(var(--button-hover-accent) / 0.25) !important;
-    border-color: hsl(var(--button-hover-accent) / 0.5) !important;
-    transform: translateY(-2px);
-    transition: all 0.2s ease;
-  }
-  
-  /* Icon hover effects */
-  .hover-icon-primary:hover { color: hsl(var(--icon-primary)); }
-  .hover-icon-secondary:hover { color: hsl(var(--icon-secondary)); }
-  .hover-icon-accent:hover { color: hsl(var(--icon-accent)); }
-
-  .skeleton {
-    background: linear-gradient(90deg, 
-      rgba(255, 255, 255, 0.1) 25%, 
-      rgba(255, 255, 255, 0.2) 50%, 
-      rgba(255, 255, 255, 0.1) 75%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
-  }
-
-  /* OPTIMIZED: Simplified background gradients - removed background-attachment: fixed */
-  .bg-gradient-smooth {
-    background: white;
-  }
-
   /* ── Superadmin: Red theme ─────────────────────────────────────── */
-  .bg-gradient-superadmin {
+  .theme-superadmin {
     background: white;
     --primary: var(--superadmin-primary);
     --primary-foreground: var(--superadmin-primary-foreground);
@@ -371,16 +157,10 @@
     --theme-primary: var(--superadmin-primary);
     --theme-secondary: var(--superadmin-secondary);
     --theme-accent: var(--superadmin-accent);
-    --icon-primary: var(--superadmin-primary);
-    --icon-secondary: var(--superadmin-accent);
-    --icon-accent: var(--superadmin-accent);
-    --button-hover-primary: var(--superadmin-accent);
-    --button-hover-secondary: var(--superadmin-accent);
-    --button-hover-accent: var(--superadmin-accent);
   }
 
   /* ── Admin: Slate-blue theme (default — no overrides needed) ───── */
-  .bg-gradient-admin {
+  .theme-admin {
     background: white;
     --primary: var(--admin-primary);
     --primary-foreground: var(--admin-primary-foreground);
@@ -395,16 +175,10 @@
     --theme-primary: var(--admin-primary);
     --theme-secondary: var(--admin-secondary);
     --theme-accent: var(--admin-accent);
-    --icon-primary: var(--admin-primary);
-    --icon-secondary: var(--admin-accent);
-    --icon-accent: var(--admin-accent);
-    --button-hover-primary: var(--admin-accent);
-    --button-hover-secondary: var(--admin-accent);
-    --button-hover-accent: var(--admin-accent);
   }
 
   /* ── HR Manager: Purple theme ──────────────────────────────────── */
-  .bg-gradient-hr-manager {
+  .theme-hr-manager {
     background: white;
     --primary: var(--hr-manager-primary);
     --primary-foreground: var(--hr-manager-primary-foreground);
@@ -419,16 +193,10 @@
     --theme-primary: var(--hr-manager-primary);
     --theme-secondary: var(--hr-manager-secondary);
     --theme-accent: var(--hr-manager-accent);
-    --icon-primary: var(--hr-manager-primary);
-    --icon-secondary: var(--hr-manager-accent);
-    --icon-accent: var(--hr-manager-accent);
-    --button-hover-primary: var(--hr-manager-accent);
-    --button-hover-secondary: var(--hr-manager-accent);
-    --button-hover-accent: var(--hr-manager-accent);
   }
 
   /* ── Employee: blue theme ─────────────────────────────────────── */
-  .bg-gradient-employee {
+  .theme-employee {
     background: white;
     --primary: var(--employee-primary);
     --primary-foreground: var(--employee-primary-foreground);
@@ -443,73 +211,6 @@
     --theme-primary: var(--employee-primary);
     --theme-secondary: var(--employee-secondary);
     --theme-accent: var(--employee-accent);
-    --icon-primary: var(--employee-primary);
-    --icon-secondary: var(--employee-accent);
-    --icon-accent: var(--employee-accent);
-    --button-hover-primary: var(--employee-accent);
-    --button-hover-secondary: var(--employee-accent);
-    --button-hover-accent: var(--employee-accent);
-  }
-
-  /* OPTIMIZED: Reduced blur and simplified shadows */
-  .frosted-glass,
-  .glass-soft,
-  .glass-ultra {
-    background: rgba(255, 255, 255, 0.15) !important;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    /* Reduced from blur(20px) to blur(12px) */
-    backdrop-filter: blur(12px) saturate(180%);
-    -webkit-backdrop-filter: blur(12px) saturate(180%);
-    /* Simplified to 2 shadows instead of 5 */
-    box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.08),
-      0 1px 0 rgba(255, 255, 255, 0.3) inset;
-    border-radius: var(--radius);
-    position: relative;
-    /* Hardware acceleration */
-    transform: translate3d(0, 0, 0);
-    will-change: auto;
-  }
-
-  /* OPTIMIZED: Simplified primary frosted cards */
-  .frosted-glass {
-    background: rgba(255, 255, 255, 0.2) !important;
-    /* Reduced from blur(24px) to blur(14px) */
-    backdrop-filter: blur(14px) saturate(200%);
-    -webkit-backdrop-filter: blur(14px) saturate(200%);
-    outline: 1px solid rgba(255, 255, 255, 0.3);
-  }
-
-  /* OPTIMIZED: Removed complex pseudo-elements, replaced with simpler version */
-  .frosted-glass::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(255,255,255,0.2), transparent 50%);
-    pointer-events: none;
-    z-index: -1;
-  }
-
-  .glass-soft {
-    background: hsla(0,0%,100%,0.5) !important;
-    /* Reduced from blur(24px) to blur(14px) */
-    backdrop-filter: blur(14px) saturate(200%);
-    -webkit-backdrop-filter: blur(14px) saturate(200%);
-    /* Simplified to 2 shadows */
-    box-shadow:
-      0 14px 36px rgba(15,23,42,0.1),
-      0 1px 0 rgba(255,255,255,0.6) inset;
-  }
-
-  .glass-ultra {
-    background: hsla(0,0%,100%,0.7) !important;
-    /* Reduced from blur(36px) to blur(18px) */
-    backdrop-filter: blur(18px) saturate(260%);
-    -webkit-backdrop-filter: blur(18px) saturate(260%);
-    /* Simplified to 2 shadows */
-    box-shadow:
-      0 22px 60px rgba(15,23,42,0.14),
-      0 2px 0 rgba(255,255,255,0.7) inset;
   }
 }
 
@@ -518,25 +219,11 @@
     border-color: hsl(var(--border));
   }
 
-  /* OPTIMIZED: Reduced zoom from 0.9 to 0.95 for better performance */
-  html {
-    font-size: 14px;
-  }
-
   body {
     background: white;
     color: hsl(var(--foreground));
     min-height: 100vh;
   }
-
-  /* Adjust Tailwind's base font size to work with our scaling */
-  .text-xs { font-size: 0.65rem; line-height: 0.9rem; }
-  .text-sm { font-size: 0.75rem; line-height: 1rem; }
-  .text-base { font-size: 0.875rem; line-height: 1.25rem; }
-  .text-lg { font-size: 1rem; line-height: 1.375rem; }
-  .text-xl { font-size: 1.125rem; line-height: 1.5rem; }
-  .text-2xl { font-size: 1.25rem; line-height: 1.75rem; }
-  .text-3xl { font-size: 1.5rem; line-height: 2rem; }
 }
 
 /* Printing one element on its own: see src/lib/print-element.ts */

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ListChecks } from 'lucide-react';
-import { Label } from '@/components/ui/label';
+
 import { TicketAnswer } from '@/types/ticket.types';
 
 interface TicketAnswerListProps {
@@ -13,10 +13,10 @@ export default function TicketAnswerList({ answers }: TicketAnswerListProps) {
   if (!answers || answers.length === 0) return null;
   return (
     <div className="space-y-2 pt-4 border-t">
-      <Label className="text-sm text-foreground/70 flex items-center gap-1">
+      <p className="text-sm text-foreground/70 flex items-center gap-1 font-medium">
         <ListChecks className="w-4 h-4" />
         Additional details
-      </Label>
+      </p>
       <dl className="space-y-3">
         {answers.map((a) => (
           <div key={a.id}>

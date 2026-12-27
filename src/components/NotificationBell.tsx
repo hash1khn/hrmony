@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CalendarDays, CheckCheck, Ticket, Megaphone, X, Loader2, Wallet } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+
+import { ErrorState } from "@/components/ui/data-states";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -12,7 +14,7 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 } from "@/store/slices/notificationsSlice";
-import { useTheme } from "@/hooks/useTheme";
+import { useAuth } from "@/hooks/useAuth";
 import { resolveNotificationLink } from "@/lib/notification-link";
 import { NOTIFICATION_SOURCE_KIND } from "@/types/notification.types";
 import type { Notification } from "@/types/notification.types";
@@ -32,13 +34,9 @@ function NotifIcon({ kind }: { kind?: string | null }) {
     [NOTIFICATION_SOURCE_KIND.PAYROLL_RUN]: Wallet,
   };
   const Icon = icons[kind ?? ""] ?? Megaphone;
-  const gradient =
-    Icon === Megaphone
-      ? "from-[hsl(var(--theme-primary))]/20 to-[hsl(var(--theme-accent))]/10"
-      : "from-[hsl(var(--theme-accent))]/20 to-[hsl(var(--theme-primary))]/10";
   return (
-    <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0`}>
-      <Icon className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
+    <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+      <Icon className="w-4 h-4 text-primary" />
     </div>
   );
 }
@@ -56,9 +54,9 @@ interface NotificationBellProps {
 export default function NotificationBell({ className = "", buttonClassName = "", open: controlledOpen, onOpenChange }: NotificationBellProps) {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { role } = useTheme();
+  const role = useAuth().user?.role;
 
-  const { items, unreadCount, isLoading } = useAppSelector((s) => s.notifications);
+  const { items, unreadCount, isLoading, error } = useAppSelector((s) => s.notifications);
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? (controlledOpen as boolean) : internalOpen;
@@ -67,7 +65,6 @@ export default function NotificationBell({ className = "", buttonClassName = "",
     onOpenChange?.(next);
   };
   const [markingAll, setMarkingAll] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   // Initial fetch of unread count + poll every 60s
   useEffect(() => {
@@ -90,17 +87,6 @@ export default function NotificationBell({ className = "", buttonClassName = "",
     }
   }, [open, dispatch]);
 
-  // Close on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    if (open) document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
-
   const handleClick = useCallback(
     async (notif: Notification) => {
       if (!notif.read_at) {
@@ -121,45 +107,36 @@ export default function NotificationBell({ className = "", buttonClassName = "",
   const hasUnread = unreadCount > 0;
 
   return (
-    <div className={`relative ${className}`} ref={panelRef}>
-      {/* Bell button */}
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => setOpen(!open)}
-        className={buttonClassName || "bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-11 lg:h-11 transition-all duration-300 hover:scale-110"}
-        style={{ boxShadow: "0 2px 4px -1px rgba(0,0,0,0.1)" }}
-      >
-        <Bell className="h-5 w-5 font-bold stroke-[2.5]" />
-      </Button>
-
-      {/* Unread badge */}
-      {hasUnread && (
-        <div className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center bg-[hsl(var(--theme-primary))] rounded-full border-2 border-white px-1 pointer-events-none">
-          <span className="text-[10px] font-bold text-white leading-none">
+    <Popover open={open} onOpenChange={setOpen}>
+      <div className={`relative ${className}`}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={buttonClassName}
+            aria-label={hasUnread ? `Notifications, ${unreadCount} unread` : "Notifications"}
+          >
+            <Bell aria-hidden="true" />
+          </Button>
+        </PopoverTrigger>
+        {hasUnread && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none text-primary-foreground"
+          >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Dropdown panel */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute right-0 top-14 z-[9998] w-[360px] max-w-[calc(100vw-1rem)] bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/30 overflow-hidden"
-            style={{ boxShadow: "0 20px 40px -8px rgba(0,0,0,0.18), 0 0 0 1px rgba(255,255,255,0.3)" }}
-          >
+      <PopoverContent align="end" sideOffset={8} aria-label="Notifications" className="w-[360px] max-w-[calc(100vw-1rem)] overflow-hidden p-0">
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/20 bg-gradient-to-r from-[hsl(var(--theme-primary))]/5 to-[hsl(var(--theme-accent))]/5">
+            <div className="flex items-center justify-between px-4 py-3 border-b">
               <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
-                <span className="font-semibold text-gray-900 text-sm">Notifications</span>
+                <Bell className="w-4 h-4 text-primary" />
+                <span className="font-semibold text-foreground text-sm">Notifications</span>
                 {hasUnread && (
-                  <span className="text-xs bg-[hsl(var(--theme-primary))]/10 text-[hsl(var(--theme-primary))] font-semibold px-1.5 py-0.5 rounded-full">
+                  <span className="text-xs bg-primary/10 text-primary font-semibold px-1.5 py-0.5 rounded-full">
                     {unreadCount} new
                   </span>
                 )}
@@ -171,7 +148,7 @@ export default function NotificationBell({ className = "", buttonClassName = "",
                     size="sm"
                     onClick={handleMarkAll}
                     disabled={markingAll}
-                    className="text-xs text-[hsl(var(--theme-primary))] hover:text-[hsl(var(--theme-primary))] h-7 px-2 gap-1"
+                    className="text-xs text-primary h-7 px-2 gap-1"
                   >
                     {markingAll ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -184,8 +161,9 @@ export default function NotificationBell({ className = "", buttonClassName = "",
                 <Button
                   variant="ghost"
                   size="icon"
+                  aria-label="Close notifications"
                   onClick={() => setOpen(false)}
-                  className="h-7 w-7 text-gray-500 hover:text-gray-900"
+                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
                 >
                   <X className="w-3.5 h-3.5" />
                 </Button>
@@ -198,35 +176,40 @@ export default function NotificationBell({ className = "", buttonClassName = "",
                 <div className="flex justify-center items-center py-12">
                   <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
                 </div>
+              ) : error && items.length === 0 ? (
+                <ErrorState
+                  title="Notifications could not be loaded"
+                  onRetry={() => dispatch(fetchNotifications({ limit: 20 }))}
+                />
               ) : items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
                   <Bell className="w-10 h-10 opacity-20" />
                   <p className="text-sm font-medium">No notifications yet</p>
                 </div>
               ) : (
-                <div className="divide-y divide-white/20">
+                <div className="divide-y divide-border">
                   {items.map((notif) => {
                     const isUnread = !notif.read_at;
                     return (
                       <button
                         key={notif.id}
                         onClick={() => handleClick(notif)}
-                        className={`w-full text-left flex items-start gap-3 px-4 py-3.5 hover:bg-white/60 transition-colors group ${isUnread ? "bg-[hsl(var(--theme-primary))]/5" : ""}`}
+                        className={`w-full text-left flex items-start gap-3 px-4 py-3.5 hover:bg-muted transition-colors group ${isUnread ? "bg-primary/5" : ""}`}
                       >
                         <NotifIcon kind={notif.source_kind} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
-                            <p className={`text-sm leading-snug truncate ${isUnread ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}>
+                            <p className={`text-sm leading-snug truncate ${isUnread ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
                               {notif.title}
                             </p>
                             {isUnread && (
-                              <span className="flex-shrink-0 w-2 h-2 rounded-full bg-[hsl(var(--theme-primary))] mt-1" />
+                              <span className="flex-shrink-0 w-2 h-2 rounded-full bg-primary mt-1" />
                             )}
                           </div>
                           {notif.body && (
                             <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{notif.body}</p>
                           )}
-                          <p className="text-[12px] text-muted-foreground/70 mt-1">{timeAgo(notif.created_at)}</p>
+                          <p className="text-[12px] text-muted-foreground mt-1">{timeAgo(notif.created_at)}</p>
                         </div>
                       </button>
                     );
@@ -237,15 +220,13 @@ export default function NotificationBell({ className = "", buttonClassName = "",
 
             {/* Footer */}
             {items.length > 0 && (
-              <div className="border-t border-white/20 px-4 py-2.5 bg-gradient-to-r from-[hsl(var(--theme-primary))]/5 to-transparent">
+              <div className="border-t px-4 py-2.5">
                 <p className="text-xs text-muted-foreground text-center">
                   Showing {items.length} most recent notifications
                 </p>
               </div>
             )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 }

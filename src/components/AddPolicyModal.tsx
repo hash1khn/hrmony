@@ -282,7 +282,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
               onValueChange={handleLeaveTypeChange}
               disabled={leaveTypesLoading}
             >
-              <SelectTrigger className={errors.leaveTypeId ? 'border-red-500' : ''}>
+              <SelectTrigger id="leave-type" className={errors.leaveTypeId ? 'border-red-500' : ''}>
                 <SelectValue placeholder={leaveTypesLoading ? "Loading leave types..." : "Select leave type"}>
                   {selectedLeaveType && (
                     <span>{selectedLeaveType.name}</span>
@@ -317,7 +317,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
           </div>
 
           {/* Days Allocation */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="policy-days">Days Per Year{isEdit ? '' : ' *'}</Label>
               <Input
@@ -370,7 +370,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <Label className="text-base font-semibold">Sandwich Leave Policy</Label>
+                <p className="text-base font-semibold">Sandwich Leave Policy</p>
                 <p className="text-sm text-muted-foreground mt-1">
                   Configure how sandwich leave applies to this leave type
                 </p>
@@ -453,7 +453,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                             value={formData.sandwichMode} 
                             onValueChange={(value) => handleInputChange('sandwichMode', value as typeof formData.sandwichMode)}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger id="sandwich-mode">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

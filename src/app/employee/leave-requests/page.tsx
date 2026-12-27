@@ -8,8 +8,8 @@ import {
   Plus,
   CalendarDays,
   Send,
-  Clock3,
-  CheckCircle2,
+  
+  
   X,
   Loader2,
 } from 'lucide-react';
@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+
 import {
   Table,
   TableBody,
@@ -41,7 +41,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -51,14 +50,14 @@ import { fetchMyLeaves, submitLeaveRequest, cancelMyLeave, fetchMyLeaveBalances 
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { TeamLeaveApprovalsPanel } from '@/components/leave/TeamLeaveApprovalsPanel';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
-import KPICard from '@/components/KPICard';
+import { StatTile } from "@/components/StatTile";
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import { halfDayEndDate, halfDayLabel, myLeaveDurationLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { downloadMyLeaveRequestsCsv, type MyLeaveRequestCsvRow } from '@/lib/leaveCsvExport';
 import { apiClient } from '@/lib/api';
+import { StatusBadge } from "@/components/StatusBadge";
 
 export default function EmployeeLeaveRequests() {
-  const { themeClasses, cssVariables } = useTheme();
   const confirm = useConfirm();
   const { toast } = useToast();
   const submitLock = useSubmitLock();
@@ -146,9 +145,6 @@ export default function EmployeeLeaveRequests() {
   const leaveTypeOptions = ["All", ...leaveTypes.map(lt => lt.name)];
   const statuses = ["All", "pending", "approved", "rejected"];
 
-  // Helper to normalise status capitalisation for display
-  const normaliseStatus = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-
   // Filter leave requests (shared by the table and the CSV export)
   const matchesFilters = (request: any) => {
     const typeName = request.leave_types?.name ?? '';
@@ -198,20 +194,6 @@ export default function EmployeeLeaveRequests() {
   const pendingRequests = leaveRequests.filter((r: any) => r.status === 'pending').length;
   const approvedRequests = leaveRequests.filter((r: any) => r.status === 'approved').length;
 
-  const getStatusBadge = (status: string) => {
-    const s = status?.toLowerCase();
-    switch (s) {
-      case "pending":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent"><Clock3 className="w-3 h-3 mr-1" />Pending</Badge>;
-      case "approved":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent"><CheckCircle2 className="w-3 h-3 mr-1" />Approved</Badge>;
-      case "rejected":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent"><X className="w-3 h-3 mr-1" />Rejected</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
-
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { 
@@ -256,16 +238,16 @@ export default function EmployeeLeaveRequests() {
     return 0;
   };
 
-  const glassPanel = `frosted-glass ${themeClasses.gradientCard} rounded-2xl border border-white/20 shadow-xl`;
+  const glassPanel = `bg-card border rounded-2xl shadow-sm`;
   const glassInput =
-    'bg-white/50 border-white/40 backdrop-blur-md shadow-sm rounded-xl focus-visible:ring-[hsl(var(--theme-primary))]/30';
+    'bg-card shadow-sm rounded-xl focus-visible:ring-primary/30';
 
   return (
-    <div className="space-y-6 sm:space-y-8" style={cssVariables}>
+    <div className="space-y-6 sm:space-y-8">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className={`text-2xl sm:text-3xl font-bold ${themeClasses.primaryText}`}>
+          <h1 className="text-2xl font-semibold text-foreground">
             {isManager ? "Leave" : "My Leave Requests"}
           </h1>
           <p className="text-foreground/70 mt-2">
@@ -277,7 +259,7 @@ export default function EmployeeLeaveRequests() {
         <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-3">
           <Button
             variant="outline"
-            className={`w-full sm:w-auto ${themeClasses.secondaryButton}`}
+            className="w-full sm:w-auto"
             disabled={isExporting || leaveRequests.length === 0}
             onClick={handleExportCsv}
           >
@@ -285,7 +267,7 @@ export default function EmployeeLeaveRequests() {
             {isExporting ? "Exporting…" : "Export CSV"}
           </Button>
           <Button 
-            className={`w-full sm:w-auto ${themeClasses.primaryButton}`}
+            className="w-full sm:w-auto"
             onClick={() => setShowNewRequestModal(true)}
           >
             <Plus className="w-4 h-4 mr-2" />
@@ -296,68 +278,56 @@ export default function EmployeeLeaveRequests() {
 
       {/* KPI cards — dashboard style */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
-        <KPICard
-          title="Total Requests"
+        <StatTile
+          label="Total Requests"
           value={myLeavesLoading && leaveRequests.length === 0 ? '—' : totalRequests}
-          description="All submitted requests"
-          trend="Leave history"
-          interactiveImage="requests"
-          animationDelay={0}
+          hint="All submitted requests"
         />
-        <KPICard
-          title="Pending"
+        <StatTile
+          label="Pending"
           value={myLeavesLoading && leaveRequests.length === 0 ? '—' : pendingRequests}
-          description="Awaiting approval"
-          trend="In queue"
-          interactiveImage="calendar"
-          animationDelay={200}
+          hint="Awaiting approval"
         />
-        <KPICard
-          title="Approved"
+        <StatTile
+          label="Approved"
           value={myLeavesLoading && leaveRequests.length === 0 ? '—' : approvedRequests}
-          description="Approved requests"
-          trend="Confirmed"
-          interactiveImage="present"
-          animationDelay={400}
+          hint="Approved requests"
         />
-        <KPICard
-          title="Days Remaining"
+        <StatTile
+          label="Days Remaining"
           value={
             myLeaveBalancesLoading && mergedMyLeaveBalances.length === 0
               ? '—'
               : leaveBalance.totalRemaining
           }
-          description="Balance this year"
-          trend="Available days"
-          interactiveImage="leave-requests"
-          animationDelay={600}
+          hint="Balance this year"
         />
       </div>
 
       {/* Main Content Tabs */}
       <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-6">
         <TabsList
-          className={`frosted-glass ${themeClasses.gradientCard} grid h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg ${
+          className={`grid bg-card h-auto w-full gap-1.5 rounded-2xl border p-1.5 shadow-sm ${
             isManager ? "grid-cols-3" : "grid-cols-2"
           }`}
         >
           <TabsTrigger
             value="requests"
-            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
           >
             My Requests
           </TabsTrigger>
           {isManager ? (
             <TabsTrigger
               value="team"
-              className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+              className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
             >
               Team approvals
             </TabsTrigger>
           ) : null}
           <TabsTrigger
             value="balance"
-            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
           >
             Leave Balance
           </TabsTrigger>
@@ -372,14 +342,14 @@ export default function EmployeeLeaveRequests() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="relative w-full sm:flex-1">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
-                    <Input
+                    <Input aria-label="Search leave requests"
                       placeholder="Search leave requests..."
                       className={`pl-10 ${glassInput}`}
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
-                  <select
+                  <select aria-label="Filter by leave type"
                     className={`w-full sm:w-auto min-h-10 px-3 py-2 border text-sm text-foreground ${glassInput}`}
                     value={selectedType}
                     onChange={(e) => setSelectedType(e.target.value)}
@@ -389,7 +359,7 @@ export default function EmployeeLeaveRequests() {
                       <option key={type} value={type}>{type}</option>
                     ))}
                   </select>
-                  <select
+                  <select aria-label="Filter by status"
                     className={`w-full sm:w-auto min-h-10 px-3 py-2 border text-sm text-foreground ${glassInput}`}
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
@@ -411,15 +381,15 @@ export default function EmployeeLeaveRequests() {
             <CardContent className="p-0">
               <Table containerLabel="My leave requests table" className="min-w-[980px]">
                 <TableHeader>
-                  <TableRow className="border-b border-white/25 bg-white/20 backdrop-blur-md hover:bg-white/25">
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Leave Type</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Dates</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Duration</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Reason</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Submitted</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
-                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold`}>Actions</TableHead>
+                  <TableRow className="border-b bg-muted/40 hover:bg-muted">
+                    <TableHead className="text-primary font-semibold">Leave Type</TableHead>
+                    <TableHead className="text-primary font-semibold">Dates</TableHead>
+                    <TableHead className="text-primary font-semibold">Duration</TableHead>
+                    <TableHead className="text-primary font-semibold">Reason</TableHead>
+                    <TableHead className="text-primary font-semibold">Status</TableHead>
+                    <TableHead className="text-primary font-semibold">Submitted</TableHead>
+                    <TableHead className="text-primary font-semibold">Manager</TableHead>
+                    <TableHead className="text-right text-primary font-semibold">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -430,7 +400,7 @@ export default function EmployeeLeaveRequests() {
                   ) : filteredRequests.map((request: any) => (
                     <TableRow
                       key={request.id}
-                      className="border-b border-white/15 bg-white/5 hover:bg-white/25 transition-colors"
+                      className="border-b bg-card hover:bg-muted transition-colors"
                     >
                       <TableCell>
                         <div className="font-medium">{request.leave_types?.name ?? '-'}</div>
@@ -452,7 +422,7 @@ export default function EmployeeLeaveRequests() {
                           {request.reason ?? '-'}
                         </div>
                       </TableCell>
-                      <TableCell>{getStatusBadge(request.status)}</TableCell>
+                      <TableCell><StatusBadge status={request.status} /></TableCell>
                       <TableCell>
                         <div className="text-sm">{formatDate(request.created_at)}</div>
                       </TableCell>
@@ -467,6 +437,7 @@ export default function EmployeeLeaveRequests() {
                             <Button
                               variant="ghost"
                               size="sm"
+                              aria-label="Cancel leave request"
                               onClick={async () => {
                                 if (!(await confirm({ title: 'Cancel this leave request?', description: 'This cannot be undone.', confirmLabel: 'Cancel request', cancelLabel: 'Keep request' }))) return;
                                 const result = await dispatch(cancelMyLeave(request.id));
@@ -518,9 +489,9 @@ export default function EmployeeLeaveRequests() {
                   </div>
                 ) : (
                   mergedMyLeaveBalances.map((b) => (
-                    <Card key={b.id} className={`${glassPanel} hover:shadow-xl transition-shadow`}>
+                    <Card key={b.id} className={`${glassPanel}`}>
                       <CardHeader className="pb-2">
-                        <CardTitle className={`text-lg ${themeClasses.primaryText}`}>{b.leave_types?.name ?? "Leave"}</CardTitle>
+                        <CardTitle className="text-lg text-primary">{b.leave_types?.name ?? "Leave"}</CardTitle>
                       </CardHeader>
                       <CardContent>
                         <div className="text-3xl font-bold text-foreground mb-2">
@@ -544,18 +515,18 @@ export default function EmployeeLeaveRequests() {
 
               <Card className={glassPanel}>
                 <CardHeader>
-                  <CardTitle className={themeClasses.primaryText}>Leave Summary</CardTitle>
+                  <CardTitle className="text-primary">Leave Summary</CardTitle>
                   <CardDescription>Overview of your leave balance and usage</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between rounded-xl border border-white/25 bg-white/25 backdrop-blur-sm p-4">
+                    <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-4">
                       <span className="text-sm font-medium text-foreground/80">Total Used</span>
                       <span className="text-xl font-bold text-destructive">{leaveBalance.totalUsed}</span>
                     </div>
-                    <div className="flex items-center justify-between rounded-xl border border-white/25 bg-white/25 backdrop-blur-sm p-4">
+                    <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-4">
                       <span className="text-sm font-medium text-foreground/80">Total Remaining</span>
-                      <span className={`text-xl font-bold ${themeClasses.primaryText}`}>{leaveBalance.totalRemaining}</span>
+                      <span className="text-xl font-bold text-primary">{leaveBalance.totalRemaining}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -638,8 +609,8 @@ export default function EmployeeLeaveRequests() {
             </div>
 
             {newRequest.startDate && newRequest.endDate && (
-              <div className="rounded-xl border border-[hsl(var(--theme-primary))]/25 bg-[hsl(var(--theme-primary))]/10 p-3 backdrop-blur-sm">
-                <div className={`text-sm font-medium ${themeClasses.primaryText}`}>
+              <div className="rounded-xl border border-primary/25 bg-primary/10 p-3">
+                <div className="text-sm font-medium text-primary">
                   {newRequest.halfDaySession ? `Duration: ${halfDayLabel(newRequest.halfDaySession)}` : `Calendar days: ${calculateDays()}`}
                 </div>
               </div>
@@ -658,11 +629,10 @@ export default function EmployeeLeaveRequests() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowNewRequestModal(false)}>
+            <Button variant="outline" onClick={() => setShowNewRequestModal(false)}>
               Cancel
             </Button>
-            <Button 
-              className={themeClasses.primaryButton}
+            <Button
               onClick={() => submitLock.run(handleSubmitNewRequest)}
               disabled={submitLock.pending}
             >

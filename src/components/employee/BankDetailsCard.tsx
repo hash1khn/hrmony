@@ -91,10 +91,10 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
     : [];
 
   return (
-    <Card className="shadow-lg rounded-2xl">
+    <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-lg flex items-center gap-2">
-          <Landmark className="w-5 h-5 text-[hsl(var(--primary))]" />
+          <Landmark className="w-5 h-5 text-primary" />
           Bank Details
         </CardTitle>
         {!loading && !loadError && (
@@ -105,7 +105,7 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
       </CardHeader>
       <CardContent>
         {loading ? (
-          <p className="text-sm text-gray-400">Loading bank details...</p>
+          <p className="text-sm text-muted-foreground">Loading bank details...</p>
         ) : loadError ? (
           <p className="text-sm text-red-500">Bank details could not be loaded.</p>
         ) : details ? (
@@ -118,7 +118,7 @@ export default function BankDetailsCard({ employeeId }: { employeeId: number }) 
             ))}
           </dl>
         ) : (
-          <p className="text-sm text-gray-400">No bank details on file.</p>
+          <p className="text-sm text-muted-foreground">No bank details on file.</p>
         )}
       </CardContent>
 

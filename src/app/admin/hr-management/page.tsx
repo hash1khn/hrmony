@@ -3,15 +3,15 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { motion } from "framer-motion";
-import CountUp from "react-countup";
-import { ShieldPlus, Users, Settings, Plus, Edit, Trash2, Mail, Phone, Calendar, UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, TrendingDown, AlertTriangle, Copy, Check } from 'lucide-react';
+
+import { ShieldPlus, Plus, Edit, Trash2, Mail, Phone, UserPlus, Upload, Download, Eye, MoreHorizontal, AlertTriangle, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { StatTile } from '@/components/StatTile';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Checkbox } from '@/components/ui/checkbox';
+
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -30,28 +30,29 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
+
 import { useToast } from '@/components/ui/use-toast';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
-import { useTheme } from '@/hooks/useTheme';
+
 import EmployeeManagement from '@/components/EmployeeManagement';
 import EditHRManagerDialog from '@/components/hr/EditHRManagerDialog';
 import { HRManager } from '@/types/hrManager.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { useSubmitLock } from '@/hooks/useSubmitLock';
-import { fetchHRManagers, createHRManager, updateHRManager, deleteHRManager, setSelectedHRManager, setFilters as setHRManagerFilters, clearFilters as clearHRManagerFilters } from '@/store/slices/hrManagersSlice';
+import { fetchHRManagers, createHRManager, deleteHRManager } from '@/store/slices/hrManagersSlice';
 import { fetchEmployees, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 import { formatDateOnly } from '@/lib/dateUtils';
+import { StatusBadge } from '@/components/StatusBadge';
 
 export default function HRManagement() {
   const { user } = useAuth();
-  const { theme, themeClasses, cssVariables, role } = useTheme();
+  const role = useAuth().user?.role;
   const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
@@ -307,11 +308,11 @@ export default function HRManagement() {
   };
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-8">
       {/* Header - Role-based title and description */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>
+          <h1 className="text-2xl font-semibold text-foreground">
             HR Management & Employee Management
           </h1>
           <p className="text-foreground/70 mt-2">
@@ -320,7 +321,7 @@ export default function HRManagement() {
         </div>
         <div className="flex gap-3">
           {/* Employee Management Buttons */}
-          <Button variant="outline" onClick={() => setShowBulkImport(true)} className={themeClasses.secondaryButton}>
+          <Button variant="outline" onClick={() => setShowBulkImport(true)}>
             <Upload className="w-4 h-4 mr-2" />
             Bulk Import
           </Button>
@@ -335,87 +336,30 @@ export default function HRManagement() {
               const event = new CustomEvent('openAddEmployeeModal');
               window.dispatchEvent(event);
             }, 50);
-          }} className={themeClasses.primaryButton}>
+          }}>
             <UserPlus className="w-4 h-4 mr-2" />
             Add Employee
           </Button>
           
           {/* HR Manager Creation */}
-          <Button onClick={() => setShowCreateForm(true)} className={themeClasses.primaryButton}>
+          <Button onClick={() => setShowCreateForm(true)}>
             <Plus className="w-4 h-4 mr-2" />
             Create HR Manager
           </Button>
         </div>
       </div>
 
-      {/* Stats Cards - Admin HR Manager stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 ${theme.primary}/20 rounded-full flex items-center justify-center`}>
-                    <ShieldPlus className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-foreground">{hrManagers.length}</p>
-                    <p className="text-sm text-foreground/70">Total HR Managers</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 ${theme.secondaryColor}/20 rounded-full flex items-center justify-center`}>
-                    <Users className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-foreground">
-                      {hrManagers.filter(m => m.status === 'Active').length}
-                    </p>
-                    <p className="text-sm text-foreground/70">Active Managers</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 ${theme.accentColor}/20 rounded-full flex items-center justify-center`}>
-                    <Settings className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-foreground">
-                      {hrManagers.filter(m => m.status === 'Inactive').length}
-                    </p>
-                    <p className="text-sm text-foreground/70">Inactive Managers</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className={`frosted-glass ${themeClasses.gradientCard}`}>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 ${theme.primaryColor}/20 rounded-full flex items-center justify-center`}>
-                    <Calendar className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-foreground">
-                      {hrManagers.filter(m => m.lastActive && new Date(m.lastActive) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length}
-                    </p>
-                    <p className="text-sm text-foreground/70">Active This Week</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+      {/* HR manager counts */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <StatTile label="HR managers" value={hrManagers.length} />
+        <StatTile label="Active" value={hrManagers.filter(m => m.status === 'Active').length} />
+        <StatTile label="Inactive" value={hrManagers.filter(m => m.status === 'Inactive').length} />
+        <StatTile label="Active this week" value={hrManagers.filter(m => m.lastActive && new Date(m.lastActive) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length} />
       </div>
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+        <div
         >
           <div className="relative">
             <TabsList className="grid w-full grid-cols-2">
@@ -424,21 +368,11 @@ export default function HRManagement() {
             </TabsList>
             
             {/* Animated sliding indicator */}
-            <motion.div
+            <div
               className="absolute bottom-0 left-0 h-0.5 bg-primary rounded-full"
-              initial={false}
-              animate={{
-                x: activeTab === "managers" ? "0%" : "100%",
-                width: "50%"
-              }}
-              transition={{
-                type: "spring",
-                stiffness: 300,
-                damping: 30
-              }}
             />
           </div>
-        </motion.div>
+        </div>
 
         {/* HR Managers Tab */}
         <TabsContent value="managers" className="space-y-6">
@@ -448,12 +382,8 @@ export default function HRManagement() {
               <AlertDescription>{hrManagersError}</AlertDescription>
             </Alert>
           )}
-          <motion.div
+          <div
             key="managers"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
           >
             <Card>
             <CardContent className="p-0">
@@ -465,14 +395,14 @@ export default function HRManagement() {
               {!hrManagersLoading && (
                 <Table>
                   <TableHeader>
-                    <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Manager ID</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Contact</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                      <TableHead className={`text-center ${themeClasses.primaryText} font-semibold`}>View</TableHead>
-                      <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
+                    <TableRow className="bg-primary/20 hover:bg-primary/30 rounded-t-lg">
+                      <TableHead className="text-primary font-semibold rounded-tl-lg">Manager ID</TableHead>
+                      <TableHead className="text-primary font-semibold">Manager</TableHead>
+                      <TableHead className="text-primary font-semibold">Contact</TableHead>
+                      <TableHead className="text-primary font-semibold">Department</TableHead>
+                      <TableHead className="text-primary font-semibold">Status</TableHead>
+                      <TableHead className="text-center text-primary font-semibold">View</TableHead>
+                      <TableHead className="text-right text-primary font-semibold rounded-tr-lg">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -486,7 +416,7 @@ export default function HRManagement() {
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <Avatar className="w-8 h-8">
-                              <AvatarImage src={`https://api.dicebear.com/7.x/initials/svg?seed=${manager.name}`} />
+                              <AvatarImage src={manager.avatar} alt="" />
                               <AvatarFallback className="text-xs">
                                 {manager.name.split(' ').map((n: string) => n[0]).join('')}
                               </AvatarFallback>
@@ -515,22 +445,12 @@ export default function HRManagement() {
                           <Badge variant="outline">{manager.department}</Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge
-                            variant={
-                              manager.status === "Active" 
-                                ? "default" 
-                                : manager.status === "Inactive"
-                                ? "destructive"
-                                : "secondary"
-                            }
-                          >
-                            {manager.status}
-                          </Badge>
+                          <StatusBadge status={manager.status} />
                         </TableCell>
                         <TableCell className="text-center">
-                          <Button asChild variant="ghost" size="sm" className={`hover:${theme.primary}/10`}>
+                          <Button asChild variant="ghost" size="sm" className="hover:bg-primary/10">
                             <Link href={`/hr-manager/employees/${manager.id}`} aria-label={`View ${manager.name}`}>
-                              <Eye className={`w-4 h-4 ${themeClasses.primaryIcon}`} />
+                              <Eye className="w-4 h-4 text-primary" />
                             </Link>
                           </Button>
                         </TableCell>
@@ -555,10 +475,6 @@ export default function HRManagement() {
                                 Edit Manager
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem>
-                                <Download className="w-4 h-4 mr-2" />
-                                Export Data
-                              </DropdownMenuItem>
                               <DropdownMenuItem 
                                 className="text-red-600"
                                 onClick={async () => {
@@ -593,33 +509,29 @@ export default function HRManagement() {
               )}
             </CardContent>
           </Card>
-          </motion.div>
+          </div>
         </TabsContent>
 
         {/* Employee Management Tab */}
         <TabsContent value="employees" className="space-y-6">
-          <motion.div
+          <div
             key="employees"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
           >
             <EmployeeManagement showHeader={false} showStats={false} />
-          </motion.div>
+          </div>
         </TabsContent>
 
         {/* Permission Templates Tab - Admin only */}
         {isAdmin && (
           <TabsContent value="permissions" className="space-y-6">
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader>
                 <CardTitle>Permission Templates</CardTitle>
                 <CardDescription>Predefined permission sets for different HR roles</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="p-4 border border-white/20 rounded-lg">
+                  <div className="p-4 border rounded-lg">
                     <h4 className="font-semibold mb-2">Full Access</h4>
                     <p className="text-sm text-foreground/70 mb-3">Complete access to all HR functions</p>
                     <div className="flex flex-wrap gap-1">
@@ -630,7 +542,7 @@ export default function HRManagement() {
                       ))}
                     </div>
                   </div>
-                  <div className="p-4 border border-white/20 rounded-lg">
+                  <div className="p-4 border rounded-lg">
                     <h4 className="font-semibold mb-2">Employee Management</h4>
                     <p className="text-sm text-foreground/70 mb-3">Focus on employee lifecycle management</p>
                     <div className="flex flex-wrap gap-1">
@@ -639,7 +551,7 @@ export default function HRManagement() {
                       <Badge className="text-xs">Attendance Tracking</Badge>
                     </div>
                   </div>
-                  <div className="p-4 border border-white/20 rounded-lg">
+                  <div className="p-4 border rounded-lg">
                     <h4 className="font-semibold mb-2">Payroll Specialist</h4>
                     <p className="text-sm text-foreground/70 mb-3">Payroll and financial management</p>
                     <div className="flex flex-wrap gap-1">
@@ -667,7 +579,7 @@ export default function HRManagement() {
             <DialogDescription>Add a new HR Manager to the system</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="first_name">First Name *</Label>
                 <Input
@@ -697,7 +609,7 @@ export default function HRManagement() {
                 placeholder="Enter email address"
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="department_id">Department *</Label>
                 <select
@@ -728,7 +640,7 @@ export default function HRManagement() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input
@@ -868,14 +780,14 @@ export default function HRManagement() {
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold">HR Manager Name</Label>
+                <p className="text-sm font-semibold">HR Manager Name</p>
                 <div className="p-3 bg-muted rounded-md">
                   <p className="font-medium">{createdHRManagerCredentials?.name}</p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-semibold">Email</Label>
+                <p className="text-sm font-semibold">Email</p>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 p-3 bg-muted rounded-md font-mono text-sm">
                     {createdHRManagerCredentials?.email}
@@ -901,7 +813,7 @@ export default function HRManagement() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-semibold">Temporary Password</Label>
+                <p className="text-sm font-semibold">Temporary Password</p>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 p-3 bg-muted rounded-md font-mono text-sm">
                     {createdHRManagerCredentials?.password}

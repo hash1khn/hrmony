@@ -6,14 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, User, Building, Phone } from "lucide-react";
+import { Mail, ArrowRight, User, Building, Phone } from "lucide-react";
 import { useSignup } from "@/hooks/useAuth";
-import { AuthShell, authButtonClass, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
+import { PasswordField } from "@/components/auth/PasswordField";
+import { PASSWORD_MIN_LENGTH } from "@/lib/passwordChange";
+import { AuthShell, authButtonClass, authInputClass, authLabelClass, authLinkClass } from "@/components/auth/AuthShell";
 
 const iconClass = "absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5f7079]";
-const eyeButtonClass =
-  "absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-[#5f7079] hover:text-[#0e1a20] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f5f7a]";
-const linkClass = "rounded-sm font-bold text-[#1f5f7a] underline underline-offset-4 hover:text-[#0e1a20]";
 
 function AwaitingApproval({ organization, email }: { organization: string; email: string }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -39,7 +38,7 @@ function AwaitingApproval({ organization, email }: { organization: string; email
         </p>
         <p className="text-[15px] leading-relaxed text-[#2c3d46]">
           Already had an account with this email? Sign in with your existing password, or{" "}
-          <Link href="/forgot-password" className={linkClass}>
+          <Link href="/forgot-password" className={authLinkClass}>
             reset it
           </Link>
           .
@@ -48,7 +47,7 @@ function AwaitingApproval({ organization, email }: { organization: string; email
           <Link href="/login">Go to sign in</Link>
         </Button>
         <p className="text-[15px] text-[#2c3d46]">
-          <Link href="/" className={linkClass}>
+          <Link href="/" className={authLinkClass}>
             Back to the home page
           </Link>
         </p>
@@ -59,8 +58,7 @@ function AwaitingApproval({ organization, email }: { organization: string; email
 
 export default function SignUpPage() {
   const [submitted, setSubmitted] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ password?: string; confirm?: string }>({});
   const [error, setError] = useState<string>("");
   const [formData, setFormData] = useState({
     firstName: "",
@@ -79,9 +77,13 @@ export default function SignUpPage() {
     e.preventDefault();
     setError("");
 
-    // Validation
-    if (formData.password !== formData.confirmPassword) {
-      setError("Passwords don't match!");
+    // Shown next to the field: the form is long and the banner above it can be off screen.
+    const invalid: typeof fieldErrors = {};
+    if (formData.password.length < PASSWORD_MIN_LENGTH) invalid.password = `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
+    else if (formData.password !== formData.confirmPassword) invalid.confirm = "The passwords do not match.";
+    setFieldErrors(invalid);
+    if (invalid.password || invalid.confirm) {
+      document.getElementById(invalid.password ? "password" : "confirmPassword")?.focus();
       return;
     }
 
@@ -142,7 +144,7 @@ export default function SignUpPage() {
                 id="firstName"
                 type="text"
                 autoComplete="given-name"
-                placeholder="John"
+                placeholder="Ayesha"
                 value={formData.firstName}
                 onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                 className={authInputClass}
@@ -160,7 +162,7 @@ export default function SignUpPage() {
                 id="lastName"
                 type="text"
                 autoComplete="family-name"
-                placeholder="Doe"
+                placeholder="Khan"
                 value={formData.lastName}
                 onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                 className={authInputClass}
@@ -226,59 +228,23 @@ export default function SignUpPage() {
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="password" className={authLabelClass}>
-            Password
-          </Label>
-          <div className="relative">
-            <Lock className={iconClass} aria-hidden="true" />
-            <Input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              placeholder="Create a password"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              className={`${authInputClass} pr-12`}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className={eyeButtonClass}
-            >
-              {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="confirmPassword" className={authLabelClass}>
-            Confirm password
-          </Label>
-          <div className="relative">
-            <Lock className={iconClass} aria-hidden="true" />
-            <Input
-              id="confirmPassword"
-              type={showConfirmPassword ? "text" : "password"}
-              autoComplete="new-password"
-              placeholder="Repeat your password"
-              value={formData.confirmPassword}
-              onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-              className={`${authInputClass} pr-12`}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              aria-label={showConfirmPassword ? "Hide confirmed password" : "Show confirmed password"}
-              className={eyeButtonClass}
-            >
-              {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
+        <PasswordField
+          id="password"
+          label="Password"
+          placeholder="Create a password"
+          value={formData.password}
+          onChange={(password) => { setFieldErrors({}); setFormData({ ...formData, password }); }}
+          hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+          error={fieldErrors.password}
+        />
+        <PasswordField
+          id="confirmPassword"
+          label="Confirm password"
+          placeholder="Repeat your password"
+          value={formData.confirmPassword}
+          onChange={(confirmPassword) => { setFieldErrors({}); setFormData({ ...formData, confirmPassword }); }}
+          error={fieldErrors.confirm}
+        />
 
         <div className="flex items-start gap-2.5">
           <Checkbox
@@ -290,11 +256,11 @@ export default function SignUpPage() {
           />
           <label htmlFor="terms" className="cursor-pointer text-sm leading-snug text-[#2c3d46]">
             I agree to the{" "}
-            <Link href="/terms" className={linkClass}>
+            <Link href="/terms" className={authLinkClass}>
               Terms of Service
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className={linkClass}>
+            <Link href="/privacy" className={authLinkClass}>
               Privacy Policy
             </Link>
           </label>
@@ -314,7 +280,7 @@ export default function SignUpPage() {
 
       <p className="mt-8 text-[15px] text-[#2c3d46]">
         Already have an account?{" "}
-        <Link href="/login" className={linkClass}>
+        <Link href="/login" className={authLinkClass}>
           Sign in
         </Link>
       </p>
