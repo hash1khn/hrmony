@@ -273,6 +273,11 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
                 )}
               </button>
             </div>
+            {input.length > 1800 && (
+              <p className="text-xs text-gray-500 px-1 pt-1" aria-live="polite">
+                {input.length}/2000
+              </p>
+            )}
           </div>
         </Card>
       )}
