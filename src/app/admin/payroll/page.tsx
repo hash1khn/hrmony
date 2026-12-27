@@ -105,7 +105,7 @@ import {
   hasRunsListMessage,
   usePayrollRunsList,
 } from '@/components/payroll/PayrollRunsListControls';
-import { canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, payPeriodRange, payrollGross, payrollPeriod, revertLabel, runConfirmation, runResultToast, type PayPeriodFilter } from '@/lib/payroll-mapper';
+import { canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, customPayPeriodError, payPeriodRange, payrollGross, payrollPeriod, revertLabel, runConfirmation, runResultToast, type PayPeriodFilter } from '@/lib/payroll-mapper';
 import { IncompleteRunBadge, RunFailuresDialog } from '@/components/payroll/RunFailures';
 import { plural, toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
@@ -113,6 +113,7 @@ import { apiClient } from '@/lib/api';
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatPKR } from '@/lib/format-pkr';
 import { FieldError, errorProps } from "@/components/ui/field-error";
+import { ErrorState } from "@/components/ui/data-states";
 
 // Rows of a payroll run follow the run: release processes them and the run's Mark as Paid pays them
 const RUN_ROW_STATUS_HINT = 'Part of a payroll run: use Release and Mark as Paid on the Payroll Runs tab';
@@ -123,6 +124,7 @@ export default function AdminPayroll() {
   const dispatch = useAppDispatch();
   const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
   const isLoading = useAppSelector((state) => state.payroll.isLoading);
+  const recordsError = useAppSelector((state) => state.payroll.recordsError);
   const recordsPagination = useAppSelector((state) => state.payroll.pagination);
   const runsList = usePayrollRunsList();
   const { runs: payrollRuns, loading: runsLoading } = runsList;
@@ -135,11 +137,15 @@ export default function AdminPayroll() {
   }, [dispatch]);
 
   const [selectedPeriod, setSelectedPeriod] = useState<PayPeriodFilter>("all");
+  const [customPeriod, setCustomPeriod] = useState({ from: "", to: "" });
+  const customPeriodError = selectedPeriod === "custom" ? customPayPeriodError(customPeriod) : null;
 
   useEffect(() => {
-    dispatch(setRecordsPeriod(payPeriodRange(selectedPeriod)));
+    // An unfinished range keeps the records on screen instead of loading every period.
+    if (customPeriodError) return;
+    dispatch(setRecordsPeriod(payPeriodRange(selectedPeriod, new Date(), customPeriod)));
     dispatch(fetchPayrolls({ page: 1 }));
-  }, [dispatch, selectedPeriod]);
+  }, [dispatch, selectedPeriod, customPeriod, customPeriodError]);
 
   useEffect(() => {
     dispatch(fetchPayrollRuns(undefined));
@@ -223,7 +229,7 @@ export default function AdminPayroll() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Card className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
+          <h1 className="mb-4 text-2xl font-semibold text-foreground">Access Denied</h1>
           <p className="text-gray-600">You don&apos;t have permission to access this page.</p>
         </Card>
       </div>
@@ -851,9 +857,47 @@ export default function AdminPayroll() {
                 <SelectItem value="current">Current Month</SelectItem>
                 <SelectItem value="last">Last Month</SelectItem>
                 <SelectItem value="quarter">This Quarter</SelectItem>
+                <SelectItem value="custom">Custom Range</SelectItem>
               </SelectContent>
             </Select>
           </div>
+          {selectedPeriod === "custom" && (
+            <div className="mt-4 space-y-2">
+              <div className="flex flex-col gap-4 sm:flex-row">
+                <div className="space-y-2">
+                  <Label htmlFor="payroll-period-from">Period starts from</Label>
+                  <Input
+                    id="payroll-period-from"
+                    type="date"
+                    value={customPeriod.from}
+                    max={customPeriod.to || undefined}
+                    onChange={(e) => setCustomPeriod((prev) => ({ ...prev, from: e.target.value }))}
+                    aria-describedby="payroll-period-error"
+                    aria-invalid={Boolean(customPeriod.from && customPeriod.to && customPeriodError)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="payroll-period-to">Period ends by</Label>
+                  <Input
+                    id="payroll-period-to"
+                    type="date"
+                    value={customPeriod.to}
+                    min={customPeriod.from || undefined}
+                    onChange={(e) => setCustomPeriod((prev) => ({ ...prev, to: e.target.value }))}
+                    aria-describedby="payroll-period-error"
+                    aria-invalid={Boolean(customPeriod.from && customPeriod.to && customPeriodError)}
+                  />
+                </div>
+              </div>
+              {customPeriod.from && customPeriod.to ? (
+                <FieldError id="payroll-period-error" message={customPeriodError} />
+              ) : (
+                <p id="payroll-period-error" className="text-sm text-muted-foreground">
+                  Choose both dates. Pay periods that fall entirely inside the range are shown.
+                </p>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -880,6 +924,8 @@ export default function AdminPayroll() {
             <div className="flex items-center justify-center py-12">
               <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
             </div>
+          ) : recordsError ? (
+            <ErrorState title="Could not load payroll records." onRetry={() => dispatch(fetchPayrolls(undefined))} />
           ) : (
             <Table containerLabel="Payroll records table">
               <TableHeader>

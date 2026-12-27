@@ -39,6 +39,7 @@ export interface PayrollState {
   selectedRunError: { runId: number; message: string } | null;
   pagination: PayrollPagination | null;
   recordsPeriod: PayrollRecordsPeriod;
+  recordsError: string | null;
   recordsRequestId: string | null;
   myPagination: PayrollPagination | null;
   isLoading: boolean;
@@ -71,6 +72,7 @@ const initialState: PayrollState = {
   selectedRunError: null,
   pagination: null,
   recordsPeriod: {},
+  recordsError: null,
   recordsRequestId: null,
   myPagination: null,
   isLoading: false,
@@ -442,6 +444,7 @@ const payrollSlice = createSlice({
     builder
       .addCase(fetchPayrolls.pending, (state, action) => {
         state.recordsRequestId = action.meta.requestId;
+        state.recordsError = null;
         state.isLoading = true;
         state.error = null;
       })
@@ -454,7 +457,7 @@ const payrollSlice = createSlice({
       .addCase(fetchPayrolls.rejected, (state, action) => {
         if (state.recordsRequestId !== action.meta.requestId) return;
         state.isLoading = false;
-        state.error = (action.payload as string) ?? 'Failed to fetch payrolls';
+        state.recordsError = (action.payload as string) ?? 'Failed to fetch payrolls';
       })
 
       .addCase(createPayroll.fulfilled, (state, action) => {

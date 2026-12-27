@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import { Users, CalendarDays, Ticket } from "lucide-react";
 import { StatTile } from "@/components/StatTile";
 import WelcomeBanner from "@/components/WelcomeBanner";
@@ -9,16 +9,13 @@ import LeaveManagement from "@/components/LeaveManagement";
 import TicketManagement from "@/components/TicketManagement";
 import RecruitmentOverview from "@/components/RecruitmentOverview";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { fetchTickets } from "@/store/slices/ticketsSlice";
+import { useAppSelector } from "@/store/hooks";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
 import { AttendanceStatus } from "@/types/attendance.types";
-import { TICKET_STATUS } from "@/types/ticket.types";
+import { useTicketCounts } from "@/hooks/useTicketCounts";
 import { localDateString, toLocalDateKey } from "@/lib/dateUtils";
 
 const HRManagerDashboard = () => {
-  const dispatch = useAppDispatch();
-
   // Get today's date string using local timezone (avoids UTC-offset issue)
   const todayStr = localDateString();
 
@@ -29,21 +26,14 @@ const HRManagerDashboard = () => {
     [attendances, todayStr]
   );
 
-  // Fetch tickets
-  const { tickets, isLoading: ticketsLoading } = useAppSelector((s) => s.tickets);
-  useEffect(() => {
-    dispatch(fetchTickets({ limit: 100 }));
-  }, [dispatch]);
+  const ticketCounts = useTicketCounts("org");
 
-  // Fetch pending leave requests — use pagination.total for accurate count across all pages
-  const { rows: leaveRows, pagination: leavePagination, isLoading: leavesLoading } = useHrLeaves({ status: "pending", limit: 100 });
+  // Only the server's total is needed, so one row is enough.
+  const { pagination: leavePagination } = useHrLeaves({ status: "pending", limit: 1 });
 
   // Derive KPI values from real data
   const todayAbsent = todayAttendancesKpi.filter((a) => a.status === AttendanceStatus.ABSENT).length;
   const todayLate = todayAttendancesKpi.filter((a) => a.status === AttendanceStatus.LATE).length;
-  const openTickets = tickets.filter((t) => t.status === TICKET_STATUS.OPEN || t.status === TICKET_STATUS.IN_PROGRESS).length;
-  // Use pagination.total for the accurate server-side count; fall back to rows.length while loading
-  const pendingLeaves = leavePagination?.total ?? leaveRows.length;
 
   return (
     <div className="space-y-8">
@@ -58,25 +48,25 @@ const HRManagerDashboard = () => {
             label="Today Absent"
             value={attendanceLoading ? "—" : todayAbsent}
             hint="Employees absent today"
-  href="/hr-manager/attendance"
+            href="/hr-manager/attendance"
           />
           <StatTile
             label="Late Arrivals"
             value={attendanceLoading ? "—" : todayLate}
             hint="Employees arrived late today"
-  href="/hr-manager/attendance"
+            href="/hr-manager/attendance"
           />
           <StatTile
             label="Open Tickets"
-            value={ticketsLoading ? "—" : openTickets}
+            value={ticketCounts ? ticketCounts.open + ticketCounts.inProgress : "—"}
             hint="Pending resolution"
-  href="/hr-manager/tickets"
+            href="/hr-manager/tickets"
           />
           <StatTile
             label="Leave Requests"
-            value={leavesLoading ? "—" : pendingLeaves}
+            value={leavePagination?.total ?? "—"}
             hint="Pending approval"
-  href="/hr-manager/leave-requests"
+            href="/hr-manager/leave-requests"
           />
         </div>
 
@@ -107,7 +97,7 @@ const HRManagerDashboard = () => {
                     </div>
                     <h2 className="text-lg font-semibold text-foreground">Ticket Management</h2>
                   </div>
-                  <TicketManagement />
+                  <TicketManagement counts={ticketCounts} />
                 </div>
               </div>
             }

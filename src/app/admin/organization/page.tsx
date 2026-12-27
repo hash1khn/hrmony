@@ -58,6 +58,7 @@ import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
 import { formatPKR } from '@/lib/format-pkr';
 import { StatusBadge } from "@/components/StatusBadge";
+import { ErrorState } from "@/components/ui/data-states";
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -95,16 +96,15 @@ export default function OrganizationSetup() {
     holidaysError,
     orgEvents: apiOrgEvents,
     orgEventsLoading,
-    isLoading: organizationLoading,
-    error: organizationError,
+    orgEventsError,
+    isLoading: departmentsLoading,
+    error: departmentsError,
+    penaltiesLoading,
+    penaltiesError,
   } = useAppSelector((state) => ({
     ...state.organization,
     departments: state.organization.departments ?? [],
   }));
-  const departmentsLoading = organizationLoading;
-  const departmentsError = organizationError;
-  const penaltiesLoading = organizationLoading;
-  const penaltiesError = organizationError;
 
   useEffect(() => {
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
@@ -123,9 +123,9 @@ export default function OrganizationSetup() {
     leavePolicies: apiLeavePolicies,
     isLoading: leaveTypesLoading,
     error: leaveTypesError,
+    leavePoliciesLoading,
+    leavePoliciesError,
   } = useAppSelector((state) => state.leave);
-  const leavePoliciesLoading = leaveTypesLoading;
-  const leavePoliciesError = leaveTypesError;
 
   useEffect(() => {
     dispatch(fetchLeaveTypes());
@@ -633,15 +633,6 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
-                {departmentsError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {departmentsError}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                
                 <div className="rounded-md border">
                   <Table>
                     <TableHeader>
@@ -661,6 +652,12 @@ export default function OrganizationSetup() {
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading departments...
                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : departmentsError ? (
+                        <TableRow>
+                          <TableCell colSpan={5}>
+                            <ErrorState title="Could not load departments." onRetry={() => dispatch(fetchDepartments({ page: 1, limit: 50 }))} />
                           </TableCell>
                         </TableRow>
                       ) : (departments || []).length === 0 ? (
@@ -758,15 +755,6 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
-                {leaveTypesError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {leaveTypesError}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                
                 <div className="rounded-md border">
                   <Table>
                     <TableHeader>
@@ -788,6 +776,12 @@ export default function OrganizationSetup() {
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading leave types...
                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : leaveTypesError ? (
+                        <TableRow>
+                          <TableCell colSpan={7}>
+                            <ErrorState title="Could not load leave types." onRetry={() => dispatch(fetchLeaveTypes())} />
                           </TableCell>
                         </TableRow>
                       ) : leaveTypes.length === 0 ? (
@@ -896,15 +890,6 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
-                {leavePoliciesError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {leavePoliciesError}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                
                 <div className="rounded-md border">
                   <Table>
                     <TableHeader>
@@ -925,6 +910,12 @@ export default function OrganizationSetup() {
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading leave policies...
                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : leavePoliciesError ? (
+                        <TableRow>
+                          <TableCell colSpan={6}>
+                            <ErrorState title="Could not load leave policies." onRetry={() => dispatch(fetchLeavePolicies())} />
                           </TableCell>
                         </TableRow>
                       ) : leavePolicies.length === 0 ? (
@@ -1032,15 +1023,6 @@ export default function OrganizationSetup() {
                   </Button>
                 </div>
                 
-                {penaltiesError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {penaltiesError}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                
                 <div className="rounded-md border">
                   <Table>
                     <TableHeader>
@@ -1061,6 +1043,12 @@ export default function OrganizationSetup() {
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading penalties...
                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : penaltiesError ? (
+                        <TableRow>
+                          <TableCell colSpan={6}>
+                            <ErrorState title="Could not load penalties." onRetry={() => dispatch(fetchPenalties(false))} />
                           </TableCell>
                         </TableRow>
                       ) : apiPenalties.length === 0 ? (
@@ -1430,6 +1418,12 @@ export default function OrganizationSetup() {
                             </div>
                           </TableCell>
                         </TableRow>
+                      ) : orgEventsError ? (
+                        <TableRow>
+                          <TableCell colSpan={5}>
+                            <ErrorState title="Could not load events." onRetry={() => dispatch(fetchOrgEvents())} />
+                          </TableCell>
+                        </TableRow>
                       ) : apiOrgEvents.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={5} className="text-center py-8">
@@ -1542,8 +1536,8 @@ export default function OrganizationSetup() {
             <Button variant="outline" onClick={() => setShowAddDepartment(false)}>
               Cancel
             </Button>
-            <Button onClick={() => submitLock.run(handleAddDepartment)} disabled={submitLock.pending || departmentsLoading}>
-              {departmentsLoading ? (
+            <Button onClick={() => submitLock.run(handleAddDepartment)} disabled={submitLock.pending}>
+              {submitLock.pending ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
                 <Plus className="w-4 h-4 mr-2" />
@@ -1596,8 +1590,8 @@ export default function OrganizationSetup() {
             <Button variant="outline" onClick={() => setShowEditDepartment(false)}>
               Cancel
             </Button>
-            <Button onClick={() => submitLock.run(handleUpdateDepartment)} disabled={submitLock.pending || departmentsLoading}>
-              {departmentsLoading ? (
+            <Button onClick={() => submitLock.run(handleUpdateDepartment)} disabled={submitLock.pending}>
+              {submitLock.pending ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
                 <Save className="w-4 h-4 mr-2" />

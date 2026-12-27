@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useAppDispatch } from '@/store/hooks';
 import { createLeaveType, fetchLeavePolicies, updateLeaveType } from '@/store/slices/leaveSlice';
 import { isWholeNumber } from '@/lib/utils';
 import { CreateLeaveTypeDto, LeaveType, UpdateLeaveTypeDto } from '@/types/leave.types';
@@ -33,7 +33,6 @@ export default function AddLeaveTypeModal({
 }: AddLeaveTypeModalProps) {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const isLoading = useAppSelector((state) => state.leave.isLoading);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -320,11 +319,11 @@ export default function AddLeaveTypeModal({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={handleClose} disabled={isSubmitting || isLoading}>
+          <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting || isLoading}>
-            {isSubmitting || isLoading ? (
+          <Button onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? (
               <>
                 <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 {isEdit ? 'Saving...' : 'Creating...'}

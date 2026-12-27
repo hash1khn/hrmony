@@ -10,33 +10,30 @@ import { fetchPayrollRuns } from "@/store/slices/payrollSlice";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
 import type { PayrollRun } from "@/types/payroll.types";
 
+const LOAD_FAILED = "Could not load. Refresh to try again.";
+
 const KPIGrid: React.FC = () => {
   const dispatch = useAppDispatch();
 
   // Real departments data
-  const { departments, isLoading: deptsLoading } = useAppSelector((s) => s.organization);
+  const { departments, isLoading: deptsLoading, error: deptsError } = useAppSelector((s) => s.organization);
   useEffect(() => {
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
 
   const [runs, setRuns] = useState<PayrollRun[]>([]);
   const [runsLoading, setRunsLoading] = useState(true);
+  const [runsFailed, setRunsFailed] = useState(false);
   useEffect(() => {
     dispatch(fetchPayrollRuns({ page: 1, limit: 20 }))
       .unwrap()
       .then((result) => setRuns(result.items))
-      .catch(() => setRuns([]))
+      .catch(() => setRunsFailed(true))
       .finally(() => setRunsLoading(false));
   }, [dispatch]);
 
-  // Real pending leave requests count.
-  // pagination.total is the authoritative server-side count for all pending leaves.
-  // Fall back to rows.length only if pagination is not yet populated.
-  const { rows: pendingLeaves, pagination: leavesPagination, isLoading: leavesLoading } = useHrLeaves({ status: "pending", limit: 100 });
-
-  const leaveCount = leavesLoading
-    ? "—"
-    : (leavesPagination?.total ?? pendingLeaves.length);
+  // Only the server's total is needed, so one row is enough.
+  const { pagination: leavesPagination, error: leavesError } = useHrLeaves({ status: "pending", limit: 1 });
   const activePayrollRun = useMemo(() => {
     const now = new Date();
     return runs.find(
@@ -54,7 +51,9 @@ const KPIGrid: React.FC = () => {
     : "—";
   const payrollCycleDescription = runsLoading
     ? "Loading…"
-    : activePayrollRun
+    : runsFailed
+      ? LOAD_FAILED
+      : activePayrollRun
       ? `Status: ${activePayrollRun.status.replace("_", " ")}`
       : "No active payroll run";
 
@@ -69,9 +68,9 @@ const KPIGrid: React.FC = () => {
         {/* Departments Count */}
         <StatTile
           label="Departments Count"
-          value={deptsLoading ? 0 : departments.length}
-          hint={deptsLoading ? "Loading…" : plural(departments.length, "department")}
-  href="/admin/organization"
+          value={deptsLoading || deptsError ? "—" : departments.length}
+          hint={deptsLoading ? "Loading…" : deptsError ? LOAD_FAILED : plural(departments.length, "department")}
+          href="/admin/organization"
         />
 
         {/* Current Payroll Cycle */}
@@ -79,15 +78,15 @@ const KPIGrid: React.FC = () => {
           label="Current Payroll Cycle"
           value={runsLoading ? "—" : payrollCycleLabel}
           hint={payrollCycleDescription}
-  href="/admin/payroll"
+          href="/admin/payroll"
         />
 
         {/* Leave Requests */}
         <StatTile
           label="Leave Requests"
-          value={leavesLoading ? 0 : leaveCount}
-          hint={leavesLoading ? "Loading…" : "Pending approval"}
-  href="/admin/leave-requests"
+          value={leavesPagination?.total ?? "—"}
+          hint={leavesError ? LOAD_FAILED : leavesPagination ? "Pending approval" : "Loading…"}
+          href="/admin/leave-requests"
         />
       </div>
     </div>

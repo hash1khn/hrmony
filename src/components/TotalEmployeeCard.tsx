@@ -3,9 +3,8 @@
 import React, { useRef, useState, useEffect, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { fetchEmployees } from "@/store/slices/employeesSlice";
-import { fetchDepartments } from "@/store/slices/organizationSlice";
+import { apiClient } from "@/lib/api";
+import type { EmployeesReportSummary } from "@/types/report.types";
 import { plural } from "@/lib/utils";
 
 const CHART_COLORS = [
@@ -25,35 +24,32 @@ interface DepartmentData {
 }
 
 const TotalEmployeeCard = () => {
-  const dispatch = useAppDispatch();
-  const { employees, totalCount, isLoading } = useAppSelector((s) => s.employees);
+  // The employees report counts every employee on the server, so shares stay right above one page of employees.
+  const [headcount, setHeadcount] = useState<EmployeesReportSummary | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    dispatch(fetchEmployees({ pageSize: 100 }));
-    dispatch(fetchDepartments({ page: 1, limit: 100 }));
-  }, [dispatch]);
+    apiClient
+      .getEmployeeReport({ page: 1, limit: 1 })
+      .then((response) => setHeadcount((response.data?.summary as EmployeesReportSummary | undefined) ?? null))
+      .catch(() => setFailed(true));
+  }, []);
 
-  // Group employees by department name on each row (do not require /department/search to succeed first).
-  const departmentData: DepartmentData[] = useMemo(() => {
-    if (!employees.length) return [];
-
-    const deptMap: Record<string, number> = {};
-    employees.forEach((emp) => {
-      const deptName = (emp.department && emp.department.trim()) || "Other";
-      deptMap[deptName] = (deptMap[deptName] ?? 0) + 1;
-    });
-
-    const total = employees.length || 1;
-    return Object.entries(deptMap)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-      .map(([name, value], i) => ({
-        name,
-        value,
-        percentage: Math.round((value / total) * 100),
-        color: CHART_COLORS[i % CHART_COLORS.length],
-      }));
-  }, [employees]);
+  const totalCount = headcount?.total_headcount ?? 0;
+  const isLoading = !headcount && !failed;
+  const departmentData: DepartmentData[] = useMemo(
+    () =>
+      [...(headcount?.by_department ?? [])]
+        .sort((a, b) => b.headcount - a.headcount)
+        .slice(0, CHART_COLORS.length)
+        .map((department, i) => ({
+          name: department.department_name ?? "No Department",
+          value: department.headcount,
+          percentage: Math.round((department.headcount / (totalCount || 1)) * 100),
+          color: CHART_COLORS[i],
+        })),
+    [headcount, totalCount],
+  );
 
   const chartRef = useRef<HTMLDivElement>(null);
   const [chartSize, setChartSize] = useState({ inner: 40, outer: 70 });
@@ -130,7 +126,7 @@ const TotalEmployeeCard = () => {
           {/* Center Content */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <div className="text-xl sm:text-2xl font-light text-foreground">
-              {isLoading ? "—" : totalCount}
+              {headcount ? totalCount : "—"}
             </div>
             <div className="text-xs text-muted-foreground">
               Employee
@@ -142,22 +138,18 @@ const TotalEmployeeCard = () => {
         {isLoading ? (
           <div className="text-xs text-muted-foreground">Loading…</div>
         ) : departmentData.length === 0 ? (
-          <div className="text-xs text-muted-foreground">No data</div>
+          <div className="text-center text-xs text-muted-foreground">{failed ? "Could not load. Refresh to try again." : "No data"}</div>
         ) : (
-          <>
-            <div className="flex flex-wrap gap-1 sm:gap-2 justify-center">
-              {departmentData.slice(0, 3).map((dept) => (
-                <div key={dept.name} className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: dept.color }} />
-                  <span className="text-xs text-gray-600">
-                    {dept.name} ({dept.percentage}%)
-                  </span>
-                </div>
-              ))}
-            </div>
-            {/* Percentages are based on the loaded employee batch (up to 100 records) */}
-            <p className="text-[12px] text-muted-foreground mt-1 text-center">Based on loaded employees</p>
-          </>
+          <div className="flex flex-wrap gap-1 sm:gap-2 justify-center">
+            {departmentData.slice(0, 3).map((dept) => (
+              <div key={dept.name} className="flex items-center gap-1">
+                <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: dept.color }} />
+                <span className="text-xs text-gray-600">
+                  {dept.name} ({dept.percentage}%)
+                </span>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </Card>

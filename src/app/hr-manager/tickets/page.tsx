@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Ticket,
   Search,
@@ -8,7 +8,6 @@ import {
   Clock,
   Edit,
   Eye,
-  RefreshCw,
   
   X,
   Send,
@@ -54,7 +53,6 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useToast } from '@/components/ui/use-toast';
-import { apiClient } from '@/lib/api';
 import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { ticketFormError } from '@/lib/ticketForm';
@@ -82,7 +80,6 @@ import {
   CATEGORY_LABELS,
   PRIORITY_LABELS,
   STATUS_LABELS,
-  PaginatedTicketResponse,
 } from '@/types/ticket.types';
 import TicketStatusPanel from '@/components/tickets/TicketStatusPanel';
 import TicketAnswerList from '@/components/tickets/TicketAnswerList';
@@ -90,6 +87,8 @@ import TicketQuestionFields from '@/components/tickets/TicketQuestionFields';
 import { useTicketQuestions } from '@/hooks/useTicketQuestions';
 import TicketCommentThread from '@/components/tickets/TicketCommentThread';
 import { PriorityBadge, StatusBadge } from "@/components/StatusBadge";
+import { ErrorState, LoadingState } from "@/components/ui/data-states";
+import { useTicketCounts } from "@/hooks/useTicketCounts";
 
 export default function HRManagerTickets() {
   const dispatch = useAppDispatch();
@@ -100,6 +99,8 @@ export default function HRManagerTickets() {
   const assignedTickets = useAppSelector(state => state.tickets.assignedTickets ?? []);
   const selectedTicket = useAppSelector(state => state.tickets.selectedTicket ?? null);
   const isLoading = useAppSelector(state => state.tickets.isLoading);
+  const listError = useAppSelector(state => state.tickets.listError);
+  const counts = useTicketCounts('org');
   const pagination = useAppSelector(state => state.tickets.pagination);
   const assignedPagination = useAppSelector(state => state.tickets.assignedPagination);
   const assignableEmployees = useAppSelector(state => state.employees.employees ?? []);
@@ -121,53 +122,6 @@ export default function HRManagerTickets() {
     setAssignedPage(1);
   }, [filters.status, filters.priority, filters.category, filters.search]);
   const [searchTerm, setSearchTerm] = useState('');
-
-  /** Org-wide ticket KPIs (not limited to the current table page). */
-  const [orgKpi, setOrgKpi] = useState<{
-    total: number;
-    open: number;
-    inProgress: number;
-    closed: number;
-  } | null>(null);
-  const [orgKpiLoading, setOrgKpiLoading] = useState(true);
-
-  const refreshOrgTicketKpis = useCallback(async () => {
-    setOrgKpiLoading(true);
-    try {
-      const aggregated: TicketType[] = [];
-      let serverTotal = 0;
-      const pageSize = 100;
-      const maxPages = 40;
-      for (let page = 1; page <= maxPages; page += 1) {
-        const response = await apiClient.searchTickets({ page, limit: pageSize });
-        const payload = response.data as PaginatedTicketResponse | undefined;
-        const items = payload?.items ?? [];
-        const meta = payload?.meta;
-        if (page === 1) {
-          serverTotal = Number(meta?.total ?? items.length);
-        }
-        aggregated.push(...items);
-        if (items.length < pageSize || aggregated.length >= serverTotal) break;
-      }
-      const open = aggregated.filter((t) => t.status === TICKET_STATUS.OPEN).length;
-      const inProgress = aggregated.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS).length;
-      const closed = aggregated.filter((t) => t.status === TICKET_STATUS.CLOSED).length;
-      setOrgKpi({
-        total: serverTotal,
-        open,
-        inProgress,
-        closed,
-      });
-    } catch {
-      setOrgKpi((prev) => prev ?? { total: 0, open: 0, inProgress: 0, closed: 0 });
-    } finally {
-      setOrgKpiLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refreshOrgTicketKpis();
-  }, [refreshOrgTicketKpis]);
 
   const [createForm, setCreateForm] = useState<CreateTicketDto>({
     title: '',
@@ -223,7 +177,6 @@ export default function HRManagerTickets() {
         category: filters.category, search: filters.search,
       }));
     }
-    void refreshOrgTicketKpis();
   };
 
   // Fetch assignable employees on mount
@@ -253,7 +206,6 @@ export default function HRManagerTickets() {
     questionAnswers.reset();
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
     dispatch(fetchTickets(filters));
-    void refreshOrgTicketKpis();
   };
 
   const handleViewTicket = async (id: number) => {
@@ -309,7 +261,6 @@ export default function HRManagerTickets() {
     setAssignUserId(null);
     dispatch(setSelectedTicket(null));
     dispatch(fetchTickets(filters));
-    void refreshOrgTicketKpis();
   };
 
   const handleUpdateStatus = async (ticketId: number, status: TICKET_STATUS, note?: string) => {
@@ -351,7 +302,6 @@ export default function HRManagerTickets() {
     setShowDeleteModal(false);
     dispatch(setSelectedTicket(null));
     dispatch(fetchTickets(filters));
-    void refreshOrgTicketKpis();
   };
 
   // Display helpers
@@ -386,22 +336,22 @@ export default function HRManagerTickets() {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
         <StatTile
           label="Total Tickets"
-          value={orgKpiLoading ? "—" : (orgKpi?.total ?? 0)}
+          value={counts?.total ?? "—"}
           hint="All tickets in your organization"
         />
         <StatTile
           label="Open"
-          value={orgKpiLoading ? "—" : (orgKpi?.open ?? 0)}
+          value={counts?.open ?? "—"}
           hint="Awaiting triage or assignment"
         />
         <StatTile
           label="In Progress"
-          value={orgKpiLoading ? "—" : (orgKpi?.inProgress ?? 0)}
+          value={counts?.inProgress ?? "—"}
           hint="Actively being worked"
         />
         <StatTile
           label="Closed"
-          value={orgKpiLoading ? "—" : (orgKpi?.closed ?? 0)}
+          value={counts?.closed ?? "—"}
           hint="Resolved tickets"
         />
       </div>
@@ -489,11 +439,10 @@ export default function HRManagerTickets() {
           {/* Tickets Table */}
           <Card className="overflow-hidden rounded-xl">
             <CardContent className="p-0">
-              {isLoading ? (
-                <div className="p-8 text-center">
-                  <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-foreground/50" />
-                  <p className="text-foreground/70">Loading tickets...</p>
-                </div>
+              {isLoading && tickets.length === 0 ? (
+                <LoadingState label="Loading tickets..." />
+              ) : listError ? (
+                <ErrorState title="Could not load tickets." onRetry={refetchBoth} />
               ) : tickets.length === 0 ? (
                 <div className="p-8 text-center">
                   <Ticket className="w-12 h-12 mx-auto mb-4 text-foreground/30" />
@@ -516,11 +465,11 @@ export default function HRManagerTickets() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Title</TableHead>
-                      <TableHead>Category</TableHead>
+                      <TableHead className="hidden md:table-cell">Category</TableHead>
                       <TableHead>Priority</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Assigned To</TableHead>
-                      <TableHead>Created</TableHead>
+                      <TableHead className="hidden md:table-cell">Assigned To</TableHead>
+                      <TableHead className="hidden md:table-cell">Created</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -528,16 +477,16 @@ export default function HRManagerTickets() {
                     {tickets.map((ticket) => (
                       <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
-                        <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
+                        <TableCell className="hidden md:table-cell"><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                         <TableCell><PriorityBadge priority={ticket.priority} /></TableCell>
                         <TableCell><StatusBadge status={ticket.status} /></TableCell>
-                        <TableCell>
+                        <TableCell className="hidden md:table-cell">
                           {ticket.assigned_user
                             ? <span className="text-sm">{ticket.assigned_user.name}</span>
                             : <span className="text-sm text-muted-foreground">Unassigned</span>
                           }
                         </TableCell>
-                        <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
+                        <TableCell className="hidden text-sm text-foreground/70 md:table-cell">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
                             <Button aria-label={`View ${ticket.title}`} title="View" variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
@@ -565,11 +514,10 @@ export default function HRManagerTickets() {
         <TabsContent value="assigned" className="space-y-6">
           <Card className="overflow-hidden rounded-xl">
             <CardContent className="p-0">
-              {isLoading ? (
-                <div className="p-8 text-center">
-                  <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-foreground/50" />
-                  <p className="text-foreground/70">Loading assigned tickets...</p>
-                </div>
+              {isLoading && assignedTickets.length === 0 ? (
+                <LoadingState label="Loading assigned tickets..." />
+              ) : listError ? (
+                <ErrorState title="Could not load your assigned tickets." onRetry={refetchBoth} />
               ) : assignedTickets.length === 0 ? (
                 <div className="p-8 text-center">
                   <Ticket className="w-12 h-12 mx-auto mb-4 text-foreground/30" />
@@ -580,10 +528,10 @@ export default function HRManagerTickets() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Title</TableHead>
-                      <TableHead>Category</TableHead>
+                      <TableHead className="hidden md:table-cell">Category</TableHead>
                       <TableHead>Priority</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Created</TableHead>
+                      <TableHead className="hidden md:table-cell">Created</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -591,10 +539,10 @@ export default function HRManagerTickets() {
                     {assignedTickets.map((ticket) => (
                       <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
-                        <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
+                        <TableCell className="hidden md:table-cell"><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                         <TableCell><PriorityBadge priority={ticket.priority} /></TableCell>
                         <TableCell><StatusBadge status={ticket.status} /></TableCell>
-                        <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
+                        <TableCell className="hidden text-sm text-foreground/70 md:table-cell">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
                             <Button aria-label={`View ${ticket.title}`} title="View" variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
@@ -704,7 +652,7 @@ export default function HRManagerTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button disabled={submitLock.pending || isLoading || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
+            <Button disabled={submitLock.pending || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>

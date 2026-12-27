@@ -85,3 +85,17 @@ export function mergeLeaveTypesWithBalanceRecords(
     (a.leave_types?.name ?? "").localeCompare(b.leave_types?.name ?? ""),
   );
 }
+
+type LeaveDays = Pick<MergedLeaveBalanceRow, "total_allocated" | "carried_forward" | "used">;
+
+export const leaveAllocated = (row: LeaveDays) => row.total_allocated + row.carried_forward;
+
+/** Days left of one leave type. Overused leave counts as none left, so it never lowers another type. */
+export const leaveRemaining = (row: LeaveDays) => Math.max(0, leaveAllocated(row) - row.used);
+
+/** The one place every page gets its leave totals from, so they always agree. */
+export const leaveTotals = (rows: LeaveDays[]) => ({
+  totalUsed: rows.reduce((sum, row) => sum + row.used, 0),
+  totalAllowed: rows.reduce((sum, row) => sum + leaveAllocated(row), 0),
+  totalRemaining: rows.reduce((sum, row) => sum + leaveRemaining(row), 0),
+});

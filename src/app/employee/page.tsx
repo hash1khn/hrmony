@@ -18,6 +18,7 @@ import { fetchMyLeaves, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
 import { fetchMyTickets } from "@/store/slices/ticketsSlice";
 import { AttendanceViewType } from "@/types/attendance.types";
 import { CATEGORY_LABELS, TICKET_STATUS } from "@/types/ticket.types";
+import { leaveTotals, mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 import { PriorityBadge, StatusBadge } from "@/components/StatusBadge";
 
 const EmployeeDashboard = () => {
@@ -40,13 +41,8 @@ const EmployeeDashboard = () => {
   const daysPresent = mySummary?.days_present ?? null;
 
   const totalLeaveRemaining = useMemo(
-    () =>
-      myLeaveBalances.reduce((sum: number, b: any) => {
-        const allocated = (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
-        const used = Number(b.used) || 0;
-        return sum + Math.max(0, allocated - used);
-      }, 0),
-    [myLeaveBalances]
+    () => leaveTotals(mergeLeaveTypesWithBalanceRecords([], myLeaveBalances, new Date().getFullYear())).totalRemaining,
+    [myLeaveBalances],
   );
 
   const pendingLeavesCount = useMemo(

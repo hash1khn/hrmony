@@ -21,6 +21,7 @@ import {
 } from "@/lib/organization-status";
 import type { Organization, OrganizationStatus } from "@/types/organization.types";
 import type { Plan } from "@/types/plan.types";
+import { ErrorState } from "@/components/ui/data-states";
 
 const NO_PLAN = "none";
 const ALL = "all";
@@ -36,6 +37,7 @@ export default function SuperAdminOrganizationsPage() {
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState(ALL);
   const [planFilter, setPlanFilter] = useState(ALL);
@@ -63,6 +65,7 @@ export default function SuperAdminOrganizationsPage() {
   useEffect(() => {
     let ignore = false;
     setLoading(true);
+    setFailed(false);
     apiClient
       .searchOrganizations({
         page,
@@ -79,7 +82,9 @@ export default function SuperAdminOrganizationsPage() {
         if (total < page) setPage(Math.max(1, total));
       })
       .catch((err) => {
-        if (!ignore) showError("Could not load organizations", err);
+        if (ignore) return;
+        setFailed(true);
+        showError("Could not load organizations", err);
       })
       .finally(() => {
         if (!ignore) setLoading(false);
@@ -204,6 +209,8 @@ export default function SuperAdminOrganizationsPage() {
         <CardContent>
           {loading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Loading organizations...</p>
+          ) : failed ? (
+            <ErrorState title="Could not load organizations." onRetry={() => setReload((n) => n + 1)} />
           ) : organizations.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">No organizations found.</p>
           ) : (
