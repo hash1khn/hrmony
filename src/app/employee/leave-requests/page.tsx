@@ -52,6 +52,7 @@ import { TeamLeaveApprovalsPanel } from '@/components/leave/TeamLeaveApprovalsPa
 import { leaveAllocated, leaveRemaining, leaveTotals, mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import { StatTile } from "@/components/StatTile";
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
+import { LeaveCalendar } from '@/components/leave/LeaveCalendar';
 import { halfDayEndDate, halfDayLabel, myLeaveDurationLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { downloadMyLeaveRequestsCsv, type MyLeaveRequestCsvRow } from '@/lib/leaveCsvExport';
 import { apiClient } from '@/lib/api';
@@ -305,7 +306,7 @@ export default function EmployeeLeaveRequests() {
       <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-6">
         <TabsList
           className={`grid bg-card h-auto w-full gap-1.5 rounded-2xl border p-1.5 shadow-sm ${
-            isManager ? "grid-cols-3" : "grid-cols-2"
+            isManager ? "grid-cols-4" : "grid-cols-3"
           }`}
         >
           <TabsTrigger
@@ -322,6 +323,12 @@ export default function EmployeeLeaveRequests() {
               Team approvals
             </TabsTrigger>
           ) : null}
+          <TabsTrigger
+            value="calendar"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+          >
+            Calendar
+          </TabsTrigger>
           <TabsTrigger
             value="balance"
             className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
@@ -483,6 +490,10 @@ export default function EmployeeLeaveRequests() {
             <TeamLeaveApprovalsPanel />
           </TabsContent>
         ) : null}
+
+        <TabsContent value="calendar" className="space-y-6">
+          <LeaveCalendar showDepartmentFilter={false} includeOwnLeave={isManager} />
+        </TabsContent>
 
         {/* Leave Balance Tab */}
         <TabsContent value="balance" className="space-y-6">

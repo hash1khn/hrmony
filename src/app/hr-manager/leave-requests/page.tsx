@@ -61,6 +61,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useHrLeaves } from '@/hooks/useHrLeaves';
 import { halfDayEndDate, leaveRowDays, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
+import { LeaveCalendar } from '@/components/leave/LeaveCalendar';
 import type { HrLeaveRequestRow, LeaveReportQuery } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
 import { useConfirm } from '@/components/ui/confirm-provider';
@@ -593,7 +594,7 @@ export default function HRManagerLeaveRequests() {
         <TabsList
           className={cn(
             "bg-card border h-auto w-full gap-1.5 rounded-2xl p-1.5 shadow-sm",
-            isAdminConsole ? "grid grid-cols-2" : "grid grid-cols-3",
+            isAdminConsole ? "grid grid-cols-3" : "grid grid-cols-4",
           )}
         >
           {!isAdminConsole ? (
@@ -609,6 +610,12 @@ export default function HRManagerLeaveRequests() {
             className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
           >
             Team requests
+          </TabsTrigger>
+          <TabsTrigger
+            value="calendar"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+          >
+            Calendar
           </TabsTrigger>
           <TabsTrigger
             value="reports"
@@ -1008,6 +1015,10 @@ export default function HRManagerLeaveRequests() {
               ) : null}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="calendar" className="space-y-6">
+          <LeaveCalendar includeOwnLeave={!isAdminConsole} />
         </TabsContent>
 
         {/* Reports Tab */}

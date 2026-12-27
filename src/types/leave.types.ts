@@ -89,7 +89,7 @@ export interface LeaveListQueryParams {
   employee_id?: number;
   department_id?: number;
   leave_type_id?: number;
-  status?: LeaveApplicationStatusApi;
+  status?: LeaveApplicationStatusApi | "cancelled";
   from?: string;
   to?: string;
   page?: number;

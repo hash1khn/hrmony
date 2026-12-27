@@ -77,12 +77,23 @@ const sentence = (value: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+export const statusKey = (value: string) => value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+
+export function statusStyle(
+  value: string,
+  styles: Record<string, StatusStyle> = STATUSES
+): { className: string; icon: LucideIcon; label?: string } {
+  const style = styles[statusKey(value)] ?? { tone: "neutral" as const };
+  const tone = TONES[style.tone];
+  return { className: tone.className, icon: style.icon ?? tone.icon, label: style.label };
+}
+
 function renderBadge(styles: Record<string, StatusStyle>, value: string | null | undefined, className?: string) {
   if (!value) return null;
-  const style = styles[value.trim().toLowerCase().replace(/[\s-]+/g, "_")] ?? { tone: "neutral" as const };
-  const Icon = style.icon ?? TONES[style.tone].icon;
+  const style = statusStyle(value, styles);
+  const Icon = style.icon;
   return (
-    <Badge variant="outline" className={cn("gap-1 whitespace-nowrap", TONES[style.tone].className, className)}>
+    <Badge variant="outline" className={cn("gap-1 whitespace-nowrap", style.className, className)}>
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       {style.label ?? sentence(value)}
     </Badge>
