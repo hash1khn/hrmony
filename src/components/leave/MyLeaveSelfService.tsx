@@ -382,7 +382,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
 
           <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardContent className="p-0">
-              <Table containerLabel="My leave balances table" className="min-w-[720px]">
+              <Table containerLabel="My leave requests table" className="min-w-[720px]">
                 <TableHeader>
                   <TableRow className="border-b border-border/60 bg-[hsl(var(--primary))]/5 hover:bg-muted/40">
                     <TableHead className={themeClasses.primaryText}>Leave type</TableHead>
