@@ -602,12 +602,11 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                 {runs.map((run) => {
                   const payrolls = run.payrolls ?? [];
                   const count = run._count?.payrolls ?? payrolls.length;
-                  const totalNet = payrolls.reduce((s, p) => s + Number(p.net_salary), 0);
                   return (
                     <TableRow key={run.id}>
                       <TableCell className="font-medium">{periodLabel(run)}</TableCell>
                       <TableCell className="text-right">{count}</TableCell>
-                      <TableCell className="text-right">{totalNet > 0 ? `PKR ${fmt(totalNet)}` : '—'}</TableCell>
+                      <TableCell className="text-right">{run.total_net != null ? `PKR ${fmt(run.total_net)}` : '—'}</TableCell>
                       <TableCell><RunStatusBadge status={run.status} /><IncompleteRunBadge run={run} /></TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(run.created_at).toLocaleDateString()}
