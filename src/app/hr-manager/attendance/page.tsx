@@ -57,6 +57,8 @@ import { fetchDepartments } from '@/store/slices/organizationSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { formatAttendanceUserRole, isEmployeeUserRole } from '@/lib/attendanceScope';
+import { formatClock, formatHours, matchesSearch } from '@/lib/attendanceCsvExport';
+import { useAttendanceExport } from '@/hooks/useAttendanceExport';
 import {
   Dialog,
   DialogContent,
@@ -149,14 +151,7 @@ export default function HRManagerAttendance() {
   }, [dispatch, attendanceQuery]);
 
   // Filter attendances by search term
-  const filteredAttendance = attendances.filter((record) => {
-    if (!searchTerm) return true;
-    const employee = record.employees?.users_employees_user_idTousers;
-    if (!employee) return false;
-    const name = `${employee.first_name} ${employee.last_name}`.toLowerCase();
-    const email = employee.email?.toLowerCase() || "";
-    return name.includes(searchTerm.toLowerCase()) || email.includes(searchTerm.toLowerCase());
-  });
+  const filteredAttendance = attendances.filter((record) => matchesSearch(record, searchTerm));
 
   // Calculate statistics
   const totalEmployees = attendances.length;
@@ -168,52 +163,18 @@ export default function HRManagerAttendance() {
     : "0";
 
   // Helper functions
-  const formatTime = (timeString: string | null) => {
-    if (!timeString) return "-";
-    return new Date(timeString).toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
-      minute: '2-digit',
-      hour12: true 
-    });
-  };
-
-  const calculateHours = (checkIn: string | null, checkOut: string | null) => {
-    if (!checkIn || !checkOut) return "0h 0m";
-    const checkInTime = new Date(checkIn);
-    const checkOutTime = new Date(checkOut);
-    const diffMs = checkOutTime.getTime() - checkInTime.getTime();
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-    return `${diffHours}h ${diffMinutes}m`;
-  };
-
   const getDeptName = (deptId: number | null | undefined) => {
     if (!deptId) return "N/A";
     return departments.find(d => d.id === deptId)?.name || `Dept #${deptId}`;
   };
 
-  const exportToCSV = () => {
-    const headers = ["Employee", "Account role", "Department", "Date", "Check In", "Check Out", "Hours", "Status", "Late Minutes"];
-    const rows = filteredAttendance.map(record => {
-      const employee = record.employees?.users_employees_user_idTousers;
-      const name = employee ? `${employee.first_name} ${employee.last_name}` : "Unknown";
-      const roleLabel = formatAttendanceUserRole(employee?.role);
-      const dept = getDeptName(record.employees?.department_id);
-      const date = new Date(record.date).toLocaleDateString(undefined, { timeZone: 'UTC' });
-      const ci = record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
-      const co = record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
-      const hours = calculateHours(record.check_in_time, record.check_out_time);
-      return [name, roleLabel, dept, date, ci, co, hours, record.status || "-", record.late_minutes ?? 0];
-    });
-    const csv = [headers, ...rows].map(row => row.map(v => `"${v}"`).join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `attendance_${dateFrom}_to_${dateTo}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const { pending: exporting, exportCsv } = useAttendanceExport({
+    query: attendanceQuery,
+    searchTerm,
+    filename: `attendance_${dateFrom}_to_${dateTo}.csv`,
+    departmentName: getDeptName,
+    includeLocation: false,
+  });
 
   const handleUpdateAttendance = async () => {
     if (!selectedAttendance || !updateReason) {
@@ -301,10 +262,11 @@ export default function HRManagerAttendance() {
           <Button
             variant="outline"
             className={cn(themeClasses.secondaryButton, 'rounded-xl border-white/40 bg-white/50 shadow-sm backdrop-blur-sm')}
-            onClick={exportToCSV}
+            onClick={exportCsv}
+            disabled={exporting}
           >
             <Download className="mr-2 h-4 w-4" />
-            Export CSV
+            {exporting ? "Exporting..." : "Export CSV"}
           </Button>
         </div>
       </div>
@@ -487,11 +449,11 @@ export default function HRManagerAttendance() {
                   <Button
                     variant="outline"
                     className={`w-full ${themeClasses.secondaryButton}`}
-                    onClick={exportToCSV}
-                    disabled={filteredAttendance.length === 0}
+                    onClick={exportCsv}
+                    disabled={exporting}
                   >
                     <Download className="w-4 h-4 mr-2" />
-                    Export Data
+                    {exporting ? "Exporting..." : "Export Data"}
                   </Button>
                   <Button
                     variant="outline"
@@ -692,7 +654,7 @@ export default function HRManagerAttendance() {
                       const initials = employee 
                         ? `${employee.first_name?.[0] || ''}${employee.last_name?.[0] || ''}`.toUpperCase()
                         : "??";
-                      const hours = calculateHours(record.check_in_time, record.check_out_time);
+                      const hours = formatHours(record.check_in_time, record.check_out_time);
                       const accountRole = employee?.role;
                       const canHrEdit = isEmployeeUserRole(accountRole);
                       
@@ -724,7 +686,7 @@ export default function HRManagerAttendance() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
+                              <span className="font-mono text-sm">{formatClock(record.check_in_time)}</span>
                               {record.late_minutes > 0 && (
                                 <Badge variant="destructive" className="text-xs">
                                   +{record.late_minutes}m
@@ -733,7 +695,7 @@ export default function HRManagerAttendance() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
+                            <span className="font-mono text-sm">{formatClock(record.check_out_time)}</span>
                           </TableCell>
                           <TableCell>
                             <span className="font-mono text-sm">{hours}</span>
@@ -834,16 +796,16 @@ export default function HRManagerAttendance() {
             <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
               <CardHeader>
                 <CardTitle>Export Filtered Data</CardTitle>
-                <CardDescription>Download currently loaded attendance records as CSV</CardDescription>
+                <CardDescription>Download all attendance records matching the filters as CSV</CardDescription>
               </CardHeader>
               <CardContent>
                 <Button
                   className={`w-full ${themeClasses.primaryButton}`}
-                  onClick={exportToCSV}
-                  disabled={filteredAttendance.length === 0}
+                  onClick={exportCsv}
+                  disabled={exporting}
                 >
                   <Download className="w-4 h-4 mr-2" />
-                  Export CSV ({filteredAttendance.length} rows)
+                  {exporting ? "Exporting..." : "Export CSV (all matching rows)"}
                 </Button>
               </CardContent>
             </Card>

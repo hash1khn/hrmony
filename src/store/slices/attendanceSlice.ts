@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { apiClient } from '@/lib/api';
+import { unwrapAttendanceResponse } from '@/lib/attendanceCsvExport';
 import {
   Attendance,
   MarkAttendanceDto,
@@ -61,16 +62,10 @@ export const fetchAttendances = createAsyncThunk(
   async (query?: AttendanceQueryDto) => {
     try {
       const response = await apiClient.getAttendances(query);
-      const payload = response?.data as
-        | { items?: Attendance[]; data?: Attendance[]; pagination?: AttendanceState['pagination'] }
-        | undefined;
+      const payload = unwrapAttendanceResponse(response);
       if (payload) {
-        const list =
-          (Array.isArray(payload.items) && payload.items) ||
-          (Array.isArray(payload.data) && payload.data) ||
-          [];
         return {
-          attendances: list,
+          attendances: payload.items,
           pagination: payload.pagination ?? {
             page: 1,
             limit: 10,
