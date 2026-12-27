@@ -62,7 +62,7 @@ export function OvertimeCell({ record, canDecide, onDecided }: Props) {
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <span className="font-mono text-sm">{`${Math.floor(minutes / 60)}h ${minutes % 60}m`}</span>
-        {status && <StatusBadge status={status} />}
+        <StatusBadge status={status} />
       </div>
       {status === "pending" && canDecide && (
         <div className="flex gap-1">

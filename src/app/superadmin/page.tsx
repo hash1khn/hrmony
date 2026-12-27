@@ -134,7 +134,7 @@ const SuperAdminDashboard = () => {
                     </Link>
                     <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
                       <span className="tabular-nums">{org._count?.users ?? 0} users</span>
-                      {org.status && <StatusBadge status={org.status} />}
+                      <StatusBadge status={org.status} />
                     </span>
                   </li>
                 ))}

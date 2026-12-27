@@ -13,7 +13,6 @@ import {
   Edit,
   MoreHorizontal,
   CalendarDays,
-
   Loader2,
   ChevronLeft,
   ChevronRight,
@@ -879,26 +878,12 @@ export default function HRManagerLeaveRequests() {
                           {/* Show approval chain for pending requests */}
                           {request.statusRaw === "pending" && (
                             <div className="flex gap-1 flex-wrap mt-0.5">
-                              <Badge
-                                variant="outline"
-                                className={`whitespace-nowrap text-[12px] px-1.5 py-0 ${
-                                  request.approvedByManager
-                                    ? "border-green-300 text-green-700 bg-green-50"
-                                    : "border-gray-300 text-gray-700"
-                                }`}
-                              >
-                                Manager: {request.approvedByManager ? "approved" : "pending"}
-                              </Badge>
-                              <Badge
-                                variant="outline"
-                                className={`whitespace-nowrap text-[12px] px-1.5 py-0 ${
-                                  request.approvedByHr
-                                    ? "border-green-300 text-green-700 bg-green-50"
-                                    : "border-gray-300 text-gray-700"
-                                }`}
-                              >
-                                HR: {request.approvedByHr ? "approved" : "pending"}
-                              </Badge>
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap text-[12px]">
+                                Manager: <StatusBadge status={request.approvedByManager ? "approved" : "pending"} />
+                              </span>
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap text-[12px]">
+                                HR: <StatusBadge status={request.approvedByHr ? "approved" : "pending"} />
+                              </span>
                             </div>
                           )}
                         </div>
