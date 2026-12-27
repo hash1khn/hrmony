@@ -23,6 +23,8 @@ import type {
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
+export type PayrollRecordsPeriod = Pick<PayrollQueryDto, 'period_start' | 'period_end'>;
+
 export interface PayrollState {
   payrolls: Payroll[];
   myPayrolls: Payroll[];
@@ -36,6 +38,8 @@ export interface PayrollState {
   selectedRunRequestId: string | null;
   selectedRunError: { runId: number; message: string } | null;
   pagination: PayrollPagination | null;
+  recordsPeriod: PayrollRecordsPeriod;
+  recordsRequestId: string | null;
   myPagination: PayrollPagination | null;
   isLoading: boolean;
   runsLoading: boolean;
@@ -66,6 +70,8 @@ const initialState: PayrollState = {
   selectedRunRequestId: null,
   selectedRunError: null,
   pagination: null,
+  recordsPeriod: {},
+  recordsRequestId: null,
   myPagination: null,
   isLoading: false,
   runsLoading: false,
@@ -87,7 +93,7 @@ function toPage<T>(data: { items?: T[]; pagination?: PayrollPagination } | T[] |
 
 const PAYROLL_RECORDS_PAGE_SIZE = 100;
 
-/** Without a page, reloads the one on screen. */
+/** Without a page, reloads the one on screen. Always keeps to the chosen pay period. */
 export const fetchPayrolls = createAsyncThunk(
   'payroll/fetchPayrolls',
   async (query: PayrollQueryDto | undefined, { getState, rejectWithValue }) => {
@@ -96,6 +102,7 @@ export const fetchPayrolls = createAsyncThunk(
       const response = await apiClient.getPayrolls({
         page: payroll.pagination?.page ?? 1,
         limit: PAYROLL_RECORDS_PAGE_SIZE,
+        ...payroll.recordsPeriod,
         ...query,
       });
       return toPage<Payroll>(response?.data);
@@ -407,6 +414,9 @@ const payrollSlice = createSlice({
     clearPayrollError(state) {
       state.error = null;
     },
+    setRecordsPeriod(state, action: PayloadAction<PayrollRecordsPeriod>) {
+      state.recordsPeriod = action.payload;
+    },
     setSelectedRun(state, action) {
       state.selectedRun = action.payload;
     },
@@ -430,16 +440,19 @@ const payrollSlice = createSlice({
   extraReducers: (builder) => {
     // ── Payrolls ─────────────────────────────────────────────────────────
     builder
-      .addCase(fetchPayrolls.pending, (state) => {
+      .addCase(fetchPayrolls.pending, (state, action) => {
+        state.recordsRequestId = action.meta.requestId;
         state.isLoading = true;
         state.error = null;
       })
       .addCase(fetchPayrolls.fulfilled, (state, action) => {
+        if (state.recordsRequestId !== action.meta.requestId) return;
         state.isLoading = false;
         state.payrolls = action.payload.items;
         state.pagination = action.payload.pagination;
       })
       .addCase(fetchPayrolls.rejected, (state, action) => {
+        if (state.recordsRequestId !== action.meta.requestId) return;
         state.isLoading = false;
         state.error = (action.payload as string) ?? 'Failed to fetch payrolls';
       })
@@ -602,5 +615,5 @@ const payrollSlice = createSlice({
   },
 });
 
-export const { clearPayrollError, setSelectedRun, setRunsQuery, resetRunsQuery, clearRunsList } = payrollSlice.actions;
+export const { clearPayrollError, setRecordsPeriod, setSelectedRun, setRunsQuery, resetRunsQuery, clearRunsList } = payrollSlice.actions;
 export default payrollSlice.reducer;

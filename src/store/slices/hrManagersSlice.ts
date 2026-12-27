@@ -83,9 +83,7 @@ export const fetchHRManagers = createAsyncThunk(
         apiParams.employment_status = statusMap[filters.status] || filters.status;
       }
 
-      console.log('Fetching HR managers with params:', apiParams);
       const response = await apiClient.searchEmployees(apiParams);
-      console.log('Search HR managers response:', response);
       
       if (response && response.data) {
         // Handle both paginated and non-paginated responses
@@ -191,9 +189,7 @@ export const createHRManager = createAsyncThunk(
         apiData.ismanager = hrManagerData.ismanager;
       }
 
-      console.log('Creating HR manager with data:', apiData);
       const response = await apiClient.createEmployee(apiData);
-      console.log('Create HR manager response:', response);
       
       if (response && response.data) {
         const transformedHRManager = transformHRManagerFromAPI(response.data);

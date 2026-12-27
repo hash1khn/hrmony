@@ -79,6 +79,7 @@ import { OvertimeCell, OVERTIME_STATUSES, OVERTIME_STATUS_LABELS } from '@/compo
 import { useViewerUserId } from '@/hooks/useViewerUserId';
 import { localDateString, localDateStringDaysAgo, toDateTimeLocalValue } from '@/lib/dateUtils';
 import { StatusBadge } from "@/components/StatusBadge";
+import { locationNote } from "@/lib/utils";
 
 export default function AdminAttendance() {
   const { toast } = useToast();
@@ -244,8 +245,7 @@ export default function AdminAttendance() {
       setUpdateShiftId("");
       setSelectedAttendance(null);
       toast({
-        title: "Success",
-        description: "Attendance record updated successfully",
+        title: "Attendance updated",
       });
     } catch (err) {
       toast({
@@ -592,7 +592,7 @@ export default function AdminAttendance() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-foreground/50" />
-                          <span className="text-sm">{record.notes || "—"}</span>
+                          <span className="text-sm">{locationNote(record.notes) ?? "—"}</span>
                         </div>
                       </TableCell>
                       <TableCell className="text-right">

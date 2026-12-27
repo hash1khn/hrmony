@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
 import { OVERTIME_ELIGIBLE_TYPES, type OvertimeEligibleType } from "@/types/payroll.types";
+import { FieldError, errorProps } from "@/components/ui/field-error";
 
 const DEFAULT_THRESHOLD_MINUTES = 30;
 const MAX_THRESHOLD_MINUTES = 720;
@@ -49,6 +50,7 @@ export function OvertimeSettingsCard() {
 
   const minutes = Number(threshold);
   const invalid = threshold.trim() === "" || !Number.isInteger(minutes) || minutes < 1 || minutes > MAX_THRESHOLD_MINUTES;
+  const minutesError = invalid && !loading ? `Enter a whole number from 1 to ${MAX_THRESHOLD_MINUTES}.` : null;
   const locked = loading || saving || loadFailed;
 
   const toggleType = (type: OvertimeEligibleType, on: boolean) =>
@@ -93,6 +95,7 @@ export function OvertimeSettingsCard() {
           <Label htmlFor="overtimeMinutes">Minimum overtime (minutes)</Label>
           <Input
             id="overtimeMinutes"
+            {...errorProps("overtimeMinutes-error", minutesError)}
             type="number"
             min={1}
             max={MAX_THRESHOLD_MINUTES}
@@ -100,7 +103,7 @@ export function OvertimeSettingsCard() {
             onChange={(e) => setThreshold(e.target.value)}
             disabled={locked}
           />
-          {invalid && !loading && <p className="text-sm text-red-600">Enter a whole number from 1 to {MAX_THRESHOLD_MINUTES}.</p>}
+          <FieldError id="overtimeMinutes-error" message={minutesError} />
         </div>
         <div className="flex items-center gap-3">
           <Switch id="overtimeApproval" className={SWITCH_CLASS} checked={requiresApproval} onCheckedChange={setRequiresApproval} disabled={locked} />

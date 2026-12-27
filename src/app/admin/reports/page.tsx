@@ -273,10 +273,10 @@ export default function Reports() {
               {employeesReport.loading ? <p className="text-sm text-muted-foreground">Loading employee report...</p> : employeesReport.error ? <p className="text-sm text-destructive">{employeesReport.error}</p> : (
                 <div className="space-y-6">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{totalEmployees}</p><p className="text-sm text-muted-foreground">Total employees</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(empSummary?.new_joiners_in_range)}</p><p className="text-sm text-muted-foreground">New joiners in range</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(empSummary?.employees_in_probation)}</p><p className="text-sm text-muted-foreground">On probation</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{deptDistribution.length}</p><p className="text-sm text-muted-foreground">Departments</p></div>
+                    <StatTile inset label="Total employees" value={totalEmployees} />
+                    <StatTile inset label="New joiners in range" value={num(empSummary?.new_joiners_in_range)} />
+                    <StatTile inset label="On probation" value={num(empSummary?.employees_in_probation)} />
+                    <StatTile inset label="Departments" value={deptDistribution.length} />
                   </div>
                   <div>
                     <h4 className="font-medium mb-3">By department</h4>
@@ -380,10 +380,10 @@ export default function Reports() {
             <CardContent>
               {leaveReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : leaveReport.error ? <p className="text-sm text-destructive">{leaveReport.error}</p> : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary?.total_leaves)}</p><p className="text-sm text-muted-foreground">Approved leaves</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary?.total_days)}</p><p className="text-sm text-muted-foreground">Leave days</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{employeesOnLeave}</p><p className="text-sm text-muted-foreground">Employees on leave</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{leaveTypeCount}</p><p className="text-sm text-muted-foreground">Leave types used</p></div>
+                  <StatTile inset label="Approved leaves" value={num(leaveSummary?.total_leaves)} />
+                  <StatTile inset label="Leave days" value={num(leaveSummary?.total_days)} />
+                  <StatTile inset label="Employees on leave" value={employeesOnLeave} />
+                  <StatTile inset label="Leave types used" value={leaveTypeCount} />
                 </div>
               )}
             </CardContent>
@@ -405,10 +405,10 @@ export default function Reports() {
               {payrollReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : payrollReport.error ? <p className="text-sm text-destructive">{payrollReport.error}</p> : (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_gross_salary)}</p><p className="text-sm text-muted-foreground">Gross salary</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_deductions)}</p><p className="text-sm text-muted-foreground">Deductions</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_tax_amount)}</p><p className="text-sm text-muted-foreground">Tax</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_net_salary)}</p><p className="text-sm text-muted-foreground">Net salary</p></div>
+                    <StatTile inset label="Gross salary" value={money(payrollSummary?.total_gross_salary)} />
+                    <StatTile inset label="Deductions" value={money(payrollSummary?.total_deductions)} />
+                    <StatTile inset label="Tax" value={money(payrollSummary?.total_tax_amount)} />
+                    <StatTile inset label="Net salary" value={money(payrollSummary?.total_net_salary)} />
                   </div>
                   {payrollSummary && (
                     <div className="space-y-2">
@@ -436,10 +436,10 @@ export default function Reports() {
             <CardContent>
               {recruitmentReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : recruitmentReport.error ? <p className="text-sm text-destructive">{recruitmentReport.error}</p> : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{totalJobs}</p><p className="text-sm text-muted-foreground">Jobs</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary?.applications_received_in_range)}</p><p className="text-sm text-muted-foreground">Applications</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary?.conversion.shortlisted)}</p><p className="text-sm text-muted-foreground">Shortlisted or further</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary?.interviews_scheduled_in_range)}</p><p className="text-sm text-muted-foreground">Interviews scheduled</p></div>
+                  <StatTile inset label="Jobs" value={totalJobs} />
+                  <StatTile inset label="Applications" value={num(recruitSummary?.applications_received_in_range)} />
+                  <StatTile inset label="Shortlisted or further" value={num(recruitSummary?.conversion.shortlisted)} />
+                  <StatTile inset label="Interviews scheduled" value={num(recruitSummary?.interviews_scheduled_in_range)} />
                 </div>
               )}
             </CardContent>
@@ -457,9 +457,9 @@ export default function Reports() {
               <CardContent>
                 {tickets.length === 0 ? <p className="text-muted-foreground text-sm py-4 text-center">No ticket data available.</p> : (
                   <div className="grid grid-cols-1 gap-4 mb-6 sm:grid-cols-3">
-                    <div className="p-4 bg-muted/20 rounded-lg text-center"><p className="text-2xl font-bold">{ticketTotal}</p><p className="text-sm text-foreground/70">Total Tickets</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg text-center"><p className="text-2xl font-bold text-chart-2">{resolvedTickets}</p><p className="text-sm text-foreground/70">Resolved</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg text-center"><p className="text-2xl font-bold text-primary">{pendingTickets}</p><p className="text-sm text-foreground/70">Open</p></div>
+                    <StatTile inset label="Total Tickets" value={ticketTotal} />
+                    <StatTile inset label="Resolved" value={resolvedTickets} />
+                    <StatTile inset label="Open" value={pendingTickets} />
                   </div>
                 )}
               </CardContent>

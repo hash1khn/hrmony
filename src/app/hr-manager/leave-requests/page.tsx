@@ -661,13 +661,13 @@ export default function HRManagerLeaveRequests() {
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
                     <Input aria-label="Search employees or requests"
                       placeholder="Search employees or requests..."
-                      className="bg-card pl-10 shadow-sm placeholder:text-foreground/50 focus-visible:ring-primary/25"
+                      className="bg-card pl-10 shadow-sm placeholder:text-muted-foreground focus-visible:ring-primary/25"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
                   <select aria-label="Filter by department"
-                    className="min-w-[150px] rounded-xl border bg-card px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60"
+                    className="min-w-[150px] rounded-xl border bg-card px-3 py-2 text-base md:text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60"
                     value={selectedDepartment}
                     onChange={(e) => setSelectedDepartment(e.target.value)}
                     disabled={departmentsLoading}
@@ -680,7 +680,7 @@ export default function HRManagerLeaveRequests() {
                     ))}
                   </select>
                   <select aria-label="Filter by status"
-                    className="min-w-[120px] rounded-xl border bg-card px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25"
+                    className="min-w-[120px] rounded-xl border bg-card px-3 py-2 text-base md:text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25"
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
                   >
@@ -689,7 +689,7 @@ export default function HRManagerLeaveRequests() {
                     ))}
                   </select>
                   <select aria-label="Filter by leave type"
-                    className="min-w-[150px] rounded-xl border bg-card px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60"
+                    className="min-w-[150px] rounded-xl border bg-card px-3 py-2 text-base md:text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60"
                     value={selectedType}
                     onChange={(e) => setSelectedType(e.target.value)}
                     disabled={leaveTypesLoading}
@@ -1203,7 +1203,7 @@ export default function HRManagerLeaveRequests() {
                               <TableCell className="font-mono text-sm">{sd} → {ed}</TableCell>
                               <TableCell>{days}</TableCell>
                               <TableCell>
-                                <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">{st}</Badge>
+                                <StatusBadge status={st} />
                               </TableCell>
                             </TableRow>
                           );

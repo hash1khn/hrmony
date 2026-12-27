@@ -16,6 +16,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { createLeavePolicy, updateLeavePolicy } from '@/store/slices/leaveSlice';
 import { isWholeNumber } from '@/lib/utils';
 import { CreateLeavePolicyDto, LeavePolicy as ApiLeavePolicy } from '@/types/leave.types';
+import { FieldError, errorProps } from "@/components/ui/field-error";
 
 interface LeavePolicy {
   id: number;
@@ -165,7 +166,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
           throw new Error(updated.error.message || 'Failed to update leave policy');
         }
         toast({
-          title: "Policy Updated Successfully",
+          title: "Policy updated",
           description: `${selectedLeaveType.name} policy has been updated.`,
         });
         handleClose();
@@ -193,7 +194,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
       await onAddPolicy(policyForFrontend);
       
       toast({
-        title: "Policy Added Successfully",
+        title: "Policy added",
         description: `${policyForFrontend.name} policy has been created with ${policyForFrontend.days} days allocation.`,
       });
 
@@ -282,7 +283,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
               onValueChange={handleLeaveTypeChange}
               disabled={leaveTypesLoading}
             >
-              <SelectTrigger id="leave-type" className={errors.leaveTypeId ? 'border-red-500' : ''}>
+              <SelectTrigger id="leave-type" {...errorProps("leave-type-error", errors.leaveTypeId)} className={errors.leaveTypeId ? 'border-red-500' : ''}>
                 <SelectValue placeholder={leaveTypesLoading ? "Loading leave types..." : "Select leave type"}>
                   {selectedLeaveType && (
                     <span>{selectedLeaveType.name}</span>
@@ -308,7 +309,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                 )}
               </SelectContent>
             </Select>
-            {errors.leaveTypeId && <p className="text-sm text-red-500">{errors.leaveTypeId}</p>}
+            <FieldError id="leave-type-error" message={errors.leaveTypeId} />
             {leaveTypes.length === 0 && !leaveTypesLoading && (
               <p className="text-sm text-muted-foreground">
                 No leave types found. Please create a leave type first.
@@ -321,7 +322,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
             <div className="space-y-2">
               <Label htmlFor="policy-days">Days Per Year{isEdit ? '' : ' *'}</Label>
               <Input
-                id="policy-days"
+                id="policy-days" {...errorProps("policy-days-error", errors.days)}
                 type="number"
                 min="1"
                 max="365"
@@ -331,14 +332,14 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                 disabled={isEdit}
                 className={errors.days ? 'border-red-500' : ''}
               />
-              {errors.days && <p className="text-sm text-red-500">{errors.days}</p>}
+              <FieldError id="policy-days-error" message={errors.days} />
               {isEdit && <p className="text-xs text-muted-foreground">Set on the leave type</p>}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="policy-carryover">Carry Over Days</Label>
               <Input
-                id="policy-carryover"
+                id="policy-carryover" {...errorProps("policy-carryover-error", errors.carryOver)}
                 type="number"
                 min="0"
                 placeholder="5"
@@ -346,7 +347,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                 onChange={(e) => handleNumberChange('carryOver', e)}
                 className={errors.carryOver ? 'border-red-500' : ''}
               />
-              {errors.carryOver && <p className="text-sm text-red-500">{errors.carryOver}</p>}
+              <FieldError id="policy-carryover-error" message={errors.carryOver} />
             </div>
           </div>
 
@@ -473,7 +474,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                         <div className="space-y-2">
                           <Label htmlFor="sandwich-min-days">Minimum Days Threshold (Optional)</Label>
                           <Input
-                            id="sandwich-min-days"
+                            id="sandwich-min-days" {...errorProps("sandwich-min-days-error", errors.sandwichMinDays)}
                             type="number"
                             min="0"
                             placeholder="2"
@@ -481,9 +482,7 @@ export default function AddPolicyModal({ isOpen, onClose, onAddPolicy, existingP
                             onChange={(e) => handleNumberChange('sandwichMinDays', e)}
                             className={errors.sandwichMinDays ? 'border-red-500' : ''}
                           />
-                          {errors.sandwichMinDays && (
-                            <p className="text-sm text-red-500">{errors.sandwichMinDays}</p>
-                          )}
+                          <FieldError id="sandwich-min-days-error" message={errors.sandwichMinDays} />
                           <p className="text-xs text-muted-foreground">
                             Sandwich leave applies only if the leave request exceeds this number of days
                           </p>

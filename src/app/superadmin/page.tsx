@@ -10,6 +10,7 @@ import WelcomeBanner from "@/components/WelcomeBanner";
 import { apiClient } from "@/lib/api";
 import type { Organization, OrganizationStatus } from "@/types/organization.types";
 import type { Plan } from "@/types/plan.types";
+import { StatTile } from "@/components/StatTile";
 
 type Counts = Record<"total" | OrganizationStatus, number>;
 
@@ -45,25 +46,6 @@ async function loadDashboard(): Promise<DashboardData> {
     recent: all.data?.items ?? [],
     plans: plansRes.data?.items ?? [],
   };
-}
-
-function Stat({ label, value, href }: { label: string; value: React.ReactNode; href?: string }) {
-  const body = (
-    <>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-    </>
-  );
-  return href ? (
-    <Link
-      href={href}
-      className="rounded-lg border bg-card p-4 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {body}
-    </Link>
-  ) : (
-    <div className="rounded-lg border bg-card p-4">{body}</div>
-  );
 }
 
 const SuperAdminDashboard = () => {
@@ -115,11 +97,11 @@ const SuperAdminDashboard = () => {
           Platform
         </h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-busy={loading}>
-          <Stat label="Organizations" value={data?.counts.total ?? placeholder} href="/superadmin/organizations" />
+          <StatTile label="Organizations" value={data?.counts.total ?? placeholder} href="/superadmin/organizations" />
           {STATUSES.map((status) => (
-            <Stat key={status} label={STATUS_LABEL[status]} value={data?.counts[status] ?? placeholder} />
+            <StatTile key={status} label={STATUS_LABEL[status]} value={data?.counts[status] ?? placeholder} />
           ))}
-          <Stat label="Subscribers" value={subscribers ?? placeholder} href="/superadmin/plans" />
+          <StatTile label="Subscribers" value={subscribers ?? placeholder} href="/superadmin/plans" />
         </div>
       </section>
 

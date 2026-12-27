@@ -18,6 +18,7 @@ import {
   type StatusAction,
 } from "@/lib/organization-status";
 import type { OrganizationDetails, OrganizationStatusChange } from "@/types/organization.types";
+import { StatTile } from "@/components/StatTile";
 
 const changedBy = (by: OrganizationStatusChange["changed_by"]) => {
   if (!by) return "Unknown";
@@ -108,23 +109,9 @@ export default function SuperAdminOrganizationDetailPage() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {counts.map(([key, label, value]) => (
-          <Card key={key}>
-            <CardContent className="pt-6">
-              <div className="text-sm text-muted-foreground">{label}</div>
-              <div className="text-2xl font-semibold" data-testid={`count-${key}`}>
-                {value}
-              </div>
-            </CardContent>
-          </Card>
+          <StatTile key={key} label={label} value={<span data-testid={`count-${key}`}>{value}</span>} />
         ))}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-sm text-muted-foreground">Plan</div>
-            <div className="text-2xl font-semibold" data-testid="detail-plan">
-              {details.plan?.name ?? "No plan"}
-            </div>
-          </CardContent>
-        </Card>
+        <StatTile label="Plan" value={<span data-testid="detail-plan">{details.plan?.name ?? "No plan"}</span>} />
       </div>
 
       <OrganizationProfileCard organization={details} onSaved={load} />

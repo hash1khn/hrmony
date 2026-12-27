@@ -281,7 +281,7 @@ export default function EmployeeManagement({
         // If no password, show success toast
         toast({
           title: "Employee Created",
-          description: "Employee has been added successfully.",
+          description: "Employee has been added.",
         });
       }
       
@@ -322,7 +322,7 @@ export default function EmployeeManagement({
         await dispatch(deleteEmployee(id)).unwrap();
         toast({
           title: "Employee Deleted",
-          description: "Employee has been deleted successfully.",
+          description: "Employee has been deleted.",
         });
         void loadStats();
         dispatch(fetchEmployees({
@@ -718,7 +718,7 @@ export default function EmployeeManagement({
                 <Label htmlFor="firstName">First Name *</Label>
                 <Input 
                   id="firstName" 
-                  placeholder="John" 
+                  placeholder="Ayesha" 
                   value={newEmployee.first_name}
                   onChange={(e) => setNewEmployee({...newEmployee, first_name: e.target.value})}
                 />
@@ -727,7 +727,7 @@ export default function EmployeeManagement({
                 <Label htmlFor="lastName">Last Name *</Label>
                 <Input 
                   id="lastName" 
-                  placeholder="Doe" 
+                  placeholder="Khan" 
                   value={newEmployee.last_name}
                   onChange={(e) => setNewEmployee({...newEmployee, last_name: e.target.value})}
                 />
@@ -919,7 +919,7 @@ export default function EmployeeManagement({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlus className="w-5 h-5" />
-              Employee Created Successfully
+              Employee created
             </DialogTitle>
             <DialogDescription>
               Please share these credentials with the employee. They will need to change their password on first login.
@@ -1001,7 +1001,7 @@ export default function EmployeeManagement({
                 setCreatedEmployeeCredentials(null);
                 toast({
                   title: "Employee Created",
-                  description: "Employee has been added successfully. Credentials have been displayed.",
+                  description: "Employee has been added. Credentials have been displayed.",
                 });
               }}
             >

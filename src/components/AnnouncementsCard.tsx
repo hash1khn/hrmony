@@ -202,7 +202,7 @@ function AnnouncementModal({ open, onClose, editing }: AnnouncementModalProps) {
         });
         return;
       }
-      toast({ title: "Success", description: "Announcement updated." });
+      toast({ title: "Announcement updated" });
     } else {
       // Issue 5: omit expires_at entirely when empty on create
       const dto = {
@@ -222,7 +222,7 @@ function AnnouncementModal({ open, onClose, editing }: AnnouncementModalProps) {
         });
         return;
       }
-      toast({ title: "Success", description: "Announcement created." });
+      toast({ title: "Announcement created" });
     }
     onClose();
   };
@@ -574,7 +574,7 @@ export default function AnnouncementsSection() {
         variant: "destructive",
       });
     } else {
-      toast({ title: "Success", description: "Announcement deleted." });
+      toast({ title: "Announcement deleted" });
     }
   };
 

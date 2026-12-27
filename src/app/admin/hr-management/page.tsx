@@ -212,10 +212,7 @@ export default function HRManagement() {
         hrManagerData.salary = parseFloat(newHRManager.salary);
       }
 
-      console.log('Creating HR manager with:', JSON.stringify(hrManagerData, null, 2));
       const result: any = await dispatch(createHRManager(hrManagerData)).unwrap();
-
-      console.log('HR Manager created successfully:', result);
 
       // Store credentials if temporary password is provided
       if (result.temporaryPassword) {
@@ -229,7 +226,7 @@ export default function HRManagement() {
         // If no password, show success toast
         toast({
           title: "HR Manager Created",
-          description: `${newHRManager.first_name} ${newHRManager.last_name} has been added as an HR Manager successfully.`,
+          description: `${newHRManager.first_name} ${newHRManager.last_name} has been added as an HR Manager.`,
         });
       }
 
@@ -483,7 +480,7 @@ export default function HRManagement() {
                                       await dispatch(deleteHRManager(manager.id)).unwrap();
                                       toast({
                                         title: "HR Manager Deleted",
-                                        description: `${manager.name} has been deleted successfully.`,
+                                        description: `${manager.name} has been deleted.`,
                                       });
                                       dispatch(fetchHRManagers({ page: hrManagersPage, pageSize: hrManagersPageSize }));
                                     } catch (error: any) {
@@ -764,7 +761,7 @@ export default function HRManagement() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldPlus className="w-5 h-5" />
-              HR Manager Created Successfully
+              HR manager created
             </DialogTitle>
             <DialogDescription>
               Please share these credentials with the HR Manager. They will need to change their password on first login.
@@ -846,7 +843,7 @@ export default function HRManagement() {
                 setCreatedHRManagerCredentials(null);
                 toast({
                   title: "HR Manager Created",
-                  description: "HR Manager has been added successfully. Credentials have been displayed.",
+                  description: "HR Manager has been added. Credentials have been displayed.",
                 });
               }}
             >

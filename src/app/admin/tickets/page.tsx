@@ -270,7 +270,7 @@ export default function AdminTickets() {
       toast({ title: "Error", description: result.error.message || "Failed to update ticket status.", variant: "destructive" });
       return false;
     }
-    toast({ title: "Success", description: `Ticket moved to ${STATUS_LABELS[status]}.` });
+    toast({ title: `Ticket moved to ${STATUS_LABELS[status]}` });
     refetchBoth();
     return true;
   };
@@ -593,7 +593,7 @@ export default function AdminTickets() {
                 onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })}
                 maxLength={255}
               />
-              <p className="text-xs text-foreground/50">{createForm.title.length}/255 characters</p>
+              <p className="text-xs text-muted-foreground">{createForm.title.length}/255 characters</p>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -675,7 +675,7 @@ export default function AdminTickets() {
                     <div>
                       <p className="text-sm text-foreground/70 font-medium">Assigned To</p>
                       <p className="font-medium">{selectedTicket.assigned_user.name}</p>
-                      <p className="text-sm text-foreground/50">{selectedTicket.assigned_user.email}</p>
+                      <p className="text-sm text-muted-foreground">{selectedTicket.assigned_user.email}</p>
                     </div>
                   )}
                 </div>
@@ -690,7 +690,7 @@ export default function AdminTickets() {
                     <p className="text-sm text-foreground/70 font-medium">Resolution</p>
                     <p className="mt-1 whitespace-pre-wrap">{selectedTicket.resolution}</p>
                     {selectedTicket.resolved_at && (
-                      <p className="text-xs text-foreground/50 mt-2">Resolved on {formatDate(selectedTicket.resolved_at)}</p>
+                      <p className="text-xs text-muted-foreground mt-2">Resolved on {formatDate(selectedTicket.resolved_at)}</p>
                     )}
                   </div>
                 )}
@@ -748,7 +748,7 @@ export default function AdminTickets() {
                 onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
                 maxLength={255}
               />
-              <p className="text-xs text-foreground/50">{editForm.title?.length || 0}/255 characters</p>
+              <p className="text-xs text-muted-foreground">{editForm.title?.length || 0}/255 characters</p>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -821,7 +821,7 @@ export default function AdminTickets() {
                   )}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-foreground/50">Select a staff member to assign this ticket to</p>
+              <p className="text-xs text-muted-foreground">Select a staff member to assign this ticket to</p>
             </div>
           </div>
           <DialogFooter>

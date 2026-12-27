@@ -72,6 +72,7 @@ import { StatTile } from "@/components/StatTile";
 import { cn } from '@/lib/utils';
 import { localDateString, localDateStringDaysAgo, toDateTimeLocalValue } from '@/lib/dateUtils';
 import { StatusBadge } from "@/components/StatusBadge";
+import { locationNote } from "@/lib/utils";
 
 export default function HRManagerAttendance() {
   const { toast } = useToast();
@@ -213,8 +214,7 @@ export default function HRManagerAttendance() {
       setUpdateShiftId("");
       setSelectedAttendance(null);
       toast({
-        title: "Success",
-        description: "Attendance record updated successfully",
+        title: "Attendance updated",
       });
     } catch (err) {
       toast({
@@ -415,7 +415,7 @@ export default function HRManagerAttendance() {
                   <div className="space-y-1.5">
                     <Label htmlFor="attendance-department" className="text-sm">Department</Label>
                     <select id="attendance-department"
-                      className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                      className="w-full h-10 px-3 py-2 text-base md:text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
                       value={selectedDepartment || ""}
                       onChange={(e) => { setSelectedDepartment(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
                     >
@@ -429,7 +429,7 @@ export default function HRManagerAttendance() {
                   <div className="space-y-1.5">
                     <Label htmlFor="attendance-status" className="text-sm">Status</Label>
                     <select id="attendance-status"
-                      className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                      className="w-full h-10 px-3 py-2 text-base md:text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
                       value={selectedStatus || ""}
                       onChange={(e) => { setSelectedStatus(e.target.value ? e.target.value as AttendanceStatus : undefined); setCurrentPage(1); }}
                     >
@@ -443,7 +443,7 @@ export default function HRManagerAttendance() {
                   <div className="space-y-1.5">
                     <Label htmlFor="attendance-shift" className="text-sm">Shift</Label>
                     <select id="attendance-shift"
-                      className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                      className="w-full h-10 px-3 py-2 text-base md:text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
                       value={selectedShiftId || ""}
                       onChange={(e) => { setSelectedShiftId(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
                     >
@@ -479,7 +479,7 @@ export default function HRManagerAttendance() {
                   <div className="space-y-1.5 flex-1 w-full max-w-md">
                     <Label htmlFor="attendance-filter-specific-employee" className="text-sm">Filter Specific Employee</Label>
                     <select id="attendance-filter-specific-employee"
-                      className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                      className="w-full h-10 px-3 py-2 text-base md:text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
                       value={selectedEmployeeId ?? ""}
                       onChange={(e) => {
                         const v = e.target.value;
@@ -617,7 +617,7 @@ export default function HRManagerAttendance() {
                           <TableCell>
                             <div className="flex items-center gap-1">
                               <MapPin className="w-3 h-3 text-foreground/50" />
-                              <span className="text-sm">{record.notes || "—"}</span>
+                              <span className="text-sm">{locationNote(record.notes) ?? "—"}</span>
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
@@ -774,7 +774,7 @@ export default function HRManagerAttendance() {
               <Label htmlFor="shiftUpdate" >Shift</Label>
               <select
                 id="shiftUpdate"
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-base md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={updateShiftId}
                 onChange={(e) => setUpdateShiftId(e.target.value)}
               >

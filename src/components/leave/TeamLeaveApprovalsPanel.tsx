@@ -267,7 +267,7 @@ export function TeamLeaveApprovalsPanel() {
               />
             </div>
             <select aria-label="Filter by status"
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm min-w-[140px]"
+              className="rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm min-w-[140px]"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
             >

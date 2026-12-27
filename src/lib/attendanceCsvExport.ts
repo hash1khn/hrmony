@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api";
 import { formatAttendanceUserRole } from "@/lib/attendanceScope";
 import type { Attendance, AttendanceQueryDto } from "@/types/attendance.types";
+import { locationNote } from "./utils";
 
 export const ATTENDANCE_EXPORT_PAGE_SIZE = 500;
 export const ATTENDANCE_EXPORT_MAX_ROWS = 20000;
@@ -112,7 +113,7 @@ export function attendanceCsv(
       record.status || "-",
       String(record.late_minutes ?? 0),
     ];
-    if (options.includeLocation) cells.push(record.notes || "Office");
+    if (options.includeLocation) cells.push(locationNote(record.notes) ?? "");
     return cells.map(csvCell).join(",");
   });
   return [headers.map(csvCell).join(","), ...lines].join("\n");

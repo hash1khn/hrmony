@@ -195,12 +195,12 @@ describe("attendanceCsv", () => {
     expect(lines[1].endsWith(',"0"')).toBe(true);
   });
 
-  it("includes a Location column with Office as the fallback when asked (AC-008)", () => {
+  it("includes a Location column that is blank when none was recorded, when asked (AC-008)", () => {
     const lines = attendanceCsv([makeRow(1)], opts).split("\n");
     expect(lines[0]).toBe(
       '"Employee","Account role","Department","Date","Check In","Check Out","Hours","Status","Late Minutes","Location"',
     );
-    expect(lines[1].endsWith(',"Office"')).toBe(true);
+    expect(lines[1].endsWith(',""')).toBe(true);
   });
 
   it("has no Location header or cell when includeLocation is false (AC-008)", () => {

@@ -295,7 +295,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
                     <Input aria-label="Search leave requests"
                       placeholder="Search…"
-                      className="bg-card pl-10 shadow-sm placeholder:text-foreground/50 focus-visible:ring-primary/25"
+                      className="bg-card pl-10 shadow-sm placeholder:text-muted-foreground focus-visible:ring-primary/25"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />

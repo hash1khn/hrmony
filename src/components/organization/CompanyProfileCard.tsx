@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchOrganization, updateOrganization } from '@/store/slices/organizationSlice';
 import { Organization, UpdateOrganizationDto } from '@/types/organization.types';
+import { FieldError } from "@/components/ui/field-error";
 
 const LEAVE_MESSAGE = 'You have unsaved changes to the company profile. Leave without saving?';
 
@@ -143,13 +144,13 @@ export function CompanyProfileCard() {
                 <Label htmlFor="company-name">Company Name</Label>
                 <Input
                   id="company-name"
+                  aria-invalid={nameInvalid || undefined}
+                  aria-describedby={nameInvalid ? "company-name-error" : undefined}
                   value={profile.name}
                   onChange={(e) => setProfile({ ...profile, name: e.target.value })}
                   disabled={saving}
                 />
-                {nameInvalid && (
-                  <p className="text-sm text-destructive">Company name must be at least 2 characters.</p>
-                )}
+                <FieldError id="company-name-error" message={nameInvalid ? "Company name must be at least 2 characters." : null} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="company-email">Email</Label>

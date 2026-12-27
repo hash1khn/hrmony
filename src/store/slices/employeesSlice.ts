@@ -217,9 +217,7 @@ export const fetchEmployees = createAsyncThunk(
         }
       }
 
-      console.log('Fetching employees with params:', apiParams);
       const response = await apiClient.searchEmployees(apiParams);
-      console.log('Search employees response:', response);
       
       if (response && response.data) {
         // Handle both paginated and non-paginated responses
@@ -401,7 +399,7 @@ export const bulkImportEmployees = createAsyncThunk(
 
     const message =
       failed === 0
-        ? `Successfully imported ${created} employee(s).`
+        ? `Imported ${created} employee(s).`
         : `Imported ${created} employee(s); ${failed} row(s) failed.`;
 
     if (created === 0 && failed > 0) {

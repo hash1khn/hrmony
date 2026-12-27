@@ -343,7 +343,7 @@ export default function EmployeeDetailPage() {
       
       toast({
         title: "Employee Deleted",
-        description: "Employee has been deleted successfully.",
+        description: "Employee has been deleted.",
       });
       
       // Navigate back to employee list

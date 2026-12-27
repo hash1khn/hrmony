@@ -24,6 +24,7 @@ import {
   type TaxSlab,
   type UpdateTaxSlabDto,
 } from "@/store/slices/organizationSlice";
+import { FieldError, errorProps } from "@/components/ui/field-error";
 
 interface TaxSlabFormDialogProps {
   open: boolean;
@@ -148,32 +149,32 @@ export default function TaxSlabFormDialog({ open, editing, table, existingTables
           {newTable && (
             <div className="space-y-2">
               <Label htmlFor="start-month">First month *</Label>
-              <Input id="start-month" type="month" placeholder="YYYY-MM" value={startMonth} onChange={edit("month", setStartMonth)} required />
-              {errors.month && <p className="text-xs text-destructive">{errors.month}</p>}
+              <Input id="start-month" {...errorProps("start-month-error", errors.month)} type="month" placeholder="YYYY-MM" value={startMonth} onChange={edit("month", setStartMonth)} required />
+              <FieldError id="start-month-error" message={errors.month} />
             </div>
           )}
           <div className="space-y-2">
             <Label htmlFor="min-income">Min Income (PKR) *</Label>
-            <Input id="min-income" type="number" min={0} step="0.01" placeholder="e.g. 600000" value={minIncome} onChange={edit("min", setMinIncome)} required />
-            {errors.min && <p className="text-xs text-destructive">{errors.min}</p>}
+            <Input id="min-income" {...errorProps("min-income-error", errors.min)} type="number" min={0} step="0.01" placeholder="e.g. 600000" value={minIncome} onChange={edit("min", setMinIncome)} required />
+            <FieldError id="min-income-error" message={errors.min} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="max-income">Max Income (PKR)</Label>
-            <Input id="max-income" type="number" min={0} step="0.01" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={edit("max", setMaxIncome)} />
-            {errors.max && <p className="text-xs text-destructive">{errors.max}</p>}
+            <Input id="max-income" {...errorProps("max-income-error", errors.max)} type="number" min={0} step="0.01" placeholder="Leave blank = no upper limit" value={maxIncome} onChange={edit("max", setMaxIncome)} />
+            <FieldError id="max-income-error" message={errors.max} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="fixed-amount">Fixed Amount (PKR)</Label>
-            <Input id="fixed-amount" type="number" min={0} max={MAX_FIXED} step="0.01" placeholder={editing ? "Blank = keep current" : "Blank = carry on from the slab below"} value={fixedAmount} onChange={edit("fixed", setFixedAmount)} />
-            {errors.fixed && <p className="text-xs text-destructive">{errors.fixed}</p>}
+            <Input id="fixed-amount" {...errorProps("fixed-amount-error", errors.fixed)} type="number" min={0} max={MAX_FIXED} step="0.01" placeholder={editing ? "Blank = keep current" : "Blank = carry on from the slab below"} value={fixedAmount} onChange={edit("fixed", setFixedAmount)} />
+            <FieldError id="fixed-amount-error" message={errors.fixed} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="tax-rate">Tax Rate (%) *</Label>
             <div className="relative">
-              <Input id="tax-rate" type="number" min={0} max={100} step="0.01" placeholder="e.g. 5" value={taxRate} onChange={edit("rate", setTaxRate)} className="pr-8" required />
+              <Input id="tax-rate" {...errorProps("tax-rate-error", errors.rate)} type="number" min={0} max={100} step="0.01" placeholder="e.g. 5" value={taxRate} onChange={edit("rate", setTaxRate)} className="pr-8" required />
               <Percent className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             </div>
-            {errors.rate && <p className="text-xs text-destructive">{errors.rate}</p>}
+            <FieldError id="tax-rate-error" message={errors.rate} />
           </div>
           <p className="text-xs text-muted-foreground">Annual tax = fixed amount + tax rate on income above Min Income. Start each slab at the previous slab&apos;s Max Income. When adding a slab, leave Fixed Amount blank to carry on from the slab below.</p>
           <DialogFooter className="pt-2">

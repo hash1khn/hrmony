@@ -14,6 +14,7 @@ import { toErrorMessage } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { deleteTaxSlab, fetchTaxSlabs, type TaxSlab, type TaxSlabTemplate } from "@/store/slices/organizationSlice";
 import TaxSlabFormDialog from "./TaxSlabFormDialog";
+import { formatPKR } from "@/lib/format-pkr";
 
 function Warning({ children }: { children: React.ReactNode }) {
   return (
@@ -151,7 +152,7 @@ export function TaxSlabsCard() {
               )}
               {fixedAmountJumps(table.slabs).map((jump) => (
                 <Warning key={jump.id}>
-                  The slab from PKR {jump.min.toLocaleString()} has a fixed amount of PKR {jump.fixed.toLocaleString()}, but the slab below reaches PKR {jump.expected.toLocaleString()} there. Update its fixed amount so tax does not jump at this boundary.
+                  The slab from {formatPKR(jump.min)} has a fixed amount of {formatPKR(jump.fixed)}, but the slab below reaches {formatPKR(jump.expected)} there. Update its fixed amount so tax does not jump at this boundary.
                 </Warning>
               ))}
               <Table>
@@ -175,7 +176,7 @@ export function TaxSlabsCard() {
                             ? Number(slab.max_income).toLocaleString()
                             : <span className="text-muted-foreground italic">No limit</span>}
                         </TableCell>
-                        <TableCell>{Number(slab.fixed_amount ?? 0).toLocaleString()}</TableCell>
+                        <TableCell>{formatPKR(slab.fixed_amount ?? 0)}</TableCell>
                         <TableCell>{Number(slab.tax_rate)}%</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">

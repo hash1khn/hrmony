@@ -507,17 +507,17 @@ export default function HRManagerReports() {
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("payroll")}><Download className="w-4 h-4 mr-2" />Export payroll</Button></div>
           {reportError("payroll") && <p className="text-sm text-destructive">{reportError("payroll")}</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Gross Salary</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_gross_salary)}</p></CardContent></Card>
-            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Deductions</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_deductions)}</p></CardContent></Card>
-            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Tax</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_tax_amount)}</p></CardContent></Card>
-            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Net Salary</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_net_salary)}</p></CardContent></Card>
+            <StatTile label="Gross Salary" value={money(payroll?.total_gross_salary)} />
+            <StatTile label="Deductions" value={money(payroll?.total_deductions)} />
+            <StatTile label="Tax" value={money(payroll?.total_tax_amount)} />
+            <StatTile label="Net Salary" value={money(payroll?.total_net_salary)} />
           </div>
           <Card>
             <CardHeader><CardTitle className="text-lg">Payroll status counts</CardTitle><CardDescription>Payrolls for pay periods in the selected range</CardDescription></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 bg-muted/20 rounded-lg"><p className="text-xl font-bold">{num(payrollByStatus.pending)}</p><p className="text-sm text-muted-foreground">Pending</p></div>
-              <div className="p-4 bg-muted/20 rounded-lg"><p className="text-xl font-bold">{num(payrollByStatus.processed)}</p><p className="text-sm text-muted-foreground">Processed</p></div>
-              <div className="p-4 bg-muted/20 rounded-lg"><p className="text-xl font-bold">{num(payrollByStatus.paid)}</p><p className="text-sm text-muted-foreground">Paid</p></div>
+              <StatTile inset label="Pending" value={num(payrollByStatus.pending)} />
+              <StatTile inset label="Processed" value={num(payrollByStatus.processed)} />
+              <StatTile inset label="Paid" value={num(payrollByStatus.paid)} />
             </CardContent>
           </Card>
           {!reportError("payroll") && (
@@ -532,17 +532,17 @@ export default function HRManagerReports() {
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("recruitment")}><Download className="w-4 h-4 mr-2" />Export recruitment</Button></div>
           {reportError("recruitment") && <p className="text-sm text-destructive">{reportError("recruitment")}</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Jobs</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{totalJobs}</p><p className="text-xs text-muted-foreground">Open: {num(jobsByStatus.open)} / Closed: {num(jobsByStatus.closed)} / Filled: {num(jobsByStatus.filled)}</p></CardContent></Card>
-            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Applications</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{num(recruit?.applications_received_in_range)}</p></CardContent></Card>
-            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Shortlisted or further</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{num(recruit?.conversion.shortlisted)}</p></CardContent></Card>
-            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Interviews scheduled</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{num(recruit?.interviews_scheduled_in_range)}</p></CardContent></Card>
+            <StatTile label="Jobs" value={totalJobs} hint={<>Open: {num(jobsByStatus.open)} / Closed: {num(jobsByStatus.closed)} / Filled: {num(jobsByStatus.filled)}</>} />
+            <StatTile label="Applications" value={num(recruit?.applications_received_in_range)} />
+            <StatTile label="Shortlisted or further" value={num(recruit?.conversion.shortlisted)} />
+            <StatTile label="Interviews scheduled" value={num(recruit?.interviews_scheduled_in_range)} />
           </div>
           <Card>
             <CardHeader><CardTitle className="text-lg">Pipeline</CardTitle><CardDescription>Application outcomes in range</CardDescription></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 bg-muted/20 rounded-lg"><p className="text-xl font-bold">{num(applicationsByStatus.queued)}</p><p className="text-sm text-muted-foreground">Queued</p></div>
-              <div className="p-4 bg-muted/20 rounded-lg"><p className="text-xl font-bold">{num(applicationsByStatus.rejected)}</p><p className="text-sm text-muted-foreground">Rejected</p></div>
-              <div className="p-4 bg-muted/20 rounded-lg"><p className="text-xl font-bold">{num(recruit?.conversion.hired)}</p><p className="text-sm text-muted-foreground">Hired</p></div>
+              <StatTile inset label="Queued" value={num(applicationsByStatus.queued)} />
+              <StatTile inset label="Rejected" value={num(applicationsByStatus.rejected)} />
+              <StatTile inset label="Hired" value={num(recruit?.conversion.hired)} />
             </CardContent>
           </Card>
         </TabsContent>

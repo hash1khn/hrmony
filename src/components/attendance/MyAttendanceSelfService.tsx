@@ -84,7 +84,7 @@ export function MyAttendanceSelfService({
 
   const [viewType, setViewType] = useState<AttendanceViewType>(AttendanceViewType.MONTHLY);
   const [selectedDate, setSelectedDate] = useState<string>(localDateString);
-  const [location, setLocation] = useState<string>("Office");
+  const [chosenLocation, setChosenLocation] = useState<string | null>(null);
   const [shiftIdMark, setShiftIdMark] = useState<string>("");
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [todayRow, setTodayRow] = useState<Attendance | null>(null);
@@ -154,6 +154,8 @@ export function MyAttendanceSelfService({
   }, [refreshTodayRow]);
 
   const slot = todayRow;
+  const recordedLocation = parseLocation(todayRow?.notes);
+  const location = chosenLocation ?? recordedLocation ?? "Office";
   const dayComplete =
     Boolean(slot?.check_in_time) && Boolean(slot?.check_out_time);
   const isCheckedIn =
@@ -219,7 +221,8 @@ export function MyAttendanceSelfService({
       } = {
         action: AttendanceAction.CHECK_IN,
         attendanceDate: localDateString(),
-        notes: location !== "Office" ? `Location: ${location}` : undefined,
+        // Keep a note someone already left on today's record, unless a location was picked
+        notes: todayRow?.notes && !chosenLocation ? undefined : `Location: ${location}`,
       };
       const sid = shiftIdMark ? parseInt(shiftIdMark, 10) : NaN;
       if (shiftIdMark && !Number.isNaN(sid)) markPayload.shiftId = sid;
@@ -235,7 +238,7 @@ export function MyAttendanceSelfService({
       await refreshTodayRow();
       dispatch(fetchMyAttendance(attendanceQuery));
       toast({
-        title: "Checked In Successfully",
+        title: "Checked in",
         description: `You checked in at ${getCurrentTime()}`,
       });
     } catch (err) {
@@ -260,7 +263,8 @@ export function MyAttendanceSelfService({
       } = {
         action: AttendanceAction.CHECK_OUT,
         attendanceDate: localDateString(),
-        notes: location !== "Office" ? `Location: ${location}` : undefined,
+        // Only a changed location is sent, so checking out never overwrites what check-in recorded
+        notes: chosenLocation && chosenLocation !== recordedLocation ? `Location: ${chosenLocation}` : undefined,
       };
       const sidOut = shiftIdMark ? parseInt(shiftIdMark, 10) : NaN;
       if (shiftIdMark && !Number.isNaN(sidOut)) markPayload.shiftId = sidOut;
@@ -276,7 +280,7 @@ export function MyAttendanceSelfService({
       await refreshTodayRow();
       dispatch(fetchMyAttendance(attendanceQuery));
       toast({
-        title: "Checked Out Successfully",
+        title: "Checked out",
         description: `You checked out at ${getCurrentTime()}`,
       });
     } catch (err) {
@@ -486,7 +490,7 @@ export function MyAttendanceSelfService({
                     id="location-self"
                     className="w-full px-3 py-2 border border-input rounded-md bg-background"
                     value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    onChange={(e) => setChosenLocation(e.target.value)}
                   >
                     <option value="Office">Office</option>
                     <option value="Remote">Remote</option>
@@ -618,7 +622,7 @@ export function MyAttendanceSelfService({
                         <span className="text-sm font-medium text-foreground/80">Location</span>
                         <div className="flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-foreground/50" />
-                          <span className="text-sm font-medium">{todayRow ? parseLocation(todayRow.notes) : location}</span>
+                          <span className="text-sm font-medium">{todayRow ? recordedLocation ?? "—" : location}</span>
                         </div>
                       </div>
                     </div>
@@ -636,7 +640,7 @@ export function MyAttendanceSelfService({
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <select aria-label="View"
-                    className="w-full rounded-xl border bg-card px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25 sm:w-auto"
+                    className="w-full rounded-xl border bg-card px-3 py-2 text-base md:text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25 sm:w-auto"
                     value={viewType}
                     onChange={(e) => setViewType(e.target.value as AttendanceViewType)}
                   >
@@ -724,7 +728,7 @@ export function MyAttendanceSelfService({
                           <TableCell>
                             <div className="flex items-center gap-1">
                               <MapPin className="w-3 h-3 text-foreground/50" />
-                              <span className="text-sm">{parseLocation(record.notes)}</span>
+                              <span className="text-sm">{parseLocation(record.notes) ?? "—"}</span>
                             </div>
                           </TableCell>
                         </TableRow>

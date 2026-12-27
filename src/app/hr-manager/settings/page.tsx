@@ -34,7 +34,7 @@ export default function HRManagerSettings() {
     const calendar = searchParams.get("calendar");
     if (calendar === "connected") {
       toastShown.current = true;
-      toast({ title: "Google Calendar connected successfully" });
+      toast({ title: "Google Calendar connected" });
     } else if (calendar === "error") {
       toastShown.current = true;
       toast({ title: "Failed to connect Google Calendar", variant: "destructive" });

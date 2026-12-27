@@ -43,6 +43,7 @@ import AddShiftModal from '@/components/AddShiftModal';
 import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { plural } from '@/lib/utils';
+import { StatusBadge } from "@/components/StatusBadge";
 
 // Departments come from the organization, so a new org with no shifts can still create its first one (#70).
 // Departments referenced by loaded shifts are merged in, in case the org list is paged.
@@ -207,7 +208,7 @@ export default function ShiftManagement() {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to delete shift', variant: 'destructive' });
       return;
     }
-    toast({ title: 'Shift Deleted', description: 'Shift has been removed successfully.' });
+    toast({ title: 'Shift Deleted', description: 'Shift has been removed.' });
   };
 
   // ── Assignment handlers ────────────────────────────────────────────────────
@@ -228,7 +229,7 @@ export default function ShiftManagement() {
     }
     setShowAssignModal(false);
     setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
-    toast({ title: 'Employee Assigned', description: 'Employee has been assigned to shift successfully.' });
+    toast({ title: 'Employee Assigned', description: 'Employee has been assigned to shift.' });
     dispatch(fetchShiftAssignments({ page: 1, limit: 100 }));
   };
 
@@ -266,7 +267,7 @@ export default function ShiftManagement() {
       return;
     }
 
-    toast({ title: 'Bulk assign successful', description: `${plural(successCount, 'employee')} assigned successfully.` });
+    toast({ title: 'Shift assigned', description: `${plural(successCount, 'employee')} assigned.` });
   };
 
   const openEditAssignmentModal = (assignment: ShiftAssignment) => {
@@ -303,7 +304,7 @@ export default function ShiftManagement() {
     setShowEditAssignModal(false);
     setEditingAssignment(null);
     setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
-    toast({ title: 'Assignment Updated', description: 'Employee assignment updated successfully.' });
+    toast({ title: 'Assignment Updated', description: 'Employee assignment updated.' });
   };
 
   const handleDeleteAssignment = async (assignmentId: number) => {
@@ -313,7 +314,7 @@ export default function ShiftManagement() {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to delete assignment', variant: 'destructive' });
       return;
     }
-    toast({ title: 'Assignment Deleted', description: 'Employee assignment removed successfully.' });
+    toast({ title: 'Assignment Deleted', description: 'Employee assignment removed.' });
   };
 
   // ── Schedule handlers ──────────────────────────────────────────────────────
@@ -333,7 +334,7 @@ export default function ShiftManagement() {
     }
     setShowScheduleModal(false);
     setScheduleForm({ employee_id: '', shift_id: '', date: '' });
-    toast({ title: 'Schedule Created', description: 'Shift schedule override has been created successfully.' });
+    toast({ title: 'Schedule Created', description: 'Shift schedule override has been created.' });
   };
 
   const handleUpdateSchedule = async () => {
@@ -349,7 +350,7 @@ export default function ShiftManagement() {
     setShowScheduleModal(false);
     setEditingSchedule(null);
     setScheduleForm({ employee_id: '', shift_id: '', date: '' });
-    toast({ title: 'Schedule Updated', description: 'Shift schedule has been updated successfully.' });
+    toast({ title: 'Schedule Updated', description: 'Shift schedule has been updated.' });
   };
 
   const handleDeleteSchedule = async (scheduleId: number) => {
@@ -359,7 +360,7 @@ export default function ShiftManagement() {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to delete schedule', variant: 'destructive' });
       return;
     }
-    toast({ title: 'Schedule Deleted', description: 'Shift schedule has been removed successfully.' });
+    toast({ title: 'Schedule Deleted', description: 'Shift schedule has been removed.' });
   };
 
   // ── Helpers ────────────────────────────────────────────────────────────────
@@ -513,9 +514,7 @@ export default function ShiftManagement() {
                               )}
                             </TableCell>
                             <TableCell>
-                              <Badge variant={shift.is_active ? 'default' : 'secondary'}>
-                                {shift.is_active ? 'Active' : 'Inactive'}
-                              </Badge>
+                              <StatusBadge status={shift.is_active ? "active" : "inactive"} />
                             </TableCell>
                             <TableCell className="text-right">
                               <DropdownMenu>
