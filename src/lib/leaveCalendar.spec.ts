@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildMonthGrid,
+  gridRange,
+  halfDayChipLabel,
+  holidaysByDay,
+  leavesByDay,
+  shiftMonth,
+  statusTone,
+  toCalendarLeave,
+  type CalendarLeave,
+} from "./leaveCalendar";
+
+const flat = (weeks: string[][]) => weeks.flat();
+
+const leave = (over: Partial<CalendarLeave> = {}): CalendarLeave => ({
+  id: 1,
+  startDate: "2026-11-30",
+  endDate: "2026-12-02",
+  status: "approved",
+  leaveTypeId: 1,
+  leaveType: "Annual",
+  employeeName: "Test Person",
+  department: "Ops",
+  halfDaySession: null,
+  ...over,
+});
+
+describe("buildMonthGrid", () => {
+  it("pads a 31-day month starting on Sunday with a trailing week", () => {
+    const weeks = buildMonthGrid(2026, 3);
+    expect(weeks.every((w) => w.length === 7)).toBe(true);
+    expect(weeks[0][0]).toBe("2026-03-01");
+    expect(weeks).toHaveLength(5);
+    expect(weeks[4][6]).toBe("2026-04-04");
+  });
+
+  it("includes leading days from the previous month", () => {
+    const weeks = buildMonthGrid(2026, 12);
+    expect(weeks[0][0]).toBe("2026-11-29");
+    expect(weeks[0][2]).toBe("2026-12-01");
+    expect(flat(weeks).at(-1)).toBe("2027-01-02");
+  });
+
+  it("handles a four-week February", () => {
+    const weeks = buildMonthGrid(2026, 2);
+    expect(weeks).toHaveLength(4);
+    expect(weeks[0][0]).toBe("2026-02-01");
+    expect(weeks[3][6]).toBe("2026-02-28");
+  });
+
+  it("handles a leap February", () => {
+    expect(flat(buildMonthGrid(2028, 2))).toContain("2028-02-29");
+  });
+
+  it("has no duplicate or skipped days", () => {
+    const days = flat(buildMonthGrid(2026, 10));
+    expect(new Set(days).size).toBe(days.length);
+    for (let i = 1; i < days.length; i++) {
+      const prev = Date.parse(`${days[i - 1]}T00:00:00Z`);
+      expect(Date.parse(`${days[i]}T00:00:00Z`) - prev).toBe(86400000);
+    }
+  });
+});
+
+describe("gridRange and shiftMonth", () => {
+  it("returns the first and last visible day", () => {
+    expect(gridRange(2026, 12)).toEqual({ from: "2026-11-29", to: "2027-01-02" });
+  });
+
+  it("rolls over year boundaries", () => {
+    expect(shiftMonth(2026, 12, 1)).toEqual({ year: 2027, month: 1 });
+    expect(shiftMonth(2026, 1, -1)).toEqual({ year: 2025, month: 12 });
+    expect(shiftMonth(2026, 5, 0)).toEqual({ year: 2026, month: 5 });
+  });
+});
+
+describe("leavesByDay", () => {
+  const days = flat(buildMonthGrid(2026, 12));
+
+  it("places a leave on every day it covers, across a month boundary", () => {
+    const map = leavesByDay([leave()], days);
+    expect(Object.keys(map).sort()).toEqual(["2026-11-30", "2026-12-01", "2026-12-02"]);
+  });
+
+  it("clips a leave that extends beyond the grid", () => {
+    const map = leavesByDay([leave({ startDate: "2026-12-30", endDate: "2027-02-10" })], days);
+    expect(Object.keys(map).sort()).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
+  });
+
+  it("ignores a leave outside the grid and one with a bad range", () => {
+    expect(leavesByDay([leave({ startDate: "2026-06-01", endDate: "2026-06-03" })], days)).toEqual({});
+    expect(leavesByDay([leave({ startDate: "2026-12-05", endDate: "2026-12-01" })], days)).toEqual({});
+  });
+
+  it("shows a half day only on its start day", () => {
+    const map = leavesByDay(
+      [leave({ startDate: "2026-12-10", endDate: "2026-12-12", halfDaySession: "second_half" })],
+      days
+    );
+    expect(Object.keys(map)).toEqual(["2026-12-10"]);
+  });
+
+  it("keeps the order of the input within a day", () => {
+    const map = leavesByDay([leave({ id: 2 }), leave({ id: 3 })], days);
+    expect(map["2026-12-01"].map((l) => l.id)).toEqual([2, 3]);
+  });
+});
+
+describe("toCalendarLeave", () => {
+  it("reads the date prefix, never shifting the day", () => {
+    const row = toCalendarLeave({
+      id: 7,
+      employee_id: 3,
+      start_date: "2026-12-01T00:00:00.000Z",
+      end_date: "2026-12-03T00:00:00.000Z",
+      status: "Pending",
+      half_day_session: null,
+      leave_types: { id: 4, name: "Sick" },
+      employees: {
+        departments: { name: "Ops" },
+        users_employees_user_idTousers: { first_name: "Ann", last_name: "Lee" },
+      },
+    });
+    expect(row).toMatchObject({
+      id: 7,
+      startDate: "2026-12-01",
+      endDate: "2026-12-03",
+      status: "pending",
+      leaveTypeId: 4,
+      leaveType: "Sick",
+      employeeName: "Ann Lee",
+      department: "Ops",
+      halfDaySession: null,
+    });
+  });
+
+  it("returns null without an id or valid dates", () => {
+    expect(toCalendarLeave(null)).toBeNull();
+    expect(toCalendarLeave({ id: 1, start_date: "x", end_date: "y" })).toBeNull();
+  });
+
+  it("keeps a half day session", () => {
+    const row = toCalendarLeave({
+      id: 1,
+      start_date: "2026-12-01",
+      end_date: "2026-12-01",
+      status: "approved",
+      half_day_session: "first_half",
+    });
+    expect(row?.halfDaySession).toBe("first_half");
+    expect(row?.employeeName).toBe("Unknown");
+  });
+});
+
+describe("holidaysByDay", () => {
+  const days = flat(buildMonthGrid(2026, 12));
+
+  it("expands a multi-day holiday range", () => {
+    const map = holidaysByDay(
+      [{ id: "h1", type: "holiday", title: "Break", startDate: "2026-12-24", endDate: "2026-12-26" }],
+      days
+    );
+    expect(Object.keys(map).sort()).toEqual(["2026-12-24", "2026-12-25", "2026-12-26"]);
+    expect(map["2026-12-25"][0].title).toBe("Break");
+  });
+
+  it("treats a missing end as a single day and reads ISO prefixes", () => {
+    const map = holidaysByDay(
+      [{ id: "h2", type: "holiday", title: "Day", startDate: "2026-12-25T00:00:00.000Z", endDate: null }],
+      days
+    );
+    expect(Object.keys(map)).toEqual(["2026-12-25"]);
+  });
+
+  it("skips non holiday items", () => {
+    const map = holidaysByDay(
+      [{ id: "b1", type: "birthday", title: "B", startDate: "2026-12-25" }],
+      days
+    );
+    expect(map).toEqual({});
+  });
+});
+
+describe("statusTone", () => {
+  it("maps statuses to the badge tones", () => {
+    expect(statusTone("pending").tone).toBe("warning");
+    expect(statusTone("approved").tone).toBe("success");
+    expect(statusTone("rejected").tone).toBe("danger");
+    expect(statusTone("cancelled").tone).toBe("neutral");
+    expect(statusTone("weird").tone).toBe("neutral");
+  });
+
+  it("gives each tone a distinct class", () => {
+    const classes = ["pending", "approved", "rejected", "cancelled"].map((s) => statusTone(s).className);
+    expect(new Set(classes).size).toBe(4);
+  });
+});
+
+describe("halfDayChipLabel", () => {
+  it("labels sessions and returns null otherwise", () => {
+    expect(halfDayChipLabel("first_half")).toBe("½ AM");
+    expect(halfDayChipLabel("second_half")).toBe("½ PM");
+    expect(halfDayChipLabel(null)).toBeNull();
+    expect(halfDayChipLabel("other")).toBeNull();
+  });
+});
