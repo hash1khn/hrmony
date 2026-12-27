@@ -3,8 +3,8 @@ import { myLeaveDurationLabel } from "./leaveHalfDay";
 
 describe("myLeaveDurationLabel", () => {
   it("counts full days from the dates, both ends included", () => {
-    expect(myLeaveDurationLabel({ start_date: "2026-12-21T00:00:00.000Z", end_date: "2026-12-22T00:00:00.000Z" })).toBe("2 days");
-    expect(myLeaveDurationLabel({ start_date: "2026-12-21", end_date: "2026-12-21" })).toBe("1 day");
+    expect(myLeaveDurationLabel({ start_date: "2026-12-21T00:00:00.000Z", end_date: "2026-12-22T00:00:00.000Z" })).toBe("2 calendar days");
+    expect(myLeaveDurationLabel({ start_date: "2026-12-21", end_date: "2026-12-21" })).toBe("1 calendar day");
   });
 
   it("names the half for a half day", () => {

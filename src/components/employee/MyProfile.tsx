@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from "framer-motion";
@@ -264,7 +264,7 @@ function GlassPanel({ children, className = "" }: { children: React.ReactNode; c
 
 interface MyProfileProps {
   leaveHref: string;
-  /** Left out for roles without a page listing their own payslips. */
+  /** Left out for HR managers: the API gives own payslips and documents to employees only. */
   payrollHref?: string;
 }
 
@@ -287,12 +287,16 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
   const [initialForm, setInitialForm] = useState<ProfileEditForm>(EMPTY_FORM);
   const [editErrors, setEditErrors] = useState<ProfileEditErrors>({});
 
+  const loadEmployee = useCallback(() => {
+    dispatch(fetchMyEmployee(payrollHref ? undefined : { fromUserProfile: true }));
+  }, [dispatch, payrollHref]);
+
   useEffect(() => {
-    dispatch(fetchMyEmployee());
+    loadEmployee();
     dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
     dispatch(fetchMyLeaves(undefined));
-    dispatch(fetchMyPayrolls(undefined));
-  }, [dispatch]);
+    if (payrollHref) dispatch(fetchMyPayrolls(undefined));
+  }, [dispatch, loadEmployee, payrollHref]);
 
   const employee: Employee | undefined = useMemo(
     () => rawEmployee ? mapApiToEmployee(rawEmployee, user) : undefined,
@@ -339,7 +343,7 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
       await apiClient.updateProfile(data);
       toast({ title: 'Profile updated', description: 'Your changes have been saved.' });
       setShowEditDialog(false);
-      dispatch(fetchMyEmployee());
+      loadEmployee();
     } catch (e) {
       toast({ title: 'Update failed', description: e instanceof Error ? e.message : 'Could not save profile.', variant: 'destructive' });
     } finally {
@@ -382,7 +386,7 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
           <p className="text-muted-foreground mt-4">
             Your employee details could not be loaded. If you have no employee record yet, ask your administrator to add one.
           </p>
-          <Button className="mt-4" variant="outline" onClick={() => dispatch(fetchMyEmployee())}>Try again</Button>
+          <Button className="mt-4" variant="outline" onClick={loadEmployee}>Try again</Button>
         </GlassPanel>
         <GlassPanel>
           <SectionHeader icon={ShieldCheck} title="Change password" />
@@ -500,7 +504,9 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
               <InfoRow icon={User} label="Gender" value={employee.gender} />
               <InfoRow icon={FileText} label="CNIC" value={employee.cnic} />
               <InfoRow icon={Briefcase} label="Position" value={employee.position} />
-              <InfoRow icon={Building2} label="Department" value={employee.department} />
+              {(payrollHref || employee.department) && (
+                <InfoRow icon={Building2} label="Department" value={employee.department} />
+              )}
             </div>
           </GlassPanel>
         </motion.div>
@@ -574,7 +580,7 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
           className="lg:col-span-2 space-y-6"
         >
           {/* Payroll summary */}
-          <GlassPanel>
+          {payrollHref && <GlassPanel>
             <SectionHeader
               icon={CreditCard}
               title="Payroll Summary"
@@ -610,7 +616,7 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
                 </div>
               </>
             )}
-          </GlassPanel>
+          </GlassPanel>}
 
           {/* Account & Security */}
           <GlassPanel>
@@ -643,14 +649,14 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
           </GlassPanel>
 
           {/* Documents */}
-          <GlassPanel>
+          {payrollHref && <GlassPanel>
             <SectionHeader
               icon={FileText}
               title="Documents"
               gradient="from-[hsl(var(--theme-secondary))] to-[hsl(var(--theme-primary))]"
             />
             <EmployeeDocuments employeeId={Number(employee.id)} hrView={false} />
-          </GlassPanel>
+          </GlassPanel>}
         </motion.div>
       </div>
 

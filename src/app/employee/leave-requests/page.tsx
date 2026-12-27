@@ -640,7 +640,7 @@ export default function EmployeeLeaveRequests() {
             {newRequest.startDate && newRequest.endDate && (
               <div className="rounded-xl border border-[hsl(var(--theme-primary))]/25 bg-[hsl(var(--theme-primary))]/10 p-3 backdrop-blur-sm">
                 <div className={`text-sm font-medium ${themeClasses.primaryText}`}>
-                  {newRequest.halfDaySession ? `Duration: ${halfDayLabel(newRequest.halfDaySession)}` : `Total Days: ${calculateDays()} day${calculateDays() !== 1 ? 's' : ''}`}
+                  {newRequest.halfDaySession ? `Duration: ${halfDayLabel(newRequest.halfDaySession)}` : `Calendar days: ${calculateDays()}`}
                 </div>
               </div>
             )}

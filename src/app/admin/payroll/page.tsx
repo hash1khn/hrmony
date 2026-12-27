@@ -133,9 +133,10 @@ export default function AdminPayroll() {
   }, [dispatch]);
 
   useEffect(() => {
-    refreshPayroll();
+    dispatch(fetchPayrolls({ page: 1 }));
+    dispatch(fetchPayrollRuns(undefined));
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
-  }, [dispatch, refreshPayroll]);
+  }, [dispatch]);
 
   const [pendingRunId, setPendingRunId] = useState<number | null>(null);
 
@@ -820,6 +821,11 @@ export default function AdminPayroll() {
         {/* ── Tab: Payroll Records ──────────────────────────────────────── */}
         <TabsContent value="records" className="space-y-8">
 
+      {recordsPagination && recordsPagination.pages > 1 && (
+        <p className="text-sm text-muted-foreground">
+          The totals below cover the {payrolls.length} records on page {recordsPagination.page} of {recordsPagination.pages}, not all {recordsPagination.total}.
+        </p>
+      )}
       {/* KPI Cards - Dashboard Style (Big Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
         {/* Total Payroll Card */}

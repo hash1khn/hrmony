@@ -231,7 +231,11 @@ const jobsSlice = createSlice({
       .addCase(deleteJob.fulfilled, (state, action) => {
         state.isLoading = false;
         state.jobs = state.jobs.filter((j) => j.id !== action.payload);
-        if (state.selectedJob?.id === action.payload) state.selectedJob = null;
+        if (state.selectedJob?.id === action.payload) {
+          state.selectedJob = null;
+          state.candidates = [];
+          state.candidatePagination = { ...EMPTY_PAGINATION };
+        }
       })
       .addCase(deleteJob.rejected, (state, action) => {
         state.isLoading = false;

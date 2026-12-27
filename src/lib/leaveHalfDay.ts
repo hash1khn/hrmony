@@ -34,7 +34,8 @@ export function leaveRowDays(
   return halfDaySession ? HALF_DAY_LEAVE_DAYS : inclusiveCalendarDays(startIso, endIso);
 }
 
-/** Duration text for a raw row of GET /leaves/my, which has dates but no day count. */
+/** Duration text for a raw row of GET /leaves/my, which has dates but no day count.
+ * Says "calendar": the balance is charged working days only, skipping weekends and holidays. */
 export function myLeaveDurationLabel(leave: {
   start_date?: string | null;
   end_date?: string | null;
@@ -44,5 +45,7 @@ export function myLeaveDurationLabel(leave: {
   const start = leave.start_date?.slice(0, 10);
   const end = leave.end_date?.slice(0, 10);
   if (!session && (!start || !end)) return "—";
-  return leaveDurationLabel(session, leaveRowDays(start ?? "", end ?? "", session));
+  if (session) return leaveDurationLabel(session, HALF_DAY_LEAVE_DAYS);
+  const days = leaveRowDays(start ?? "", end ?? "", null);
+  return `${days} calendar ${days === 1 ? "day" : "days"}`;
 }

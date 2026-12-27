@@ -7,7 +7,7 @@ import { apiClient } from '@/lib/api';
 import { getDashboardRoute } from '@/lib/dashboard-route';
 import { rememberSession, shouldRestoreSession } from '@/lib/session-hint';
 import { useAppDispatch } from '@/store/hooks';
-import { clearRunsList, resetRunsQuery } from '@/store/slices/payrollSlice';
+import { resetSession } from '@/store';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -23,9 +23,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const isAuthenticated = !!user;
 
-  const resetRunsState = useCallback(() => {
-    dispatch(resetRunsQuery());
-    dispatch(clearRunsList());
+  const clearSessionData = useCallback(() => {
+    dispatch(resetSession());
   }, [dispatch]);
 
   // Restore the session from the HttpOnly cookies. /auth/me renews an
@@ -55,14 +54,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const unsubscribe = apiClient.onSessionExpired(() => {
       setUser(null);
       rememberSession(false);
-      resetRunsState();
+      clearSessionData();
     });
 
     return () => {
       cancelled = true;
       unsubscribe();
     };
-  }, [resetRunsState]);
+  }, [clearSessionData]);
 
   const login = async (credentials: LoginCredentials): Promise<void> => {
     try {
@@ -107,7 +106,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await apiClient.logout();
       rememberSession(false);
       setUser(null);
-      resetRunsState();
+      clearSessionData();
     } catch (error) {
       console.error('Signup error:', error);
       throw error;
@@ -139,7 +138,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Clear local state
       rememberSession(false);
       setUser(null);
-      resetRunsState();
+      clearSessionData();
       clearCacheStorage();
       router.push('/login');
     }

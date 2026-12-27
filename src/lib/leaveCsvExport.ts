@@ -1,5 +1,5 @@
 import type { HrLeaveRequestRow } from "@/types/leave.types";
-import { halfDayLabel, leaveRowDays } from "@/lib/leaveHalfDay";
+import { halfDayLabel, myLeaveDurationLabel } from "@/lib/leaveHalfDay";
 
 function csvCell(value: string): string {
   if (/[",\r\n]/.test(value)) {
@@ -67,10 +67,6 @@ export interface MyLeaveRequestCsvRow {
 
 const dateOnly = (value?: string | null) => (value ? String(value).slice(0, 10) : "");
 
-/** GET /leaves/my sends dates without a day count. */
-const daysFromDates = (r: MyLeaveRequestCsvRow) =>
-  r.start_date && r.end_date ? leaveRowDays(dateOnly(r.start_date), dateOnly(r.end_date), null) : "";
-
 /** Builds the CSV for an employee's own leave requests (one row per request). */
 export function myLeaveRequestsCsv(rows: MyLeaveRequestCsvRow[]): string {
   const headers = ["Leave ID", "Leave type", "Start", "End", "Days", "Status", "Submitted", "Reason", "Reviewer comment"];
@@ -80,7 +76,7 @@ export function myLeaveRequestsCsv(rows: MyLeaveRequestCsvRow[]): string {
       r.leave_types?.name ?? "",
       dateOnly(r.start_date),
       dateOnly(r.end_date),
-      halfDayLabel(r.half_day_session) ?? String(r.days_taken ?? daysFromDates(r)),
+      halfDayLabel(r.half_day_session) ?? (r.days_taken == null ? myLeaveDurationLabel(r) : String(r.days_taken)),
       r.status ?? "",
       dateOnly(r.created_at),
       r.reason ?? "",

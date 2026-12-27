@@ -255,8 +255,15 @@ export const fetchEmployees = createAsyncThunk(
 
 export const fetchMyEmployee = createAsyncThunk(
   'employees/fetchMyEmployee',
-  async (_, { rejectWithValue }) => {
+  async (options: { fromUserProfile?: boolean } | undefined, { rejectWithValue }) => {
     try {
+      // GET /employee/me refuses HR managers, who read their own record from the user profile instead
+      if (options?.fromUserProfile) {
+        const { data } = await apiClient.get<any>('/user/profile');
+        const record = data?.employees_employees_user_idTousers;
+        const employee = Array.isArray(record) ? record[0] : record;
+        return employee ? { ...employee, users_employees_user_idTousers: data } : null;
+      }
       const response = await apiClient.getMyEmployee();
       // Return raw data so profile page can access all nested fields (cnic, dob, etc.)
       return response?.data ?? null;
