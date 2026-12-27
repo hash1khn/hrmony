@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Settings, Menu } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
@@ -9,18 +9,27 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion, MotionConfig } from "framer-motion";
 import UserDropdown from "@/components/UserDropdown";
 import { SkipLink, MAIN_CONTENT_ID } from "@/components/SkipLink";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyEmployee } from "@/store/slices/employeesSlice";
 
-const HEADER_BUTTON = "h-11 w-11 rounded-full [&_svg]:size-5";
+const HEADER_BUTTON =
+  "h-11 w-11 rounded-full border border-white/30 bg-white/60 text-foreground shadow-[0_2px_4px_-1px_rgba(0,0,0,0.1)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-white/80 hover:text-foreground motion-reduce:transition-none motion-reduce:hover:scale-100 [&_svg]:size-5 [&_svg]:stroke-[2.5]";
+
+// Header parts slide away on desktop only. They stay mounted, so tabbing to a hidden link brings them back.
+const SLIDE = "transition duration-300 ease-out motion-reduce:transition-none";
+const SLIDE_HIDDEN = "xl:pointer-events-none xl:scale-95 xl:opacity-0";
 
 const DashboardHeader = () => {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<"notifications" | "account" | null>(null);
+  const [isHidden, setIsHidden] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const isMenuOpenRef = useRef(false);
   const role = useAuth().user?.role;
   const dispatch = useAppDispatch();
   const rawEmployee = useAppSelector((s) => s.employees.myEmployee);
@@ -160,6 +169,28 @@ const DashboardHeader = () => {
   })();
 
   useEffect(() => {
+    isMenuOpenRef.current = openMenu !== null;
+  }, [openMenu]);
+
+  // Hide on scroll down, show on scroll up or near the top
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+    const handleScroll = () => {
+      const y = window.scrollY;
+      if (y <= 20 || y < lastScrollY - 4) {
+        setIsHidden(false);
+      } else if (y > lastScrollY + 4) {
+        // Stay visible while a dropdown is open or a header control has keyboard focus
+        const inUse = isMenuOpenRef.current || headerRef.current?.querySelector(":focus-visible");
+        if (!inUse) setIsHidden(true);
+      }
+      lastScrollY = y;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
     setIsMobileMenuOpen(false);
     setOpenMenu(null);
   }, [pathname]);
@@ -173,36 +204,66 @@ const DashboardHeader = () => {
   };
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <SkipLink href={`#${MAIN_CONTENT_ID}`} />
-      <header className="fixed inset-x-0 top-0 z-header border-b bg-background">
-        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 lg:px-6">
+      {/* Deliberately transparent and floating (see DESIGN.md). Empty areas let clicks through to the page. */}
+      <motion.header
+        ref={headerRef}
+        layoutRoot
+        onFocusCapture={() => setIsHidden(false)}
+        className="pointer-events-none fixed inset-x-0 top-0 z-header bg-transparent"
+      >
+        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 lg:px-6 xl:px-8">
           {/* Logo returns the user to their role's home page */}
           <Link
             href={routeMap["Dashboard"] || "/"}
             aria-label="HRMony home"
-            className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              "pointer-events-auto shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              SLIDE,
+              isHidden && cn(SLIDE_HIDDEN, "xl:-translate-x-8"),
+            )}
           >
-            <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 w-auto" />
+            <Image src="/logo.svg" alt="HRMony" width={218} height={116} className="h-10 w-auto sm:h-12 lg:h-14" />
           </Link>
 
-          <nav aria-label="Main" className="hidden min-w-0 items-center overflow-x-auto xl:flex">
+          <nav
+            aria-label="Main"
+            className={cn(
+              "pointer-events-auto hidden min-w-0 items-center gap-0.5 overflow-x-auto rounded-full border border-white/30 bg-white/60 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.12)] backdrop-blur-md xl:flex",
+              SLIDE,
+              isHidden && cn(SLIDE_HIDDEN, "xl:-translate-y-4"),
+            )}
+          >
             {navItems.map((item) => (
               <Link
                 key={item}
                 href={routeMap[item]}
                 aria-current={isActive(item) ? "page" : undefined}
                 className={cn(
-                  "whitespace-nowrap rounded-full px-2 py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring 2xl:px-4 2xl:text-sm",
-                  isActive(item) ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-primary/10",
+                  "relative whitespace-nowrap rounded-full px-2 py-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring 2xl:px-4 2xl:text-sm",
+                  isActive(item) ? "text-primary-foreground" : "text-primary hover:bg-primary/20",
                 )}
               >
-                {item}
+                {isActive(item) && (
+                  <motion.span
+                    layoutId="navHighlight"
+                    className="absolute inset-0 rounded-full bg-primary"
+                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                  />
+                )}
+                <span className="relative">{item}</span>
               </Link>
             ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div
+            className={cn(
+              "pointer-events-auto flex shrink-0 items-center gap-2",
+              SLIDE,
+              isHidden && cn(SLIDE_HIDDEN, "xl:translate-x-8"),
+            )}
+          >
             {settingsRoute && (
               <Button asChild variant="ghost" size="icon" className={HEADER_BUTTON}>
                 <Link href={settingsRoute} aria-label="Settings">
@@ -254,8 +315,8 @@ const DashboardHeader = () => {
             </Sheet>
           </div>
         </div>
-      </header>
-    </>
+      </motion.header>
+    </MotionConfig>
   );
 };
 

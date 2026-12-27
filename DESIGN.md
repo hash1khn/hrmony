@@ -5,8 +5,9 @@ The rules for the signed-in app. The public site (landing, pricing, sign-in) has
 ## Surfaces
 
 - Pages are white. Group content with `Card`, or `bg-card border rounded-xl` when a card component does not fit.
-- No glass, backdrop blur, gradients, glow or coloured side borders. Shadows are for things that float: menus, dialogs and popovers.
+- No glass, backdrop blur, gradients, glow or coloured side borders. Shadows are for things that float: menus, dialogs and popovers. The dashboard header is the one exception, described below.
 - Do not put a card inside a card. Use a divider or a tinted row.
+- The dashboard header is transparent on purpose. The logo, the menu pill and the round buttons float over the page on frosted glass. On desktop they slide away on scroll down and return on scroll up. Do not replace it with a solid bar.
 
 ## Colour
 
@@ -51,7 +52,7 @@ Use the named z-index steps: `z-header` (40), `z-overlay` (50), `z-popover` (60)
 
 ## Motion
 
-- The app uses only short colour and opacity transitions, plus the open and close animations of the Radix components.
+- The app uses only short colour and opacity transitions, plus the open and close animations of the Radix components. The dashboard header also slides, and its active tab highlight moves between tabs.
 - Nothing loops except a loading spinner.
 
 ## Accessibility
