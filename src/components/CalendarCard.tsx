@@ -390,7 +390,7 @@ const CalendarCard = () => {
                 </p>
                 {canManage && (
                   <p className="text-xs text-muted-foreground">
-                    <Link href={manageLink} className="font-medium text-[hsl(var(--theme-primary))] underline underline-offset-2 hover:opacity-90">
+                    <Link href={manageLink} className="max-md:inline-flex max-md:items-center font-medium text-[hsl(var(--theme-primary))] underline underline-offset-2 hover:opacity-90">
                       Add holidays &amp; events →
                     </Link>
                   </p>

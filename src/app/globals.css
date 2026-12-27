@@ -539,6 +539,28 @@
   .text-3xl { font-size: 1.5rem; line-height: 2rem; }
 }
 
+@media (pointer: coarse), (max-width: 767px) {
+  button:not([role="switch"]):not([role="checkbox"]),
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  select,
+  summary,
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+  a {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+
+  [role="switch"],
+  [role="checkbox"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-height: 24px !important;
+    min-width: 24px !important;
+  }
+}
+
 /* Printing one element on its own: see src/lib/print-element.ts */
 .print-root {
   display: none;
