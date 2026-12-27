@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Users, UserCheck, Brain, TrendingUp, Star } from "lucide-react";
+import { Users, UserCheck, Briefcase, TrendingUp, Star } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchJobs } from "@/store/slices/jobsSlice";
 import { JOB_STATUS } from "@/types/job.types";
@@ -34,7 +34,8 @@ const RecruitmentOverview = () => {
 
   // Top jobs by application count (used as "candidates" proxy since candidates per job require individual fetches)
   const topJobs = useMemo(() => {
-    return [...jobs]
+    return jobs
+      .filter((j) => String(j.status ?? "").trim().toLowerCase() === JOB_STATUS.OPEN)
       .sort((a, b) => (b._count?.job_applications ?? 0) - (a._count?.job_applications ?? 0))
       .slice(0, 3);
   }, [jobs]);
@@ -92,7 +93,7 @@ const RecruitmentOverview = () => {
           {isLoading ? (
             <div className="py-8 text-center text-gray-400">Loading…</div>
           ) : topJobs.length === 0 ? (
-            <div className="py-8 text-center text-gray-400 text-sm">No jobs posted yet</div>
+            <div className="py-8 text-center text-gray-400 text-sm">No open positions</div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {topJobs.map((job) => (
@@ -100,7 +101,7 @@ const RecruitmentOverview = () => {
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <h4 className="font-medium text-gray-900 text-sm">{job.title}</h4>
-                      <p className="text-xs text-gray-600">{job.departments?.name ?? "—"}</p>
+                      <p className="text-xs text-gray-600">{job.departments?.name || "No department"}</p>
                     </div>
                     <div className="text-right">
                       <div className="flex items-center gap-1 mb-1">
@@ -127,12 +128,12 @@ const RecruitmentOverview = () => {
         <Card className="p-4 frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-[hsl(var(--theme-primary))]/10 rounded-lg">
-              <Brain className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
+              <Briefcase className="w-5 h-5 text-[hsl(var(--theme-primary))]" />
             </div>
             <div>
-              <p className="text-sm text-gray-600">AI Screening</p>
+              <p className="text-sm text-gray-600">All Job Postings</p>
               <p className="text-lg font-bold text-gray-900">
-                {isLoading ? "—" : `${jobs.length} job${jobs.length !== 1 ? "s" : ""} tracked`}
+                {isLoading ? "—" : `${jobs.length} (open, filled and closed)`}
               </p>
             </div>
           </div>

@@ -85,11 +85,19 @@ function toPage<T>(data: { items?: T[]; pagination?: PayrollPagination } | T[] |
 
 // ─── Payroll Thunks ───────────────────────────────────────────────────────────
 
+const PAYROLL_RECORDS_PAGE_SIZE = 100;
+
+/** Without a page, reloads the one on screen. */
 export const fetchPayrolls = createAsyncThunk(
   'payroll/fetchPayrolls',
-  async (query: PayrollQueryDto | undefined, { rejectWithValue }) => {
+  async (query: PayrollQueryDto | undefined, { getState, rejectWithValue }) => {
     try {
-      const response = await apiClient.getPayrolls(query);
+      const { payroll } = getState() as { payroll: PayrollState };
+      const response = await apiClient.getPayrolls({
+        page: payroll.pagination?.page ?? 1,
+        limit: PAYROLL_RECORDS_PAGE_SIZE,
+        ...query,
+      });
       return toPage<Payroll>(response?.data);
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch payrolls');

@@ -49,7 +49,7 @@ import {
 import { toErrorMessage } from "@/lib/utils";
 import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
-import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
+import { halfDayEndDate, halfDayLabel, myLeaveDurationLabel, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
 
 export interface MyLeaveSelfServiceProps {
   /** Shorter layout for embedding under HR/Admin leave management. */
@@ -447,7 +447,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                         <TableCell>
                           <div className="flex items-center gap-1">
                             <CalendarDays className="w-4 h-4 text-muted-foreground" />
-                            <span>{halfDayLabel(request.half_day_session) ?? `${request.calculated_days ?? request.days_taken ?? "—"} days`}</span>
+                            <span>{myLeaveDurationLabel(request)}</span>
                           </div>
                         </TableCell>
                         <TableCell className="max-w-[200px] truncate" title={request.reason}>
@@ -517,7 +517,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                         </p>
                         {b.fromPolicy ? (
                           <p className="text-xs text-muted-foreground mt-2">
-                            No balance record for {balanceYear} yet: your entitlement for this leave type.
+                            Based on your {balanceYear} entitlement. HR has not recorded a balance yet.
                           </p>
                         ) : null}
                       </CardContent>

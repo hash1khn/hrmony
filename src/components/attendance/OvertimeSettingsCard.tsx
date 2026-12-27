@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -79,6 +80,12 @@ export function OvertimeSettingsCard() {
         <CardDescription>Track time worked after shift end and choose who is eligible</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        {loading && (
+          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Loading overtime settings…
+          </p>
+        )}
         {loadFailed && <p className="text-sm text-red-600">{LOAD_FAILED_MESSAGE}</p>}
         <div className="flex items-center gap-3">
           <Switch id="overtimeEnabled" className={SWITCH_CLASS} checked={enabled} onCheckedChange={setEnabled} disabled={locked} />

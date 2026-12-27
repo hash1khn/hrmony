@@ -64,8 +64,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useTheme } from '@/hooks/useTheme';
-import { useHrLeaves, leaveRowDays } from '@/hooks/useHrLeaves';
-import { halfDayEndDate, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
+import { useHrLeaves } from '@/hooks/useHrLeaves';
+import { halfDayEndDate, leaveRowDays, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import type { HrLeaveRequestRow, LeaveReportQuery } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
@@ -232,7 +232,7 @@ export default function HRManagerLeaveRequests() {
     leaveTypes,
   ]);
 
-  const { rows: leaveRequests, pagination, isLoading, error, refetch } =
+  const { rows: leaveRequests, pagination, isLoading, error, refetch, applyDecision } =
     useHrLeaves(leaveQuery);
 
   const balanceFilterOptions = useMemo(() => {
@@ -421,18 +421,29 @@ export default function HRManagerLeaveRequests() {
     void dispatch(fetchLeaveReport({ ...reportQuery, page: nextPage }));
   };
 
+  const closeApproval = () => {
+    setShowApprovalModal(false);
+    setSelectedRequest(null);
+    setApprovalComment("");
+  };
+
+  const closeRejection = () => {
+    setShowRejectionModal(false);
+    setSelectedRequest(null);
+    setRejectionReason("");
+  };
+
   const submitApprove = async () => {
     if (!selectedRequest) return;
     try {
       setActionLoading(true);
-      await apiClient.approveLeave(selectedRequest.id, {
+      const res = await apiClient.approveLeave(selectedRequest.id, {
         status: "approved",
         comments: approvalComment.trim() || undefined,
       });
-      toast({ title: "Leave updated", description: "The request was approved." });
-      setShowApprovalModal(false);
-      setSelectedRequest(null);
-      setApprovalComment("");
+      applyDecision(res.data);
+      toast({ title: "Leave updated", description: res.message || "The request was approved." });
+      closeApproval();
       await refetch();
     } catch (e) {
       toast({
@@ -449,14 +460,13 @@ export default function HRManagerLeaveRequests() {
     if (!selectedRequest) return;
     try {
       setActionLoading(true);
-      await apiClient.approveLeave(selectedRequest.id, {
+      const res = await apiClient.approveLeave(selectedRequest.id, {
         status: "rejected",
         comments: rejectionReason.trim() || undefined,
       });
-      toast({ title: "Leave updated", description: "The request was rejected." });
-      setShowRejectionModal(false);
-      setRejectionReason("");
-      setSelectedRequest(null);
+      applyDecision(res.data);
+      toast({ title: "Leave updated", description: res.message || "The request was rejected." });
+      closeRejection();
       await refetch();
     } catch (e) {
       toast({
@@ -926,25 +936,23 @@ export default function HRManagerLeaveRequests() {
                             <div className="flex gap-1 flex-wrap mt-0.5">
                               <Badge
                                 variant="outline"
-                                className={`text-[12px] px-1.5 py-0 ${
+                                className={`whitespace-nowrap text-[12px] px-1.5 py-0 ${
                                   request.approvedByManager
                                     ? "border-green-300 text-green-700 bg-green-50"
-                                    : "border-gray-300 text-gray-400"
+                                    : "border-gray-300 text-gray-700"
                                 }`}
                               >
-                                <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
-                                Mgr {request.approvedByManager ? "✓" : "…"}
+                                Manager: {request.approvedByManager ? "approved" : "pending"}
                               </Badge>
                               <Badge
                                 variant="outline"
-                                className={`text-[12px] px-1.5 py-0 ${
+                                className={`whitespace-nowrap text-[12px] px-1.5 py-0 ${
                                   request.approvedByHr
                                     ? "border-green-300 text-green-700 bg-green-50"
-                                    : "border-gray-300 text-gray-400"
+                                    : "border-gray-300 text-gray-700"
                                 }`}
                               >
-                                <CheckCircle2 className="w-2.5 h-2.5 mr-0.5" />
-                                HR {request.approvedByHr ? "✓" : "…"}
+                                HR: {request.approvedByHr ? "approved" : "pending"}
                               </Badge>
                             </div>
                           )}
@@ -959,6 +967,8 @@ export default function HRManagerLeaveRequests() {
                             <>
                               <Button
                                 size="sm"
+                                disabled={actionLoading}
+                                aria-label={`Approve leave for ${request.name}`}
                                 onClick={() => handleApprove(request)}
                                 className="bg-primary hover:bg-primary/90 text-primary-foreground"
                               >
@@ -967,6 +977,8 @@ export default function HRManagerLeaveRequests() {
                               <Button
                                 size="sm"
                                 variant="destructive"
+                                disabled={actionLoading}
+                                aria-label={`Reject leave for ${request.name}`}
                                 onClick={() => handleReject(request)}
                               >
                                 <XCircle className="w-4 h-4" />
@@ -1681,19 +1693,19 @@ export default function HRManagerLeaveRequests() {
       </Dialog>
 
       {/* Approval Modal */}
-      {showApprovalModal && selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <Card className="frosted-glass mx-4 w-full max-w-md overflow-hidden rounded-2xl border border-white/20 shadow-2xl backdrop-blur-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-primary">
+      {selectedRequest && (
+        <Dialog open={showApprovalModal} onOpenChange={(o) => !o && !actionLoading && closeApproval()}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-primary">
                 <CheckCircle className="h-5 w-5" />
                 Approve Leave Request
-              </CardTitle>
-              <CardDescription>
+              </DialogTitle>
+              <DialogDescription>
                 Approve leave request for {selectedRequest.name}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
               <div className="p-4 bg-primary/5 rounded-lg space-y-1">
                 <div className="font-medium">{selectedRequest.leaveType}</div>
                 <div className="text-sm text-primary">
@@ -1750,11 +1762,7 @@ export default function HRManagerLeaveRequests() {
                 <Button
                   variant="outline"
                   disabled={actionLoading}
-                  onClick={() => {
-                    setShowApprovalModal(false);
-                    setSelectedRequest(null);
-                    setApprovalComment("");
-                  }}
+                  onClick={closeApproval}
                 >
                   Cancel
                 </Button>
@@ -1763,32 +1771,29 @@ export default function HRManagerLeaveRequests() {
                   disabled={actionLoading}
                   onClick={() => void submitApprove()}
                 >
-                  {actionLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    "Approve Request"
-                  )}
+                  {actionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {actionLoading ? "Approving…" : "Approve Request"}
                 </Button>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Rejection Modal */}
-      {showRejectionModal && selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <Card className="frosted-glass mx-4 w-full max-w-md overflow-hidden rounded-2xl border border-white/20 shadow-2xl backdrop-blur-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-red-600">
+      {selectedRequest && (
+        <Dialog open={showRejectionModal} onOpenChange={(o) => !o && !actionLoading && closeRejection()}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-red-600">
                 <XCircle className="h-5 w-5" />
                 Reject Leave Request
-              </CardTitle>
-              <CardDescription>
+              </DialogTitle>
+              <DialogDescription>
                 Reject leave request for {selectedRequest.name}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
               <div className="p-4 bg-red-50 rounded-lg">
                 <div className="font-medium">{selectedRequest.leaveType}</div>
                 <div className="text-sm text-red-700">
@@ -1809,11 +1814,7 @@ export default function HRManagerLeaveRequests() {
                 <Button
                   variant="outline"
                   disabled={actionLoading}
-                  onClick={() => {
-                    setShowRejectionModal(false);
-                    setRejectionReason("");
-                    setSelectedRequest(null);
-                  }}
+                  onClick={closeRejection}
                 >
                   Cancel
                 </Button>
@@ -1822,16 +1823,13 @@ export default function HRManagerLeaveRequests() {
                   disabled={actionLoading}
                   onClick={() => void submitReject()}
                 >
-                  {actionLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    "Reject Request"
-                  )}
+                  {actionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {actionLoading ? "Rejecting…" : "Reject Request"}
                 </Button>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

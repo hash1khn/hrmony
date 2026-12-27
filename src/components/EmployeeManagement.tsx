@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
@@ -40,6 +40,7 @@ import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { apiClient } from '@/lib/api';
+import { localDateString } from '@/lib/dateUtils';
 import { plural } from '@/lib/utils';
 import { formatDateOnly } from '@/lib/dateUtils';
 import { firstBonusLoanProblem } from '@/components/EmployeeBonusLoanFields';
@@ -124,10 +125,46 @@ export default function EmployeeManagement({
 
   const statuses = ["All", "Active", "Inactive", "On Leave"];
 
+  // Search once typing pauses instead of on every key
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+  // True from the first key until the matching result arrives, so the previous result is never shown as current
+  const listPending = isLoading || searchTerm.trim() !== debouncedSearch;
+
+  // Tiles describe the whole directory, so they come from their own unfiltered counts
+  const [stats, setStats] = useState<{ total: number; active: number; onLeave: number; newThisMonth: number } | null>(null);
+  const loadStats = useCallback(async () => {
+    if (!showStats) return;
+    const count = async (query: Parameters<typeof apiClient.searchEmployees>[0] = {}) =>
+      Number((await apiClient.searchEmployees({ ...query, page: 1, limit: 1 })).data?.pagination?.total ?? 0);
+    const now = new Date();
+    try {
+      const [total, employed, probation, onLeave, newThisMonth] = await Promise.all([
+        count(),
+        count({ employment_status: 'employed' }),
+        count({ employment_status: 'probation' }),
+        count({ employment_status: 'on_leave' }),
+        count({
+          hire_date_from: localDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
+          hire_date_to: localDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+        }),
+      ]);
+      setStats({ total, active: employed + probation, onLeave, newThisMonth });
+    } catch {
+      setStats(null);
+    }
+  }, [showStats]);
+  useEffect(() => {
+    void loadStats();
+  }, [loadStats]);
+
   // Load employees on mount and when filters/page change
   useEffect(() => {
     const filtersToApply: any = {};
-    if (searchTerm) filtersToApply.searchTerm = searchTerm;
+    if (debouncedSearch) filtersToApply.searchTerm = debouncedSearch;
     if (selectedDepartment && selectedDepartment !== "") {
       // Pass department ID (thunk will parse if it's a number)
       filtersToApply.department = selectedDepartment;
@@ -143,12 +180,12 @@ export default function EmployeeManagement({
       pageSize: pageSize,
       filters: filtersToApply,
     }));
-  }, [dispatch, currentPage, pageSize, searchTerm, selectedDepartment, selectedStatus, selectedWorkModel]);
+  }, [dispatch, currentPage, pageSize, debouncedSearch, selectedDepartment, selectedStatus, selectedWorkModel]);
 
   // Update Redux filters when local filter state changes
   useEffect(() => {
     const filtersToApply: any = {};
-    if (searchTerm) filtersToApply.searchTerm = searchTerm;
+    if (debouncedSearch) filtersToApply.searchTerm = debouncedSearch;
     if (selectedDepartment && selectedDepartment !== "") filtersToApply.department = selectedDepartment;
     if (selectedStatus && selectedStatus !== "All") filtersToApply.status = selectedStatus;
     if (selectedWorkModel) filtersToApply.workModel = selectedWorkModel;
@@ -157,7 +194,7 @@ export default function EmployeeManagement({
     // Reset to first page when filters change. currentPage is deliberately not a
     // dependency: including it snapped every page change back to page 1 (#69).
     dispatch(setCurrentPage(1));
-  }, [searchTerm, selectedDepartment, selectedStatus, selectedWorkModel, dispatch]);
+  }, [debouncedSearch, selectedDepartment, selectedStatus, selectedWorkModel, dispatch]);
 
   // Listen for custom event to open add employee modal (from HR management page)
   useEffect(() => {
@@ -262,6 +299,7 @@ export default function EmployeeManagement({
       setShowAddEmployee(false);
       
       // Refresh the list
+      void loadStats();
       dispatch(fetchEmployees({
         page: currentPage,
         pageSize: pageSize,
@@ -286,6 +324,7 @@ export default function EmployeeManagement({
           title: "Employee Deleted",
           description: "Employee has been deleted successfully.",
         });
+        void loadStats();
         dispatch(fetchEmployees({
           page: currentPage,
           pageSize: pageSize,
@@ -331,6 +370,7 @@ export default function EmployeeManagement({
       });
       setShowBulkImport(false);
       setBulkImportFile(null);
+      void loadStats();
       dispatch(
         fetchEmployees({
           page: currentPage,
@@ -359,11 +399,6 @@ export default function EmployeeManagement({
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const firstRow = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const lastRow = Math.min(totalCount, (currentPage - 1) * pageSize + employees.length);
-  const activeEmployees = employees.filter((e) => e.status === "Active").length;
-  const onLeave = employees.filter((e) => e.status === "On Leave").length;
-  const newThisMonth = employees.filter(
-    (e) => new Date(e.hireDate).getMonth() === new Date().getMonth()
-  ).length;
 
   return (
     <div className="space-y-8" style={cssVariables}>
@@ -417,7 +452,7 @@ export default function EmployeeManagement({
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold text-gray-700 mb-3">Total Employees</h3>
                   <div className="text-5xl font-bold text-gray-900 mb-3">
-                    <CountUp end={totalEmployees} duration={1.5} separator="," />
+                    {stats ? <CountUp end={stats.total} duration={1.5} separator="," /> : "—"}
                   </div>
                   <p className="text-base text-gray-600 mb-4 font-medium">All registered employees</p>
                   <div className="flex items-center gap-2">
@@ -454,9 +489,9 @@ export default function EmployeeManagement({
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold text-gray-700 mb-3">Active Employees</h3>
                   <div className="text-5xl font-bold text-gray-900 mb-3">
-                    <CountUp end={activeEmployees} duration={1.5} separator="," />
+                    {stats ? <CountUp end={stats.active} duration={1.5} separator="," /> : "—"}
                   </div>
-                  <p className="text-base text-gray-600 mb-4 font-medium">{((activeEmployees / totalEmployees) * 100).toFixed(1)}% of total workforce</p>
+                  <p className="text-base text-gray-600 mb-4 font-medium">{stats && stats.total > 0 ? `${((stats.active / stats.total) * 100).toFixed(1)}% of total workforce` : "Currently employed"}</p>
                   <div className="flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-green-500" />
                     <span className="text-base font-semibold text-green-600">Active status</span>
@@ -491,7 +526,7 @@ export default function EmployeeManagement({
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold text-gray-700 mb-3">New This Month</h3>
                   <div className="text-5xl font-bold text-gray-900 mb-3">
-                    <CountUp end={newThisMonth} duration={1.5} separator="," />
+                    {stats ? <CountUp end={stats.newThisMonth} duration={1.5} separator="," /> : "—"}
                   </div>
                   <p className="text-base text-gray-600 mb-4 font-medium">Recent hires this month</p>
                   <div className="flex items-center gap-2">
@@ -528,7 +563,7 @@ export default function EmployeeManagement({
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold text-gray-700 mb-3">On Leave</h3>
                   <div className="text-5xl font-bold text-gray-900 mb-3">
-                    <CountUp end={onLeave} duration={1.5} separator="," />
+                    {stats ? <CountUp end={stats.onLeave} duration={1.5} separator="," /> : "—"}
                   </div>
                   <p className="text-base text-gray-600 mb-4 font-medium">Currently on leave</p>
                   <div className="flex items-center gap-2">
@@ -560,7 +595,7 @@ export default function EmployeeManagement({
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
                   <Input
-                    placeholder="Search employees by name, email, or department..."
+                    placeholder="Search by first name, last name or position..."
                     className="pl-10"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -654,7 +689,9 @@ export default function EmployeeManagement({
               </div>
 
               <p className="text-sm text-muted-foreground">
-                {totalEmployees === 0
+                {listPending
+                  ? "Loading employees…"
+                  : totalEmployees === 0
                   ? "No employees"
                   : `Showing ${firstRow}–${lastRow} of ${plural(totalEmployees, 'employee')}`}{" "}
                 {selectedDepartment && selectedDepartment !== ""
@@ -671,12 +708,12 @@ export default function EmployeeManagement({
 
         <Card>
           <CardContent className="p-0">
-            {isLoading && (
+            {listPending && (
               <div className="p-8 text-center">
                 <p className="text-muted-foreground">Loading employees...</p>
               </div>
             )}
-            {!isLoading && (
+            {!listPending && (
               <Table>
                 <TableHeader>
                   <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>

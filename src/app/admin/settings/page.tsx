@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import { User, Bell, Lock, Sparkles, Ticket, UserCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -11,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import AiUsagePanel from "@/components/admin/AiUsagePanel";
 import { UserRole } from "@/types/auth.types";
+import { ChangePasswordForm } from "@/components/settings/ChangePasswordForm";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import { ProbationDefaultCard } from "@/components/settings/ProbationDefaultCard";
 import { TicketQuestionsCard } from "@/components/settings/TicketQuestionsCard";
@@ -181,24 +181,7 @@ export default function Settings() {
             <div className="space-y-6">
               <Card className="glass rounded-3xl p-8 border-0">
                 <h3 className="text-xl font-semibold mb-6">Change Password</h3>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="currentPassword">Current Password</Label>
-                    <Input id="currentPassword" type="password" className="rounded-xl" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="newPassword">New Password</Label>
-                    <Input id="newPassword" type="password" className="rounded-xl" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                    <Input id="confirmPassword" type="password" className="rounded-xl" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Password change is not yet wired to the API. Contact an administrator.
-                  </p>
-                  <Button className="rounded-full" disabled>Update Password</Button>
-                </div>
+                <ChangePasswordForm />
               </Card>
 
               <Card className="glass rounded-3xl p-8 border-0">

@@ -31,7 +31,7 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ className, style, open, onO
   const getProfileRoute = () => {
     const r = user?.role ?? role;
     if (r === 'admin') return '/admin/settings';
-    if (r === 'hr_manager') return '/hr-manager/settings';
+    if (r === 'hr_manager') return '/hr-manager/profile';
     return '/employee/profile';
   };
 

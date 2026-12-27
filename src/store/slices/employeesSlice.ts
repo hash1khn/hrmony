@@ -416,7 +416,8 @@ const employeesSlice = createSlice({
       state.selectedEmployee = action.payload;
     },
     setFilters: (state, action: PayloadAction<EmployeeFilters>) => {
-      state.filters = { ...state.filters, ...action.payload };
+      // Replace, not merge: a cleared filter is simply missing from the payload
+      state.filters = action.payload;
     },
     clearFilters: (state) => {
       state.filters = {};
