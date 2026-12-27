@@ -56,7 +56,9 @@ const STARTER_QUESTIONS: Record<UserRole, string[]> = {
   ],
 };
 
-const CHAT_ERROR_TEXT = "Could not get a reply. Please try again.";
+const CHAT_MAX_LENGTH = 2000;
+const CHAT_COUNTER_THRESHOLD = 1800;
+const CHAT_ERROR_TEXT ="Could not get a reply. Please try again.";
 
 const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -190,7 +192,7 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
               >
                 <div
                   className={cn(
-                    "max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]",
+                    "max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]",
                     msg.role === "user"
                       ? "text-white rounded-br-sm"
                       : "bg-gray-100 text-gray-800 rounded-bl-sm"
@@ -251,7 +253,7 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
               <input
                 ref={inputRef}
                 type="text"
-                maxLength={2000}
+                maxLength={CHAT_MAX_LENGTH}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -273,11 +275,12 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
                 )}
               </button>
             </div>
-            {input.length > 1800 && (
-              <p className="text-xs text-gray-500 px-1 pt-1" aria-live="polite">
-                {input.length}/2000
-              </p>
-            )}
+            <p
+              className={cn("min-h-0 text-xs text-gray-500 px-1", input.length > CHAT_COUNTER_THRESHOLD && "pt-1")}
+              aria-live="polite"
+            >
+              {input.length > CHAT_COUNTER_THRESHOLD && `${input.length}/${CHAT_MAX_LENGTH}`}
+            </p>
           </div>
         </Card>
       )}
