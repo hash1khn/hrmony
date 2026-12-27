@@ -62,10 +62,7 @@ import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
 import { downloadLeaveRequestRowCsv } from "@/lib/leaveCsvExport";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ApplyLeaveOnBehalfDialog } from "@/components/leave/ApplyLeaveOnBehalfDialog";
-import { useAuth } from "@/hooks/useAuth";
-
-const MAX_REPORT_PAGES = 20;
-const REPORT_PAGE_LIMIT = 100;
+import { loadDirectReports, REPORT_PAGE_LIMIT } from "@/lib/leave/directReports";
 
 export function TeamLeaveApprovalsPanel() {
   const confirm = useConfirm();
@@ -73,7 +70,6 @@ export function TeamLeaveApprovalsPanel() {
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((s) => s.leave.leaveTypes) ?? [];
   const leaveTypesLoading = useAppSelector((s) => s.leave.isLoading);
-  const { user } = useAuth();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
@@ -98,6 +94,8 @@ export function TeamLeaveApprovalsPanel() {
   const [reportsLoading, setReportsLoading] = useState(false);
   const [reportsLoaded, setReportsLoaded] = useState(false);
   const [reportsError, setReportsError] = useState<string | null>(null);
+  const [reportsTruncated, setReportsTruncated] = useState(false);
+  const latestReportsRequest = React.useRef(0);
 
   React.useEffect(() => {
     dispatch(fetchLeaveTypes());
@@ -251,27 +249,22 @@ export function TeamLeaveApprovalsPanel() {
   };
 
   const loadReports = async () => {
-    const managerId = user?.user_id ?? Number(user?.id);
+    const requestId = ++latestReportsRequest.current;
     setReportsLoading(true);
     setReportsError(null);
     try {
-      const items: any[] = [];
-      for (let p = 1; p <= MAX_REPORT_PAGES; p++) {
-        const res = await apiClient.getEmployeesByManager(managerId, { page: p, limit: REPORT_PAGE_LIMIT });
-        items.push(...(res.data?.items ?? []));
-        if (p >= (res.data?.pagination?.pages ?? 1)) break;
-      }
-      setReports(
-        items.map((e) => {
-          const u = e.users_employees_user_idTousers;
-          return { id: e.user_id as number, name: `${u?.first_name ?? ""} ${u?.last_name ?? ""}`.trim() || `Employee ${e.user_id}` };
-        }),
+      const { employees, truncated } = await loadDirectReports((p) =>
+        apiClient.getMyTeam({ page: p, limit: REPORT_PAGE_LIMIT }),
       );
+      if (requestId !== latestReportsRequest.current) return;
+      setReports(employees);
+      setReportsTruncated(truncated);
       setReportsLoaded(true);
     } catch (e) {
+      if (requestId !== latestReportsRequest.current) return;
       setReportsError(e instanceof Error ? e.message : "Could not load your direct reports.");
     } finally {
-      setReportsLoading(false);
+      if (requestId === latestReportsRequest.current) setReportsLoading(false);
     }
   };
 
@@ -290,6 +283,9 @@ export function TeamLeaveApprovalsPanel() {
         employees={reports}
         employeesLoading={reportsLoading}
         employeesError={reportsError}
+        employeesTruncated={reportsTruncated}
+        emptyMessage="You have no direct reports to apply for."
+        onRetry={() => void loadReports()}
         onSubmitted={refetch}
       />
       <Card>

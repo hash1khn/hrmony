@@ -108,6 +108,8 @@ export default function HRManagerLeaveRequests() {
   const leaveReport = useAppSelector((state) => state.leave.leaveReport);
   const leaveReportLoading = useAppSelector((state) => state.leave.leaveReportLoading);
   const rosterEmployees = useAppSelector((state) => state.employees.employees) ?? [];
+  const employeesLoading = useAppSelector((state) => state.employees.isLoading);
+  const employeesError = useAppSelector((state) => state.employees.error);
   const hrManagers = useAppSelector((state) => state.hrManagers.hrManagers) ?? [];
 
   // Adjust Balance modal state
@@ -524,6 +526,9 @@ export default function HRManagerLeaveRequests() {
         open={applyOnBehalfOpen}
         onOpenChange={setApplyOnBehalfOpen}
         employees={balanceFilterOptions}
+        employeesLoading={employeesLoading}
+        employeesError={employeesError}
+        emptyMessage="No employees available to apply for."
         onSubmitted={refetch}
       />
 

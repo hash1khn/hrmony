@@ -741,7 +741,7 @@ export class ApiClient {
     start_date: string;
     end_date: string;
     reason?: string;
-    /** HR/Admin only — target user id (same as employees.user_id) */
+    /** HR/Admin, or a line manager for a direct report: target user id (same as employees.user_id) */
     employee_id?: number;
     half_day_session?: LeaveHalfDaySession;
   }): Promise<ApiResponse<any>> {

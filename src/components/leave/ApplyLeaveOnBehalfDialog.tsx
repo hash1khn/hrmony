@@ -17,6 +17,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
 import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
+import { useSubmitLock } from "@/hooks/useSubmitLock";
 import { halfDayEndDate } from "@/lib/leaveHalfDay";
 import {
   EMPTY_ON_BEHALF_FORM,
@@ -33,6 +34,9 @@ interface ApplyLeaveOnBehalfDialogProps {
   employees: { id: number; name: string }[];
   employeesLoading?: boolean;
   employeesError?: string | null;
+  employeesTruncated?: boolean;
+  emptyMessage?: string;
+  onRetry?: () => void;
   onSubmitted: () => void | Promise<void>;
 }
 
@@ -42,13 +46,17 @@ export function ApplyLeaveOnBehalfDialog({
   employees,
   employeesLoading = false,
   employeesError = null,
+  employeesTruncated = false,
+  emptyMessage = "No employees available to apply for.",
+  onRetry,
   onSubmitted,
 }: ApplyLeaveOnBehalfDialogProps) {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const leaveTypes = useAppSelector((s) => s.leave.leaveTypes) ?? [];
   const [form, setForm] = useState<OnBehalfForm>(EMPTY_ON_BEHALF_FORM);
-  const [busy, setBusy] = useState(false);
+  const lock = useSubmitLock();
+  const busy = lock.pending;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -72,7 +80,6 @@ export function ApplyLeaveOnBehalfDialog({
       setError(problem);
       return;
     }
-    setBusy(true);
     setError(null);
     const result = await dispatch(
       submitLeaveRequest({
@@ -84,7 +91,6 @@ export function ApplyLeaveOnBehalfDialog({
         ...(form.half_day_session ? { half_day_session: form.half_day_session } : {}),
       }),
     );
-    setBusy(false);
     if (submitLeaveRequest.rejected.match(result)) {
       setError((result.payload as string) || "Could not apply leave.");
       return;
@@ -107,12 +113,22 @@ export function ApplyLeaveOnBehalfDialog({
           </DialogDescription>
         </DialogHeader>
         {employeesError ? (
-          <p className="text-sm text-destructive" role="alert">
-            {employeesError}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-destructive" role="alert">
+              {employeesError}
+            </p>
+            {onRetry ? (
+              <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+                Retry
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        {employeesTruncated ? (
+          <p className="text-sm text-muted-foreground">Showing the first {employees.length} reports</p>
         ) : null}
         {noEmployees ? (
-          <p className="text-sm text-muted-foreground">You have no direct reports to apply for.</p>
+          <p className="text-sm text-muted-foreground">{emptyMessage}</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
@@ -145,7 +161,9 @@ export function ApplyLeaveOnBehalfDialog({
                   <SelectValue placeholder="Type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Select…</SelectItem>
+                  <SelectItem value="none">
+                    {leaveTypes.length === 0 ? "No leave types available" : "Select…"}
+                  </SelectItem>
                   {leaveTypes.map((lt) => (
                     <SelectItem key={lt.id} value={String(lt.id)}>
                       {lt.name}
@@ -211,7 +229,7 @@ export function ApplyLeaveOnBehalfDialog({
           <Button variant="outline" disabled={busy} onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
-          <Button disabled={busy || employeesLoading || noEmployees} onClick={() => void submit()}>
+          <Button disabled={busy || employeesLoading || noEmployees} onClick={() => void lock.run(submit)}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Submit application
           </Button>
