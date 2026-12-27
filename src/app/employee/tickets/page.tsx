@@ -376,49 +376,47 @@ export default function EmployeeTickets() {
               </Button>
             </div>
           ) : (
-            <div className="w-full overflow-x-auto">
-              <Table className="min-w-[900px]">
-                <TableHeader>
-                  <TableRow className="border-b border-white/25 bg-white/20 backdrop-blur-md hover:bg-white/25">
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Title</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Category</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Priority</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Created</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Last Updated</TableHead>
-                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold`}>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tickets.map((ticket) => (
-                    <TableRow
-                      key={ticket.id}
-                      className="cursor-pointer border-b border-white/15 bg-white/5 hover:bg-white/25 data-[state=selected]:bg-white/30 transition-colors"
-                      onClick={() => handleViewTicket(ticket.id)}
-                    >
-                      <TableCell className="font-medium">{ticket.title}</TableCell>
-                      <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
-                      <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
-                      <TableCell>{getStatusBadge(ticket.status)}</TableCell>
-                      <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
-                      <TableCell className="text-sm text-foreground/70">{formatDate(ticket.updated_at)}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                          <Button variant="ghost" size="sm" aria-label={`View ticket ${ticket.title}`} onClick={() => handleViewTicket(ticket.id)}>
-                            <Eye className="w-4 h-4" aria-hidden="true" />
+            <Table containerLabel="My tickets table" className="min-w-[900px]">
+              <TableHeader>
+                <TableRow className="border-b border-white/25 bg-white/20 backdrop-blur-md hover:bg-white/25">
+                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Title</TableHead>
+                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Category</TableHead>
+                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Priority</TableHead>
+                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
+                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Created</TableHead>
+                  <TableHead className={`${themeClasses.primaryText} font-semibold`}>Last Updated</TableHead>
+                  <TableHead className={`text-right ${themeClasses.primaryText} font-semibold`}>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {tickets.map((ticket) => (
+                  <TableRow
+                    key={ticket.id}
+                    className="cursor-pointer border-b border-white/15 bg-white/5 hover:bg-white/25 data-[state=selected]:bg-white/30 transition-colors"
+                    onClick={() => handleViewTicket(ticket.id)}
+                  >
+                    <TableCell className="font-medium">{ticket.title}</TableCell>
+                    <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
+                    <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
+                    <TableCell>{getStatusBadge(ticket.status)}</TableCell>
+                    <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
+                    <TableCell className="text-sm text-foreground/70">{formatDate(ticket.updated_at)}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
+                        <Button variant="ghost" size="sm" aria-label={`View ticket ${ticket.title}`} onClick={() => handleViewTicket(ticket.id)}>
+                          <Eye className="w-4 h-4" aria-hidden="true" />
+                        </Button>
+                        {ticket.status !== TICKET_STATUS.CLOSED && (
+                          <Button variant="ghost" size="sm" aria-label={`Edit ticket ${ticket.title}`} onClick={() => handleOpenEdit(ticket)}>
+                            <Edit className="w-4 h-4" aria-hidden="true" />
                           </Button>
-                          {ticket.status !== TICKET_STATUS.CLOSED && (
-                            <Button variant="ghost" size="sm" aria-label={`Edit ticket ${ticket.title}`} onClick={() => handleOpenEdit(ticket)}>
-                              <Edit className="w-4 h-4" aria-hidden="true" />
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>
