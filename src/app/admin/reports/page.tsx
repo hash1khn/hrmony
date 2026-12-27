@@ -34,39 +34,12 @@ import { fetchTickets } from "@/store/slices/ticketsSlice";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { fetchReport } from "@/store/slices/reportsSlice";
 import { apiClient } from "@/lib/api";
-import { TICKET_STATUS } from "@/types/ticket.types";
+import { plural } from "@/lib/utils";
+import { CATEGORY_LABELS, TICKET_CATEGORY, TICKET_STATUS } from "@/types/ticket.types";
 import type { ReportSummaries, ReportType } from "@/types/report.types";
 import KPICard from "@/components/KPICard";
-
-type DatePreset = "this-week" | "this-month" | "this-quarter" | "this-year" | "custom";
-
-function fmtDate(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function getRange(preset: DatePreset): { from: string; to: string } {
-  const now = new Date();
-  const to = fmtDate(now);
-  const start = new Date(now);
-  if (preset === "this-week") {
-    const day = start.getDay();
-    const diff = day === 0 ? 6 : day - 1; // Monday start
-    start.setDate(start.getDate() - diff);
-  } else if (preset === "this-month") {
-    start.setDate(1);
-  } else if (preset === "this-quarter") {
-    const qStartMonth = Math.floor(start.getMonth() / 3) * 3;
-    start.setMonth(qStartMonth, 1);
-  } else if (preset === "this-year") {
-    start.setMonth(0, 1);
-  } else {
-    start.setDate(1);
-  }
-  return { from: fmtDate(start), to };
-}
+import PayrollDepartmentCharts from "@/components/payroll/PayrollDepartmentCharts";
+import { getRange, type DatePreset } from "@/lib/report-range";
 
 function num(v: unknown, fallback = 0) {
   const n = Number(v);
@@ -322,7 +295,7 @@ export default function Reports() {
                             <div key={dept.name} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg gap-4">
                               <span className="font-medium">{dept.name}</span>
                               <div className="flex items-center gap-4">
-                                <span className="text-sm text-foreground/70">{dept.count} employees</span>
+                                <span className="text-sm text-foreground/70">{plural(dept.count, "employee")}</span>
                                 <div className="w-20 bg-muted/30 rounded-full h-2"><div className="bg-primary h-2 rounded-full" style={{ width: `${pct}%` }} /></div>
                                 <span className="text-sm font-medium w-10 text-right">{pct}%</span>
                               </div>
@@ -444,15 +417,10 @@ export default function Reports() {
                     <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_tax_amount)}</p><p className="text-sm text-muted-foreground">Tax</p></div>
                     <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_net_salary)}</p><p className="text-sm text-muted-foreground">Net salary</p></div>
                   </div>
-                  {(payrollSummary?.by_department.length ?? 0) > 0 && (
+                  {payrollSummary && (
                     <div className="space-y-2">
                       <h4 className="font-medium">By department</h4>
-                      {payrollSummary?.by_department.map((d) => (
-                        <div key={d.department_id ?? "none"} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg gap-4 text-sm">
-                          <span className="font-medium">{d.department_name}</span>
-                          <span className="text-foreground/70">{d.headcount} employees · net {money(d.net_salary)}</span>
-                        </div>
-                      ))}
+                      <PayrollDepartmentCharts rows={payrollSummary.by_department} />
                     </div>
                   )}
                 </div>
@@ -515,9 +483,9 @@ export default function Reports() {
                       const pct = tickets.length > 0 ? Math.round((count / tickets.length) * 100) : 0;
                       return (
                         <div key={cat} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                          <span className="font-medium capitalize">{cat.replace(/_/g, " ")}</span>
+                          <span className="font-medium capitalize">{CATEGORY_LABELS[cat as TICKET_CATEGORY] ?? cat.replace(/_/g, " ")}</span>
                           <div className="flex items-center gap-4">
-                            <span className="text-sm text-foreground/70">{count} tickets</span>
+                            <span className="text-sm text-foreground/70">{plural(count, "ticket")}</span>
                             <div className="w-20 bg-muted/30 rounded-full h-2"><div className="bg-chart-2 h-2 rounded-full" style={{ width: `${pct}%` }} /></div>
                             <span className="text-sm font-medium">{pct}%</span>
                           </div>

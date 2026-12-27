@@ -76,7 +76,7 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 {error && (
-                  <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
+                  <div role="alert" className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
                     {error}
                   </div>
                 )}

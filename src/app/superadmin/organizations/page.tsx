@@ -191,13 +191,13 @@ export default function SuperAdminOrganizationsPage() {
             </Select>
           </div>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <CardContent>
           {loading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Loading organizations...</p>
           ) : organizations.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">No organizations found.</p>
           ) : (
-            <Table>
+            <Table containerLabel="Organizations table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Organization</TableHead>
@@ -228,7 +228,7 @@ export default function SuperAdminOrganizationsPage() {
                         disabled={savingId === org.id}
                         onValueChange={(v) => assignPlan(org, v)}
                       >
-                        <SelectTrigger aria-label={`Plan for ${org.name}`}>
+                        <SelectTrigger className="min-w-[200px]" aria-label={`Plan for ${org.name}`}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

@@ -13,6 +13,7 @@ import { fetchAttendances } from "@/store/slices/attendanceSlice";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { AttendanceStatus, type Attendance } from "@/types/attendance.types";
 import { localDateString, localDateStringDaysAgo, toLocalDateKey } from "@/lib/dateUtils";
+import { plural } from "@/lib/utils";
 
 /** Normalize API / Prisma enum quirks (spacing, casing). */
 function normStatus(status: unknown): string {
@@ -135,7 +136,7 @@ const AttendanceOverview = ({ bottomLeftSlot }: { bottomLeftSlot?: React.ReactNo
                   <YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 12 }} width={40} />
                   <Tooltip
                     formatter={(value: number, _name: string, props: { payload?: { present?: number; total?: number } }) => [
-                      `${value}% (${props.payload?.present ?? 0}/${props.payload?.total ?? 0} employees)`,
+                      `${value}% (${props.payload?.present ?? 0}/${plural(props.payload?.total ?? 0, "employee")})`,
                       "Attendance",
                     ]}
                     labelFormatter={(label: string) => `Department: ${label}`}

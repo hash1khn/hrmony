@@ -1,4 +1,5 @@
 import { FailedRunEmployee, Payroll, PayrollRun, PayrollRunResult, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
+import { formatDateOnly } from '@/lib/dateUtils';
 
 export const RUN_STATUS_LABELS: Record<PayrollRunStatus, string> = {
   draft: 'Draft',
@@ -38,12 +39,15 @@ export const isRevertibleStatus = (status: PayrollRunStatus | undefined): status
 export const revertLabel = (status: RevertibleRunStatus) =>
   status === 'released' ? 'Revert to Review' : 'Revert to Draft';
 
-/** Confirmation text for the run actions that need one. Submit has none: it can be reverted and pays nobody. */
-export const runConfirmation = (action: 'release' | 'paid' | 'cancel', period: string) =>
+/**
+ * Confirmation text for the run actions that need one. Submit has none: it can be reverted and pays nobody.
+ * `note` is added to the release text, for someone releasing their own run.
+ */
+export const runConfirmation = (action: 'release' | 'paid' | 'cancel', period: string, note?: string) =>
   ({
     release: {
       title: `Release payroll for ${period}?`,
-      description: 'Payslips become visible to all employees in this run.',
+      description: ['Payslips become visible to all employees in this run.', note].filter(Boolean).join(' '),
       confirmLabel: 'Release payroll',
       destructive: false,
     },
@@ -149,12 +153,6 @@ interface MapperOptions {
     carried_forward?: number | string | null;
     used?: number | string | null;
   }[];
-  employeePackage?: {
-    medical_insurance_amount?: number;
-    medical_insurance_limit?: number;
-    opd_amount?: number;
-    opd_balance?: number;
-  } | null;
 }
 
 export function mapToPayslipViewModel(
@@ -198,6 +196,12 @@ export function mapToPayslipViewModel(
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((d) => ({ name: d.name, amount: Number(d.amount) }));
 
+  // ── Employer contributions: shown for information, never part of the deductions
+  const employerContributions = details
+    .filter((d) => d.type === 'employer_contribution')
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((d) => ({ name: d.name, amount: Number(d.amount) }));
+
   // ── Attendance Summary (from a separate API; null when it was not loaded, never zeros)
   const att = options.attendanceSummary;
   const attendanceSummary = att
@@ -218,17 +222,12 @@ export function mapToPayslipViewModel(
     return { leaveType: lb.leave_types?.name ?? 'Leave', entitled, used, remaining: entitled - used };
   });
 
-  // ── Employee Package
-  const pkg = options.employeePackage;
-  const employeePackage = {
-    medicalInsuranceAmount: pkg?.medical_insurance_amount ?? 0,
-    medicalInsuranceLimit: pkg?.medical_insurance_limit ?? 0,
-    opdAmount: pkg?.opd_amount ?? 0,
-    opdBalance: pkg?.opd_balance ?? 0,
-  };
+  const info = payroll.payslipInfo;
 
   return {
-    companyName: 'HRMony',
+    companyName: info?.companyName ?? '',
+    companyAddress: info?.companyAddress ?? undefined,
+    companyLogoUrl: info?.companyLogoUrl ?? undefined,
     period: period.label,
     periodStart: period.start,
     periodEnd: period.end,
@@ -236,16 +235,21 @@ export function mapToPayslipViewModel(
     employeeId: employee.employeeCode ?? String(payroll.employee_id),
     designation: employee.designation ?? '',
     department: employee.department ?? '',
-    cnic: employee.cnic,
+    cnic: info?.cnic ?? employee.cnic,
+    joiningDate: info?.joiningDate ? formatDateOnly(info.joiningDate) : undefined,
+    bankName: info?.bankName ?? undefined,
+    accountMasked: info?.accountMasked ?? undefined,
+    eobiNumber: info?.eobiNumber ?? undefined,
+    socialSecurityNumber: info?.socialSecurityNumber ?? undefined,
     basicSalary: payroll.basic_salary ?? getAmount(details, 'BASIC'),
     attendanceSummary,
     leaveBalances,
-    employeePackage,
     allowances: allowanceLines,
     totalAllowances,
     earnings: earningLines,
     totalEarnings: payrollGross(payroll),
     deductions: deductionLines,
+    employerContributions,
     totalDeductions: Number(payroll.total_deductions ?? payroll.deductions ?? 0),
     grossSalary: payrollGross(payroll),
     netSalary: Number(payroll.net_salary ?? 0),

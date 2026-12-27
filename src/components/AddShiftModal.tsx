@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { isWholeNumber } from '@/lib/utils';
+import { ORG_WIDE_SHIFT } from '@/lib/shift-department';
 
 interface Shift {
   id: number;
@@ -119,6 +120,8 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
     }
   }, [editingShift, isOpen]);
 
+  const editingOrgWide = editingShift?.department === ORG_WIDE_SHIFT;
+
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
@@ -185,13 +188,14 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
     setIsSubmitting(true);
     
     try {
+      const appliesTo = formData.department === ORG_WIDE_SHIFT ? 'the whole organization' : `${formData.department} department`;
       const newShift = {
         department: formData.department,
         shiftName: formData.shiftName.trim(),
         startTime: formData.startTime,
         endTime: formData.endTime,
         workDays: formData.workDays,
-        description: formData.description.trim() || `${formData.shiftName} for ${formData.department} department`,
+        description: formData.description.trim() || `${formData.shiftName} for ${appliesTo}`,
         isActive: formData.isActive,
         breakMinutes: formData.breakMinutes ? parseInt(formData.breakMinutes) : undefined,
         graceTime: formData.graceTime ? parseInt(formData.graceTime) : undefined,
@@ -203,7 +207,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
       
       toast({
         title: editingShift ? "Shift Updated Successfully" : "Shift Added Successfully",
-        description: `${newShift.shiftName} has been ${editingShift ? 'updated' : 'created'} for ${newShift.department} department.`,
+        description: `${newShift.shiftName} has been ${editingShift ? 'updated' : 'created'} for ${appliesTo}.`,
       });
 
       handleClose();
@@ -316,6 +320,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
+                {editingOrgWide && <SelectItem value={ORG_WIDE_SHIFT}>{ORG_WIDE_SHIFT}</SelectItem>}
                 {departments.map((dept) => (
                   <SelectItem key={dept.id} value={dept.name}>
                     {dept.name}

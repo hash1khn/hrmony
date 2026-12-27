@@ -30,15 +30,12 @@ import {
   createPenalty as createPenaltyThunk,
   updatePenalty as updatePenaltyThunk,
   deletePenalty as deletePenaltyThunk,
-  fetchTaxSlabs,
-  deleteTaxSlab as deleteTaxSlabThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
   deleteOrgEvent as deleteOrgEventThunk,
   CreatePenaltyDto,
   UpdatePenaltyDto,
-  type TaxSlab,
 } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import {
@@ -49,7 +46,7 @@ import {
   toCreateOrgEventDto,
   toUpdateOrgEventDto,
 } from '@/lib/orgEventForm';
-import { toErrorMessage } from '@/lib/utils';
+import { plural, toErrorMessage } from '@/lib/utils';
 import { formatDateOnly, formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
 import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
@@ -57,8 +54,9 @@ import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
-import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
+import { TaxSlabsCard } from '@/components/payroll/TaxSlabsCard';
 import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
+import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
@@ -91,7 +89,6 @@ export default function OrganizationSetup() {
   const {
     departments = [],
     penalties: apiPenalties,
-    taxSlabs: apiTaxSlabs,
     holidays: apiHolidays,
     holidaysLoading,
     holidaysTotal,
@@ -108,13 +105,10 @@ export default function OrganizationSetup() {
   const departmentsError = organizationError;
   const penaltiesLoading = organizationLoading;
   const penaltiesError = organizationError;
-  const taxSlabsLoading = organizationLoading;
-  const taxSlabsError = organizationError;
 
   useEffect(() => {
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
     dispatch(fetchPenalties(false));
-    dispatch(fetchTaxSlabs());
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
@@ -169,8 +163,6 @@ export default function OrganizationSetup() {
   const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);
   const [editingPolicy, setEditingPolicy] = useState<(typeof apiLeavePolicies)[number] | null>(null);
   const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
-  const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
-  const [editingTaxSlab, setEditingTaxSlab] = useState<TaxSlab | null>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
   const [editingShift, setEditingShift] = useState<ShiftForm | null>(null);
 
@@ -377,7 +369,7 @@ export default function OrganizationSetup() {
 
   const toShiftForm = (shift: (typeof apiShifts)[number]): ShiftForm => ({
     id: shift.id,
-    department: shift.departments?.name || departments.find(dept => dept.id === shift.department_id)?.name || 'Unknown',
+    department: shiftDepartmentName(shift, departments),
     shiftName: shift.name,
     startTime: shiftTimeInputValue(shift.start_time),
     endTime: shiftTimeInputValue(shift.end_time),
@@ -391,14 +383,10 @@ export default function OrganizationSetup() {
   });
 
   const shiftPayload = (shiftData: Omit<ShiftForm, 'id'>) => {
-    const department = departments.find(dept => dept.name === shiftData.department);
-    if (!department) {
-      throw new Error('Department not found');
-    }
     const today = new Date().toISOString().split('T')[0];
     return {
       name: shiftData.shiftName,
-      department_id: department.id,
+      department_id: shiftDepartmentId(shiftData.department, departments),
       start_time: `${today}T${shiftData.startTime}:00Z`,
       end_time: `${today}T${shiftData.endTime}:00Z`,
       is_active: shiftData.isActive,
@@ -423,7 +411,8 @@ export default function OrganizationSetup() {
   };
 
   const addShift = async (shiftData: Omit<ShiftForm, 'id'>) => {
-    await createShiftApi(shiftPayload(shiftData));
+    const payload = shiftPayload(shiftData);
+    await createShiftApi({ ...payload, department_id: payload.department_id ?? undefined });
     await fetchShifts();
   };
 
@@ -539,26 +528,6 @@ export default function OrganizationSetup() {
     }
   };
 
-  const handleDeleteTaxSlab = async (taxSlabId: number) => {
-    if (!(await confirm({ title: 'Delete this tax slab?', description: 'Tax in future payroll calculations may change. This cannot be undone.', confirmLabel: 'Delete tax slab' }))) return;
-    try {
-      const result = await dispatch(deleteTaxSlabThunk(taxSlabId));
-      if (deleteTaxSlabThunk.rejected.match(result)) {
-        throw new Error(result.payload as string);
-      }
-      toast({
-        title: "Tax Slab Deleted",
-        description: "Tax slab has been removed successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete tax slab",
-        variant: "destructive",
-      });
-    }
-  };
-
   const handleDeleteShift = async (shiftId: number) => {
     if (!(await confirm({ title: 'Delete this shift?', description: 'This cannot be undone.', confirmLabel: 'Delete shift' }))) return;
     try {
@@ -594,6 +563,16 @@ export default function OrganizationSetup() {
     if (index === currentIndex) return 'current';
     return 'inactive';
   };
+
+  const orgWideShifts = apiShifts.filter(shift => shift.department_id == null);
+  const shiftGroups = [
+    ...(orgWideShifts.length > 0 ? [{ key: 'org', title: 'Organization-wide shifts', shifts: orgWideShifts }] : []),
+    ...departments.map(dept => ({
+      key: `dept-${dept.id}`,
+      title: /department$/i.test(dept.name) ? dept.name : `${dept.name} Department`,
+      shifts: apiShifts.filter(shift => shift.department_id === dept.id),
+    })),
+  ];
 
   return (
     <div className="space-y-8">
@@ -765,12 +744,12 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="secondary">
-                                {dept._count?.employees || 0} employees
+                                {plural(dept._count?.employees || 0, 'employee')}
                               </Badge>
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {dept._count?.jobs || 0} jobs
+                                {plural(dept._count?.jobs || 0, 'job')}
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">
@@ -1213,112 +1192,7 @@ export default function OrganizationSetup() {
 
         {/* Tax Slabs Tab */}
         <TabsContent value="tax-slabs" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calculator className="w-5 h-5" />
-                Tax Slab Management
-              </CardTitle>
-              <CardDescription>Configure income tax brackets and other deduction slabs for payroll processing</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-3">
-                  </div>
-                  <Button onClick={() => { setEditingTaxSlab(null); setShowAddTaxSlabModal(true); }}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Tax Slab
-                  </Button>
-                </div>
-                
-                {taxSlabsError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {taxSlabsError}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Income Range</TableHead>
-                        <TableHead>Tax Rate</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {taxSlabsLoading ? (
-                        <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8">
-                            <div className="flex items-center justify-center gap-2">
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              Loading tax slabs...
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ) : apiTaxSlabs.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8">
-                            <div className="flex flex-col items-center gap-2">
-                              <Calculator className="w-8 h-8 text-muted-foreground" />
-                              <p className="text-muted-foreground">No tax slabs found</p>
-                              <p className="text-sm text-muted-foreground">Create your first tax slab to get started</p>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        apiTaxSlabs.map((slab) => (
-                          <TableRow key={slab.id}>
-                            <TableCell>
-                              <div className="text-sm">
-                                <div className="font-medium">Rs. {Number(slab.min_income).toLocaleString()}</div>
-                                <div className="text-muted-foreground">
-                                  {slab.max_income ? `- Rs. ${Number(slab.max_income).toLocaleString()}` : '+'}
-                                </div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={Number(slab.tax_rate) === 0 ? 'secondary' : 'destructive'}>
-                                {Number(slab.tax_rate)}%
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem onClick={() => { setEditingTaxSlab(slab); setShowAddTaxSlabModal(true); }}>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    Edit Tax Slab
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem 
-                                    onClick={() => handleDeleteTaxSlab(slab.id)}
-                                    className="text-red-600"
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete Tax Slab
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <TaxSlabsCard />
         </TabsContent>
 
 
@@ -1353,16 +1227,15 @@ export default function OrganizationSetup() {
                 )}
                 
                 <div className="space-y-6">
-                  {departments.map((dept) => {
-                    const deptShifts = apiShifts.filter(shift => shift.department_id === dept.id);
+                  {shiftGroups.map((group) => {
                     return (
-                      <Card key={dept.id} className="border-l-4 border-l-primary">
+                      <Card key={group.key} className="border-l-4 border-l-primary">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-lg flex items-center gap-2">
                             <Users className="w-5 h-5" />
-                            {dept.name} Department
+                            {group.title}
                             <Badge variant="outline" className="ml-auto">
-                              {deptShifts.length} shifts
+                              {plural(group.shifts.length, 'shift')}
                             </Badge>
                           </CardTitle>
                         </CardHeader>
@@ -1371,7 +1244,7 @@ export default function OrganizationSetup() {
                             <div className="flex items-center justify-center py-8">
                               <Loader2 className="w-4 h-4 animate-spin" />
                             </div>
-                          ) : deptShifts.length > 0 ? (
+                          ) : group.shifts.length > 0 ? (
                             <div className="rounded-md border">
                               <Table>
                                 <TableHeader>
@@ -1383,7 +1256,7 @@ export default function OrganizationSetup() {
                                   </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                  {deptShifts.map((shift) => {
+                                  {group.shifts.map((shift) => {
                                     const startTime = formatShiftTime(shift.start_time);
                                     const endTime = formatShiftTime(shift.end_time);
                                     return (
@@ -1440,7 +1313,7 @@ export default function OrganizationSetup() {
                             <Alert>
                               <AlertTriangle className="h-4 w-4" />
                               <AlertDescription>
-                                No shifts configured for {dept.name} department. Add a shift to get started.
+                                No department-specific shifts.
                               </AlertDescription>
                             </Alert>
                           )}
@@ -1818,11 +1691,6 @@ export default function OrganizationSetup() {
         existingPenalties={apiPenalties}
       />
 
-      <TaxSlabFormDialog
-        open={showAddTaxSlabModal}
-        editing={editingTaxSlab}
-        onOpenChange={setShowAddTaxSlabModal}
-      />
 
       {/* Edit Penalty Modal */}
       <Dialog open={showEditPenaltyModal} onOpenChange={setShowEditPenaltyModal}>

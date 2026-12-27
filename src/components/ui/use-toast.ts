@@ -11,6 +11,7 @@ export type ToasterToast = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   variant?: "default" | "destructive";
+  duration?: number;
 };
 
 export function useToast() {

@@ -121,6 +121,8 @@ export interface AttendanceSummary {
   on_leave: number;
   holiday: number;
   weekend: number;
+  days_present: number;
+  attendance_rate: number;
 }
 
 // My Attendance Response
@@ -130,6 +132,7 @@ export interface MyAttendanceResponse {
   view: AttendanceViewType;
   dateFrom: string;
   dateTo: string;
+  openOvernightAttendance: Attendance | null;
 }
 
 // Paginated Attendance Response (matches backend SerializePaginatedResponse: { items, pagination })

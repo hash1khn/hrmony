@@ -25,6 +25,14 @@ describe("resolveNotificationLink for leave", () => {
     expect(resolveNotificationLink(leave(type), role)).toBe(path);
   });
 
+  it.each([
+    ["PAYROLL_RUN_SUBMITTED", "admin", "/admin/approvals"],
+    ["PAYROLL_RUN_RELEASED", "admin", "/admin/payroll"],
+    ["PAYROLL_RUN_REJECTED", "hr_manager", "/hr-manager/payroll"],
+  ])("%s opens the right payroll page for %s", (type, role, path) => {
+    expect(resolveNotificationLink({ ...leave(type), source_kind: "payroll_run" }, role)).toBe(path);
+  });
+
   it("keeps ticket links unchanged", () => {
     expect(
       resolveNotificationLink({ ...leave("TICKET_CREATED"), source_kind: "ticket" }, "admin"),

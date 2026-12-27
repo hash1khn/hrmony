@@ -30,12 +30,19 @@ function AwaitingApproval({ organization, email }: { organization: string; email
       imageAlt="A smiling employee working at a laptop in a colorful office"
       tagline="Set up HR for your whole team in one afternoon."
       title="Awaiting approval"
-      subtitle="Your account is created. We review every new organization before it opens."
+      subtitle="Thanks for signing up. We review every new organization before it opens."
     >
       <div ref={panelRef} tabIndex={-1} className="space-y-6 outline-none">
         <p className="text-[16px] leading-relaxed text-[#2c3d46]">
           <strong className="text-[#0e1a20]">{organization}</strong> is waiting for approval. Once it is approved, sign in
           with <strong className="break-words text-[#0e1a20]">{email}</strong> and the password you just chose.
+        </p>
+        <p className="text-[15px] leading-relaxed text-[#2c3d46]">
+          Already had an account with this email? Sign in with your existing password, or{" "}
+          <Link href="/forgot-password" className={linkClass}>
+            reset it
+          </Link>
+          .
         </p>
         <Button asChild className={authButtonClass}>
           <Link href="/login">Go to sign in</Link>

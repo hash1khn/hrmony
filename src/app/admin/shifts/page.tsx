@@ -40,7 +40,9 @@ import {
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 import AddShiftModal from '@/components/AddShiftModal';
+import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
+import { plural } from '@/lib/utils';
 
 // Departments come from the organization, so a new org with no shifts can still create its first one (#70).
 // Departments referenced by loaded shifts are merged in, in case the org list is paged.
@@ -146,7 +148,6 @@ export default function ShiftManagement() {
   }) => {
     const department = departments.find((d) => d.name === shiftData.department);
     if (!department) {
-      toast({ title: 'Error', description: 'Department not found', variant: 'destructive' });
       throw new Error('Department not found');
     }
     const today = new Date().toISOString().split('T')[0];
@@ -163,10 +164,8 @@ export default function ShiftManagement() {
     };
     const result = await dispatch(createShift(dto));
     if (createShift.rejected.match(result)) {
-      toast({ title: 'Error', description: result.error.message ?? 'Failed to create shift', variant: 'destructive' });
-      throw new Error(result.error.message);
+      throw new Error(result.error.message ?? 'Failed to create shift');
     }
-    toast({ title: 'Shift Added', description: `${shiftData.shiftName} has been created successfully.` });
   };
 
   const handleEditShift = (shift: Shift) => {
@@ -180,11 +179,10 @@ export default function ShiftManagement() {
     breakMinutes?: number; graceTime?: number; effectiveFrom?: string; effectiveTo?: string;
   }) => {
     if (!editingShift) return;
-    const department = departments.find((d) => d.name === shiftData.department);
     const today = new Date().toISOString().split('T')[0];
     const dto: UpdateShiftDto = {
       name: shiftData.shiftName,
-      department_id: department?.id ?? null,
+      department_id: shiftDepartmentId(shiftData.department, departments),
       start_time: `${today}T${shiftData.startTime}:00Z`,
       end_time: `${today}T${shiftData.endTime}:00Z`,
       is_active: shiftData.isActive,
@@ -195,13 +193,11 @@ export default function ShiftManagement() {
     };
     const result = await dispatch(updateShift({ id: editingShift.id, data: dto }));
     if (updateShift.rejected.match(result)) {
-      toast({ title: 'Error', description: result.error.message ?? 'Failed to update shift', variant: 'destructive' });
       // AddShiftModal reports success and closes unless this rejects.
       throw new Error(result.error.message ?? 'Failed to update shift');
     }
     setShowEditShiftModal(false);
     setEditingShift(null);
-    toast({ title: 'Shift Updated', description: `${shiftData.shiftName} has been updated successfully.` });
   };
 
   const handleDeleteShift = async (shiftId: number) => {
@@ -270,7 +266,7 @@ export default function ShiftManagement() {
       return;
     }
 
-    toast({ title: 'Bulk assign successful', description: `${successCount} employees assigned successfully.` });
+    toast({ title: 'Bulk assign successful', description: `${plural(successCount, 'employee')} assigned successfully.` });
   };
 
   const openEditAssignmentModal = (assignment: ShiftAssignment) => {
@@ -811,7 +807,7 @@ export default function ShiftManagement() {
         onAddShift={editingShift ? handleUpdateShift : handleAddShift}
         existingShifts={shifts.map((shift) => ({
           id: shift.id,
-          department: shift.departments?.name ?? 'Unknown',
+          department: shiftDepartmentName(shift, departments),
           shiftName: shift.name,
           startTime: shiftTimeInputValue(shift.start_time),
           endTime: shiftTimeInputValue(shift.end_time),
@@ -826,7 +822,7 @@ export default function ShiftManagement() {
         departments={departments}
         editingShift={editingShift ? {
           id: editingShift.id,
-          department: editingShift.departments?.name ?? 'Unknown',
+          department: shiftDepartmentName(editingShift, departments),
           shiftName: editingShift.name,
           startTime: shiftTimeInputValue(editingShift.start_time),
           endTime: shiftTimeInputValue(editingShift.end_time),

@@ -36,7 +36,7 @@ const initialState: DashboardState = {
   error: null,
 };
 
-const unavailable = "—";
+export const unavailable = "—";
 
 const getItems = (response: any): any[] => {
   const data = response?.data ?? response;
@@ -187,15 +187,15 @@ export const fetchWelcomeBannerData = createAsyncThunk<
         });
         const summary = attendanceRes?.data?.summary;
         const attendances = attendanceRes?.data?.attendances ?? [];
-        const workedDays =
-          (summary?.present ?? 0) +
-          (summary?.late ?? 0) +
-          (summary?.half_day ?? 0);
-        const countedDays = workedDays + (summary?.absent ?? 0) + (summary?.on_leave ?? 0);
+        const rate = summary?.attendance_rate;
 
         return {
           metrics: [
-            { value: percent(workedDays, countedDays), label: "Attendance", active: true },
+            {
+              value: typeof rate === "number" && Number.isFinite(rate) ? `${Math.round(rate)}%` : unavailable,
+              label: "Attendance",
+              active: true,
+            },
             { value: asText(summary?.on_leave ?? 0), label: "Leave Days", active: true },
             { value: asText(summary?.late ?? 0), label: "Late Arrivals", active: false },
             { value: unavailable, label: "Tasks Done", active: false },
