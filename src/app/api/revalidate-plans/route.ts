@@ -1,14 +1,7 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { PLANS_CACHE_TAG } from '@/lib/plans-server';
-
-function backendUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, '') ||
-    process.env.BACKEND_URL?.trim().replace(/\/$/, '') ||
-    'http://127.0.0.1:8080'
-  );
-}
+import { serverApiBase } from '@/lib/server-api-base';
 
 /**
  * Called by the superadmin Plans page after a save so the cached landing and
@@ -31,7 +24,7 @@ export async function POST(request: Request) {
 
   let role: string | undefined;
   try {
-    const res = await fetch(`${backendUrl()}/auth/me`, {
+    const res = await fetch(`${serverApiBase()}/auth/me`, {
       method: 'GET',
       headers: { cookie },
       cache: 'no-store',

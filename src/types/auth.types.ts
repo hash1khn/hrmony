@@ -46,6 +46,7 @@ export interface SignupCredentials {
   organization_name?: string;
   /** Slug of a public plan chosen on the pricing page */
   plan_slug?: string;
+  subdomain?: string;
   role?: UserRole;
 }
 

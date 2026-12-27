@@ -1,4 +1,5 @@
 import type { PublicPlan } from "@/types/plan.types";
+import { serverApiBase } from "@/lib/server-api-base";
 
 /** Cache tag used by the superadmin revalidate route. */
 export const PLANS_CACHE_TAG = "plans";
@@ -70,14 +71,6 @@ export const FALLBACK_PLANS: PublicPlan[] = [
   },
 ];
 
-function baseUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, "") ||
-    process.env.BACKEND_URL?.trim().replace(/\/$/, "") ||
-    "http://127.0.0.1:8080"
-  );
-}
-
 /**
  * Public plans for the landing and pricing pages. Runs on the server and is
  * cached (ISR); the superadmin Plans page revalidates the cache on save.
@@ -86,7 +79,7 @@ function baseUrl(): string {
  */
 export async function getPublicPlans(): Promise<PublicPlan[]> {
   try {
-    const res = await fetch(`${baseUrl()}/plans/public`, {
+    const res = await fetch(`${serverApiBase()}/plans/public`, {
       next: { revalidate: REVALIDATE_SECONDS, tags: [PLANS_CACHE_TAG] },
       signal: AbortSignal.timeout(5000),
     });
