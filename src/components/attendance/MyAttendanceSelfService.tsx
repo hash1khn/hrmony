@@ -174,15 +174,9 @@ export function MyAttendanceSelfService({
       })
     : null;
 
-  const presentDays = summary?.present || 0;
+  const presentDays = summary?.days_present ?? 0;
   const lateDays = summary?.late || 0;
-  const attendanceRate =
-    (summary?.total_days || 0) > 0
-      ? (
-          ((presentDays + (summary?.half_day || 0)) / (summary?.total_days || 1)) *
-          100
-        ).toFixed(1)
-      : "0";
+  const attendanceRate = summary?.attendance_rate ?? 0;
 
   const totalHoursWorked = Number(
     attendances
@@ -480,7 +474,7 @@ export function MyAttendanceSelfService({
           />
           <KPICard
             title="Attendance Rate"
-            value={Number(attendanceRate)}
+            value={attendanceRate}
             description="Presence percentage"
             trend="Rate %"
             interactiveImage="managers"

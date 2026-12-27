@@ -121,6 +121,8 @@ export interface AttendanceSummary {
   on_leave: number;
   holiday: number;
   weekend: number;
+  days_present: number;
+  attendance_rate: number;
 }
 
 // My Attendance Response
