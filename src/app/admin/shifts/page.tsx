@@ -40,6 +40,7 @@ import {
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 import AddShiftModal from '@/components/AddShiftModal';
+import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { plural } from '@/lib/utils';
 
@@ -178,11 +179,10 @@ export default function ShiftManagement() {
     breakMinutes?: number; graceTime?: number; effectiveFrom?: string; effectiveTo?: string;
   }) => {
     if (!editingShift) return;
-    const department = departments.find((d) => d.name === shiftData.department);
     const today = new Date().toISOString().split('T')[0];
     const dto: UpdateShiftDto = {
       name: shiftData.shiftName,
-      department_id: department?.id ?? null,
+      department_id: shiftDepartmentId(shiftData.department, departments),
       start_time: `${today}T${shiftData.startTime}:00Z`,
       end_time: `${today}T${shiftData.endTime}:00Z`,
       is_active: shiftData.isActive,
@@ -807,7 +807,7 @@ export default function ShiftManagement() {
         onAddShift={editingShift ? handleUpdateShift : handleAddShift}
         existingShifts={shifts.map((shift) => ({
           id: shift.id,
-          department: shift.departments?.name ?? 'Unknown',
+          department: shiftDepartmentName(shift, departments),
           shiftName: shift.name,
           startTime: shiftTimeInputValue(shift.start_time),
           endTime: shiftTimeInputValue(shift.end_time),
@@ -822,7 +822,7 @@ export default function ShiftManagement() {
         departments={departments}
         editingShift={editingShift ? {
           id: editingShift.id,
-          department: editingShift.departments?.name ?? 'Unknown',
+          department: shiftDepartmentName(editingShift, departments),
           shiftName: editingShift.name,
           startTime: shiftTimeInputValue(editingShift.start_time),
           endTime: shiftTimeInputValue(editingShift.end_time),

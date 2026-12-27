@@ -42,6 +42,7 @@ import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilt
 import { apiClient } from '@/lib/api';
 import { plural } from '@/lib/utils';
 import { formatDateOnly } from '@/lib/dateUtils';
+import { firstBonusLoanProblem } from '@/components/EmployeeBonusLoanFields';
 import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreateEmployeeAddons, type EmployeeAddonsForm } from '@/components/EmployeeAddonsFields';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
@@ -197,10 +198,10 @@ export default function EmployeeManagement({
       return;
     }
 
-    if (invalidAddonAmounts(addons)) {
+    if (invalidAddonAmounts(addons, newEmployee.hire_date)) {
       toast({
         title: "Invalid amount",
-        description: "Add-on amounts must be numbers of 0 or more with up to 2 decimals.",
+        description: firstBonusLoanProblem(addons, newEmployee.hire_date) ?? "Add-on amounts must be numbers of 0 or more with up to 2 decimals.",
         variant: "destructive",
       });
       return;

@@ -59,6 +59,12 @@ export function buildCreateEmployeeApiPayload(employeeData: any): any {
   ) {
     apiData.package = employeeData.package;
   }
+  if (Array.isArray(employeeData.bonuses) && employeeData.bonuses.length > 0) {
+    apiData.bonuses = employeeData.bonuses;
+  }
+  if (Array.isArray(employeeData.loans) && employeeData.loans.length > 0) {
+    apiData.loans = employeeData.loans;
+  }
 
   Object.keys(apiData).forEach((key) => {
     if (
@@ -136,6 +142,12 @@ const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
     probation_end_date: apiEmployee.probation_end_date,
     probation_status: apiEmployee.probation_status,
     dob: userData.date_of_birth ? String(userData.date_of_birth).slice(0, 10) : undefined,
+    leaving_date: apiEmployee.leaving_date ? String(apiEmployee.leaving_date).slice(0, 10) : undefined,
+    work_province: apiEmployee.work_province,
+    eobi_enrolled: Boolean(apiEmployee.eobi_enrolled),
+    eobi_number: apiEmployee.eobi_number,
+    social_security_enrolled: Boolean(apiEmployee.social_security_enrolled),
+    social_security_number: apiEmployee.social_security_number,
     leave_balances: apiEmployee.leave_balances,
     employee_allowances: apiEmployee.employee_allowances,
     created_at: apiEmployee.created_at || userData.created_at,

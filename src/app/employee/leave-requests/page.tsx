@@ -409,92 +409,90 @@ export default function EmployeeLeaveRequests() {
           {/* Leave Requests Table */}
           <Card className={`${glassPanel} overflow-hidden`}>
             <CardContent className="p-0">
-              <div className="w-full overflow-x-auto">
-                <Table className="min-w-[980px]">
-                  <TableHeader>
-                    <TableRow className="border-b border-white/25 bg-white/20 backdrop-blur-md hover:bg-white/25">
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Leave Type</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Dates</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Duration</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Reason</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Submitted</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
-                      <TableHead className={`text-right ${themeClasses.primaryText} font-semibold`}>Actions</TableHead>
+              <Table containerLabel="My leave requests table" className="min-w-[980px]">
+                <TableHeader>
+                  <TableRow className="border-b border-white/25 bg-white/20 backdrop-blur-md hover:bg-white/25">
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Leave Type</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Dates</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Duration</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Reason</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Submitted</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
+                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold`}>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {myLeavesLoading ? (
+                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">Loading...</TableCell></TableRow>
+                  ) : filteredRequests.length === 0 ? (
+                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">No leave requests found</TableCell></TableRow>
+                  ) : filteredRequests.map((request: any) => (
+                    <TableRow
+                      key={request.id}
+                      className="border-b border-white/15 bg-white/5 hover:bg-white/25 transition-colors"
+                    >
+                      <TableCell>
+                        <div className="font-medium">{request.leave_types?.name ?? '-'}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <div className="font-mono text-sm">{formatDate(request.start_date)}</div>
+                          <div className="font-mono text-sm text-foreground/70">to {formatDate(request.end_date)}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          <CalendarDays className="w-4 h-4 text-foreground/50" />
+                          <span className="font-medium">{halfDayLabel(request.half_day_session) ?? `${request.days_taken ?? '-'} days`}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="max-w-xs truncate" title={request.reason}>
+                          {request.reason ?? '-'}
+                        </div>
+                      </TableCell>
+                      <TableCell>{getStatusBadge(request.status)}</TableCell>
+                      <TableCell>
+                        <div className="text-sm">{formatDate(request.created_at)}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm">
+                          {request.users ? `${request.users.first_name ?? ''} ${request.users.last_name ?? ''}`.trim() || '-' : '-'}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center gap-2 justify-end">
+                          {request.status === 'pending' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={async () => {
+                                if (!(await confirm({ title: 'Cancel this leave request?', description: 'This cannot be undone.', confirmLabel: 'Cancel request', cancelLabel: 'Keep request' }))) return;
+                                const result = await dispatch(cancelMyLeave(request.id));
+                                if (cancelMyLeave.rejected.match(result)) {
+                                  toast({ title: 'Error', description: 'Failed to cancel leave', variant: 'destructive' });
+                                } else {
+                                  toast({ title: 'Cancelled', description: 'Leave request cancelled' });
+                                  dispatch(fetchMyLeaves(undefined));
+                                  dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
+                                }
+                              }}
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          )}
+                          {request.status === 'rejected' && request.comments && (
+                            <div className="text-xs text-red-600 max-w-xs" title={request.comments}>
+                              {request.comments}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {myLeavesLoading ? (
-                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">Loading...</TableCell></TableRow>
-                    ) : filteredRequests.length === 0 ? (
-                      <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">No leave requests found</TableCell></TableRow>
-                    ) : filteredRequests.map((request: any) => (
-                      <TableRow
-                        key={request.id}
-                        className="border-b border-white/15 bg-white/5 hover:bg-white/25 transition-colors"
-                      >
-                        <TableCell>
-                          <div className="font-medium">{request.leave_types?.name ?? '-'}</div>
-                        </TableCell>
-                        <TableCell>
-                          <div>
-                            <div className="font-mono text-sm">{formatDate(request.start_date)}</div>
-                            <div className="font-mono text-sm text-foreground/70">to {formatDate(request.end_date)}</div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1">
-                            <CalendarDays className="w-4 h-4 text-foreground/50" />
-                            <span className="font-medium">{halfDayLabel(request.half_day_session) ?? `${request.days_taken ?? '-'} days`}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="max-w-xs truncate" title={request.reason}>
-                            {request.reason ?? '-'}
-                          </div>
-                        </TableCell>
-                        <TableCell>{getStatusBadge(request.status)}</TableCell>
-                        <TableCell>
-                          <div className="text-sm">{formatDate(request.created_at)}</div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="text-sm">
-                            {request.users ? `${request.users.first_name ?? ''} ${request.users.last_name ?? ''}`.trim() || '-' : '-'}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center gap-2 justify-end">
-                            {request.status === 'pending' && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={async () => {
-                                  if (!(await confirm({ title: 'Cancel this leave request?', description: 'This cannot be undone.', confirmLabel: 'Cancel request', cancelLabel: 'Keep request' }))) return;
-                                  const result = await dispatch(cancelMyLeave(request.id));
-                                  if (cancelMyLeave.rejected.match(result)) {
-                                    toast({ title: 'Error', description: 'Failed to cancel leave', variant: 'destructive' });
-                                  } else {
-                                    toast({ title: 'Cancelled', description: 'Leave request cancelled' });
-                                    dispatch(fetchMyLeaves(undefined));
-                                    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
-                                  }
-                                }}
-                              >
-                                <X className="w-4 h-4" />
-                              </Button>
-                            )}
-                            {request.status === 'rejected' && request.comments && (
-                              <div className="text-xs text-red-600 max-w-xs" title={request.comments}>
-                                {request.comments}
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                  ))}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         </TabsContent>

@@ -19,6 +19,7 @@ export interface ApprovalHistoryEntry {
   stage: string | null;
   actor: ApprovalPerson | null;
   comments: string | null;
+  self_approved?: boolean;
   at: string | null;
 }
 
@@ -45,6 +46,7 @@ export interface ApprovalItem<D> {
   id: number;
   rule: "parallel" | "sequential";
   can_reject: boolean;
+  can_release?: boolean;
   stages: ApprovalStage[];
   my_stages: string[];
   requested_by: ApprovalPerson | null;

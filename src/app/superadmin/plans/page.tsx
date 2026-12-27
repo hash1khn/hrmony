@@ -158,7 +158,7 @@ export default function SuperAdminPlansPage() {
             {refreshing && <span className="ml-2">Updating...</span>}
           </CardDescription>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <CardContent>
           {loading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Loading plans...</p>
           ) : plans.length === 0 ? (
@@ -166,7 +166,7 @@ export default function SuperAdminPlansPage() {
               No plans yet. Create one, or run <code>npm run seed:plans</code> in the backend.
             </p>
           ) : (
-            <Table>
+            <Table containerLabel="Plans table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Plan</TableHead>

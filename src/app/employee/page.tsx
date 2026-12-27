@@ -49,7 +49,7 @@ const EmployeeDashboard = () => {
     dispatch(fetchMyTickets({ page: 1, limit: 20 }));
   }, [dispatch]);
 
-  const daysPresent = mySummary?.present ?? null;
+  const daysPresent = mySummary?.days_present ?? null;
 
   const totalLeaveRemaining = useMemo(
     () =>
