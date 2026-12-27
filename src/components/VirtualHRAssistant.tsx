@@ -56,6 +56,8 @@ const STARTER_QUESTIONS: Record<UserRole, string[]> = {
   ],
 };
 
+const CHAT_ERROR_TEXT = "Could not get a reply. Please try again.";
+
 const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -117,11 +119,8 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
       });
       const reply = (res as any)?.data?.reply ?? "Sorry, I could not get a response.";
       setMessages((prev) => [...prev, { role: "bot", text: reply }]);
-    } catch (err: any) {
-      setMessages((prev) => [
-        ...prev,
-        { role: "bot", text: `Something went wrong: ${err?.message ?? "Please try again."}` },
-      ]);
+    } catch {
+      setMessages((prev) => [...prev, { role: "bot", text: CHAT_ERROR_TEXT }]);
     } finally {
       setIsLoading(false);
     }
@@ -142,11 +141,11 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
   if (!user) return null;
 
   return (
-    <div className={cn("fixed bottom-6 right-6 z-50", className)}>
+    <div className={cn("fixed bottom-6 right-6 z-50 flex flex-col items-end", className)}>
       {/* Chat Panel */}
       {isOpen && (
         <Card
-          className="mb-4 w-96 shadow-2xl border border-gray-200 bg-white flex flex-col"
+          className="mb-4 w-[calc(100vw-3rem)] max-w-96 shadow-2xl border border-gray-200 bg-white flex flex-col"
           style={{ height: "520px" }}
         >
           {/* Header */}
@@ -172,6 +171,7 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
               variant="ghost"
               size="sm"
               onClick={() => setIsOpen(false)}
+              aria-label="Close chat"
               className="h-7 w-7 p-0 text-white hover:bg-white/20 rounded-full"
             >
               <X className="h-4 w-4" />
@@ -190,7 +190,7 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
               >
                 <div
                   className={cn(
-                    "max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
+                    "max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]",
                     msg.role === "user"
                       ? "text-white rounded-br-sm"
                       : "bg-gray-100 text-gray-800 rounded-bl-sm"
@@ -251,6 +251,7 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
               <input
                 ref={inputRef}
                 type="text"
+                maxLength={2000}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -260,6 +261,7 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
               />
               <button
                 onClick={() => sendMessage(input)}
+                aria-label="Send message"
                 disabled={!input.trim() || isLoading}
                 className="h-7 w-7 rounded-lg flex items-center justify-center transition-all disabled:opacity-30 flex-shrink-0"
                 style={{ backgroundColor: theme.primaryColor }}
@@ -278,6 +280,7 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
       {/* Floating Button */}
       <button
         onClick={handleToggle}
+        aria-label={isOpen ? "Close assistant" : "Open assistant"}
         className={cn(
           "h-14 w-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center relative overflow-hidden",
           !hasInteracted && "hover:animate-bounce"

@@ -15,7 +15,7 @@ export default function HRManagerLayout({
       <ThemeApplier roleClass="bg-gradient-hr-manager" />
       <div className="min-h-screen bg-gradient-hr-manager">
         <DashboardHeader />
-        <main className="pb-10 px-4 sm:px-6 lg:px-8 xl:px-10 pt-20">
+        <main className="pb-32 px-4 sm:px-6 lg:px-8 xl:px-10 pt-20">
           {children}
         </main>
         {/* <Footer /> */}
