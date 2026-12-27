@@ -73,6 +73,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
 import { useTheme } from '@/hooks/useTheme';
+import { escapeHtml } from '@/lib/escape-html';
 import { format } from 'date-fns';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { useSubmitLock } from '@/hooks/useSubmitLock';
@@ -569,6 +570,20 @@ export default function AdminPayroll() {
     }
   };
 
+  // Table rows for the print and PDF reports. They are written as raw HTML, so text must be escaped.
+  const reportRows = () => filteredPayroll.map(p => `
+      <tr>
+        <td>${escapeHtml(p.employeeName)}</td>
+        <td>${escapeHtml(p.department)}</td>
+        <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
+        <td>${formatCurrency(payrollGross(p))}</td>
+        <td>${formatCurrency(p.deductions)}</td>
+        <td><strong>${formatCurrency(p.net_salary)}</strong></td>
+        <td>${escapeHtml(p.status.charAt(0).toUpperCase() + p.status.slice(1))}</td>
+        <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
+      </tr>
+    `).join('');
+
   // Handle Print - Navigate to print page
   const handlePrint = () => {
     const printWindow = window.open('', '_blank');
@@ -639,18 +654,7 @@ export default function AdminPayroll() {
               </tr>
             </thead>
             <tbody>
-              ${filteredPayroll.map(p => `
-                <tr>
-                  <td>${p.employeeName ?? ''}</td>
-                  <td>${p.department ?? ''}</td>
-                  <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(payrollGross(p))}</td>
-                  <td>${formatCurrency(p.deductions)}</td>
-                  <td><strong>${formatCurrency(p.net_salary)}</strong></td>
-                  <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
-                  <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
-                </tr>
-              `).join('')}
+              ${reportRows()}
             </tbody>
           </table>
         </body>
@@ -729,18 +733,7 @@ export default function AdminPayroll() {
               </tr>
             </thead>
             <tbody>
-              ${filteredPayroll.map(p => `
-                <tr>
-                  <td>${p.employeeName ?? ''}</td>
-                  <td>${p.department ?? ''}</td>
-                  <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(payrollGross(p))}</td>
-                  <td>${formatCurrency(p.deductions)}</td>
-                  <td><strong>${formatCurrency(p.net_salary)}</strong></td>
-                  <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
-                  <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
-                </tr>
-              `).join('')}
+              ${reportRows()}
             </tbody>
           </table>
         </body>
