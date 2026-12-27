@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -359,13 +360,13 @@ export default function HRManagerReports() {
                 <Input placeholder="Search employee name..." value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} />
                 {employeeSearchLoading && <p className="text-xs text-muted-foreground">Searching...</p>}
                 {employeeOptions.length > 0 && (
-                  <div className="max-h-40 overflow-auto border rounded-md bg-background">
+                  <ScrollRegion label="Employee search results" className="max-h-40 border rounded-md bg-background">
                     {employeeOptions.map((empOpt) => (
                       <button key={empOpt.id} type="button" className={`w-full text-left px-3 py-2 text-sm hover:bg-muted ${employeeId === String(empOpt.id) ? "bg-muted" : ""}`} onClick={() => { setEmployeeId(String(empOpt.id)); setEmployeeSearch(empOpt.name); }}>
                         {empOpt.name}
                       </button>
                     ))}
-                  </div>
+                  </ScrollRegion>
                 )}
                 {employeeId !== "all" && (
                   <div className="flex items-center gap-2 text-xs">

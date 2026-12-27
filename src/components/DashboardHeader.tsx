@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import UserDropdown from "@/components/UserDropdown";
+import { SkipLink, MAIN_CONTENT_ID } from "@/components/SkipLink";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyEmployee } from "@/store/slices/employeesSlice";
@@ -202,7 +203,8 @@ const DashboardHeader = () => {
 
   return (
     <>
-      <motion.header 
+      <SkipLink href={`#${MAIN_CONTENT_ID}`} />
+      <motion.header
         initial={{ y: 0, opacity: 1 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.28, ease: [0.25, 0.1, 0.25, 1] }}
@@ -252,7 +254,7 @@ const DashboardHeader = () => {
                     boxShadow: `0 2px 8px -2px rgba(0, 0, 0, 0.12)`
                   }}
                 >
-                  <div className="relative flex items-center gap-0.5 min-w-0">
+                  <nav aria-label="Main" className="relative flex items-center gap-0.5 min-w-0">
                     {navItems.map((item) => {
                       const isActive = pathname === routeMap[item];
                       return (
@@ -290,7 +292,7 @@ const DashboardHeader = () => {
                         </Link>
                       );
                     })}
-                  </div>
+                  </nav>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -390,24 +392,26 @@ const DashboardHeader = () => {
           className="xl:hidden fixed top-16 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200/50 shadow-sm overflow-hidden"
         >
           <div className="max-h-[calc(100vh-4rem-1px)] supports-[height:100dvh]:max-h-[calc(100dvh-4rem-1px)] overflow-y-auto overscroll-contain px-4 py-4 space-y-2">
-            {navItems.map((item) => {
-              const isActive = pathname === routeMap[item];
-              return (
-                <Link
-                  key={item}
-                  href={routeMap[item]}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={`block px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 whitespace-nowrap ${
-                    isActive
-                      ? `${theme.primary} text-white`
-                      : `${theme.primaryText}/70 hover:${theme.primaryText} hover:bg-gray-100/50`
-                  }`}
-                >
-                  {item}
-                </Link>
-              );
-            })}
-            
+            <nav aria-label="Main" className="space-y-2">
+              {navItems.map((item) => {
+                const isActive = pathname === routeMap[item];
+                return (
+                  <Link
+                    key={item}
+                    href={routeMap[item]}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`block px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 whitespace-nowrap ${
+                      isActive
+                        ? `${theme.primary} text-white`
+                        : `${theme.primaryText}/70 hover:${theme.primaryText} hover:bg-gray-100/50`
+                    }`}
+                  >
+                    {item}
+                  </Link>
+                );
+              })}
+            </nav>
+
             {/* Mobile User Section */}
             <div className="pt-4 border-t border-gray-200/50">
               <div className="flex items-center justify-center">

@@ -1,5 +1,6 @@
 import type { Employee, UpdateEmployeeDto } from '@/types/employee.types';
 import type { EmploymentStatus, EmploymentType, WorkModel } from '@/constants/employee.constant';
+import type { WorkProvince } from '@/constants/statutory.constant';
 import type { ManagerOption } from './ManagerPicker';
 
 /** Everything the Edit Employee dialog can change, as form strings. */
@@ -23,6 +24,12 @@ export interface EmployeeEditForm {
   linkedin_url: string;
   twitter_url: string;
   instagram_url: string;
+  leaving_date: string;
+  work_province: string;
+  eobi_enrolled: boolean;
+  eobi_number: string;
+  social_security_enrolled: boolean;
+  social_security_number: string;
 }
 
 export type EmployeeEditErrors = Partial<Record<keyof EmployeeEditForm, string>>;
@@ -31,6 +38,7 @@ export const CNIC_PATTERN = /^\d{5}-\d{7}-\d$/;
 const DATE_PATTERN = /^(19|20)\d{2}-\d{2}-\d{2}$/;
 const NAME_MAX = 100;
 const PHONE_MAX = 20;
+const STATUTORY_NUMBER_MAX = 30;
 
 export function formFromEmployee(employee: Employee): EmployeeEditForm {
   return {
@@ -55,6 +63,12 @@ export function formFromEmployee(employee: Employee): EmployeeEditForm {
     linkedin_url: employee.linkedin_url ?? '',
     twitter_url: employee.twitter_url ?? '',
     instagram_url: employee.instagram_url ?? '',
+    leaving_date: employee.leaving_date ?? '',
+    work_province: employee.work_province ?? '',
+    eobi_enrolled: Boolean(employee.eobi_enrolled),
+    eobi_number: employee.eobi_number ?? '',
+    social_security_enrolled: Boolean(employee.social_security_enrolled),
+    social_security_number: employee.social_security_number ?? '',
   };
 }
 
@@ -125,6 +139,33 @@ export function buildEmployeeUpdate(
     if (!form.hire_date) data.hire_date = null;
     else if (!DATE_PATTERN.test(form.hire_date)) errors.hire_date = 'Enter a date between 1900 and 2099';
     else data.hire_date = form.hire_date;
+  }
+
+  if (form.leaving_date !== initial.leaving_date) {
+    if (!form.leaving_date) data.leaving_date = null;
+    else if (!DATE_PATTERN.test(form.leaving_date)) errors.leaving_date = 'Enter a date between 1900 and 2099';
+    else if (form.hire_date && form.leaving_date < form.hire_date) errors.leaving_date = 'Cannot be before the hire date';
+    else data.leaving_date = form.leaving_date;
+  }
+
+  if (form.work_province !== initial.work_province) {
+    data.work_province = (form.work_province || null) as WorkProvince | null;
+  }
+  // Payroll picks the rates by province, so enrolment does nothing without one.
+  const statutoryChanged = (['work_province', 'eobi_enrolled', 'social_security_enrolled'] as const).some(
+    (key) => form[key] !== initial[key],
+  );
+  if (statutoryChanged && (form.eobi_enrolled || form.social_security_enrolled) && !form.work_province) {
+    errors.work_province = 'Needed for EOBI and social security';
+  }
+  for (const key of ['eobi_enrolled', 'social_security_enrolled'] as const) {
+    if (form[key] !== initial[key]) data[key] = form[key];
+  }
+  for (const key of ['eobi_number', 'social_security_number'] as const) {
+    if (!changed(initial[key], form[key])) continue;
+    const value = form[key].trim();
+    if (value.length > STATUTORY_NUMBER_MAX) errors[key] = `At most ${STATUTORY_NUMBER_MAX} characters`;
+    else data[key] = value || null;
   }
 
   if (changed(initial.salary, form.salary)) {

@@ -108,7 +108,7 @@ export default function SuperAdminHolidaysPage() {
           <CardTitle>All global holidays</CardTitle>
           <CardDescription>Changes here reach every organization.</CardDescription>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <CardContent>
           {loading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Loading holidays...</p>
           ) : failed ? (
@@ -121,7 +121,7 @@ export default function SuperAdminHolidaysPage() {
           ) : holidays.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">No global holidays yet</p>
           ) : (
-            <Table>
+            <Table containerLabel="Holidays table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Holiday Name</TableHead>
