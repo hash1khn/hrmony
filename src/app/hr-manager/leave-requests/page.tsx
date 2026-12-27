@@ -59,14 +59,14 @@ import {
   SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { useHrLeaves } from '@/hooks/useHrLeaves';
-import { halfDayEndDate, leaveRowDays, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
-import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
+import { leaveRowDays, parseHalfDaySession } from '@/lib/leaveHalfDay';
+import { ApplyLeaveOnBehalfDialog } from '@/components/leave/ApplyLeaveOnBehalfDialog';
 import type { HrLeaveRequestRow, LeaveReportQuery } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { apiClient } from '@/lib/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { fetchLeaveTypes, fetchLeaveBalances, updateLeaveBalance as updateLeaveBalanceThunk, fetchLeaveReport, clearOrgLeaveBalances, submitLeaveRequest } from '@/store/slices/leaveSlice';
+import { fetchLeaveTypes, fetchLeaveBalances, updateLeaveBalance as updateLeaveBalanceThunk, fetchLeaveReport, clearOrgLeaveBalances } from '@/store/slices/leaveSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { fetchHRManagers } from '@/store/slices/hrManagersSlice';
@@ -108,6 +108,9 @@ export default function HRManagerLeaveRequests() {
   const leaveReport = useAppSelector((state) => state.leave.leaveReport);
   const leaveReportLoading = useAppSelector((state) => state.leave.leaveReportLoading);
   const rosterEmployees = useAppSelector((state) => state.employees.employees) ?? [];
+  const employeesLoading = useAppSelector((state) => state.employees.isLoading);
+  const employeesTotalCount = useAppSelector((state) => state.employees.totalCount);
+  const employeesError = useAppSelector((state) => state.employees.error);
   const hrManagers = useAppSelector((state) => state.hrManagers.hrManagers) ?? [];
 
   // Adjust Balance modal state
@@ -141,15 +144,7 @@ export default function HRManagerLeaveRequests() {
 
   const [approvalComment, setApprovalComment] = useState('');
 
-  const [delegatedApply, setDelegatedApply] = useState({
-    employee_id: '',
-    leave_type_id: '',
-    start_date: '',
-    end_date: '',
-    reason: '',
-    half_day_session: '' as LeaveHalfDaySession | '',
-  });
-  const [delegatedSubmitting, setDelegatedSubmitting] = useState(false);
+  const [applyOnBehalfOpen, setApplyOnBehalfOpen] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
@@ -171,14 +166,19 @@ export default function HRManagerLeaveRequests() {
   } | null>(null);
   const [editLeaveSaving, setEditLeaveSaving] = useState(false);
 
+  const loadRoster = React.useCallback(
+    () => dispatch(fetchEmployees({ page: 1, pageSize: 500, filters: {} })),
+    [dispatch],
+  );
+
   React.useEffect(() => {
     dispatch(fetchLeaveTypes());
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
-    dispatch(fetchEmployees({ page: 1, pageSize: 500, filters: {} }));
+    loadRoster();
     if (role === "admin") {
       dispatch(fetchHRManagers({ page: 1, pageSize: 200, filters: {} }));
     }
-  }, [dispatch, role]);
+  }, [dispatch, role, loadRoster]);
 
   React.useEffect(() => {
     dispatch(fetchLeaveReport({ year: new Date().getFullYear(), limit: REPORT_PAGE_SIZE }));
@@ -510,40 +510,6 @@ export default function HRManagerLeaveRequests() {
     }
   };
 
-  const handleDelegatedApplySubmit = async () => {
-    if (!delegatedApply.employee_id || !delegatedApply.leave_type_id || !delegatedApply.start_date || !delegatedApply.end_date) {
-      toast({ title: 'Missing fields', description: 'Employee, leave type, start and end dates are required.', variant: 'destructive' });
-      return;
-    }
-    setDelegatedSubmitting(true);
-    try {
-      const result = await dispatch(
-        submitLeaveRequest({
-          leave_type_id: Number(delegatedApply.leave_type_id),
-          start_date: delegatedApply.start_date,
-          end_date: delegatedApply.end_date,
-          reason: delegatedApply.reason.trim() || undefined,
-          employee_id: Number(delegatedApply.employee_id),
-          ...(delegatedApply.half_day_session ? { half_day_session: delegatedApply.half_day_session } : {}),
-        }),
-      );
-      if (submitLeaveRequest.rejected.match(result)) {
-        throw new Error(result.payload as string);
-      }
-      toast({ title: 'Leave submitted', description: 'Leave was submitted for the selected employee.' });
-      setDelegatedApply({ employee_id: '', leave_type_id: '', start_date: '', end_date: '', reason: '', half_day_session: '' });
-      await refetch();
-    } catch (e) {
-      toast({
-        variant: 'destructive',
-        title: 'Apply failed',
-        description: e instanceof Error ? e.message : 'Could not apply leave.',
-      });
-    } finally {
-      setDelegatedSubmitting(false);
-    }
-  };
-
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -558,7 +524,20 @@ export default function HRManagerLeaveRequests() {
               : "Review employee leave requests, balances, and reports for your organization."}
           </p>
         </div>
+        <Button type="button" onClick={() => setApplyOnBehalfOpen(true)}>
+          Apply on behalf
+        </Button>
       </div>
+      <ApplyLeaveOnBehalfDialog
+        open={applyOnBehalfOpen}
+        onOpenChange={setApplyOnBehalfOpen}
+        employees={balanceFilterOptions}
+        employeesLoading={employeesLoading}
+        employeesError={employeesError}
+        employeesTruncated={employeesTotalCount > rosterEmployees.length && !employeesLoading}
+        onRetry={() => void loadRoster()}
+        onSubmitted={refetch}
+      />
 
       {/* Statistics — same KPI pattern as HR dashboard */}
       <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
@@ -705,102 +684,6 @@ export default function HRManagerLeaveRequests() {
                     </>
                   )}
                 </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="overflow-hidden rounded-2xl border-dashed bg-muted/40">
-            <CardHeader>
-              <CardTitle className="text-lg">Apply leave on behalf</CardTitle>
-              <CardDescription>
-                Submit a leave request for someone else when they cannot do it themselves. HR can only select employees; admins can select anyone shown in the list.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="leave-requests-employee">Employee</Label>
-                <Select
-                  value={delegatedApply.employee_id || 'none'}
-                  onValueChange={(v) => setDelegatedApply((p) => ({ ...p, employee_id: v === 'none' ? '' : v }))}
-                >
-                  <SelectTrigger id="leave-requests-employee">
-                    <SelectValue placeholder="Select employee" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Select…</SelectItem>
-                    {balanceFilterOptions.map((emp) => (
-                      <SelectItem key={emp.id} value={String(emp.id)}>
-                        {emp.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="leave-requests-leave-type">Leave type</Label>
-                <Select
-                  value={delegatedApply.leave_type_id || 'none'}
-                  onValueChange={(v) => setDelegatedApply((p) => ({ ...p, leave_type_id: v === 'none' ? '' : v }))}
-                >
-                  <SelectTrigger id="leave-requests-leave-type">
-                    <SelectValue placeholder="Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Select…</SelectItem>
-                    {leaveTypes.map((lt) => (
-                      <SelectItem key={lt.id} value={String(lt.id)}>{lt.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <LeaveDurationSelect
-                id="delegatedLeaveDuration"
-                value={delegatedApply.half_day_session}
-                onChange={(half_day_session) =>
-                  setDelegatedApply((p) => ({
-                    ...p,
-                    half_day_session,
-                    end_date: halfDayEndDate(half_day_session, p.start_date, p.end_date),
-                  }))
-                }
-              />
-              <div className="space-y-2">
-                <Label htmlFor="leave-requests-start-date">Start date</Label>
-                <Input id="leave-requests-start-date"
-                  type="date"
-                  value={delegatedApply.start_date}
-                  onChange={(e) =>
-                    setDelegatedApply((p) => ({
-                      ...p,
-                      start_date: e.target.value,
-                      end_date: halfDayEndDate(p.half_day_session, e.target.value, p.end_date),
-                    }))
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="leave-requests-end-date">End date</Label>
-                <Input id="leave-requests-end-date"
-                  type="date"
-                  disabled={Boolean(delegatedApply.half_day_session)}
-                  aria-describedby={delegatedApply.half_day_session ? 'delegatedLeaveDuration-hint' : undefined}
-                  value={delegatedApply.end_date}
-                  onChange={(e) => setDelegatedApply((p) => ({ ...p, end_date: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2 md:col-span-2 lg:col-span-3">
-                <Label htmlFor="leave-requests-reason">Reason</Label>
-                <Input id="leave-requests-reason"
-                  placeholder="Optional"
-                  value={delegatedApply.reason}
-                  onChange={(e) => setDelegatedApply((p) => ({ ...p, reason: e.target.value }))}
-                />
-              </div>
-              <div className="md:col-span-2 lg:col-span-3 flex justify-end">
-                <Button type="button" disabled={delegatedSubmitting} onClick={() => void handleDelegatedApplySubmit()}>
-                  {delegatedSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                  Submit application
-                </Button>
               </div>
             </CardContent>
           </Card>
@@ -1513,6 +1396,9 @@ export default function HRManagerLeaveRequests() {
               </p>
               <p><span className="text-muted-foreground">Status:</span> <StatusBadge status={detailRequest.status} /></p>
               <p><span className="text-muted-foreground">Submitted:</span> {detailRequest.submittedDate}</p>
+              {detailRequest.submittedBy ? (
+                <p><span className="text-muted-foreground">Submitted by:</span> {detailRequest.submittedBy}</p>
+              ) : null}
               <p><span className="text-muted-foreground">Reason:</span> {detailRequest.reason}</p>
             </div>
           ) : null}

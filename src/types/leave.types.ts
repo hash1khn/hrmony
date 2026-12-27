@@ -131,6 +131,7 @@ export interface HrLeaveRequestRow {
   approvedByManager: boolean;
   /** true when an HR / admin user has already given their approval */
   approvedByHr: boolean;
+  submittedBy: string | null;
 }
 
 export interface LeaveReportQuery {

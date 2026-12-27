@@ -61,6 +61,8 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
 import { downloadLeaveRequestRowCsv } from "@/lib/leaveCsvExport";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ApplyLeaveOnBehalfDialog } from "@/components/leave/ApplyLeaveOnBehalfDialog";
+import { loadDirectReports, REPORT_PAGE_LIMIT } from "@/lib/leave/directReports";
 
 export function TeamLeaveApprovalsPanel() {
   const confirm = useConfirm();
@@ -87,6 +89,13 @@ export function TeamLeaveApprovalsPanel() {
   } | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [applyOpen, setApplyOpen] = useState(false);
+  const [reports, setReports] = useState<{ id: number; name: string }[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsLoaded, setReportsLoaded] = useState(false);
+  const [reportsError, setReportsError] = useState<string | null>(null);
+  const [reportsTruncated, setReportsTruncated] = useState(false);
+  const latestReportsRequest = React.useRef(0);
 
   React.useEffect(() => {
     dispatch(fetchLeaveTypes());
@@ -239,16 +248,58 @@ export function TeamLeaveApprovalsPanel() {
     }
   };
 
+  const loadReports = async () => {
+    const requestId = ++latestReportsRequest.current;
+    setReportsLoading(true);
+    setReportsError(null);
+    try {
+      const { employees, truncated } = await loadDirectReports((p) =>
+        apiClient.getMyTeam({ page: p, limit: REPORT_PAGE_LIMIT }),
+      );
+      if (requestId !== latestReportsRequest.current) return;
+      setReports(employees);
+      setReportsTruncated(truncated);
+      setReportsLoaded(true);
+    } catch (e) {
+      if (requestId !== latestReportsRequest.current) return;
+      setReportsError(e instanceof Error ? e.message : "Could not load your direct reports.");
+    } finally {
+      if (requestId === latestReportsRequest.current) setReportsLoading(false);
+    }
+  };
+
+  const openApplyOnBehalf = () => {
+    setApplyOpen(true);
+    if (!reportsLoaded) void loadReports();
+  };
+
   const statuses = ["All", "Pending", "Approved", "Rejected"];
 
   return (
     <div className="space-y-6">
+      <ApplyLeaveOnBehalfDialog
+        open={applyOpen}
+        onOpenChange={setApplyOpen}
+        employees={reports}
+        employeesLoading={reportsLoading}
+        employeesError={reportsError}
+        employeesTruncated={reportsTruncated}
+        hideNoApprovalTypes
+        emptyMessage="You have no direct reports to apply for."
+        onRetry={() => void loadReports()}
+        onSubmitted={refetch}
+      />
       <Card>
-        <CardHeader>
-          <CardTitle>Team leave approvals</CardTitle>
-          <CardDescription>
-            Pending and past requests for people who report to you. Approve or reject pending requests; you can update or cancel while a request is still pending.
-          </CardDescription>
+        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1.5">
+            <CardTitle>Team leave approvals</CardTitle>
+            <CardDescription>
+              Pending and past requests for people who report to you. Approve or reject pending requests; you can update or cancel while a request is still pending.
+            </CardDescription>
+          </div>
+          <Button type="button" onClick={openApplyOnBehalf}>
+            Apply on behalf
+          </Button>
         </CardHeader>
         <CardContent className="space-y-4">
           {error ? (
@@ -529,6 +580,11 @@ export function TeamLeaveApprovalsPanel() {
               <p>
                 <span className="text-muted-foreground">Submitted:</span> {detailRequest.submittedDate}
               </p>
+              {detailRequest.submittedBy ? (
+                <p>
+                  <span className="text-muted-foreground">Submitted by:</span> {detailRequest.submittedBy}
+                </p>
+              ) : null}
               <p>
                 <span className="text-muted-foreground">Reason:</span> {detailRequest.reason}
               </p>

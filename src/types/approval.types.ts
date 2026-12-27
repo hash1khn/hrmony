@@ -15,7 +15,7 @@ export interface ApprovalStage {
 }
 
 export interface ApprovalHistoryEntry {
-  event: "created" | "requested" | "approved" | "rejected" | "reset";
+  event: "created" | "requested" | "approved" | "rejected" | "reset" | "submitted_on_behalf";
   stage: string | null;
   actor: ApprovalPerson | null;
   comments: string | null;

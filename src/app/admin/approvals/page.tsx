@@ -31,6 +31,7 @@ const EVENT_LABELS: Record<ApprovalHistoryEntry['event'], string> = {
   approved: 'Approved',
   rejected: 'Rejected',
   reset: 'Approvals reset',
+  submitted_on_behalf: 'Submitted on behalf',
 };
 
 type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
@@ -416,7 +417,7 @@ export default function OversightApprovals() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
                     {EVENT_LABELS[entry.event] ?? entry.event}
-                    {entry.stage ? ` (${stageLabel(entry.stage)})` : ''}
+                    {entry.stage && entry.event !== 'submitted_on_behalf' ? ` (${stageLabel(entry.stage)})` : ''}
                     {entry.self_approved && <Badge variant="outline" className="ml-2">Self-approved</Badge>}
                   </span>
                   <span className="text-foreground/70">{entry.at ? new Date(entry.at).toLocaleString('en-US') : 'Not recorded'}</span>
