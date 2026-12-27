@@ -1,7 +1,7 @@
 import type { HrLeaveRequestRow } from "@/types/leave.types";
 import { halfDayLabel } from "@/lib/leaveHalfDay";
 
-function csvCell(value: string): string {
+export function csvCell(value: string): string {
   if (/[",\r\n]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }

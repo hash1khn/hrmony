@@ -58,6 +58,14 @@ import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { formatAttendanceUserRole, isEmployeeUserRole } from '@/lib/attendanceScope';
 import {
+  attendanceCsv,
+  downloadCsv,
+  exportErrorMessage,
+  fetchAllAttendances,
+  fetchAttendanceExportPage,
+  matchesSearch,
+} from '@/lib/attendanceCsvExport';
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -103,6 +111,7 @@ export default function HRManagerAttendance() {
   const [updateCheckOut, setUpdateCheckOut] = useState("");
   const [updateShiftId, setUpdateShiftId] = useState("");
   const [showMarkForUser, setShowMarkForUser] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   // Fetch departments from Redux & shifts from hook
   const departments = useAppSelector((state) => state.organization.departments) ?? [];
@@ -149,14 +158,7 @@ export default function HRManagerAttendance() {
   }, [dispatch, attendanceQuery]);
 
   // Filter attendances by search term
-  const filteredAttendance = attendances.filter((record) => {
-    if (!searchTerm) return true;
-    const employee = record.employees?.users_employees_user_idTousers;
-    if (!employee) return false;
-    const name = `${employee.first_name} ${employee.last_name}`.toLowerCase();
-    const email = employee.email?.toLowerCase() || "";
-    return name.includes(searchTerm.toLowerCase()) || email.includes(searchTerm.toLowerCase());
-  });
+  const filteredAttendance = attendances.filter((record) => matchesSearch(record, searchTerm));
 
   // Calculate statistics
   const totalEmployees = attendances.length;
@@ -192,27 +194,22 @@ export default function HRManagerAttendance() {
     return departments.find(d => d.id === deptId)?.name || `Dept #${deptId}`;
   };
 
-  const exportToCSV = () => {
-    const headers = ["Employee", "Account role", "Department", "Date", "Check In", "Check Out", "Hours", "Status", "Late Minutes"];
-    const rows = filteredAttendance.map(record => {
-      const employee = record.employees?.users_employees_user_idTousers;
-      const name = employee ? `${employee.first_name} ${employee.last_name}` : "Unknown";
-      const roleLabel = formatAttendanceUserRole(employee?.role);
-      const dept = getDeptName(record.employees?.department_id);
-      const date = new Date(record.date).toLocaleDateString(undefined, { timeZone: 'UTC' });
-      const ci = record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
-      const co = record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : "-";
-      const hours = calculateHours(record.check_in_time, record.check_out_time);
-      return [name, roleLabel, dept, date, ci, co, hours, record.status || "-", record.late_minutes ?? 0];
-    });
-    const csv = [headers, ...rows].map(row => row.map(v => `"${v}"`).join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `attendance_${dateFrom}_to_${dateTo}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const exportToCSV = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const rows = (await fetchAllAttendances(attendanceQuery, fetchAttendanceExportPage)).filter((r) => matchesSearch(r, searchTerm));
+      if (rows.length === 0) {
+        toast({ title: "No attendance records to export" });
+        return;
+      }
+      downloadCsv(`attendance_${dateFrom}_to_${dateTo}.csv`, attendanceCsv(rows, { departmentName: getDeptName, includeLocation: false }));
+      toast({ title: `Exported ${rows.length} attendance records` });
+    } catch (err) {
+      toast({ title: "Export failed", description: exportErrorMessage(err), variant: "destructive" });
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleUpdateAttendance = async () => {
@@ -302,9 +299,10 @@ export default function HRManagerAttendance() {
             variant="outline"
             className={cn(themeClasses.secondaryButton, 'rounded-xl border-white/40 bg-white/50 shadow-sm backdrop-blur-sm')}
             onClick={exportToCSV}
+            disabled={exporting}
           >
             <Download className="mr-2 h-4 w-4" />
-            Export CSV
+            {exporting ? "Exporting..." : "Export CSV"}
           </Button>
         </div>
       </div>
@@ -488,10 +486,10 @@ export default function HRManagerAttendance() {
                     variant="outline"
                     className={`w-full ${themeClasses.secondaryButton}`}
                     onClick={exportToCSV}
-                    disabled={filteredAttendance.length === 0}
+                    disabled={exporting}
                   >
                     <Download className="w-4 h-4 mr-2" />
-                    Export Data
+                    {exporting ? "Exporting..." : "Export Data"}
                   </Button>
                   <Button
                     variant="outline"
@@ -834,16 +832,16 @@ export default function HRManagerAttendance() {
             <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
               <CardHeader>
                 <CardTitle>Export Filtered Data</CardTitle>
-                <CardDescription>Download currently loaded attendance records as CSV</CardDescription>
+                <CardDescription>Download all attendance records matching the filters as CSV</CardDescription>
               </CardHeader>
               <CardContent>
                 <Button
                   className={`w-full ${themeClasses.primaryButton}`}
                   onClick={exportToCSV}
-                  disabled={filteredAttendance.length === 0}
+                  disabled={exporting}
                 >
                   <Download className="w-4 h-4 mr-2" />
-                  Export CSV ({filteredAttendance.length} rows)
+                  {exporting ? "Exporting..." : "Export CSV (all matching rows)"}
                 </Button>
               </CardContent>
             </Card>
