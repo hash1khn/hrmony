@@ -19,7 +19,7 @@ export default function AdminLayout({
       <ThemeApplier roleClass="bg-gradient-admin" />
       <div className="min-h-screen bg-gradient-admin">
         <DashboardHeader />
-        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="pb-10 px-4 sm:px-6 lg:px-8 xl:px-10 pt-20 focus:outline-none">
+        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="pb-32 px-4 sm:px-6 lg:px-8 xl:px-10 pt-20 focus:outline-none">
           {children}
         </main>
         {/* <Footer /> */}

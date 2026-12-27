@@ -47,7 +47,7 @@ function ResetPasswordForm() {
     return (
       <div className="text-center space-y-4">
         <h2 className="text-2xl font-bold text-gray-800">Invalid reset link</h2>
-        <p className="text-gray-600">
+        <p role="alert" className="text-gray-600">
           This link is missing its reset token. Request a new one to continue.
         </p>
         <div className="pt-4">
@@ -91,7 +91,7 @@ function ResetPasswordForm() {
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
+        <div role="alert" className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
           {error}
         </div>
       )}

@@ -228,7 +228,7 @@ export default function SuperAdminOrganizationsPage() {
                         disabled={savingId === org.id}
                         onValueChange={(v) => assignPlan(org, v)}
                       >
-                        <SelectTrigger aria-label={`Plan for ${org.name}`}>
+                        <SelectTrigger className="min-w-[200px]" aria-label={`Plan for ${org.name}`}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
