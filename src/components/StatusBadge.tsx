@@ -77,9 +77,11 @@ const sentence = (value: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+export const statusKey = (value: string) => value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+
 function renderBadge(styles: Record<string, StatusStyle>, value: string | null | undefined, className?: string) {
   if (!value) return null;
-  const style = styles[value.trim().toLowerCase().replace(/[\s-]+/g, "_")] ?? { tone: "neutral" as const };
+  const style = styles[statusKey(value)] ?? { tone: "neutral" as const };
   const Icon = style.icon ?? TONES[style.tone].icon;
   return (
     <Badge variant="outline" className={cn("gap-1 whitespace-nowrap", TONES[style.tone].className, className)}>

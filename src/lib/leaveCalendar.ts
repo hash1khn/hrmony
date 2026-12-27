@@ -1,6 +1,6 @@
 import { halfDayEndDate, parseHalfDaySession, type LeaveHalfDaySession } from "./leaveHalfDay";
 import type { LucideIcon } from "lucide-react";
-import { STATUSES, TONES } from "../components/StatusBadge";
+import { STATUSES, TONES, statusKey } from "../components/StatusBadge";
 import type { CalendarFeedItem } from "../types/organization.types";
 
 export interface CalendarLeave {
@@ -129,9 +129,13 @@ export function holidaysByDay(items: CalendarFeedItem[], gridDays: string[]): Re
 }
 
 export function statusTone(status: string): { className: string; icon: LucideIcon } {
-  const style = STATUSES[status.trim().toLowerCase()] ?? { tone: "neutral" as const };
+  const style = STATUSES[statusKey(status)] ?? { tone: "neutral" as const };
   const tone = TONES[style.tone];
   return { className: tone.className, icon: style.icon ?? tone.icon };
+}
+
+export function shouldFetchOwnLeave(includeOwnLeave: boolean, departmentId: string): boolean {
+  return includeOwnLeave && departmentId === "all";
 }
 
 export async function collectPages<T extends { id: number }>(
@@ -170,8 +174,7 @@ export function truncationNote(cap: number, merged: boolean): string {
     : `Showing the first ${cap} leave requests. Narrow the filters to see the rest.`;
 }
 
-export function halfDayChipLabel(value: unknown): string | null {
-  const session = parseHalfDaySession(value);
+export function halfDayChipLabel(session: LeaveHalfDaySession | null): string | null {
   if (!session) return null;
   return session === "first_half" ? "½ AM" : "½ PM";
 }

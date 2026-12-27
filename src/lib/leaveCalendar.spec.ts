@@ -8,6 +8,7 @@ import {
   leavesByDay,
   mergeCalendarLeaves,
   shiftMonth,
+  shouldFetchOwnLeave,
   statusTone,
   toCalendarLeave,
   truncationNote,
@@ -206,6 +207,12 @@ describe("statusTone", () => {
     expect(statusTone("weird").className).toBe(TONES.neutral.className);
   });
 
+  it("normalises keys the same way StatusBadge does", () => {
+    expect(statusTone("in review").className).toBe(TONES.warning.className);
+    expect(statusTone("In-Review").className).toBe(TONES.warning.className);
+    expect(statusTone("in review").icon).toBe(TONES.warning.icon);
+  });
+
   it("returns only the class and icon", () => {
     expect(Object.keys(statusTone("pending")).sort()).toEqual(["className", "icon"]);
   });
@@ -306,7 +313,15 @@ describe("halfDayChipLabel", () => {
     expect(halfDayChipLabel("first_half")).toBe("½ AM");
     expect(halfDayChipLabel("second_half")).toBe("½ PM");
     expect(halfDayChipLabel(null)).toBeNull();
-    expect(halfDayChipLabel("other")).toBeNull();
+  });
+});
+
+describe("shouldFetchOwnLeave", () => {
+  it("fetches only when own leave is included and no department is selected", () => {
+    expect(shouldFetchOwnLeave(true, "all")).toBe(true);
+    expect(shouldFetchOwnLeave(true, "12")).toBe(false);
+    expect(shouldFetchOwnLeave(false, "all")).toBe(false);
+    expect(shouldFetchOwnLeave(false, "12")).toBe(false);
   });
 });
 

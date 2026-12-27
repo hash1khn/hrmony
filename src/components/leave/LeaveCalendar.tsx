@@ -22,6 +22,7 @@ import {
   leavesByDay,
   mergeCalendarLeaves,
   shiftMonth,
+  shouldFetchOwnLeave,
   statusTone,
   toCalendarLeave,
   truncationNote,
@@ -151,7 +152,7 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
             ...(showDepartmentFilter && departmentId !== ALL ? { department_id: Number(departmentId) } : {}),
           })
         ),
-        includeOwnLeave
+        shouldFetchOwnLeave(includeOwnLeave, departmentId)
           ? load((page) =>
               apiClient.getMyLeaves({
                 from,
