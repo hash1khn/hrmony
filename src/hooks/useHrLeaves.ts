@@ -107,7 +107,7 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
   };
 }
 
-function extractPaginatedLeaves(response: unknown): {
+export function extractPaginatedLeaves(response: unknown): {
   items: unknown[];
   pagination: LeaveListPaginationMeta | null;
 } {

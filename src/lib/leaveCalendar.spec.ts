@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildMonthGrid,
   collectPages,
@@ -10,6 +10,7 @@ import {
   shiftMonth,
   statusTone,
   toCalendarLeave,
+  truncationNote,
   type CalendarLeave,
 } from "./leaveCalendar";
 
@@ -301,5 +302,64 @@ describe("halfDayChipLabel", () => {
     expect(halfDayChipLabel("second_half")).toBe("½ PM");
     expect(halfDayChipLabel(null)).toBeNull();
     expect(halfDayChipLabel("other")).toBeNull();
+  });
+});
+
+describe("truncationNote", () => {
+  it("states the real cap for a single list", () => {
+    expect(truncationNote(1000, false)).toBe(
+      "Showing the first 1000 leave requests. Narrow the filters to see the rest."
+    );
+  });
+
+  it("does not claim a cap when two lists are merged", () => {
+    const note = truncationNote(1000, true);
+    expect(note).toBe("Some leave may be missing. Narrow the filters to see the rest.");
+    expect(note).not.toContain("1000");
+  });
+});
+
+describe("day keys in a non-UTC zone", () => {
+  const localParts: (keyof Date)[] = ["getFullYear", "getMonth", "getDate", "getDay", "getHours"];
+  const utcOf: Record<string, keyof Date> = {
+    getFullYear: "getUTCFullYear",
+    getMonth: "getUTCMonth",
+    getDate: "getUTCDate",
+    getDay: "getUTCDay",
+    getHours: "getUTCHours",
+  };
+
+  function inZone(offsetMinutes: number, run: () => void) {
+    const shifted = (date: Date) => new Date(date.getTime() + offsetMinutes * 60000);
+    const spies = localParts.map((name) =>
+      vi.spyOn(Date.prototype, name as "getDate").mockImplementation(function (this: Date) {
+        return (shifted(this)[utcOf[name as string]] as () => number)();
+      })
+    );
+    spies.push(vi.spyOn(Date.prototype, "getTimezoneOffset").mockImplementation(() => -offsetMinutes));
+    try {
+      run();
+    } finally {
+      spies.forEach((spy) => spy.mockRestore());
+    }
+  }
+
+  it.each([840, -660, 330])("builds the same grid and range with the local zone offset by %d minutes", (offset) => {
+    const expected = buildMonthGrid(2026, 12);
+    inZone(offset, () => {
+      expect(buildMonthGrid(2026, 12)).toEqual(expected);
+      expect(gridRange(2026, 12)).toEqual({ from: "2026-11-29", to: "2027-01-02" });
+      const map = leavesByDay([leave({ startDate: "2026-12-30", endDate: "2027-01-01" })], expected.flat());
+      expect(Object.keys(map).sort()).toEqual(["2026-12-30", "2026-12-31", "2027-01-01"]);
+    });
+  });
+
+  it("really shifts the local getters inside the helper", () => {
+    const noon = new Date(Date.UTC(2026, 11, 31, 20, 0));
+    inZone(840, () => {
+      expect(noon.getDate()).toBe(1);
+      expect(noon.getMonth()).toBe(0);
+    });
+    expect(noon.getUTCDate()).toBe(31);
   });
 });

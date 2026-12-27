@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/data-states";
 import { ScrollRegion } from "@/components/ui/scroll-region";
+import { extractPaginatedLeaves } from "@/hooks/useHrLeaves";
 import { apiClient } from "@/lib/api";
 import { localDateString } from "@/lib/dateUtils";
 import {
@@ -22,10 +24,11 @@ import {
   shiftMonth,
   statusTone,
   toCalendarLeave,
+  truncationNote,
   type CalendarLeave,
 } from "@/lib/leaveCalendar";
 import { cn } from "@/lib/utils";
-import type { LeaveApplicationStatusApi, LeaveListPaginationMeta, LeaveType } from "@/types/leave.types";
+import type { LeaveListQueryParams, LeaveType } from "@/types/leave.types";
 import type { Department } from "@/types/department.types";
 import type { CalendarFeedItem } from "@/types/organization.types";
 
@@ -34,7 +37,9 @@ const MAX_PAGES = 10;
 const MAX_CHIPS = 3;
 const ALL = "all";
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const STATUS_OPTIONS: { value: string; label: string }[] = [
+type StatusFilter = typeof ALL | NonNullable<LeaveListQueryParams["status"]>;
+
+const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: ALL, label: "All statuses" },
   { value: "pending", label: "Pending" },
   { value: "approved", label: "Approved" },
@@ -46,18 +51,6 @@ const LEGEND = ["pending", "approved", "rejected"] as const;
 interface LeaveCalendarProps {
   showDepartmentFilter?: boolean;
   includeOwnLeave?: boolean;
-}
-
-function readPage(response: unknown): { items: unknown[]; pagination: LeaveListPaginationMeta | null } {
-  const root = response as { data?: unknown; items?: unknown; pagination?: LeaveListPaginationMeta } | null;
-  const body = (root?.data && typeof root.data === "object" ? root.data : root) as {
-    items?: unknown;
-    pagination?: LeaveListPaginationMeta;
-  } | null;
-  return {
-    items: Array.isArray(body?.items) ? body.items : [],
-    pagination: body?.pagination ?? null,
-  };
 }
 
 function formatDayLabel(key: string): string {
@@ -79,22 +72,11 @@ function formatMonthLabel(year: number, month: number): string {
   });
 }
 
-function StatusMarkerBadge({ status }: { status: string }) {
-  const tone = statusTone(status);
-  const Icon = tone.icon;
-  return (
-    <Badge variant="outline" className={cn("gap-1 capitalize", tone.className)}>
-      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-      {status}
-    </Badge>
-  );
-}
-
 export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = false }: LeaveCalendarProps) {
   const todayKey = localDateString();
   const [year, setYear] = useState(() => Number(todayKey.slice(0, 4)));
   const [month, setMonth] = useState(() => Number(todayKey.slice(5, 7)));
-  const [status, setStatus] = useState(ALL);
+  const [status, setStatus] = useState<StatusFilter>(ALL);
   const [leaveTypeId, setLeaveTypeId] = useState(ALL);
   const [departmentId, setDepartmentId] = useState(ALL);
   const [showHolidays, setShowHolidays] = useState(true);
@@ -106,6 +88,8 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
   const [truncated, setTruncated] = useState(false);
   const [holidays, setHolidays] = useState<CalendarFeedItem[]>([]);
   const [holidayError, setHolidayError] = useState(false);
+  const [leaveTypesError, setLeaveTypesError] = useState(false);
+  const [departmentsError, setDepartmentsError] = useState(false);
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const leaveRequestId = useRef(0);
@@ -119,7 +103,7 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
     apiClient
       .getLeaveTypes()
       .then((res) => active && setLeaveTypes(Array.isArray(res?.data) ? res.data : []))
-      .catch(() => undefined);
+      .catch(() => active && setLeaveTypesError(true));
     if (showDepartmentFilter) {
       apiClient
         .getDepartments({ limit: 100 })
@@ -128,7 +112,7 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
           const list = Array.isArray(data) ? data : data?.items ?? [];
           if (active) setDepartments(list);
         })
-        .catch(() => undefined);
+        .catch(() => active && setDepartmentsError(true));
     }
     return () => {
       active = false;
@@ -145,7 +129,7 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
     const load = (fetcher: (page: number) => Promise<unknown>) =>
       collectPages(
         async (page) => {
-          const { items, pagination } = readPage(await fetcher(page));
+          const { items, pagination } = extractPaginatedLeaves(await fetcher(page));
           const parsed = items.map(toCalendarLeave).filter((l): l is CalendarLeave => l !== null);
           return { items: parsed, hasNext: Boolean(pagination?.hasNext) };
         },
@@ -160,7 +144,7 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
             to,
             limit: PAGE_LIMIT,
             page,
-            ...(status !== ALL ? { status: status as LeaveApplicationStatusApi } : {}),
+            ...(status !== ALL ? { status } : {}),
             ...(leaveTypeId !== ALL ? { leave_type_id: Number(leaveTypeId) } : {}),
             ...(showDepartmentFilter && departmentId !== ALL ? { department_id: Number(departmentId) } : {}),
           })
@@ -283,7 +267,7 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Select value={status} onValueChange={setStatus}>
+          <Select value={status} onValueChange={(v) => setStatus(STATUS_OPTIONS.find((o) => o.value === v)?.value ?? ALL)}>
             <SelectTrigger className="w-full sm:w-44" aria-label="Filter by status" data-testid="calendar-filter-status">
               <SelectValue />
             </SelectTrigger>
@@ -321,17 +305,26 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
               </SelectContent>
             </Select>
           ) : null}
+          {leaveTypesError || (showDepartmentFilter && departmentsError) ? (
+            <p role="status" className="self-center text-sm text-muted-foreground" data-testid="calendar-filters-error">
+              {leaveTypesError && showDepartmentFilter && departmentsError
+                ? "Leave types and departments could not be loaded."
+                : leaveTypesError
+                  ? "Leave types could not be loaded."
+                  : "Departments could not be loaded."}
+            </p>
+          ) : null}
         </div>
 
         <ul className="flex flex-wrap items-center gap-2 text-xs" aria-label="Legend" data-testid="calendar-legend">
           {LEGEND.map((s) => (
             <li key={s}>
-              <StatusMarkerBadge status={s} />
+              <StatusBadge status={s} />
             </li>
           ))}
           {status === "cancelled" ? (
             <li>
-              <StatusMarkerBadge status="cancelled" />
+              <StatusBadge status="cancelled" />
             </li>
           ) : null}
           {showHolidays ? (
@@ -348,7 +341,7 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
         ) : null}
         {truncated ? (
           <p role="status" className="text-sm text-muted-foreground" data-testid="calendar-truncated">
-            Showing the first {MAX_PAGES * PAGE_LIMIT} leave requests. Narrow the filters to see the rest.
+            {truncationNote(MAX_PAGES * PAGE_LIMIT, includeOwnLeave)}
           </p>
         ) : null}
 

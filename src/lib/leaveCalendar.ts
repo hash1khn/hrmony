@@ -1,4 +1,4 @@
-import { parseHalfDaySession, type LeaveHalfDaySession } from "./leaveHalfDay";
+import { halfDayEndDate, parseHalfDaySession, type LeaveHalfDaySession } from "./leaveHalfDay";
 import type { LucideIcon } from "lucide-react";
 import { STATUSES, TONES, type StatusTone } from "../components/StatusBadge";
 import type { CalendarFeedItem } from "../types/organization.types";
@@ -29,7 +29,7 @@ function utcToKey(ms: number): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
-export function addDays(key: string, days: number): string {
+function addDays(key: string, days: number): string {
   return utcToKey(keyToUtc(key) + days * MS_PER_DAY);
 }
 
@@ -111,7 +111,7 @@ function expand<T>(
 export function leavesByDay(leaves: CalendarLeave[], gridDays: string[]): Record<string, CalendarLeave[]> {
   return expand(
     leaves,
-    (l) => ({ start: l.startDate, end: l.halfDaySession ? l.startDate : l.endDate }),
+    (l) => ({ start: l.startDate, end: halfDayEndDate(l.halfDaySession, l.startDate, l.endDate) }),
     gridDays
   );
 }
@@ -162,6 +162,12 @@ export function mergeCalendarLeaves(
     if (!byId.has(l.id)) byId.set(l.id, l);
   }
   return [...byId.values()];
+}
+
+export function truncationNote(cap: number, merged: boolean): string {
+  return merged
+    ? "Some leave may be missing. Narrow the filters to see the rest."
+    : `Showing the first ${cap} leave requests. Narrow the filters to see the rest.`;
 }
 
 export function halfDayChipLabel(value: unknown): string | null {
