@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/components/ui/use-toast";
@@ -14,12 +14,6 @@ export const OVERTIME_STATUS_LABELS: Record<OvertimeStatus, string> = {
   pending: "Pending",
   approved: "Approved",
   rejected: "Rejected",
-};
-
-const BADGE_COLORS: Record<OvertimeStatus, string> = {
-  pending: "text-yellow-800",
-  approved: "text-green-800",
-  rejected: "text-red-800",
 };
 
 interface Props {
@@ -68,11 +62,7 @@ export function OvertimeCell({ record, canDecide, onDecided }: Props) {
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <span className="font-mono text-sm">{`${Math.floor(minutes / 60)}h ${minutes % 60}m`}</span>
-        {status && (
-          <Badge variant="outline" className={`border-transparent bg-transparent px-0 font-bold shadow-none hover:bg-transparent ${BADGE_COLORS[status]}`}>
-            {OVERTIME_STATUS_LABELS[status]}
-          </Badge>
-        )}
+        <StatusBadge status={status} />
       </div>
       {status === "pending" && canDecide && (
         <div className="flex gap-1">

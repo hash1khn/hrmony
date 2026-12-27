@@ -77,14 +77,14 @@ const sentence = (value: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-function renderBadge(styles: Record<string, StatusStyle>, value: string | null | undefined, className?: string) {
+function renderBadge(styles: Record<string, StatusStyle>, value: string | null | undefined, className?: string, label?: string) {
   if (!value) return null;
   const style = styles[value.trim().toLowerCase().replace(/[\s-]+/g, "_")] ?? { tone: "neutral" as const };
   const Icon = style.icon ?? TONES[style.tone].icon;
   return (
     <Badge variant="outline" className={cn("gap-1 whitespace-nowrap", TONES[style.tone].className, className)}>
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-      {style.label ?? sentence(value)}
+      {label ?? style.label ?? sentence(value)}
     </Badge>
   );
 }
@@ -93,10 +93,11 @@ interface StatusBadgeProps {
   status: string | null | undefined;
   kind?: "job";
   className?: string;
+  label?: string;
 }
 
-export function StatusBadge({ status, kind, className }: StatusBadgeProps) {
-  return renderBadge(kind === "job" ? JOB_STATUSES : STATUSES, status, className);
+export function StatusBadge({ status, kind, className, label }: StatusBadgeProps) {
+  return renderBadge(kind === "job" ? JOB_STATUSES : STATUSES, status, className, label);
 }
 
 export function PriorityBadge({ priority, className }: { priority: string | null | undefined; className?: string }) {

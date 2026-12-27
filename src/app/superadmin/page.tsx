@@ -11,6 +11,7 @@ import { apiClient } from "@/lib/api";
 import type { Organization, OrganizationStatus } from "@/types/organization.types";
 import type { Plan } from "@/types/plan.types";
 import { StatTile } from "@/components/StatTile";
+import { StatusBadge } from "@/components/StatusBadge";
 
 type Counts = Record<"total" | OrganizationStatus, number>;
 
@@ -133,7 +134,7 @@ const SuperAdminDashboard = () => {
                     </Link>
                     <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
                       <span className="tabular-nums">{org._count?.users ?? 0} users</span>
-                      {org.status && <Badge variant="outline">{STATUS_LABEL[org.status]}</Badge>}
+                      <StatusBadge status={org.status} />
                     </span>
                   </li>
                 ))}
@@ -170,7 +171,7 @@ const SuperAdminDashboard = () => {
                     <span className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
                       <span className="tabular-nums">{plan.subscriber_count ?? 0} subscribers</span>
                       {!plan.is_active ? (
-                        <Badge variant="outline">Inactive</Badge>
+                        <StatusBadge status="inactive" />
                       ) : !plan.is_public ? (
                         <Badge variant="outline">Hidden</Badge>
                       ) : null}

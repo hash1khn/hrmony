@@ -20,7 +20,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Table,
@@ -353,26 +352,14 @@ export function TeamLeaveApprovalsPanel() {
                       <StatusBadge status={request.status} />
                       {request.statusRaw === "pending" && (
                         <div className="flex gap-1 flex-wrap">
-                          <Badge
-                            variant="outline"
-                            className={`whitespace-nowrap text-[12px] px-1.5 py-0 ${
-                              request.approvedByManager
-                                ? "border-green-500 text-green-700 bg-green-50"
-                                : "border-yellow-400 text-yellow-700 bg-yellow-50"
-                            }`}
-                          >
-                            {request.approvedByManager ? "Manager: you approved" : "Manager: awaiting you"}
-                          </Badge>
-                          <Badge
-                            variant="outline"
-                            className={`whitespace-nowrap text-[12px] px-1.5 py-0 ${
-                              request.approvedByHr
-                                ? "border-green-500 text-green-700 bg-green-50"
-                                : "border-gray-300 text-gray-700 bg-gray-50"
-                            }`}
-                          >
-                            {request.approvedByHr ? "HR: approved" : "HR: pending"}
-                          </Badge>
+                          <StatusBadge
+                            status={request.approvedByManager ? "approved" : "pending"}
+                            label={request.approvedByManager ? "Manager: you approved" : "Manager: awaiting you"}
+                          />
+                          <StatusBadge
+                            status={request.approvedByHr ? "approved" : "pending"}
+                            label={request.approvedByHr ? "HR: approved" : "HR: pending"}
+                          />
                         </div>
                       )}
                     </div>
@@ -538,29 +525,17 @@ export function TeamLeaveApprovalsPanel() {
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Manager</span>
-                      <Badge
-                        variant="outline"
-                        className={`text-xs ${
-                          detailRequest.approvedByManager
-                            ? "border-green-500 text-green-700 bg-green-50"
-                            : "border-yellow-400 text-yellow-700 bg-yellow-50"
-                        }`}
-                      >
-                        {detailRequest.approvedByManager ? "Approved (you)" : "Pending your approval"}
-                      </Badge>
+                      <StatusBadge
+                        status={detailRequest.approvedByManager ? "approved" : "pending"}
+                        label={detailRequest.approvedByManager ? "Approved (you)" : "Pending your approval"}
+                      />
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">HR / Admin</span>
-                      <Badge
-                        variant="outline"
-                        className={`text-xs ${
-                          detailRequest.approvedByHr
-                            ? "border-green-500 text-green-700 bg-green-50"
-                            : "border-gray-300 text-gray-500 bg-gray-50"
-                        }`}
-                      >
-                        {detailRequest.approvedByHr ? "Approved" : "Awaiting"}
-                      </Badge>
+                      <StatusBadge
+                        status={detailRequest.approvedByHr ? "approved" : "pending"}
+                        label={detailRequest.approvedByHr ? undefined : "Awaiting"}
+                      />
                     </div>
                   </div>
                 </div>
@@ -663,15 +638,14 @@ export function TeamLeaveApprovalsPanel() {
             <p className="font-medium">Approval chain</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-muted-foreground">Manager (you)</span>
-              <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-700 bg-yellow-50">
-                Approving now
-              </Badge>
+              <StatusBadge status="pending" label="Approving now" />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-muted-foreground">HR / Admin</span>
-              <Badge variant="outline" className="text-xs border-gray-300 text-gray-700 bg-gray-50">
-                {selectedRequest?.approvedByHr ? "Approved" : "Awaiting after you"}
-              </Badge>
+              <StatusBadge
+                status={selectedRequest?.approvedByHr ? "approved" : "pending"}
+                label={selectedRequest?.approvedByHr ? undefined : "Awaiting after you"}
+              />
             </div>
             {!selectedRequest?.approvedByHr && (
               <p className="text-xs text-muted-foreground pt-1">
