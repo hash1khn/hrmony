@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Plus, CalendarDays, Calendar, Edit, Trash2, MoreHorizontal, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -120,10 +121,10 @@ export default function HRManagerCalendarEventsPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Calendar Management</h1>
-        <p className="text-foreground/70 mt-2">Manage company holidays and organization-wide events</p>
-      </div>
+      <PageHeader
+        title="Calendar Management"
+        description="Manage company holidays and organization-wide events"
+      />
 
       <Tabs defaultValue="holidays">
         <TabsList>

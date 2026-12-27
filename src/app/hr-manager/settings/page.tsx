@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { CheckCircle, Link as LinkIcon, Unlink } from "lucide-react";
@@ -102,12 +103,7 @@ export default function HRManagerSettings() {
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Settings</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Manage your account integrations and notifications
-        </p>
-      </div>
+      <PageHeader title="Settings" description="Manage your account integrations and notifications" />
 
       <Card>
         <CardHeader>

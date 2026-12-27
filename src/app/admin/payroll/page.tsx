@@ -29,6 +29,7 @@ import {
   Undo2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { StatTile } from '@/components/StatTile';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -741,43 +742,30 @@ export default function AdminPayroll() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div
-        >
-          <div className="flex items-center gap-3 mb-2">
-           
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground">
-                Payroll Management
-              </h1>
-              <p className="text-foreground/70 mt-1">
-                Comprehensive payroll oversight and administration
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div
-          className="flex items-center gap-2"
-        >
-          <Button variant="outline" size="sm" onClick={handleExportPDF}>
-            <Download className="w-4 h-4 mr-2" />
-            Export
-          </Button>
-          <Button variant="outline" size="sm" onClick={handlePrint}>
-            <Printer className="w-4 h-4 mr-2" />
-            Print
-          </Button>
-          <Button 
-            className="bg-primary" 
-            size="sm"
-            onClick={() => setShowProcessPayrollModal(true)}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Process Payroll
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Payroll Management"
+        description="Comprehensive payroll oversight and administration"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={handleExportPDF}>
+              <Download className="w-4 h-4 mr-2" />
+              Export
+            </Button>
+            <Button variant="outline" size="sm" onClick={handlePrint}>
+              <Printer className="w-4 h-4 mr-2" />
+              Print
+            </Button>
+            <Button
+              className="bg-primary"
+              size="sm"
+              onClick={() => setShowProcessPayrollModal(true)}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Process Payroll
+            </Button>
+          </>
+        }
+      />
 
       {/* ── Tab Navigation ─────────────────────────────────────────────── */}
       <Tabs defaultValue="records" className="space-y-6">

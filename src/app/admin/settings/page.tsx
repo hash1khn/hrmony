@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { User, Bell, Lock, Sparkles, Ticket, UserCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -43,10 +44,7 @@ export default function Settings() {
     <div className="min-h-screen bg-white p-4 lg:p-6 xl:p-8">
       <div className="space-y-8">
         {/* Header */}
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Settings</h1>
-          <p className="text-muted-foreground">Manage your account and application preferences</p>
-        </div>
+        <PageHeader title="Settings" description="Manage your account and application preferences" />
 
         <Tabs defaultValue="account" className="space-y-6">
           <TabsList className="rounded-full p-1 max-w-full overflow-x-auto justify-start">

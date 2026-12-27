@@ -23,6 +23,7 @@ import {
   FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/data-states";
 import { Badge } from "@/components/ui/badge";
@@ -462,19 +463,15 @@ export default function HRManagerRecruitment() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">
-            Recruitment
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Manage job postings and screen candidates with AI
-          </p>
-        </div>
-        <Button onClick={() => setShowCreateModal(true)} className="gap-2">
-          <Plus className="w-4 h-4" /> New Job
-        </Button>
-      </div>
+      <PageHeader
+        title="Recruitment"
+        description="Manage job postings and screen candidates with AI"
+        actions={
+          <Button onClick={() => setShowCreateModal(true)} className="gap-2">
+            <Plus className="w-4 h-4" /> New Job
+          </Button>
+        }
+      />
 
       <Tabs
         value={activeTab}

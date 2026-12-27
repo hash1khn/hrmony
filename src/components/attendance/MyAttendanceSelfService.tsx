@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { StatTile } from "@/components/StatTile";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -361,22 +362,20 @@ export function MyAttendanceSelfService({
   return (
     <div className="space-y-6 sm:space-y-8">
       {!embedded && (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold text-foreground">My Attendance</h1>
-            <p className="text-foreground/70 mt-2">
-              Mark your attendance and view your attendance history
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            className="w-full sm:w-auto"
-            onClick={exportToCSV}
-          >
-            <Download className="w-4 h-4 mr-2" />
-            Export CSV
-          </Button>
-        </div>
+        <PageHeader
+          title="My Attendance"
+          description="Mark your attendance and view your attendance history"
+          actions={
+            <Button
+              variant="outline"
+              className="w-full sm:w-auto"
+              onClick={exportToCSV}
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export CSV
+            </Button>
+          }
+        />
       )}
 
       {embedded && (

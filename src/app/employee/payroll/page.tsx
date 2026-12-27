@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState } from '@/components/ui/data-states';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useAuth } from '@/contexts/AuthContext';
@@ -155,12 +156,11 @@ function EmployeePayroll() {
   return (
     <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8">
       <div>
-        <div className="mb-2">
-          <h1 className="text-2xl font-semibold text-foreground">My Payslips</h1>
-          <p className="text-foreground/70 mt-2 text-sm">
-            View and print your released salary slips
-          </p>
-        </div>
+        <PageHeader
+          className="mb-2"
+          title="My Payslips"
+          description="View and print your released salary slips"
+        />
 
         {isLoading ? (
           <ListSkeleton />

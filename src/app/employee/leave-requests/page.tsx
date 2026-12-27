@@ -14,6 +14,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -242,36 +243,34 @@ export default function EmployeeLeaveRequests() {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">
-            {isManager ? "Leave" : "My Leave Requests"}
-          </h1>
-          <p className="text-foreground/70 mt-2">
-            {isManager
-              ? "Manage your own leave and approve requests from your team."
-              : "View and manage your leave requests"}
-          </p>
-        </div>
-        <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-3">
-          <Button
-            variant="outline"
-            className="w-full sm:w-auto"
-            disabled={isExporting || leaveRequests.length === 0}
-            onClick={handleExportCsv}
-          >
-            <Download className="w-4 h-4 mr-2" aria-hidden="true" />
-            {isExporting ? "Exporting…" : "Export CSV"}
-          </Button>
-          <Button 
-            className="w-full sm:w-auto"
-            onClick={() => setShowNewRequestModal(true)}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Request
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={isManager ? "Leave" : "My Leave Requests"}
+        description={
+          isManager
+            ? "Manage your own leave and approve requests from your team."
+            : "View and manage your leave requests"
+        }
+        actions={
+          <>
+            <Button
+              variant="outline"
+              className="w-full sm:w-auto"
+              disabled={isExporting || leaveRequests.length === 0}
+              onClick={handleExportCsv}
+            >
+              <Download className="w-4 h-4 mr-2" aria-hidden="true" />
+              {isExporting ? "Exporting…" : "Export CSV"}
+            </Button>
+            <Button
+              className="w-full sm:w-auto"
+              onClick={() => setShowNewRequestModal(true)}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              New Request
+            </Button>
+          </>
+        }
+      />
 
       {/* KPI cards — dashboard style */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">

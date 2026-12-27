@@ -21,6 +21,7 @@ import {
   ChevronRight,
   Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -547,18 +548,15 @@ export default function HRManagerLeaveRequests() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border bg-card p-6 shadow-sm sm:p-8">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-foreground">
-            Leave requests
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-foreground/70 sm:text-base">
-            {role === "admin"
-              ? "Review organization-wide leave requests, adjust balances, and run reports."
-              : "Review employee leave requests, balances, and reports for your organization."}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        className="rounded-xl border bg-card p-6 shadow-sm sm:p-8"
+        title="Leave requests"
+        description={
+          role === "admin"
+            ? "Review organization-wide leave requests, adjust balances, and run reports."
+            : "Review employee leave requests, balances, and reports for your organization."
+        }
+      />
 
       {/* Statistics — same KPI pattern as HR dashboard */}
       <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
