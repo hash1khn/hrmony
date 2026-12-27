@@ -560,3 +560,24 @@
     min-width: 24px !important;
   }
 }
+
+/* Printing one element on its own: see src/lib/print-element.ts */
+.print-root {
+  display: none;
+}
+
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  body:has(> .print-root) > :not(.print-root) {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

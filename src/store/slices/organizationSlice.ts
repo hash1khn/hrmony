@@ -53,8 +53,18 @@ export interface TaxSlab {
   max_income?: number | null;
   tax_rate: number;
   fixed_amount?: number;
+  /** First day of the first month this slab's table applies to. */
+  effective_from?: string;
   created_at?: string;
   organization_id?: number;
+}
+
+/** A published tax table that can be added in one step. */
+export interface TaxSlabTemplate {
+  key: string;
+  name: string;
+  source: string;
+  effective_from: string;
 }
 
 export interface CreateTaxSlabDto {
@@ -62,6 +72,7 @@ export interface CreateTaxSlabDto {
   max_income?: number;
   tax_rate: number;
   fixed_amount?: number;
+  effective_from?: string;
 }
 
 export interface UpdateTaxSlabDto {
