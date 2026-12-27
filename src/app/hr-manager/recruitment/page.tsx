@@ -654,7 +654,7 @@ export default function HRManagerRecruitment() {
                     <TableHead>
                       Match Score
                       <span className="block text-xs font-normal text-muted-foreground">
-                        AI-estimated
+                        AI-estimated, indicative
                       </span>
                     </TableHead>
                     <TableHead>Matched Skills</TableHead>
