@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/data-states";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { apiClient } from "@/lib/api";
 import { localDateString } from "@/lib/dateUtils";
 import {
@@ -211,8 +212,8 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
   const monthPrefix = `${year}-${String(month).padStart(2, "0")}`;
 
   return (
-    <Card className="overflow-hidden rounded-2xl" data-testid="leave-calendar">
-      <CardContent className="space-y-4 p-4 sm:p-6">
+    <Card className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl" data-testid="leave-calendar">
+      <CardContent className="min-w-0 space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Button
@@ -336,21 +337,21 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
                 />
               </div>
             ) : null}
-            <div className="overflow-x-auto">
+            <ScrollRegion label="Leave calendar, scroll sideways to see all days" className="max-w-full">
               <div
                 role="grid"
                 aria-label={`Leave calendar, ${formatMonthLabel(year, month)}`}
                 aria-busy={loading}
-                className={cn("min-w-[44rem]", loading && "opacity-50")}
+                className={cn("min-w-[640px]", loading && "opacity-50")}
                 data-testid="calendar-grid"
               >
-                <div role="row" className="grid grid-cols-7 border-b text-xs font-medium text-muted-foreground">
+                <div role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))] border-b text-xs font-medium text-muted-foreground">
                   {WEEKDAYS.map((w) => (
                     <div key={w} role="columnheader" className="px-2 py-1.5 text-center">{w}</div>
                   ))}
                 </div>
                 {weeks.map((week) => (
-                  <div key={week[0]} role="row" className="grid grid-cols-7">
+                  <div key={week[0]} role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))]">
                     {week.map((key) => {
                       const dayLeaves = leaveMap[key] ?? [];
                       const dayHolidays = showHolidays ? holidayMap[key] ?? [] : [];
@@ -372,9 +373,9 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
                         >
                           <div className="mb-1 font-medium">{Number(key.slice(8, 10))}</div>
                           <ul className="space-y-1">
-                            {dayHolidays.map((h) => (
+                            {dayHolidays.map((h, i) => (
                               <li
-                                key={h.id}
+                                key={`${h.id}-${i}`}
                                 data-testid="holiday-chip"
                                 title={h.title}
                                 className="truncate rounded border border-dashed px-1 py-0.5 text-muted-foreground"
@@ -416,7 +417,7 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
                   </div>
                 ))}
               </div>
-            </div>
+            </ScrollRegion>
           </div>
         )}
       </CardContent>
