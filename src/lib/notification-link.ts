@@ -40,5 +40,11 @@ export function resolveNotificationLink(notif: Notification, role: string): stri
           : `/employee/leave-requests`;
     }
   }
+  if (kind === NOTIFICATION_SOURCE_KIND.PAYROLL_RUN) {
+    if (role === "admin") {
+      return notif.type === NOTIFICATION_TYPE.PAYROLL_RUN_SUBMITTED ? "/admin/approvals" : "/admin/payroll";
+    }
+    if (role === "hr_manager") return "/hr-manager/payroll";
+  }
   return "/";
 }

@@ -14,6 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
+import { MONTH_MESSAGE, MONTH_PATTERN } from "@/lib/contribution-rates";
+import { UNDATED_TABLE, tableTitle } from "@/lib/tax-slabs";
 import { useAppDispatch } from "@/store/hooks";
 import {
   createTaxSlab,
@@ -26,10 +28,13 @@ import {
 interface TaxSlabFormDialogProps {
   open: boolean;
   editing: TaxSlab | null;
+  /** Start of the table this slab belongs to; null starts a new table. */
+  table: string | null;
+  existingTables: string[];
   onOpenChange: (open: boolean) => void;
 }
 
-type FieldErrors = Partial<Record<"min" | "max" | "rate" | "fixed", string>>;
+type FieldErrors = Partial<Record<"min" | "max" | "rate" | "fixed" | "month", string>>;
 
 const MAX_FIXED = 9999999999.99;
 const DECIMALS_MESSAGE = "Use at most 2 decimal places";
@@ -59,13 +64,14 @@ function validate(min: string, max: string, rate: string, fixed: string): FieldE
   return errors;
 }
 
-export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSlabFormDialogProps) {
+export default function TaxSlabFormDialog({ open, editing, table, existingTables, onOpenChange }: TaxSlabFormDialogProps) {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const [minIncome, setMinIncome] = useState("");
   const [maxIncome, setMaxIncome] = useState("");
   const [taxRate, setTaxRate] = useState("");
   const [fixedAmount, setFixedAmount] = useState("");
+  const [startMonth, setStartMonth] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
 
@@ -74,8 +80,11 @@ export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSl
     setMaxIncome(editing?.max_income != null ? String(editing.max_income) : "");
     setTaxRate(editing ? String(editing.tax_rate) : "");
     setFixedAmount(editing?.fixed_amount != null ? String(Number(editing.fixed_amount)) : "");
+    setStartMonth("");
     setErrors({});
   }, [editing, open]);
+
+  const newTable = !editing && !table;
 
   const edit = (key: keyof FieldErrors, set: (value: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
     set(e.target.value);
@@ -91,6 +100,10 @@ export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSl
     if (badInput("max-income")) found.max = NUMBER_MESSAGE;
     if (badInput("fixed-amount")) found.fixed = NUMBER_MESSAGE;
     if (badInput("tax-rate")) found.rate = NUMBER_MESSAGE;
+    if (newTable) {
+      if (!MONTH_PATTERN.test(startMonth)) found.month = MONTH_MESSAGE;
+      else if (existingTables.includes(`${startMonth}-01`)) found.month = "A tax table already starts this month. Use its Add slab button.";
+    }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -103,6 +116,7 @@ export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSl
         : editing?.max_income != null
           ? { max_income: null }
           : {}),
+      ...(editing ? {} : { effective_from: table ?? `${startMonth}-01` }),
     };
 
     setSaving(true);
@@ -125,10 +139,19 @@ export default function TaxSlabFormDialog({ open, editing, onOpenChange }: TaxSl
     <Dialog open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit Tax Slab" : "Add Tax Slab"}</DialogTitle>
-          <DialogDescription>Configure an income tax bracket for payroll calculation.</DialogDescription>
+          <DialogTitle>{editing ? "Edit Tax Slab" : newTable ? "New Tax Table" : "Add Tax Slab"}</DialogTitle>
+          <DialogDescription>
+            {newTable ? "Choose the first month the new rates apply to and enter its first slab." : `Tax table: ${tableTitle(table ?? UNDATED_TABLE)}`}
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} noValidate className="space-y-4 py-2">
+          {newTable && (
+            <div className="space-y-2">
+              <Label htmlFor="start-month">First month *</Label>
+              <Input id="start-month" type="month" placeholder="YYYY-MM" value={startMonth} onChange={edit("month", setStartMonth)} required />
+              {errors.month && <p className="text-xs text-destructive">{errors.month}</p>}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="min-income">Min Income (PKR) *</Label>
             <Input id="min-income" type="number" min={0} step="0.01" placeholder="e.g. 600000" value={minIncome} onChange={edit("min", setMinIncome)} required />
