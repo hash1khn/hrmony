@@ -13,9 +13,7 @@ import {
   Edit,
   MoreHorizontal,
   CalendarDays,
-  Clock3,
-  CheckCircle2,
-  
+
   Loader2,
   ChevronLeft,
   ChevronRight,
@@ -1628,25 +1626,17 @@ export default function HRManagerLeaveRequests() {
                 <div className="flex items-center justify-between">
                   <span className="text-sm">Manager ({selectedRequest.manager})</span>
                   {selectedRequest.approvedByManager ? (
-                    <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
-                      <CheckCircle2 className="w-3 h-3 mr-1" /> Approved
-                    </Badge>
+                    <StatusBadge status="approved" />
                   ) : (
-                    <Badge variant="outline" className="text-muted-foreground border-gray-300">
-                      <Clock3 className="w-3 h-3 mr-1" /> Pending
-                    </Badge>
+                    <StatusBadge status="pending" />
                   )}
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm">HR / Admin</span>
                   {selectedRequest.approvedByHr ? (
-                    <Badge className="bg-green-100 text-green-700 border-green-200 hover:bg-green-100">
-                      <CheckCircle2 className="w-3 h-3 mr-1" /> Approved
-                    </Badge>
+                    <StatusBadge status="approved" />
                   ) : (
-                    <Badge variant="outline" className="text-yellow-600 border-yellow-400 bg-yellow-50">
-                      <Clock3 className="w-3 h-3 mr-1" /> Awaiting your decision
-                    </Badge>
+                    <StatusBadge status="pending" label="Awaiting your decision" />
                   )}
                 </div>
                 {!selectedRequest.approvedByManager && (
