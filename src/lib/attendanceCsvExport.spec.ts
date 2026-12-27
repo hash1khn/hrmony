@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
+import { apiClient } from "@/lib/api";
 import {
+  ATTENDANCE_EXPORT_CHANGED_MESSAGE,
   ATTENDANCE_EXPORT_MAX_ROWS,
   ATTENDANCE_EXPORT_PAGE_SIZE,
   AttendanceExportTooLargeError,
   attendanceCsv,
   exportErrorMessage,
   fetchAllAttendances,
+  fetchAttendanceExportPage,
   matchesSearch,
 } from "./attendanceCsvExport";
 import type { Attendance, AttendanceQueryDto } from "@/types/attendance.types";
@@ -125,12 +128,30 @@ describe("fetchAllAttendances", () => {
   });
 });
 
+describe("fetchAttendanceExportPage", () => {
+  const unexpected = "The attendance service returned an unexpected response.";
+
+  it("throws when the payload or its pagination is missing", async () => {
+    const spy = vi.spyOn(apiClient, "getAttendances");
+    spy.mockResolvedValueOnce({ data: undefined } as never);
+    await expect(fetchAttendanceExportPage({})).rejects.toThrow(unexpected);
+    spy.mockResolvedValueOnce({ data: { items: [] } } as never);
+    await expect(fetchAttendanceExportPage({})).rejects.toThrow(unexpected);
+    spy.mockResolvedValueOnce({ data: { items: [makeRow(1)], pagination: { total: 1, pages: 1 } } } as never);
+    await expect(fetchAttendanceExportPage({})).resolves.toMatchObject({ pagination: { total: 1, pages: 1 } });
+    spy.mockRestore();
+  });
+});
+
 describe("exportErrorMessage", () => {
   it("asks to narrow the date range when too large and says nothing was downloaded (AC-004, AC-005)", () => {
     expect(exportErrorMessage(new AttendanceExportTooLargeError(25000))).toBe(
       "25000 records match. Narrow the date range and try again. Nothing was downloaded.",
     );
     expect(exportErrorMessage(new Error("boom"))).toBe("boom. Nothing was downloaded.");
+    expect(exportErrorMessage(new Error(ATTENDANCE_EXPORT_CHANGED_MESSAGE))).toBe(
+      "The attendance list changed during the export. Try again. Nothing was downloaded.",
+    );
     expect(exportErrorMessage("x")).toBe("Unknown error. Nothing was downloaded.");
   });
 });
@@ -160,18 +181,29 @@ describe("attendanceCsv", () => {
     expect(csv).toContain('"He said ""hi"", then\nleft"');
   });
 
+  it("quotes every header and cell, even plain values", () => {
+    const lines = attendanceCsv([makeRow(1)], { ...opts, includeLocation: false }).split("\n");
+    expect(lines[0]).toBe(
+      '"Employee","Account role","Department","Date","Check In","Check Out","Hours","Status","Late Minutes"',
+    );
+    expect(lines[1].startsWith('"Test Person 1","')).toBe(true);
+    expect(lines[1].endsWith(',"0"')).toBe(true);
+  });
+
   it("includes a Location column with Office as the fallback when asked (AC-008)", () => {
     const lines = attendanceCsv([makeRow(1)], opts).split("\n");
     expect(lines[0]).toBe(
-      "Employee,Account role,Department,Date,Check In,Check Out,Hours,Status,Late Minutes,Location",
+      '"Employee","Account role","Department","Date","Check In","Check Out","Hours","Status","Late Minutes","Location"',
     );
-    expect(lines[1].endsWith(",Office")).toBe(true);
+    expect(lines[1].endsWith(',"Office"')).toBe(true);
   });
 
   it("has no Location header or cell when includeLocation is false (AC-008)", () => {
     const csv = attendanceCsv([makeRow(1, { notes: "remote" })], { ...opts, includeLocation: false });
     const lines = csv.split("\n");
-    expect(lines[0]).toBe("Employee,Account role,Department,Date,Check In,Check Out,Hours,Status,Late Minutes");
+    expect(lines[0]).toBe(
+      '"Employee","Account role","Department","Date","Check In","Check Out","Hours","Status","Late Minutes"',
+    );
     expect(csv).not.toContain("Location");
     expect(csv).not.toContain("remote");
     expect(lines[1].split(",")).toHaveLength(9);

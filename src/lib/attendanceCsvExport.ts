@@ -1,6 +1,5 @@
 import { apiClient } from "@/lib/api";
 import { formatAttendanceUserRole } from "@/lib/attendanceScope";
-import { csvCell } from "@/lib/leaveCsvExport";
 import type { Attendance, AttendanceQueryDto } from "@/types/attendance.types";
 
 export const ATTENDANCE_EXPORT_PAGE_SIZE = 500;
@@ -26,10 +25,11 @@ export async function fetchAttendanceExportPage(query: AttendanceQueryDto): Prom
   const payload = response?.data as
     | { items?: Attendance[]; data?: Attendance[]; pagination?: { total?: number; pages?: number } }
     | undefined;
+  if (!payload || !payload.pagination) throw new Error("The attendance service returned an unexpected response.");
   const items = (Array.isArray(payload?.items) && payload.items) || (Array.isArray(payload?.data) && payload.data) || [];
   return {
     items,
-    pagination: { total: payload?.pagination?.total ?? 0, pages: payload?.pagination?.pages ?? 0 },
+    pagination: { total: payload.pagination.total ?? 0, pages: payload.pagination.pages ?? 0 },
   };
 }
 
@@ -55,7 +55,7 @@ export function exportErrorMessage(err: unknown): string {
   if (err instanceof AttendanceExportTooLargeError) {
     return `${err.total} records match. Narrow the date range and try again. Nothing was downloaded.`;
   }
-  return `${err instanceof Error ? err.message : "Unknown error"}. Nothing was downloaded.`;
+  return `${(err instanceof Error ? err.message : "Unknown error").replace(/\.$/, "")}. Nothing was downloaded.`;
 }
 
 export function matchesSearch(record: Attendance, term: string): boolean {
@@ -78,6 +78,8 @@ const formatHours = (checkIn: string | null, checkOut: string | null) => {
   const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
   return `${hours}h ${minutes}m`;
 };
+
+const csvCell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
 export function attendanceCsv(
   rows: Attendance[],

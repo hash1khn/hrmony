@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from "framer-motion";
 import { 
   Clock, 
@@ -121,6 +121,7 @@ export default function AdminAttendance() {
   const [mainTab, setMainTab] = useState("overview");
   const [showMarkForUser, setShowMarkForUser] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const exportingRef = useRef(false);
 
   // Fetch departments from Redux & shifts from hook
   const departments = useAppSelector((state) => state.organization.departments) ?? [];
@@ -225,7 +226,8 @@ export default function AdminAttendance() {
   };
 
   const exportToCSV = async () => {
-    if (exporting) return;
+    if (exportingRef.current) return;
+    exportingRef.current = true;
     setExporting(true);
     try {
       const rows = (await fetchAllAttendances(attendanceQuery, fetchAttendanceExportPage)).filter((r) => matchesSearch(r, searchTerm));
@@ -238,6 +240,7 @@ export default function AdminAttendance() {
     } catch (err) {
       toast({ title: "Export failed", description: exportErrorMessage(err), variant: "destructive" });
     } finally {
+      exportingRef.current = false;
       setExporting(false);
     }
   };
