@@ -47,6 +47,7 @@ import { fetchHRManagers, createHRManager, updateHRManager, deleteHRManager, set
 import { fetchEmployees, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
+import { formatDateOnly } from '@/lib/dateUtils';
 
 export default function HRManagement() {
   const { user } = useAuth();
@@ -493,7 +494,7 @@ export default function HRManagement() {
                             <div>
                               <div className="font-medium">{manager.name}</div>
                               <div className="text-sm text-foreground/70">
-                                Last active: {manager.lastActive}
+                                Last active: {formatDateOnly(manager.lastActive)}
                               </div>
                             </div>
                           </div>

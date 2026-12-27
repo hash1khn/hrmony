@@ -3,6 +3,7 @@
 import React from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatMoney } from "@/lib/approvals";
+import { plural } from "@/lib/utils";
 import type { PayrollReportSummary } from "@/types/report.types";
 
 type Props = {
@@ -46,7 +47,7 @@ function DepartmentTooltip({ active, payload }: { active?: boolean; payload?: Ar
       <div className="space-y-1 text-sm">
         <p>Net {formatMoney(d.net_salary)}</p>
         <p>Gross {formatMoney(d.gross_total)}</p>
-        <p>{d.headcount} employees</p>
+        <p>{plural(d.headcount, "employee")}</p>
       </div>
     </div>
   );
@@ -114,7 +115,7 @@ export default function PayrollDepartmentCharts({ rows, loading, error }: Props)
       <ul className="sr-only" aria-label="Payroll by department">
         {data.map((d) => (
           <li key={d.id ?? "none"}>
-            {d.name}: net {formatMoney(d.net_salary)}, {d.headcount} employees paid
+            {d.name}: net {formatMoney(d.net_salary)}, {plural(d.headcount, "employee")} paid
           </li>
         ))}
       </ul>

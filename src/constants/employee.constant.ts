@@ -37,6 +37,9 @@ export const EMPLOYMENT_TYPE_OPTIONS: { value: EmploymentType; label: string }[]
   { value: "trainee", label: "Trainee" },
 ];
 
+export const employmentTypeLabel = (type?: string | null): string =>
+  type ? (EMPLOYMENT_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type) : String.fromCharCode(8212);
+
 // Values must match the backend's EMPLOYMENT_STATUS enum.
 export type EmploymentStatus = "employed" | "probation" | "on_leave" | "resigned" | "terminated";
 

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import KPICard from "./KPICard";
+import { plural } from "@/lib/utils";
 import TotalEmployeeCard from "./TotalEmployeeCard";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
@@ -69,7 +70,7 @@ const KPIGrid: React.FC = () => {
         <KPICard
           title="Departments Count"
           value={deptsLoading ? 0 : departments.length}
-          description={deptsLoading ? "Loading…" : `${departments.length} department${departments.length !== 1 ? "s" : ""}`}
+          description={deptsLoading ? "Loading…" : plural(departments.length, "department")}
           trend={deptsLoading ? undefined : undefined}
           interactiveImage="departments"
           animationDelay={200}

@@ -46,7 +46,7 @@ import {
   toCreateOrgEventDto,
   toUpdateOrgEventDto,
 } from '@/lib/orgEventForm';
-import { toErrorMessage } from '@/lib/utils';
+import { plural, toErrorMessage } from '@/lib/utils';
 import { formatDateOnly, formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
 import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
@@ -56,6 +56,7 @@ import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
 import { TaxSlabsCard } from '@/components/payroll/TaxSlabsCard';
 import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
+import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
@@ -368,7 +369,7 @@ export default function OrganizationSetup() {
 
   const toShiftForm = (shift: (typeof apiShifts)[number]): ShiftForm => ({
     id: shift.id,
-    department: shift.departments?.name || departments.find(dept => dept.id === shift.department_id)?.name || 'Unknown',
+    department: shiftDepartmentName(shift, departments),
     shiftName: shift.name,
     startTime: shiftTimeInputValue(shift.start_time),
     endTime: shiftTimeInputValue(shift.end_time),
@@ -382,14 +383,10 @@ export default function OrganizationSetup() {
   });
 
   const shiftPayload = (shiftData: Omit<ShiftForm, 'id'>) => {
-    const department = departments.find(dept => dept.name === shiftData.department);
-    if (!department) {
-      throw new Error('Department not found');
-    }
     const today = new Date().toISOString().split('T')[0];
     return {
       name: shiftData.shiftName,
-      department_id: department.id,
+      department_id: shiftDepartmentId(shiftData.department, departments),
       start_time: `${today}T${shiftData.startTime}:00Z`,
       end_time: `${today}T${shiftData.endTime}:00Z`,
       is_active: shiftData.isActive,
@@ -414,7 +411,8 @@ export default function OrganizationSetup() {
   };
 
   const addShift = async (shiftData: Omit<ShiftForm, 'id'>) => {
-    await createShiftApi(shiftPayload(shiftData));
+    const payload = shiftPayload(shiftData);
+    await createShiftApi({ ...payload, department_id: payload.department_id ?? undefined });
     await fetchShifts();
   };
 
@@ -565,6 +563,16 @@ export default function OrganizationSetup() {
     if (index === currentIndex) return 'current';
     return 'inactive';
   };
+
+  const orgWideShifts = apiShifts.filter(shift => shift.department_id == null);
+  const shiftGroups = [
+    ...(orgWideShifts.length > 0 ? [{ key: 'org', title: 'Organization-wide shifts', shifts: orgWideShifts }] : []),
+    ...departments.map(dept => ({
+      key: `dept-${dept.id}`,
+      title: /department$/i.test(dept.name) ? dept.name : `${dept.name} Department`,
+      shifts: apiShifts.filter(shift => shift.department_id === dept.id),
+    })),
+  ];
 
   return (
     <div className="space-y-8">
@@ -736,12 +744,12 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="secondary">
-                                {dept._count?.employees || 0} employees
+                                {plural(dept._count?.employees || 0, 'employee')}
                               </Badge>
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {dept._count?.jobs || 0} jobs
+                                {plural(dept._count?.jobs || 0, 'job')}
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">
@@ -1219,16 +1227,15 @@ export default function OrganizationSetup() {
                 )}
                 
                 <div className="space-y-6">
-                  {departments.map((dept) => {
-                    const deptShifts = apiShifts.filter(shift => shift.department_id === dept.id);
+                  {shiftGroups.map((group) => {
                     return (
-                      <Card key={dept.id} className="border-l-4 border-l-primary">
+                      <Card key={group.key} className="border-l-4 border-l-primary">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-lg flex items-center gap-2">
                             <Users className="w-5 h-5" />
-                            {dept.name} Department
+                            {group.title}
                             <Badge variant="outline" className="ml-auto">
-                              {deptShifts.length} shifts
+                              {plural(group.shifts.length, 'shift')}
                             </Badge>
                           </CardTitle>
                         </CardHeader>
@@ -1237,7 +1244,7 @@ export default function OrganizationSetup() {
                             <div className="flex items-center justify-center py-8">
                               <Loader2 className="w-4 h-4 animate-spin" />
                             </div>
-                          ) : deptShifts.length > 0 ? (
+                          ) : group.shifts.length > 0 ? (
                             <div className="rounded-md border">
                               <Table>
                                 <TableHeader>
@@ -1249,7 +1256,7 @@ export default function OrganizationSetup() {
                                   </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                  {deptShifts.map((shift) => {
+                                  {group.shifts.map((shift) => {
                                     const startTime = formatShiftTime(shift.start_time);
                                     const endTime = formatShiftTime(shift.end_time);
                                     return (
@@ -1306,7 +1313,7 @@ export default function OrganizationSetup() {
                             <Alert>
                               <AlertTriangle className="h-4 w-4" />
                               <AlertDescription>
-                                No shifts configured for {dept.name} department. Add a shift to get started.
+                                No department-specific shifts.
                               </AlertDescription>
                             </Alert>
                           )}

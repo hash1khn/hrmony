@@ -40,6 +40,8 @@ import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { apiClient } from '@/lib/api';
+import { plural } from '@/lib/utils';
+import { formatDateOnly } from '@/lib/dateUtils';
 import { firstBonusLoanProblem } from '@/components/EmployeeBonusLoanFields';
 import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreateEmployeeAddons, type EmployeeAddonsForm } from '@/components/EmployeeAddonsFields';
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
@@ -654,7 +656,7 @@ export default function EmployeeManagement({
               <p className="text-sm text-muted-foreground">
                 {totalEmployees === 0
                   ? "No employees"
-                  : `Showing ${firstRow}–${lastRow} of ${totalEmployees} employees`}{" "}
+                  : `Showing ${firstRow}–${lastRow} of ${plural(totalEmployees, 'employee')}`}{" "}
                 {selectedDepartment && selectedDepartment !== ""
                   ? `in ${fetchedDepartments.find(d => d.id.toString() === selectedDepartment)?.name || 'selected department'}`
                   : ""}{" "}
@@ -738,7 +740,7 @@ export default function EmployeeManagement({
                         {employee.status}
                       </Badge>
                     </TableCell>
-                    <TableCell>{employee.hireDate}</TableCell>
+                    <TableCell>{formatDateOnly(employee.hireDate)}</TableCell>
                     <TableCell className="text-center">
                       <Button
                         variant="ghost"
@@ -947,8 +949,8 @@ export default function EmployeeManagement({
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>
               Cancel
             </Button>
-            <Button onClick={() => submitLock.run(handleCreateEmployee)} disabled={submitLock.pending || isLoading}>
-              {isLoading ? 'Creating...' : 'Add Employee'}
+            <Button onClick={() => submitLock.run(handleCreateEmployee)} disabled={submitLock.pending || isLoadingDepartments}>
+              {submitLock.pending ? 'Creating...' : 'Add Employee'}
             </Button>
           </DialogFooter>
         </DialogContent>

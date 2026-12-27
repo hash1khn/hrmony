@@ -18,7 +18,7 @@ import { fetchMyAttendance } from "@/store/slices/attendanceSlice";
 import { fetchMyLeaves, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
 import { fetchMyTickets } from "@/store/slices/ticketsSlice";
 import { AttendanceViewType } from "@/types/attendance.types";
-import { TICKET_STATUS } from "@/types/ticket.types";
+import { CATEGORY_LABELS, TICKET_STATUS } from "@/types/ticket.types";
 
 function priorityColor(p: string) {
   if (p === "urgent" || p === "high") return "border-red-400 text-red-700 bg-red-50";
@@ -171,7 +171,7 @@ const EmployeeDashboard = () => {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground truncate">{ticket.title}</p>
                     <p className="text-xs text-muted-foreground capitalize mt-1">
-                      {ticket.category.replace(/_/g, " ")}
+                      {CATEGORY_LABELS[ticket.category] ?? ticket.category.replace(/_/g, " ")}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 flex-shrink-0">
