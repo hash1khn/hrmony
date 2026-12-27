@@ -125,10 +125,10 @@ function EmployeeTickets() {
     category: TICKET_CATEGORY.OTHER,
   });
 
-  // Debounced search
+  // Debounced search. Unchanged filters are kept as they are, so opening the page loads the list once.
   useEffect(() => {
     const timer = setTimeout(() => {
-      setFilters(prev => ({ ...prev, search: searchTerm || undefined, page: 1 }));
+      setFilters(prev => (prev.search ?? '') === searchTerm ? prev : { ...prev, search: searchTerm || undefined, page: 1 });
     }, 300);
     return () => clearTimeout(timer);
   }, [searchTerm]);

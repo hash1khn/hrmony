@@ -110,7 +110,6 @@ export default function ShiftManagement() {
 
   // ── Initial loads ──────────────────────────────────────────────────────────
   useEffect(() => {
-    dispatch(fetchShifts({ page: 1, limit: 100 }));
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
@@ -125,13 +124,16 @@ export default function ShiftManagement() {
     }
   }, [activeTab, dispatch]);
 
-  // Debounced search re-fetch
+  // Loads shifts once on opening, then again only when a changed search settles
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
-    const timer = setTimeout(() => {
-      dispatch(fetchShifts({ page: 1, limit: 100, search: searchTerm || undefined }));
-    }, 300);
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
     return () => clearTimeout(timer);
-  }, [searchTerm, dispatch]);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    dispatch(fetchShifts({ page: 1, limit: 100, search: debouncedSearch || undefined }));
+  }, [debouncedSearch, dispatch]);
 
   // ── Filtered shifts ────────────────────────────────────────────────────────
   const filteredShifts = useMemo(() => {
@@ -455,7 +457,7 @@ export default function ShiftManagement() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {shiftsLoading ? (
+                      {shiftsLoading && shifts.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={8} className="text-center py-8">
                             <Loader2 className="w-4 h-4 animate-spin mx-auto" />
