@@ -79,6 +79,10 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
       ? statusRaw
       : "pending";
 
+  const submitter = leave.submitted_by as
+    | { first_name?: string | null; last_name?: string | null }
+    | null
+    | undefined;
   const created = leave.created_at as string | undefined;
   const imageUrl = user?.image_url as string | undefined;
 
@@ -104,6 +108,9 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
     manager: managerName || "—",
     approvedByManager: Boolean(leave.approved_by_manager),
     approvedByHr: Boolean(leave.approved_by_hr),
+    submittedBy: submitter
+      ? `${submitter.first_name ?? ""} ${submitter.last_name ?? ""}`.trim() || "Unknown"
+      : null,
   };
 }
 

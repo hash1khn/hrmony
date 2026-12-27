@@ -131,6 +131,8 @@ export interface HrLeaveRequestRow {
   approvedByManager: boolean;
   /** true when an HR / admin user has already given their approval */
   approvedByHr: boolean;
+  /** name of the person who filed the leave for the employee, null when self-applied */
+  submittedBy: string | null;
 }
 
 export interface LeaveReportQuery {

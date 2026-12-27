@@ -31,6 +31,7 @@ const EVENT_LABELS: Record<ApprovalHistoryEntry['event'], string> = {
   approved: 'Approved',
   rejected: 'Rejected',
   reset: 'Approvals reset',
+  submitted_on_behalf: 'Submitted on behalf',
 };
 
 type PayrollItem = ApprovalItem<PayrollApprovalDetails>;

@@ -61,6 +61,11 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
 import { downloadLeaveRequestRowCsv } from "@/lib/leaveCsvExport";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ApplyLeaveOnBehalfDialog } from "@/components/leave/ApplyLeaveOnBehalfDialog";
+import { useAuth } from "@/hooks/useAuth";
+
+const MAX_REPORT_PAGES = 20;
+const REPORT_PAGE_LIMIT = 100;
 
 export function TeamLeaveApprovalsPanel() {
   const confirm = useConfirm();
@@ -68,6 +73,7 @@ export function TeamLeaveApprovalsPanel() {
   const dispatch = useAppDispatch();
   const leaveTypes = useAppSelector((s) => s.leave.leaveTypes) ?? [];
   const leaveTypesLoading = useAppSelector((s) => s.leave.isLoading);
+  const { user } = useAuth();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
@@ -87,6 +93,11 @@ export function TeamLeaveApprovalsPanel() {
   } | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [applyOpen, setApplyOpen] = useState(false);
+  const [reports, setReports] = useState<{ id: number; name: string }[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsLoaded, setReportsLoaded] = useState(false);
+  const [reportsError, setReportsError] = useState<string | null>(null);
 
   React.useEffect(() => {
     dispatch(fetchLeaveTypes());
@@ -239,16 +250,59 @@ export function TeamLeaveApprovalsPanel() {
     }
   };
 
+  const loadReports = async () => {
+    const managerId = user?.user_id ?? Number(user?.id);
+    setReportsLoading(true);
+    setReportsError(null);
+    try {
+      const items: any[] = [];
+      for (let p = 1; p <= MAX_REPORT_PAGES; p++) {
+        const res = await apiClient.getEmployeesByManager(managerId, { page: p, limit: REPORT_PAGE_LIMIT });
+        items.push(...(res.data?.items ?? []));
+        if (p >= (res.data?.pagination?.pages ?? 1)) break;
+      }
+      setReports(
+        items.map((e) => {
+          const u = e.users_employees_user_idTousers;
+          return { id: e.user_id as number, name: `${u?.first_name ?? ""} ${u?.last_name ?? ""}`.trim() || `Employee ${e.user_id}` };
+        }),
+      );
+      setReportsLoaded(true);
+    } catch (e) {
+      setReportsError(e instanceof Error ? e.message : "Could not load your direct reports.");
+    } finally {
+      setReportsLoading(false);
+    }
+  };
+
+  const openApplyOnBehalf = () => {
+    setApplyOpen(true);
+    if (!reportsLoaded) void loadReports();
+  };
+
   const statuses = ["All", "Pending", "Approved", "Rejected"];
 
   return (
     <div className="space-y-6">
+      <ApplyLeaveOnBehalfDialog
+        open={applyOpen}
+        onOpenChange={setApplyOpen}
+        employees={reports}
+        employeesLoading={reportsLoading}
+        employeesError={reportsError}
+        onSubmitted={refetch}
+      />
       <Card>
-        <CardHeader>
-          <CardTitle>Team leave approvals</CardTitle>
-          <CardDescription>
-            Pending and past requests for people who report to you. Approve or reject pending requests; you can update or cancel while a request is still pending.
-          </CardDescription>
+        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1.5">
+            <CardTitle>Team leave approvals</CardTitle>
+            <CardDescription>
+              Pending and past requests for people who report to you. Approve or reject pending requests; you can update or cancel while a request is still pending.
+            </CardDescription>
+          </div>
+          <Button type="button" onClick={openApplyOnBehalf}>
+            Apply on behalf
+          </Button>
         </CardHeader>
         <CardContent className="space-y-4">
           {error ? (
@@ -529,6 +583,11 @@ export function TeamLeaveApprovalsPanel() {
               <p>
                 <span className="text-muted-foreground">Submitted:</span> {detailRequest.submittedDate}
               </p>
+              {detailRequest.submittedBy ? (
+                <p>
+                  <span className="text-muted-foreground">Submitted by:</span> {detailRequest.submittedBy}
+                </p>
+              ) : null}
               <p>
                 <span className="text-muted-foreground">Reason:</span> {detailRequest.reason}
               </p>
