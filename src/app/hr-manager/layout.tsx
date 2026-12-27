@@ -7,7 +7,7 @@ import { UserRole } from "@/types/auth.types";
 import { MAIN_CONTENT_ID } from "@/components/SkipLink";
 // import Footer from "@/components/Footer";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: { default: "Dashboard", template: "%s - HRMony" } };
 
 export default function HRManagerLayout({
   children,
