@@ -251,7 +251,7 @@ export default function MyTeamPage() {
           </>
         }
         actions={
-          <Button variant="outline" size="sm" onClick={() => void fetchTeam()} disabled={loading} className="gap-2 self-start sm:self-auto">
+          <Button variant="outline" size="sm" onClick={() => void fetchTeam()} disabled={loading} className="gap-2">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
