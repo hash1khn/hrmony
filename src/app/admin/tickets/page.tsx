@@ -146,10 +146,10 @@ export default function AdminTickets() {
   const [assignUserId, setAssignUserId] = useState<number | null>(null);
   const [resolution, setResolution] = useState('');
 
-  // Debounced search
+  // Debounced search. Unchanged filters are kept as they are, so opening the page loads the list once.
   useEffect(() => {
     const timer = setTimeout(() => {
-      setFilters(prev => ({ ...prev, search: searchTerm || undefined, page: 1 }));
+      setFilters(prev => (prev.search ?? '') === searchTerm ? prev : { ...prev, search: searchTerm || undefined, page: 1 });
     }, 300);
     return () => clearTimeout(timer);
   }, [searchTerm]);

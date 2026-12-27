@@ -135,6 +135,8 @@ export interface ShiftsState {
   assignments: ShiftAssignment[];
   schedules: ShiftSchedule[];
   filters: ShiftsFilters;
+  /** requestId of the latest shifts fetch; older responses are ignored. */
+  shiftsRequestId: string | null;
   isLoading: boolean;
   error: string | null;
   totalCount: number;
@@ -212,6 +214,7 @@ const initialState: ShiftsState = {
   assignments: [],
   schedules: [],
   filters: {},
+  shiftsRequestId: null,
   isLoading: false,
   error: null,
   totalCount: 0,
@@ -438,16 +441,19 @@ const shiftsSlice = createSlice({
   extraReducers: (builder) => {
     // fetchShifts
     builder
-      .addCase(fetchShifts.pending, (state) => {
+      .addCase(fetchShifts.pending, (state, action) => {
+        state.shiftsRequestId = action.meta.requestId;
         state.isLoading = true;
         state.error = null;
       })
       .addCase(fetchShifts.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.shiftsRequestId) return;
         state.isLoading = false;
         state.shifts = action.payload.shifts;
         state.totalCount = action.payload.totalCount;
       })
       .addCase(fetchShifts.rejected, (state, action) => {
+        if (action.meta.requestId !== state.shiftsRequestId) return;
         state.isLoading = false;
         state.error = action.error.message ?? 'Failed to fetch shifts';
       });
