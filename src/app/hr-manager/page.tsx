@@ -53,7 +53,7 @@ const HRManagerDashboard = () => {
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
+        <div className="stagger-in grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
           <StatTile
             label="Today Absent"
             value={attendanceLoading ? "—" : todayAbsent}

@@ -41,7 +41,7 @@ const WelcomeBanner = () => {
           </h1>
           
           {/* Pill Metrics */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="stagger-in flex flex-wrap items-center gap-2 sm:gap-3">
             {metrics.filter((metric) => metric.value !== unavailable).map((metric, index) => (
               <div
                 key={index}
@@ -59,7 +59,7 @@ const WelcomeBanner = () => {
         </div>
 
         {/* Right Section - Stats */}
-        <div className="flex flex-row flex-wrap items-center gap-6 sm:gap-8 lg:gap-10 w-full xl:w-auto xl:flex-nowrap xl:shrink-0">
+        <div className="stagger-in flex flex-row flex-wrap items-center gap-6 sm:gap-8 lg:gap-10 w-full xl:w-auto xl:flex-nowrap xl:shrink-0">
           {stats.map((stat, index) => {
             // Map string icon names to actual components
             const getIconComponent = (iconName: string) => {

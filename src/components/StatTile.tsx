@@ -23,7 +23,7 @@ export function StatTile({ label, value, hint, href, inset, className }: StatTil
       className={cn(
         "h-full p-4",
         inset ? "rounded-lg bg-muted/40" : "sm:p-5",
-        href && "transition-colors hover:border-primary/50",
+        href && "transition duration-200 group-hover:border-primary/50 group-hover:shadow-md motion-safe:group-hover:-translate-y-0.5",
         className,
       )}
     >
@@ -36,7 +36,7 @@ export function StatTile({ label, value, hint, href, inset, className }: StatTil
   return (
     <Link
       href={href}
-      className="block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="group block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       {tile}
     </Link>
