@@ -474,7 +474,7 @@ export function MyAttendanceSelfService({
           />
           <KPICard
             title="Attendance Rate"
-            value={Number(attendanceRate)}
+            value={attendanceRate}
             description="Presence percentage"
             trend="Rate %"
             interactiveImage="managers"
