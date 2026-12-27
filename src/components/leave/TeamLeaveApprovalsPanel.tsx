@@ -534,7 +534,7 @@ export function TeamLeaveApprovalsPanel() {
                       <span className="text-muted-foreground">HR / Admin</span>
                       <StatusBadge
                         status={detailRequest.approvedByHr ? "approved" : "pending"}
-                        label={detailRequest.approvedByHr ? "Approved" : "Awaiting"}
+                        label={detailRequest.approvedByHr ? undefined : "Awaiting"}
                       />
                     </div>
                   </div>
@@ -644,7 +644,7 @@ export function TeamLeaveApprovalsPanel() {
               <span className="text-muted-foreground">HR / Admin</span>
               <StatusBadge
                 status={selectedRequest?.approvedByHr ? "approved" : "pending"}
-                label={selectedRequest?.approvedByHr ? "Approved" : "Awaiting after you"}
+                label={selectedRequest?.approvedByHr ? undefined : "Awaiting after you"}
               />
             </div>
             {!selectedRequest?.approvedByHr && (

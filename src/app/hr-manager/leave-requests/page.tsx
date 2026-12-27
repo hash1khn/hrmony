@@ -1610,11 +1610,7 @@ export default function HRManagerLeaveRequests() {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Approval chain</p>
                 <div className="flex items-center justify-between">
                   <span className="text-sm">Manager ({selectedRequest.manager})</span>
-                  {selectedRequest.approvedByManager ? (
-                    <StatusBadge status="approved" />
-                  ) : (
-                    <StatusBadge status="pending" />
-                  )}
+                  <StatusBadge status={selectedRequest.approvedByManager ? "approved" : "pending"} />
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm">HR / Admin</span>

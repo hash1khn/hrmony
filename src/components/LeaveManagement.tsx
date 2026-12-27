@@ -95,7 +95,7 @@ const LeaveManagement = () => {
                           <span className="font-medium text-sm text-gray-900">{leave.name}</span>
                           <Badge variant="outline" className="text-xs">{leave.department}</Badge>
                           {leave.approvedByManager && (
-                            <StatusBadge status="approved" label="Mgr ✓" />
+                            <StatusBadge status="approved" label="Mgr approved" />
                           )}
                         </div>
                         <div className="text-xs text-gray-600 mb-1">
