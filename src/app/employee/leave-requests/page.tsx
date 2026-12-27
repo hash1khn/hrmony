@@ -492,7 +492,7 @@ export default function EmployeeLeaveRequests() {
         ) : null}
 
         <TabsContent value="calendar" className="space-y-6">
-          <LeaveCalendar showDepartmentFilter={false} />
+          <LeaveCalendar showDepartmentFilter={false} includeOwnLeave />
         </TabsContent>
 
         {/* Leave Balance Tab */}

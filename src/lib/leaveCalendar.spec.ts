@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   buildMonthGrid,
+  collectPages,
   gridRange,
   halfDayChipLabel,
   holidaysByDay,
   leavesByDay,
+  mergeCalendarLeaves,
   shiftMonth,
   statusTone,
   toCalendarLeave,
@@ -21,7 +23,6 @@ const leave = (over: Partial<CalendarLeave> = {}): CalendarLeave => ({
   leaveTypeId: 1,
   leaveType: "Annual",
   employeeName: "Test Person",
-  department: "Ops",
   halfDaySession: null,
   ...over,
 });
@@ -130,7 +131,6 @@ describe("toCalendarLeave", () => {
       leaveTypeId: 4,
       leaveType: "Sick",
       employeeName: "Ann Lee",
-      department: "Ops",
       halfDaySession: null,
     });
   });
@@ -138,6 +138,19 @@ describe("toCalendarLeave", () => {
   it("returns null without an id or valid dates", () => {
     expect(toCalendarLeave(null)).toBeNull();
     expect(toCalendarLeave({ id: 1, start_date: "x", end_date: "y" })).toBeNull();
+  });
+
+  it("returns null when the id is missing or null", () => {
+    const dates = { start_date: "2026-12-01", end_date: "2026-12-01", status: "approved" };
+    expect(toCalendarLeave({ ...dates })).toBeNull();
+    expect(toCalendarLeave({ ...dates, id: null })).toBeNull();
+  });
+
+  it("returns null when the status is missing or blank", () => {
+    const base = { id: 1, start_date: "2026-12-01", end_date: "2026-12-01" };
+    expect(toCalendarLeave({ ...base })).toBeNull();
+    expect(toCalendarLeave({ ...base, status: "  " })).toBeNull();
+    expect(toCalendarLeave({ ...base, status: null })).toBeNull();
   });
 
   it("keeps a half day session", () => {
@@ -194,6 +207,91 @@ describe("statusTone", () => {
   it("gives each tone a distinct class", () => {
     const classes = ["pending", "approved", "rejected", "cancelled"].map((s) => statusTone(s).className);
     expect(new Set(classes).size).toBe(4);
+  });
+});
+
+describe("status markers", () => {
+  it("gives every leave status its own icon", () => {
+    const icons = ["pending", "approved", "rejected", "cancelled"].map((s) => statusTone(s).icon);
+    expect(new Set(icons).size).toBe(4);
+  });
+});
+
+describe("collectPages", () => {
+  const page = (ids: number[], hasNext: boolean) => ({ items: ids.map((id) => ({ id })), hasNext });
+
+  it("stops when hasNext is false", async () => {
+    const calls: number[] = [];
+    const result = await collectPages(async (n) => {
+      calls.push(n);
+      return page([n], n < 3);
+    }, 10);
+    expect(calls).toEqual([1, 2, 3]);
+    expect(result.items.map((i) => i.id)).toEqual([1, 2, 3]);
+    expect(result.truncated).toBe(false);
+  });
+
+  it("caps at the page limit and reports truncation", async () => {
+    const calls: number[] = [];
+    const result = await collectPages(async (n) => {
+      calls.push(n);
+      return page([n], true);
+    }, 10);
+    expect(calls).toHaveLength(10);
+    expect(result.items).toHaveLength(10);
+    expect(result.truncated).toBe(true);
+  });
+
+  it("is not truncated when the last allowed page has no next", async () => {
+    const result = await collectPages(async (n) => page([n], n < 10), 10);
+    expect(result.items).toHaveLength(10);
+    expect(result.truncated).toBe(false);
+  });
+
+  it("dedupes by id across pages", async () => {
+    const result = await collectPages(async (n) => (n === 1 ? page([1, 2], true) : page([2, 3], false)), 10);
+    expect(result.items.map((i) => i.id)).toEqual([1, 2, 3]);
+  });
+
+  it("stops fetching once cancelled", async () => {
+    let cancelled = false;
+    const calls: number[] = [];
+    await collectPages(
+      async (n) => {
+        calls.push(n);
+        cancelled = true;
+        return page([n], true);
+      },
+      10,
+      () => cancelled
+    );
+    expect(calls).toEqual([1]);
+  });
+});
+
+describe("mergeCalendarLeaves", () => {
+  it("dedupes by id with the primary list winning", () => {
+    const merged = mergeCalendarLeaves(
+      [leave({ id: 1, employeeName: "Primary" })],
+      [leave({ id: 1, employeeName: "Own" }), leave({ id: 2 })],
+      null
+    );
+    expect(merged.map((l) => l.id)).toEqual([1, 2]);
+    expect(merged[0].employeeName).toBe("Primary");
+  });
+
+  it("applies the leave type filter to own leave only", () => {
+    const merged = mergeCalendarLeaves(
+      [leave({ id: 1, leaveTypeId: 5 })],
+      [leave({ id: 2, leaveTypeId: 4 }), leave({ id: 3, leaveTypeId: 5 }), leave({ id: 4, leaveTypeId: null })],
+      5
+    );
+    expect(merged.map((l) => l.id)).toEqual([1, 3]);
+  });
+
+  it("keeps all own leave when no type filter is set", () => {
+    const merged = mergeCalendarLeaves([], [leave({ id: 2, leaveTypeId: 4 }), leave({ id: 3, leaveTypeId: null })], null);
+    expect(merged.map((l) => l.id)).toEqual([2, 3]);
   });
 });
 

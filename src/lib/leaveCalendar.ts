@@ -1,7 +1,7 @@
 import { parseHalfDaySession, type LeaveHalfDaySession } from "./leaveHalfDay";
+import type { LucideIcon } from "lucide-react";
+import { STATUSES, TONES, type StatusTone } from "../components/StatusBadge";
 import type { CalendarFeedItem } from "../types/organization.types";
-
-export type CalendarTone = "success" | "warning" | "danger" | "neutral";
 
 export interface CalendarLeave {
   id: number;
@@ -11,7 +11,6 @@ export interface CalendarLeave {
   leaveTypeId: number | null;
   leaveType: string;
   employeeName: string;
-  department: string;
   halfDaySession: LeaveHalfDaySession | null;
 }
 
@@ -68,25 +67,24 @@ export function shiftMonth(year: number, month: number, delta: number): { year: 
 export function toCalendarLeave(raw: unknown): CalendarLeave | null {
   if (!raw || typeof raw !== "object") return null;
   const leave = raw as Record<string, unknown>;
-  const id = Number(leave.id);
+  const id = typeof leave.id === "number" ? leave.id : Number.NaN;
+  const status = typeof leave.status === "string" ? leave.status.trim().toLowerCase() : "";
   const startDate = dayPrefix(leave.start_date);
   const endDate = dayPrefix(leave.end_date);
-  if (!Number.isFinite(id) || !startDate || !endDate) return null;
+  if (!Number.isFinite(id) || !status || !startDate || !endDate) return null;
   const type = leave.leave_types as { id?: unknown; name?: string } | undefined;
   const emp = leave.employees as Record<string, unknown> | undefined;
   const user = emp?.users_employees_user_idTousers as { first_name?: string; last_name?: string } | undefined;
-  const dept = emp?.departments as { name?: string } | undefined;
   const typeId = Number(leave.leave_type_id ?? type?.id);
   const name = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
   return {
     id,
     startDate,
     endDate,
-    status: typeof leave.status === "string" ? leave.status.toLowerCase() : "pending",
+    status,
     leaveTypeId: Number.isFinite(typeId) ? typeId : null,
     leaveType: type?.name ?? "Leave",
     employeeName: name || "Unknown",
-    department: dept?.name ?? "",
     halfDaySession: parseHalfDaySession(leave.half_day_session),
   };
 }
@@ -130,23 +128,40 @@ export function holidaysByDay(items: CalendarFeedItem[], gridDays: string[]): Re
   );
 }
 
-const TONE_CLASSES: Record<CalendarTone, string> = {
-  success: "border-green-200 bg-green-50 text-green-800",
-  warning: "border-amber-200 bg-amber-50 text-amber-900",
-  danger: "border-red-200 bg-red-50 text-red-800",
-  neutral: "border-gray-200 bg-gray-50 text-gray-700",
-};
+export function statusTone(status: string): { tone: StatusTone; className: string; icon: LucideIcon } {
+  const style = STATUSES[status.trim().toLowerCase()] ?? { tone: "neutral" as const };
+  const tone = TONES[style.tone];
+  return { tone: style.tone, className: tone.className, icon: style.icon ?? tone.icon };
+}
 
-const STATUS_TONES: Record<string, CalendarTone> = {
-  pending: "warning",
-  approved: "success",
-  rejected: "danger",
-  cancelled: "neutral",
-};
+export async function collectPages<T extends { id: number }>(
+  fetchPage: (page: number) => Promise<{ items: T[]; hasNext: boolean }>,
+  maxPages: number,
+  isCancelled: () => boolean = () => false
+): Promise<{ items: T[]; truncated: boolean }> {
+  const byId = new Map<number, T>();
+  let more = true;
+  for (let page = 1; more && page <= maxPages; page++) {
+    const result = await fetchPage(page);
+    if (isCancelled()) return { items: [...byId.values()], truncated: false };
+    for (const item of result.items) if (!byId.has(item.id)) byId.set(item.id, item);
+    more = result.hasNext;
+  }
+  return { items: [...byId.values()], truncated: more };
+}
 
-export function statusTone(status: string): { tone: CalendarTone; className: string } {
-  const tone = STATUS_TONES[status.trim().toLowerCase()] ?? "neutral";
-  return { tone, className: TONE_CLASSES[tone] };
+export function mergeCalendarLeaves(
+  primary: CalendarLeave[],
+  own: CalendarLeave[],
+  leaveTypeId: number | null
+): CalendarLeave[] {
+  const byId = new Map<number, CalendarLeave>();
+  for (const l of primary) byId.set(l.id, l);
+  for (const l of own) {
+    if (leaveTypeId !== null && l.leaveTypeId !== leaveTypeId) continue;
+    if (!byId.has(l.id)) byId.set(l.id, l);
+  }
+  return [...byId.values()];
 }
 
 export function halfDayChipLabel(value: unknown): string | null {

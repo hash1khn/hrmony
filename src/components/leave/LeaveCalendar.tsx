@@ -13,10 +13,12 @@ import { apiClient } from "@/lib/api";
 import { localDateString } from "@/lib/dateUtils";
 import {
   buildMonthGrid,
+  collectPages,
   gridRange,
   halfDayChipLabel,
   holidaysByDay,
   leavesByDay,
+  mergeCalendarLeaves,
   shiftMonth,
   statusTone,
   toCalendarLeave,
@@ -43,6 +45,7 @@ const LEGEND = ["pending", "approved", "rejected"] as const;
 
 interface LeaveCalendarProps {
   showDepartmentFilter?: boolean;
+  includeOwnLeave?: boolean;
 }
 
 function readPage(response: unknown): { items: unknown[]; pagination: LeaveListPaginationMeta | null } {
@@ -76,7 +79,18 @@ function formatMonthLabel(year: number, month: number): string {
   });
 }
 
-export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProps) {
+function StatusMarkerBadge({ status }: { status: string }) {
+  const tone = statusTone(status);
+  const Icon = tone.icon;
+  return (
+    <Badge variant="outline" className={cn("gap-1 capitalize", tone.className)}>
+      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {status}
+    </Badge>
+  );
+}
+
+export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = false }: LeaveCalendarProps) {
   const todayKey = localDateString();
   const [year, setYear] = useState(() => Number(todayKey.slice(0, 4)));
   const [month, setMonth] = useState(() => Number(todayKey.slice(5, 7)));
@@ -126,43 +140,58 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
     const { from, to } = gridRange(year, month);
     setLoading(true);
     setError(null);
+    setTruncated(false);
+    const isStale = () => requestId !== leaveRequestId.current;
+    const load = (fetcher: (page: number) => Promise<unknown>) =>
+      collectPages(
+        async (page) => {
+          const { items, pagination } = readPage(await fetcher(page));
+          const parsed = items.map(toCalendarLeave).filter((l): l is CalendarLeave => l !== null);
+          return { items: parsed, hasNext: Boolean(pagination?.hasNext) };
+        },
+        MAX_PAGES,
+        isStale
+      );
     (async () => {
-      const collected = new Map<number, CalendarLeave>();
-      let page = 1;
-      let more = true;
-      while (more && page <= MAX_PAGES) {
-        const response = await apiClient.getLeaves({
-          from,
-          to,
-          limit: PAGE_LIMIT,
-          page,
-          ...(status !== ALL ? { status: status as LeaveApplicationStatusApi } : {}),
-          ...(leaveTypeId !== ALL ? { leave_type_id: Number(leaveTypeId) } : {}),
-          ...(showDepartmentFilter && departmentId !== ALL ? { department_id: Number(departmentId) } : {}),
-        });
-        if (requestId !== leaveRequestId.current) return;
-        const { items, pagination } = readPage(response);
-        for (const raw of items) {
-          const leave = toCalendarLeave(raw);
-          if (leave) collected.set(leave.id, leave);
-        }
-        more = Boolean(pagination?.hasNext);
-        page += 1;
-      }
-      if (requestId !== leaveRequestId.current) return;
-      setLeaves([...collected.values()]);
-      setTruncated(more);
+      const [team, own] = await Promise.all([
+        load((page) =>
+          apiClient.getLeaves({
+            from,
+            to,
+            limit: PAGE_LIMIT,
+            page,
+            ...(status !== ALL ? { status: status as LeaveApplicationStatusApi } : {}),
+            ...(leaveTypeId !== ALL ? { leave_type_id: Number(leaveTypeId) } : {}),
+            ...(showDepartmentFilter && departmentId !== ALL ? { department_id: Number(departmentId) } : {}),
+          })
+        ),
+        includeOwnLeave
+          ? load((page) =>
+              apiClient.getMyLeaves({
+                from,
+                to,
+                limit: PAGE_LIMIT,
+                page,
+                ...(status !== ALL ? { status } : {}),
+              })
+            )
+          : Promise.resolve({ items: [] as CalendarLeave[], truncated: false }),
+      ]);
+      if (isStale()) return;
+      setLeaves(mergeCalendarLeaves(team.items, own.items, leaveTypeId !== ALL ? Number(leaveTypeId) : null));
+      setTruncated(team.truncated || own.truncated);
       setLoading(false);
     })().catch((err: unknown) => {
-      if (requestId !== leaveRequestId.current) return;
+      if (isStale()) return;
       setLeaves([]);
+      setTruncated(false);
       setError(err instanceof Error ? err.message : "Failed to load leave calendar");
       setLoading(false);
     });
     return () => {
       if (leaveRequestId.current === requestId) leaveRequestId.current += 1;
     };
-  }, [year, month, status, leaveTypeId, departmentId, showDepartmentFilter, reloadKey]);
+  }, [year, month, status, leaveTypeId, departmentId, showDepartmentFilter, includeOwnLeave, reloadKey]);
 
   useEffect(() => {
     const requestId = ++holidayRequestId.current;
@@ -297,12 +326,12 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
         <ul className="flex flex-wrap items-center gap-2 text-xs" aria-label="Legend" data-testid="calendar-legend">
           {LEGEND.map((s) => (
             <li key={s}>
-              <Badge variant="outline" className={cn("capitalize", statusTone(s).className)}>{s}</Badge>
+              <StatusMarkerBadge status={s} />
             </li>
           ))}
           {status === "cancelled" ? (
             <li>
-              <Badge variant="outline" className={cn("capitalize", statusTone("cancelled").className)}>cancelled</Badge>
+              <StatusMarkerBadge status="cancelled" />
             </li>
           ) : null}
           {showHolidays ? (
@@ -339,7 +368,7 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
             ) : null}
             <ScrollRegion label="Leave calendar, scroll sideways to see all days" className="max-w-full">
               <div
-                role="grid"
+                role="table"
                 aria-label={`Leave calendar, ${formatMonthLabel(year, month)}`}
                 aria-busy={loading}
                 className={cn("min-w-[640px]", loading && "opacity-50")}
@@ -361,7 +390,7 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
                       return (
                         <div
                           key={key}
-                          role="gridcell"
+                          role="cell"
                           aria-label={formatDayLabel(key)}
                           data-testid={`calendar-day-${key}`}
                           data-today={key === todayKey ? "true" : undefined}
@@ -385,14 +414,21 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
                             ))}
                             {shown.map((l) => {
                               const half = halfDayChipLabel(l.halfDaySession);
+                              const tone = statusTone(l.status);
+                              const StatusIcon = tone.icon;
                               return (
                                 <li
                                   key={l.id}
                                   data-testid="leave-chip"
                                   data-status={l.status}
                                   title={`${l.employeeName}, ${l.leaveType}, ${l.status}`}
-                                  className={cn("truncate rounded border px-1 py-0.5", statusTone(l.status).className)}
+                                  className={cn("truncate rounded border px-1 py-0.5", tone.className)}
                                 >
+                                  <StatusIcon
+                                    className="mr-1 inline h-3 w-3 shrink-0 align-[-2px]"
+                                    aria-hidden="true"
+                                    data-testid="status-marker"
+                                  />
                                   {half ? <span className="mr-1 font-semibold" data-testid="half-day-marker">{half}</span> : null}
                                   {l.employeeName}
                                   <span className="sr-only">, {l.leaveType}, {l.status}</span>
@@ -405,6 +441,11 @@ export function LeaveCalendar({ showDepartmentFilter = true }: LeaveCalendarProp
                               type="button"
                               data-testid="calendar-more"
                               aria-expanded={expanded}
+                              aria-label={
+                                expanded
+                                  ? `Show fewer leave requests on ${formatDayLabel(key)}`
+                                  : `Show ${hidden} more leave ${hidden === 1 ? "request" : "requests"} on ${formatDayLabel(key)}`
+                              }
                               className="mt-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
                               onClick={() => setExpandedDay(expanded ? null : key)}
                             >

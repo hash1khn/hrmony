@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
 
 /** Text on its tint is at least 4.5:1 for every tone. */
-const TONES: Record<StatusTone, { className: string; icon: LucideIcon }> = {
+export const TONES: Record<StatusTone, { className: string; icon: LucideIcon }> = {
   success: { className: "border-green-200 bg-green-50 text-green-800", icon: CheckCircle2 },
   warning: { className: "border-amber-200 bg-amber-50 text-amber-900", icon: Clock3 },
   danger: { className: "border-red-200 bg-red-50 text-red-800", icon: XCircle },
@@ -16,7 +16,7 @@ const TONES: Record<StatusTone, { className: string; icon: LucideIcon }> = {
 type StatusStyle = { tone: StatusTone; label?: string; icon?: LucideIcon };
 
 /** One meaning per status for the whole app, so "In progress" looks the same on every page. */
-const STATUSES: Record<string, StatusStyle> = {
+export const STATUSES: Record<string, StatusStyle> = {
   // requests, payroll
   pending: { tone: "warning" },
   approved: { tone: "success" },
