@@ -144,7 +144,7 @@ export function MyAttendanceSelfService({
       const match = orgToday
         ? (rows.find((a: Attendance) => dayKey(a.date) === orgToday) ?? null)
         : null;
-      setTodayRow(match);
+      setTodayRow(match ?? res?.data?.openOvernightAttendance ?? null);
     } catch {
       setTodayRow(null);
     }
