@@ -1,6 +1,6 @@
 import { halfDayEndDate, parseHalfDaySession, type LeaveHalfDaySession } from "./leaveHalfDay";
 import type { LucideIcon } from "lucide-react";
-import { STATUSES, TONES, statusKey } from "../components/StatusBadge";
+import { statusStyle } from "../components/StatusBadge";
 import type { CalendarFeedItem } from "../types/organization.types";
 
 export interface CalendarLeave {
@@ -129,9 +129,8 @@ export function holidaysByDay(items: CalendarFeedItem[], gridDays: string[]): Re
 }
 
 export function statusTone(status: string): { className: string; icon: LucideIcon } {
-  const style = STATUSES[statusKey(status)] ?? { tone: "neutral" as const };
-  const tone = TONES[style.tone];
-  return { className: tone.className, icon: style.icon ?? tone.icon };
+  const { className, icon } = statusStyle(status);
+  return { className, icon };
 }
 
 export function shouldFetchOwnLeave(includeOwnLeave: boolean, departmentId: string): boolean {

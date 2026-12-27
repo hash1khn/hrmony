@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
 
 /** Text on its tint is at least 4.5:1 for every tone. */
-export const TONES: Record<StatusTone, { className: string; icon: LucideIcon }> = {
+const TONES: Record<StatusTone, { className: string; icon: LucideIcon }> = {
   success: { className: "border-green-200 bg-green-50 text-green-800", icon: CheckCircle2 },
   warning: { className: "border-amber-200 bg-amber-50 text-amber-900", icon: Clock3 },
   danger: { className: "border-red-200 bg-red-50 text-red-800", icon: XCircle },
@@ -16,7 +16,7 @@ export const TONES: Record<StatusTone, { className: string; icon: LucideIcon }> 
 type StatusStyle = { tone: StatusTone; label?: string; icon?: LucideIcon };
 
 /** One meaning per status for the whole app, so "In progress" looks the same on every page. */
-export const STATUSES: Record<string, StatusStyle> = {
+const STATUSES: Record<string, StatusStyle> = {
   // requests, payroll
   pending: { tone: "warning" },
   approved: { tone: "success" },
@@ -79,12 +79,21 @@ const sentence = (value: string) => {
 
 export const statusKey = (value: string) => value.trim().toLowerCase().replace(/[\s-]+/g, "_");
 
+export function statusStyle(
+  value: string,
+  styles: Record<string, StatusStyle> = STATUSES
+): { className: string; icon: LucideIcon; label?: string } {
+  const style = styles[statusKey(value)] ?? { tone: "neutral" as const };
+  const tone = TONES[style.tone];
+  return { className: tone.className, icon: style.icon ?? tone.icon, label: style.label };
+}
+
 function renderBadge(styles: Record<string, StatusStyle>, value: string | null | undefined, className?: string) {
   if (!value) return null;
-  const style = styles[statusKey(value)] ?? { tone: "neutral" as const };
-  const Icon = style.icon ?? TONES[style.tone].icon;
+  const style = statusStyle(value, styles);
+  const Icon = style.icon;
   return (
-    <Badge variant="outline" className={cn("gap-1 whitespace-nowrap", TONES[style.tone].className, className)}>
+    <Badge variant="outline" className={cn("gap-1 whitespace-nowrap", style.className, className)}>
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       {style.label ?? sentence(value)}
     </Badge>

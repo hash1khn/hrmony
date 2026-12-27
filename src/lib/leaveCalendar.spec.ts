@@ -14,7 +14,14 @@ import {
   truncationNote,
   type CalendarLeave,
 } from "./leaveCalendar";
-import { TONES } from "../components/StatusBadge";
+import { Clock3 } from "lucide-react";
+
+const TONES = {
+  success: { className: "border-green-200 bg-green-50 text-green-800" },
+  warning: { className: "border-amber-200 bg-amber-50 text-amber-900", icon: Clock3 },
+  danger: { className: "border-red-200 bg-red-50 text-red-800" },
+  neutral: { className: "border-gray-200 bg-gray-50 text-gray-700" },
+};
 
 const flat = (weeks: string[][]) => weeks.flat();
 
