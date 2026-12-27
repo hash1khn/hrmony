@@ -10,17 +10,27 @@ interface StatTileProps {
   hint?: ReactNode;
   /** Where the person can act on the number. */
   href?: string;
+  /** For a tile inside a Card: a tinted block instead of a second card. */
+  inset?: boolean;
   className?: string;
 }
 
 /** One number with its label. Flat and still on purpose: the number is the content. */
-export function StatTile({ label, value, hint, href, className }: StatTileProps) {
+export function StatTile({ label, value, hint, href, inset, className }: StatTileProps) {
+  const Surface = inset ? "div" : Card;
   const tile = (
-    <Card className={cn("h-full p-4 sm:p-5", href && "transition-colors hover:border-primary/50", className)}>
+    <Surface
+      className={cn(
+        "h-full p-4",
+        inset ? "rounded-lg bg-muted/40" : "sm:p-5",
+        href && "transition-colors hover:border-primary/50",
+        className,
+      )}
+    >
       <p className="text-sm font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 break-words text-2xl font-semibold tabular-nums text-foreground sm:text-3xl">{value}</p>
+      <p className={cn("mt-1 break-words text-2xl font-semibold tabular-nums text-foreground", !inset && "sm:text-3xl")}>{value}</p>
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
-    </Card>
+    </Surface>
   );
   if (!href) return tile;
   return (

@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/components/ui/use-toast';
+import { FieldError, errorProps } from "@/components/ui/field-error";
 
 interface Penalty {
   id: number;
@@ -103,7 +104,7 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
       await onAddPenalty(newPenalty);
       
       toast({
-        title: "Penalty Added Successfully",
+        title: "Penalty added",
         description: `${newPenalty.name} penalty has been created.`,
       });
 
@@ -165,20 +166,20 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
           <div className="space-y-2">
             <Label htmlFor="penalty-name">Penalty Name *</Label>
             <Input
-              id="penalty-name"
+              id="penalty-name" {...errorProps("penalty-name-error", errors.name)}
               placeholder="e.g., Late Arrival Warning"
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               className={errors.name ? 'border-red-500' : ''}
             />
-            {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
+            <FieldError id="penalty-name-error" message={errors.name} />
           </div>
 
           {/* Penalty Type Selection */}
           <div className="space-y-2">
             <Label htmlFor="penalty-type">Penalty Type *</Label>
             <Select value={formData.penalty_type} onValueChange={(value) => handleInputChange('penalty_type', value)}>
-              <SelectTrigger id="penalty-type" className={errors.penalty_type ? 'border-red-500' : ''}>
+              <SelectTrigger id="penalty-type" {...errorProps("penalty-type-error", errors.penalty_type)} className={errors.penalty_type ? 'border-red-500' : ''}>
                 <SelectValue placeholder="Select penalty type">
                   {selectedPenaltyType && (
                     <div className="flex items-center gap-2">
@@ -202,15 +203,15 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
                 ))}
               </SelectContent>
             </Select>
-            {errors.penalty_type && <p className="text-sm text-red-500">{errors.penalty_type}</p>}
+            <FieldError id="penalty-type-error" message={errors.penalty_type} />
           </div>
 
           {/* Conditional Fields */}
           {shouldShowAmount && (
             <div className="space-y-2">
-              <Label htmlFor="penalty-amount">Deduction Amount ($) *</Label>
+              <Label htmlFor="penalty-amount">Deduction amount (PKR) *</Label>
               <Input
-                id="penalty-amount"
+                id="penalty-amount" {...errorProps("penalty-amount-error", errors.amount)}
                 type="number"
                 min="0.01"
                 max="10000"
@@ -220,7 +221,7 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
                 onChange={(e) => handleInputChange('amount', e.target.value)}
                 className={errors.amount ? 'border-red-500' : ''}
               />
-              {errors.amount && <p className="text-sm text-red-500">{errors.amount}</p>}
+              <FieldError id="penalty-amount-error" message={errors.amount} />
             </div>
           )}
 
@@ -228,14 +229,14 @@ export default function AddPenaltyModal({ isOpen, onClose, onAddPenalty, existin
           <div className="space-y-2">
             <Label htmlFor="penalty-description">Description *</Label>
             <Textarea
-              id="penalty-description"
+              id="penalty-description" {...errorProps("penalty-description-error", errors.description)}
               placeholder="Describe the penalty conditions, application criteria, and any special notes..."
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
               rows={3}
               className={errors.description ? 'border-red-500' : ''}
             />
-            {errors.description && <p className="text-sm text-red-500">{errors.description}</p>}
+            <FieldError id="penalty-description-error" message={errors.description} />
           </div>
 
           {/* Info Alert */}

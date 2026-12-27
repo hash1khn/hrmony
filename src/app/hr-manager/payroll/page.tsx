@@ -75,7 +75,7 @@ import {
   lastReleaseSelfApproved,
   releaseBlockedLabel,
 } from '@/lib/payroll-approval';
-import { RUN_STATUS_LABELS, canCancelRun, isRunIncomplete, mapToPayslipViewModel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
+import { canCancelRun, isRunIncomplete, mapToPayslipViewModel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
 import PrintPayslipButton from '@/components/payroll/PrintPayslipButton';
 import RunExportMenuItems from '@/components/payroll/RunExportMenuItems';
@@ -92,38 +92,18 @@ import {
 import type {
   PayrollRun,
   PayrollRunSummaryItem,
-  PayrollRunStatus,
   CreateRunDto,
   UpdateRunEmployeeDto,
   PayrollDetail,
   PayrollLineType,
 } from '@/types/payroll.types';
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatPKR } from "@/lib/format-pkr";
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat('en-PK', { minimumFractionDigits: 0 }).format(n);
-
-// ─── Status badge ─────────────────────────────────────────────────────────────
-function RunStatusBadge({ status }: { status: PayrollRunStatus }) {
-  switch (status) {
-    case 'draft':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    case 'in_review':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    case 'released':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    case 'paid':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    case 'cancelled':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    default:
-      return <Badge variant="outline">{status}</Badge>;
-  }
-}
 
 function periodLabel(run: PayrollRun) {
   return `${MONTHS[run.month - 1]} ${run.year}`;
@@ -188,7 +168,7 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
       setIsSaving(true);
       const payload: UpdateRunEmployeeDto = { lines, notes: notes || undefined };
       await apiClient.updateRunEmployee(runId, employee.employee_id, payload);
-      toast({ title: 'Payroll updated successfully.' });
+      toast({ title: 'Payroll updated.' });
       onSaved();
       onClose();
     } catch (err: any) {
@@ -254,20 +234,20 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
             <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Earnings</span>
-                <span className="font-medium text-green-700">PKR {fmt(totalEarnings)}</span>
+                <span className="font-medium text-green-700">{formatPKR(totalEarnings)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Deductions</span>
-                <span className="font-medium text-red-600">PKR {fmt(totalDeductions)}</span>
+                <span className="font-medium text-red-600">{formatPKR(totalDeductions)}</span>
               </div>
               <div className="flex justify-between border-t pt-1">
                 <span className="font-semibold">Net Salary</span>
-                <span className="font-bold">PKR {fmt(net)}</span>
+                <span className="font-bold">{formatPKR(net)}</span>
               </div>
               {lines.filter((l) => l.type === 'employer_contribution').map((l) => (
                 <div key={l.code} className="flex justify-between text-muted-foreground">
                   <span>{l.name} (paid by the company)</span>
-                  <span>PKR {fmt(l.amount)}</span>
+                  <span>{formatPKR(l.amount)}</span>
                 </div>
               ))}
             </div>
@@ -437,7 +417,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
                 {run.notes && ` · ${run.notes}`}
               </p>
             </div>
-            <RunStatusBadge status={run.status} />
+            <StatusBadge status={run.status} />
           </div>
         </CardHeader>
         <CardContent>
@@ -448,7 +428,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
             </div>
             <div>
               <p className="text-muted-foreground">Total Net</p>
-              <p className="font-semibold">PKR {fmt(totalNet)}</p>
+              <p className="font-semibold">{formatPKR(totalNet)}</p>
             </div>
             {run.submitted_at && (
               <div>
@@ -501,9 +481,9 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
                       {p.position && <span className="block text-xs text-muted-foreground">{p.position}</span>}
                     </TableCell>
                     <TableCell>{p.department ?? '—'}</TableCell>
-                    <TableCell className="text-right">PKR {fmt(Number(p.gross_salary))}</TableCell>
-                    <TableCell className="text-right text-red-600">PKR {fmt(Number(p.total_deductions ?? 0))}</TableCell>
-                    <TableCell className="text-right font-semibold">PKR {fmt(Number(p.net_salary))}</TableCell>
+                    <TableCell className="text-right">{formatPKR(Number(p.gross_salary))}</TableCell>
+                    <TableCell className="text-right text-red-600">{formatPKR(Number(p.total_deductions ?? 0))}</TableCell>
+                    <TableCell className="text-right font-semibold">{formatPKR(Number(p.net_salary))}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         {canEdit && (
@@ -605,8 +585,8 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                     <TableRow key={run.id}>
                       <TableCell className="font-medium">{periodLabel(run)}</TableCell>
                       <TableCell className="text-right">{count}</TableCell>
-                      <TableCell className="text-right">{run.total_net != null ? `PKR ${fmt(run.total_net)}` : '—'}</TableCell>
-                      <TableCell><RunStatusBadge status={run.status} /><IncompleteRunBadge run={run} /></TableCell>
+                      <TableCell className="text-right">{run.total_net != null ? formatPKR(run.total_net) : '—'}</TableCell>
+                      <TableCell><StatusBadge status={run.status} /><IncompleteRunBadge run={run} /></TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(run.created_at).toLocaleDateString()}
                       </TableCell>
@@ -817,7 +797,7 @@ export default function HRManagerPayroll() {
       switch (action) {
         case 'retry': toast(runResultToast(await dispatch(retryFailedEmployees(runId)).unwrap(), 'Payroll run is complete.')); break;
         case 'submit': await dispatch(submitRunForReview(runId)).unwrap(); toast({ title: 'Run submitted for review.' }); break;
-        case 'release': await dispatch(releaseRun(runId)).unwrap(); toast({ title: 'Payroll released successfully.' }); break;
+        case 'release': await dispatch(releaseRun(runId)).unwrap(); toast({ title: 'Payroll released.' }); break;
         case 'cancel': await dispatch(cancelRun(runId)).unwrap(); toast({ title: 'Payroll run cancelled.' }); break;
         case 'paid': await dispatch(markRunPaid(runId)).unwrap(); toast({ title: 'Run marked as paid.' }); break;
       }

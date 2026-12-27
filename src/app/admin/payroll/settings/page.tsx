@@ -43,7 +43,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
 import { ErrorState } from "@/components/ui/data-states";
 import { useConfirm } from "@/components/ui/confirm-provider";
@@ -62,7 +61,7 @@ import {
 } from '@/store/slices/payrollSlice';
 import { apiClient } from "@/lib/api";
 import { formatLoanEnd } from "@/lib/loan-end";
-import { fmtPKR } from "@/lib/format-pkr";
+import { formatPKR } from "@/lib/format-pkr";
 import { toErrorMessage } from "@/lib/utils";
 import { PenaltyAssignmentsCard } from "@/components/payroll/PenaltyAssignmentsCard";
 import { BONUS_TYPE_LABELS, PACKAGE_FIELD_LABELS } from '@/constants/payroll.constant';
@@ -84,6 +83,7 @@ import type { Employee } from "@/types/employee.types";
 import { PayComponentModal } from "@/components/payroll/PayComponentModal";
 import { SalaryStructuresCard } from "@/components/payroll/SalaryStructuresCard";
 import { componentValueLabel, CUSTOM_AMOUNT_HINT, DEDUCTION_SUFFIX } from "@/lib/pay-components";
+import { StatusBadge } from "@/components/StatusBadge";
 
 // ─── Loan Modal ───────────────────────────────────────────────────────────────
 interface LoanModalProps {
@@ -183,16 +183,6 @@ function LoanModal({ open, employees, onSave, onClose, isSaving }: LoanModalProp
       </DialogContent>
     </Dialog>
   );
-}
-
-// ─── Loan status badge ────────────────────────────────────────────────────────
-function LoanStatusBadge({ status }: { status: EmployeeLoan["status"] }) {
-  switch (status) {
-    case "active":    return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">Active</Badge>;
-    case "completed": return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">Completed</Badge>;
-    case "cancelled": return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">Cancelled</Badge>;
-    default:          return <Badge variant="secondary">{status}</Badge>;
-  }
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
@@ -714,9 +704,7 @@ export default function PayrollSettingsPage() {
                           : <span className="text-muted-foreground text-sm">No</span>}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={a.is_active ? "default" : "secondary"}>
-                          {a.is_active ? "Active" : "Inactive"}
-                        </Badge>
+                        <StatusBadge status={a.is_active ? "active" : "inactive"} />
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -830,11 +818,11 @@ export default function PayrollSettingsPage() {
                         {loanEmployeeName(loan)}
                       </TableCell>
                       <TableCell className="capitalize">{loan.loan_type}</TableCell>
-                      <TableCell className="text-right">{fmtPKR(Number(loan.total_amount))}</TableCell>
-                      <TableCell className="text-right">{fmtPKR(Number(loan.remaining_amount))}</TableCell>
-                      <TableCell className="text-right">{fmtPKR(Number(loan.monthly_deduction))}</TableCell>
+                      <TableCell className="text-right">{formatPKR(Number(loan.total_amount))}</TableCell>
+                      <TableCell className="text-right">{formatPKR(Number(loan.remaining_amount))}</TableCell>
+                      <TableCell className="text-right">{formatPKR(Number(loan.monthly_deduction))}</TableCell>
                       <TableCell>{formatLoanEnd(loan)}</TableCell>
-                      <TableCell><LoanStatusBadge status={loan.status} /></TableCell>
+                      <TableCell><StatusBadge status={loan.status} /></TableCell>
                       <TableCell className="text-right">
                         {loan.status === "active" && (
                           <Button
@@ -917,8 +905,8 @@ export default function PayrollSettingsPage() {
                       <TableRow key={ea.id}>
                         <TableCell className="font-medium">{ea.allowance?.name ?? `Allowance #${ea.allowance_id}`}</TableCell>
                         <TableCell className="text-right">{defaultAmountFor(ea.allowance_id)}</TableCell>
-                        <TableCell className="text-right">{ea.amount != null ? fmtPKR(Number(ea.amount)) : <span className="text-muted-foreground italic text-sm">default</span>}</TableCell>
-                        <TableCell><Badge variant={isAssignmentActive(ea) ? "default" : "secondary"}>{isAssignmentActive(ea) ? "Active" : "Ended"}</Badge></TableCell>
+                        <TableCell className="text-right">{ea.amount != null ? formatPKR(Number(ea.amount)) : <span className="text-muted-foreground italic text-sm">default</span>}</TableCell>
+                        <TableCell><StatusBadge status={isAssignmentActive(ea) ? "active" : "ended"} /></TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={`Revoke ${ea.allowance?.name ?? "allowance"}`} onClick={() => handleRevokeAllowance(ea.id)} disabled={revokingId === ea.id}>
                             {revokingId === ea.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
@@ -1027,7 +1015,7 @@ export default function PayrollSettingsPage() {
                   {bonuses.map((b) => (
                     <TableRow key={b.id}>
                       <TableCell className="font-medium">{BONUS_TYPE_LABELS[b.type] ?? b.type}</TableCell>
-                      <TableCell className="text-right">{fmtPKR(Number(b.amount))}</TableCell>
+                      <TableCell className="text-right">{formatPKR(Number(b.amount))}</TableCell>
                       <TableCell>{b.year}</TableCell>
                       <TableCell>{b.month}</TableCell>
                       <TableCell className="max-w-[150px] truncate">{b.description ?? '—'}</TableCell>

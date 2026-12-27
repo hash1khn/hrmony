@@ -67,8 +67,7 @@ export default function ProbationCard({ employee, onChanged }: { employee: Emplo
       }
       setAction(null);
       toast({
-        title: 'Success',
-        description:
+        title:
           action === 'start' ? 'Probation started' : action === 'extend' ? 'Probation extended' : 'Probation confirmed',
       });
       onChanged();

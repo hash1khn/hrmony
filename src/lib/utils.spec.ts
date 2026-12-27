@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cn, parseLocation, plural } from "./utils";
+import { cn, locationNote, parseLocation, plural } from "./utils";
 
 describe("plural", () => {
   it("pluralises by count", () => {
@@ -22,12 +22,12 @@ describe("parseLocation", () => {
     expect(parseLocation("Location: Remote\nLate train")).toBe("Remote");
   });
 
-  it("falls back to Office", () => {
-    expect(parseLocation(null)).toBe("Office");
-    expect(parseLocation("")).toBe("Office");
-    expect(parseLocation(undefined)).toBe("Office");
-    expect(parseLocation("Forgot badge")).toBe("Office");
-    expect(parseLocation("Location: ")).toBe("Office");
+  it("is null when no location was recorded, instead of guessing one", () => {
+    expect(parseLocation(null)).toBeNull();
+    expect(parseLocation("")).toBeNull();
+    expect(parseLocation(undefined)).toBeNull();
+    expect(parseLocation("Forgot badge")).toBeNull();
+    expect(parseLocation("Location: ")).toBeNull();
   });
 });
 
@@ -43,5 +43,17 @@ describe("cn with the named z-index scale", () => {
 
   it("keeps a caller's max-height override on dialog content", () => {
     expect(cn("max-h-[calc(100dvh-2rem)] overflow-y-auto", "max-h-[90vh]")).toBe("overflow-y-auto max-h-[90vh]");
+  });
+});
+
+describe("locationNote", () => {
+  it("shows the location without its prefix, and other notes as written", () => {
+    expect(locationNote("Location: Office")).toBe("Office");
+    expect(locationNote("Forgot badge")).toBe("Forgot badge");
+  });
+
+  it("is null when nothing was recorded", () => {
+    expect(locationNote(null)).toBeNull();
+    expect(locationNote("")).toBeNull();
   });
 });

@@ -57,6 +57,7 @@ import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
 import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
 import { formatPKR } from '@/lib/format-pkr';
+import { StatusBadge } from "@/components/StatusBadge";
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -207,7 +208,7 @@ export default function OrganizationSetup() {
         setShowAddDepartment(false);
         toast({
           title: "Department Added",
-          description: `${departmentForm.name} department has been created successfully.`,
+          description: `${departmentForm.name} department has been created.`,
         });
       } catch (error) {
         toast({
@@ -251,7 +252,7 @@ export default function OrganizationSetup() {
         setDepartmentForm({ name: '', description: '' });
         toast({
           title: "Department Updated",
-          description: `${departmentForm.name} department has been updated successfully.`,
+          description: `${departmentForm.name} department has been updated.`,
         });
       } catch (error) {
         toast({
@@ -316,7 +317,7 @@ export default function OrganizationSetup() {
       }
       toast({
         title: "Policy Deleted",
-        description: "Leave policy has been removed successfully.",
+        description: "Leave policy has been removed.",
       });
     } catch (error) {
       toast({
@@ -338,7 +339,7 @@ export default function OrganizationSetup() {
         }
         toast({
           title: "Leave Type Deleted",
-          description: `${leaveType.name} has been removed successfully.`,
+          description: `${leaveType.name} has been removed.`,
         });
       } catch (error) {
         toast({
@@ -359,7 +360,7 @@ export default function OrganizationSetup() {
       }
       toast({
         title: "Penalty Added",
-        description: `${penaltyData.name} has been created successfully.`,
+        description: `${penaltyData.name} has been created.`,
       });
     } catch (error) {
       toast({
@@ -442,7 +443,7 @@ export default function OrganizationSetup() {
       }
       setShowEditPenaltyModal(false);
       setEditingPenalty(null);
-      toast({ title: 'Penalty Updated', description: `${editPenaltyForm.name} has been updated successfully.` });
+      toast({ title: 'Penalty Updated', description: `${editPenaltyForm.name} has been updated.` });
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to update penalty', variant: 'destructive' });
     } finally {
@@ -521,7 +522,7 @@ export default function OrganizationSetup() {
       }
       toast({
         title: "Penalty Deleted",
-        description: "Penalty has been removed successfully.",
+        description: "Penalty has been removed.",
       });
     } catch (error) {
       toast({
@@ -538,7 +539,7 @@ export default function OrganizationSetup() {
       await deleteShiftApi(shiftId);
       toast({
         title: "Shift Deleted",
-        description: "Shift has been removed successfully.",
+        description: "Shift has been removed.",
       });
     } catch (error) {
       toast({
@@ -1096,9 +1097,7 @@ export default function OrganizationSetup() {
                               )}
                             </TableCell>
                             <TableCell>
-                              <Badge variant={penalty.is_active ? 'default' : 'secondary'}>
-                                {penalty.is_active ? 'Active' : 'Inactive'}
-                              </Badge>
+                              <StatusBadge status={penalty.is_active ? "active" : "inactive"} />
                             </TableCell>
                             <TableCell className="max-w-xs truncate">{penalty.description || '-'}</TableCell>
                             <TableCell className="text-right">
@@ -1221,9 +1220,7 @@ export default function OrganizationSetup() {
                                           </Badge>
                                         </TableCell>
                                         <TableCell>
-                                          <Badge variant={shift.is_active ? 'default' : 'secondary'}>
-                                            {shift.is_active ? 'Active' : 'Inactive'}
-                                          </Badge>
+                                          <StatusBadge status={shift.is_active ? "active" : "inactive"} />
                                         </TableCell>
                                         <TableCell className="text-right">
                                           <DropdownMenu>

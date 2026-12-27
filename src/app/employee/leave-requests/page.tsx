@@ -350,7 +350,7 @@ export default function EmployeeLeaveRequests() {
                     />
                   </div>
                   <select aria-label="Filter by leave type"
-                    className={`w-full sm:w-auto min-h-10 px-3 py-2 border text-sm text-foreground ${glassInput}`}
+                    className={`w-full sm:w-auto min-h-10 px-3 py-2 border text-base md:text-sm text-foreground ${glassInput}`}
                     value={selectedType}
                     onChange={(e) => setSelectedType(e.target.value)}
                     disabled={leaveTypesLoading}
@@ -360,7 +360,7 @@ export default function EmployeeLeaveRequests() {
                     ))}
                   </select>
                   <select aria-label="Filter by status"
-                    className={`w-full sm:w-auto min-h-10 px-3 py-2 border text-sm text-foreground ${glassInput}`}
+                    className={`w-full sm:w-auto min-h-10 px-3 py-2 border text-base md:text-sm text-foreground ${glassInput}`}
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
                   >
@@ -394,9 +394,9 @@ export default function EmployeeLeaveRequests() {
                 </TableHeader>
                 <TableBody>
                   {myLeavesLoading ? (
-                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">Loading...</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
                   ) : filteredRequests.length === 0 ? (
-                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-foreground/50">No leave requests found</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No leave requests found</TableCell></TableRow>
                   ) : filteredRequests.map((request: any) => (
                     <TableRow
                       key={request.id}
@@ -484,7 +484,7 @@ export default function EmployeeLeaveRequests() {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
                 {mergedMyLeaveBalances.length === 0 ? (
-                  <div className="sm:col-span-2 xl:col-span-4 text-center py-8 text-foreground/50">
+                  <div className="sm:col-span-2 xl:col-span-4 text-center py-8 text-muted-foreground">
                     No leave balance data available
                   </div>
                 ) : (
@@ -498,7 +498,7 @@ export default function EmployeeLeaveRequests() {
                           {Math.max(0, b.total_allocated + b.carried_forward - b.used)}
                         </div>
                         <p className="text-sm text-foreground/70">days remaining</p>
-                        <p className="text-xs text-foreground/50 mt-1">
+                        <p className="text-xs text-muted-foreground mt-1">
                           {b.used} used of {b.total_allocated + b.carried_forward} allocated
                           {b.carried_forward > 0 ? ` (${b.carried_forward} carried)` : ""}
                         </p>
@@ -550,7 +550,7 @@ export default function EmployeeLeaveRequests() {
               <Label htmlFor="leaveType">Leave Type *</Label>
               <select
                 id="leaveType"
-                className={`w-full min-h-10 px-3 py-2 border text-sm text-foreground ${glassInput}`}
+                className={`w-full min-h-10 px-3 py-2 border text-base md:text-sm text-foreground ${glassInput}`}
                 value={newRequest.leaveTypeId}
                 onChange={(e) => setNewRequest({ ...newRequest, leaveTypeId: e.target.value })}
                 disabled={leaveTypesLoading}

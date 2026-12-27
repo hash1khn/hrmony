@@ -40,9 +40,20 @@ const STATUSES: Record<string, StatusStyle> = {
   on_leave: { tone: "info", label: "On leave", icon: CalendarDays },
   holiday: { tone: "neutral", icon: CalendarDays },
   weekend: { tone: "neutral", icon: CalendarDays },
+  // job applications
+  queued: { tone: "neutral" },
+  processing: { tone: "info" },
+  screened: { tone: "info" },
+  shortlisted: { tone: "success" },
+  confirmed_interview: { tone: "info", label: "Interview confirmed", icon: CalendarDays },
+  offered: { tone: "info" },
+  hired: { tone: "success" },
+  failed: { tone: "danger" },
+  duplicate_rejected: { tone: "danger", label: "Duplicate" },
   // people and organizations
   active: { tone: "success" },
   inactive: { tone: "neutral" },
+  ended: { tone: "neutral" },
   suspended: { tone: "danger" },
   terminated: { tone: "danger" },
 };

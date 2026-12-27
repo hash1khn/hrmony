@@ -95,7 +95,7 @@ export default function TicketStatusPanel({
           <li className="relative">
             <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-foreground/30" />
             <p className="text-sm font-medium">Created as {STATUS_LABELS[TICKET_STATUS.OPEN]}</p>
-            <p className="text-xs text-foreground/50">{formatDateTime(ticket.created_at)}</p>
+            <p className="text-xs text-muted-foreground">{formatDateTime(ticket.created_at)}</p>
           </li>
           {history.map((h) => (
             <li key={h.id} className="relative">
@@ -105,7 +105,7 @@ export default function TicketStatusPanel({
                 <ArrowRight className="w-3 h-3" />
                 {STATUS_LABELS[h.to_status]}
               </p>
-              <p className="text-xs text-foreground/50">
+              <p className="text-xs text-muted-foreground">
                 {formatDateTime(h.created_at)}
                 {h.changed_by_name ? ` · ${h.changed_by_name}` : ''}
               </p>
@@ -116,7 +116,7 @@ export default function TicketStatusPanel({
           ))}
         </ol>
         {history.length === 0 && ticket.status !== TICKET_STATUS.OPEN && (
-          <p className="text-xs text-foreground/50">
+          <p className="text-xs text-muted-foreground">
             Changes made before status history was added are not shown.
           </p>
         )}

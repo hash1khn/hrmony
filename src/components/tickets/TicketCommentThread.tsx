@@ -109,11 +109,11 @@ export default function TicketCommentThread({ ticketId }: TicketCommentThreadPro
           Comments{total > 0 ? ` (${total})` : ''}
         </p>
 
-        {loading && <p className="text-xs text-foreground/50">Loading comments…</p>}
+        {loading && <p className="text-xs text-muted-foreground">Loading comments…</p>}
 
         {!loading && failed && (
           <div className="flex items-center gap-2">
-            <p className="text-xs text-foreground/50">Couldn&apos;t load comments.</p>
+            <p className="text-xs text-muted-foreground">Couldn&apos;t load comments.</p>
             <Button size="sm" variant="outline" onClick={loadFirstPage}>
               Retry
             </Button>
@@ -121,7 +121,7 @@ export default function TicketCommentThread({ ticketId }: TicketCommentThreadPro
         )}
 
         {!loading && !failed && comments.length === 0 && (
-          <p className="text-xs text-foreground/50">No comments yet.</p>
+          <p className="text-xs text-muted-foreground">No comments yet.</p>
         )}
 
         {!loading && !failed && comments.length > 0 && (
@@ -129,7 +129,7 @@ export default function TicketCommentThread({ ticketId }: TicketCommentThreadPro
             {comments.map((c) => (
               <li key={c.id} data-testid="ticket-comment">
                 <p className="text-sm font-medium">{c.author_name ?? 'Former user'}</p>
-                <p className="text-xs text-foreground/50">{formatDateTime(c.created_at)}</p>
+                <p className="text-xs text-muted-foreground">{formatDateTime(c.created_at)}</p>
                 <p className="text-sm mt-1 whitespace-pre-wrap break-words text-foreground/80">{c.body}</p>
               </li>
             ))}

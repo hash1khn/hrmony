@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { 
   DollarSign,
-  TrendingUp,
   
   Clock,
   CheckCircle2,
@@ -78,6 +77,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { useSubmitLock } from '@/hooks/useSubmitLock';
 import {
   fetchPayrolls,
+  setRecordsPeriod,
   createPayroll as createPayrollThunk,
   updatePayroll as updatePayrollThunk,
   deletePayroll as deletePayrollThunk,
@@ -105,13 +105,14 @@ import {
   hasRunsListMessage,
   usePayrollRunsList,
 } from '@/components/payroll/PayrollRunsListControls';
-import { canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, payrollGross, payrollPeriod, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
+import { canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, payPeriodRange, payrollGross, payrollPeriod, revertLabel, runConfirmation, runResultToast, type PayPeriodFilter } from '@/lib/payroll-mapper';
 import { IncompleteRunBadge, RunFailuresDialog } from '@/components/payroll/RunFailures';
 import { plural, toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatPKR } from '@/lib/format-pkr';
+import { FieldError, errorProps } from "@/components/ui/field-error";
 
 // Rows of a payroll run follow the run: release processes them and the run's Mark as Paid pays them
 const RUN_ROW_STATUS_HINT = 'Part of a payroll run: use Release and Mark as Paid on the Payroll Runs tab';
@@ -133,8 +134,14 @@ export default function AdminPayroll() {
     dispatch(fetchPayrollRuns(undefined));
   }, [dispatch]);
 
+  const [selectedPeriod, setSelectedPeriod] = useState<PayPeriodFilter>("all");
+
   useEffect(() => {
+    dispatch(setRecordsPeriod(payPeriodRange(selectedPeriod)));
     dispatch(fetchPayrolls({ page: 1 }));
+  }, [dispatch, selectedPeriod]);
+
+  useEffect(() => {
     dispatch(fetchPayrollRuns(undefined));
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
   }, [dispatch]);
@@ -177,7 +184,6 @@ export default function AdminPayroll() {
   // State management
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("all");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [showPayrollModal, setShowPayrollModal] = useState(false);
   const [selectedPayroll, setSelectedPayroll] = useState<Payroll | null>(null);
@@ -376,7 +382,7 @@ export default function AdminPayroll() {
       await dispatch(createPayrollThunk(dto)).unwrap();
       toast({
         title: "Payroll Processed",
-        description: `Payroll created successfully.`,
+        description: "Payroll created.",
       });
       setProcessPayrollForm({
         employee_id: "",
@@ -793,20 +799,7 @@ export default function AdminPayroll() {
 
       {/* Additional Admin Stats */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <Card className="transition-all">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5" />
-              Average Salary
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{formatCurrency(stats.avgSalary)}</div>
-            <p className="text-sm text-muted-foreground mt-2">
-              Per employee per month
-            </p>
-          </CardContent>
-        </Card>
+        <StatTile label="Average salary" value={formatCurrency(stats.avgSalary)} hint="Per employee per month" />
 
         <PayrollDepartmentDistributionCard className="lg:col-span-2" />
       </div>
@@ -848,7 +841,7 @@ export default function AdminPayroll() {
                 <SelectItem value="paid">Paid</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+            <Select value={selectedPeriod} onValueChange={(value) => setSelectedPeriod(value as PayPeriodFilter)}>
               <SelectTrigger aria-label="Filter by period" className="w-full md:w-[180px]">
                 <Calendar className="w-4 h-4 mr-2" />
                 <SelectValue placeholder="Select period" />
@@ -872,7 +865,7 @@ export default function AdminPayroll() {
               <CardTitle>Payroll Records</CardTitle>
               <CardDescription>
                 {recordsPagination && recordsPagination.pages > 1
-                  ? `${plural(filteredPayroll.length, 'payroll record')} on this page, ${recordsPagination.total} in total. Search and filters apply to this page.`
+                  ? `${plural(filteredPayroll.length, 'payroll record')} on this page, ${recordsPagination.total} in total. Search, department and status apply to this page.`
                   : `${plural(filteredPayroll.length, 'payroll record')} found`}
               </CardDescription>
             </div>
@@ -1364,7 +1357,7 @@ export default function AdminPayroll() {
                 value={processPayrollForm.employee_id}
                 onValueChange={(v) => handleProcessPayrollChange("employee_id", v)}
               >
-                <SelectTrigger id="payroll-employee" className={formErrors.employee_id ? "border-red-500" : ""}>
+                <SelectTrigger id="payroll-employee" {...errorProps("payroll-employee-error", formErrors.employee_id)} className={formErrors.employee_id ? "border-red-500" : ""}>
                   <SelectValue placeholder="Select an employee" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1380,20 +1373,20 @@ export default function AdminPayroll() {
                   ))}
                 </SelectContent>
               </Select>
-              {formErrors.employee_id && <p className="text-sm text-red-500">{formErrors.employee_id}</p>}
+              <FieldError id="payroll-employee-error" message={formErrors.employee_id} />
             </div>
 
             {/* ── Period ───────────────────────────────────────── */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="payroll-year-2">Year <span className="text-red-500">*</span></Label>
-                <Input id="payroll-year-2"
+                <Input id="payroll-year-2" {...errorProps("payroll-year-2-error", formErrors.period_year)}
                   type="number" min={2020} max={2100}
                   value={processPayrollForm.period_year}
                   onChange={(e) => handleProcessPayrollChange("period_year", e.target.value)}
                   className={formErrors.period_year ? "border-red-500" : ""}
                 />
-                {formErrors.period_year && <p className="text-sm text-red-500">{formErrors.period_year}</p>}
+                <FieldError id="payroll-year-2-error" message={formErrors.period_year} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="payroll-month-2">Month <span className="text-red-500">*</span></Label>
@@ -1498,13 +1491,13 @@ export default function AdminPayroll() {
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
                   <Input
-                    id="gross_salary" type="number" step="1" min="0" placeholder="e.g. 50000"
+                    id="gross_salary" {...errorProps("gross_salary-error", formErrors.gross_salary)} type="number" step="1" min="0" placeholder="e.g. 50000"
                     value={processPayrollForm.gross_salary}
                     onChange={(e) => handleProcessPayrollChange("gross_salary", e.target.value)}
                     className={`pl-12 ${formErrors.gross_salary ? "border-red-500" : ""}`}
                   />
                 </div>
-                {formErrors.gross_salary && <p className="text-sm text-red-500">{formErrors.gross_salary}</p>}
+                <FieldError id="gross_salary-error" message={formErrors.gross_salary} />
               </div>
 
               <div className="space-y-2">
@@ -1512,13 +1505,13 @@ export default function AdminPayroll() {
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
                   <Input
-                    id="deductions" type="number" step="1" min="0" placeholder="0"
+                    id="deductions" {...errorProps("deductions-error", formErrors.deductions)} type="number" step="1" min="0" placeholder="0"
                     value={processPayrollForm.deductions}
                     onChange={(e) => handleProcessPayrollChange("deductions", e.target.value)}
                     className={`pl-12 ${formErrors.deductions ? "border-red-500" : ""}`}
                   />
                 </div>
-                {formErrors.deductions && <p className="text-sm text-red-500">{formErrors.deductions}</p>}
+                <FieldError id="deductions-error" message={formErrors.deductions} />
               </div>
 
               <div className="space-y-2">
@@ -1526,13 +1519,13 @@ export default function AdminPayroll() {
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
                   <Input
-                    id="net_salary" type="number" step="1" min="0"
+                    id="net_salary" {...errorProps("net_salary-error", formErrors.net_salary)} type="number" step="1" min="0"
                     value={processPayrollForm.net_salary}
                     readOnly
                     className="pl-12 bg-muted font-semibold"
                   />
                 </div>
-                {formErrors.net_salary && <p className="text-sm text-red-500">{formErrors.net_salary}</p>}
+                <FieldError id="net_salary-error" message={formErrors.net_salary} />
               </div>
             </div>
 
@@ -1541,13 +1534,13 @@ export default function AdminPayroll() {
               <div className="space-y-2">
                 <Label htmlFor="paid_date">Paid Date</Label>
                 <Input
-                  id="paid_date" type="date"
+                  id="paid_date" {...errorProps("paid_date-error", formErrors.paid_date)} type="date"
                   value={processPayrollForm.paid_date}
                   onChange={(e) => handleProcessPayrollChange("paid_date", e.target.value)}
                   max={new Date().toISOString().split("T")[0]}
                   className={formErrors.paid_date ? "border-red-500" : ""}
                 />
-                {formErrors.paid_date && <p className="text-sm text-red-500">{formErrors.paid_date}</p>}
+                <FieldError id="paid_date-error" message={formErrors.paid_date} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="status">Status</Label>

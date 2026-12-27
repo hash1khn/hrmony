@@ -255,3 +255,22 @@ export function mapToPayslipViewModel(
     netSalary: Number(payroll.net_salary ?? 0),
   };
 }
+
+export type PayPeriodFilter = 'all' | 'current' | 'last' | 'quarter';
+
+/**
+ * Date bounds for the payroll search. The start is one day before the month, because runs can be stored one day
+ * early (see payrollPeriod). The end bound keeps the previous month out.
+ */
+export function payPeriodRange(filter: PayPeriodFilter, today = new Date()): { period_start?: string; period_end?: string } {
+  if (filter === 'all') return {};
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const [first, last] = {
+    current: [month, month],
+    last: [month - 1, month - 1],
+    quarter: [month - (month % 3), month - (month % 3) + 2],
+  }[filter];
+  const day = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
+  return { period_start: day(year, first, 0), period_end: day(year, last + 1, 0) };
+}

@@ -195,7 +195,7 @@ export default function HRManagerRecruitment() {
       createJob({ ...createForm, ...jobDetailsForCreate(createDetails) }),
     );
     if (createJob.fulfilled.match(result)) {
-      toast({ title: "Job created successfully" });
+      toast({ title: "Job created" });
       setShowCreateModal(false);
       setCreateForm({ title: "", description: "", status: JOB_STATUS.OPEN });
       setCreateDetails(EMPTY_JOB_DETAILS);
@@ -222,7 +222,7 @@ export default function HRManagerRecruitment() {
       }),
     );
     if (updateJob.fulfilled.match(result)) {
-      toast({ title: "Job updated successfully" });
+      toast({ title: "Job updated" });
       setShowEditModal(false);
       setJobToEdit(null);
     } else {
@@ -383,9 +383,9 @@ export default function HRManagerRecruitment() {
         const statusLabel = APPLICATION_STATUS_LABELS[status] ?? status;
         const successMessage =
           status === APPLICATION_STATUS.SHORTLISTED
-            ? "Candidate shortlisted successfully."
+            ? "Candidate shortlisted."
             : status === APPLICATION_STATUS.REJECTED
-              ? "Candidate rejected successfully."
+              ? "Candidate rejected."
               : `Candidate marked as ${statusLabel}.`;
 
         toast({ title: successMessage });
@@ -438,30 +438,6 @@ export default function HRManagerRecruitment() {
   };
 
   // ── Helpers ──────────────────────────────────────────────────────────────────
-
-  const getApplicationStatusBadge = (status: APPLICATION_STATUS) => {
-    const map: Record<APPLICATION_STATUS, string> = {
-      [APPLICATION_STATUS.PENDING]: "text-yellow-800",
-      [APPLICATION_STATUS.SHORTLISTED]: "text-green-800",
-      [APPLICATION_STATUS.REJECTED]: "text-red-800",
-      [APPLICATION_STATUS.HIRED]: "text-blue-800",
-      [APPLICATION_STATUS.QUEUED]: "text-gray-700",
-      [APPLICATION_STATUS.PROCESSING]: "text-purple-800",
-      [APPLICATION_STATUS.SCREENED]: "text-teal-800",
-      [APPLICATION_STATUS.FAILED]: "text-red-700",
-      [APPLICATION_STATUS.DUPLICATE_REJECTED]: "text-orange-700",
-      [APPLICATION_STATUS.CONFIRMED_INTERVIEW]: "text-indigo-800",
-      [APPLICATION_STATUS.OFFERED]: "text-sky-800",
-    };
-    return (
-      <Badge
-        variant="outline"
-        className={`border-transparent bg-transparent font-bold shadow-none hover:bg-transparent ${map[status] ?? "text-gray-700"}`}
-      >
-        {APPLICATION_STATUS_LABELS[status] ?? status}
-      </Badge>
-    );
-  };
 
   const scoreColor = (score?: string | number | null) => {
     const n = score != null ? Number(score) : NaN;
@@ -816,7 +792,7 @@ export default function HRManagerRecruitment() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            {getApplicationStatusBadge(c.status)}
+                            <StatusBadge status={c.status} />
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center justify-end gap-1">
@@ -1310,7 +1286,7 @@ export default function HRManagerRecruitment() {
                         <p className="text-xs text-muted-foreground mb-1">
                           Status
                         </p>
-                        {getApplicationStatusBadge(candidateDetail.status)}
+                        <StatusBadge status={candidateDetail.status} />
                       </div>
                       {candidateDetail.candidate_email && (
                         <>

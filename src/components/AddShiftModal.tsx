@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { isWholeNumber } from '@/lib/utils';
 import { ORG_WIDE_SHIFT } from '@/lib/shift-department';
+import { FieldError, errorProps } from "@/components/ui/field-error";
 
 interface Shift {
   id: number;
@@ -206,7 +207,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
       await onAddShift(newShift);
       
       toast({
-        title: editingShift ? "Shift Updated Successfully" : "Shift Added Successfully",
+        title: editingShift ? "Shift updated" : "Shift added",
         description: `${newShift.shiftName} has been ${editingShift ? 'updated' : 'created'} for ${appliesTo}.`,
       });
 
@@ -316,7 +317,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
           <div className="space-y-2">
             <Label htmlFor="shift-department">Department *</Label>
             <Select value={formData.department} onValueChange={(value) => handleInputChange('department', value)}>
-              <SelectTrigger id="shift-department" className={errors.department ? 'border-red-500' : ''}>
+              <SelectTrigger id="shift-department" {...errorProps("shift-department-error", errors.department)} className={errors.department ? 'border-red-500' : ''}>
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
@@ -328,7 +329,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
                 ))}
               </SelectContent>
             </Select>
-            {errors.department && <p className="text-sm text-red-500">{errors.department}</p>}
+            <FieldError id="shift-department-error" message={errors.department} />
           </div>
 
           {/* Shift Name with Presets */}
@@ -336,7 +337,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
             <Label htmlFor="shift-name">Shift Name *</Label>
             <div className="space-y-2">
               <Input
-                id="shift-name"
+                id="shift-name" {...errorProps("shift-name-error", errors.shiftName)}
                 placeholder="e.g., Morning Shift"
                 value={formData.shiftName}
                 onChange={(e) => handleInputChange('shiftName', e.target.value)}
@@ -357,7 +358,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
                 ))}
               </div>
             </div>
-            {errors.shiftName && <p className="text-sm text-red-500">{errors.shiftName}</p>}
+            <FieldError id="shift-name-error" message={errors.shiftName} />
           </div>
 
           {/* Time Range */}
@@ -365,25 +366,25 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
             <div className="space-y-2">
               <Label htmlFor="shift-start">Start Time *</Label>
               <Input
-                id="shift-start"
+                id="shift-start" {...errorProps("shift-start-error", errors.startTime)}
                 type="time"
                 value={formData.startTime}
                 onChange={(e) => handleInputChange('startTime', e.target.value)}
                 className={errors.startTime ? 'border-red-500' : ''}
               />
-              {errors.startTime && <p className="text-sm text-red-500">{errors.startTime}</p>}
+              <FieldError id="shift-start-error" message={errors.startTime} />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="shift-end">End Time *</Label>
               <Input
-                id="shift-end"
+                id="shift-end" {...errorProps("shift-end-error", errors.endTime)}
                 type="time"
                 value={formData.endTime}
                 onChange={(e) => handleInputChange('endTime', e.target.value)}
                 className={errors.endTime ? 'border-red-500' : ''}
               />
-              {errors.endTime && <p className="text-sm text-red-500">{errors.endTime}</p>}
+              <FieldError id="shift-end-error" message={errors.endTime} />
             </div>
           </div>
 
@@ -406,7 +407,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
             <div className="space-y-2">
               <Label htmlFor="shift-break-minutes">Break Minutes (Optional)</Label>
               <Input
-                id="shift-break-minutes"
+                id="shift-break-minutes" {...errorProps("shift-break-minutes-error", errors.breakMinutes)}
                 type="number"
                 min="0"
                 placeholder="e.g., 30"
@@ -414,14 +415,14 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
                 onChange={(e) => handleInputChange('breakMinutes', e.target.value)}
                 className={errors.breakMinutes ? 'border-red-500' : ''}
               />
-              {errors.breakMinutes && <p className="text-sm text-red-500">{errors.breakMinutes}</p>}
+              <FieldError id="shift-break-minutes-error" message={errors.breakMinutes} />
               <p className="text-xs text-gray-500">Total break time in minutes</p>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="shift-grace-time">Grace Time (Minutes) (Optional)</Label>
               <Input
-                id="shift-grace-time"
+                id="shift-grace-time" {...errorProps("shift-grace-time-error", errors.graceTime)}
                 type="number"
                 min="0"
                 placeholder="e.g., 10"
@@ -429,7 +430,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
                 onChange={(e) => handleInputChange('graceTime', e.target.value)}
                 className={errors.graceTime ? 'border-red-500' : ''}
               />
-              {errors.graceTime && <p className="text-sm text-red-500">{errors.graceTime}</p>}
+              <FieldError id="shift-grace-time-error" message={errors.graceTime} />
               <p className="text-xs text-gray-500">Allowed late arrival time in minutes</p>
             </div>
           </div>
@@ -450,14 +451,14 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
             <div className="space-y-2">
               <Label htmlFor="shift-effective-to">Effective To (Optional)</Label>
               <Input
-                id="shift-effective-to"
+                id="shift-effective-to" {...errorProps("shift-effective-to-error", errors.effectiveTo)}
                 type="date"
                 value={formData.effectiveTo}
                 onChange={(e) => handleInputChange('effectiveTo', e.target.value)}
                 min={formData.effectiveFrom || undefined}
                 className={errors.effectiveTo ? 'border-red-500' : ''}
               />
-              {errors.effectiveTo && <p className="text-sm text-red-500">{errors.effectiveTo}</p>}
+              <FieldError id="shift-effective-to-error" message={errors.effectiveTo} />
               <p className="text-xs text-gray-500">Date when this shift expires</p>
             </div>
           </div>
@@ -465,7 +466,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
           {/* Work Days */}
           <div className="space-y-2">
             <p id="shift-work-days" className="text-sm font-medium">Work days *</p>
-            <div role="group" aria-labelledby="shift-work-days" className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+            <div role="group" aria-labelledby="shift-work-days" aria-describedby={errors.workDays ? "shift-work-days-error" : undefined} className="grid grid-cols-4 gap-2 sm:grid-cols-7">
               {WORK_DAYS.map((day) => (
                 <Button
                   key={day.value}
@@ -491,7 +492,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
                 ))}
               </div>
             )}
-            {errors.workDays && <p className="text-sm text-red-500">{errors.workDays}</p>}
+            <FieldError id="shift-work-days-error" message={errors.workDays} />
           </div>
 
           {/* Description */}

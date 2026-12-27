@@ -14,7 +14,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { PROVINCE_OPTIONS, SCHEME_OPTIONS, provinceLabel, schemeLabel, type WorkProvince } from "@/constants/statutory.constant";
 import { apiClient } from "@/lib/api";
 import { EMPTY_RATE, parseRateForm, type RateForm, type RateFormErrors } from "@/lib/contribution-rates";
-import { fmtPKR } from "@/lib/format-pkr";
+import { formatPKR } from "@/lib/format-pkr";
 import { startMonthLabel } from "@/lib/tax-slabs";
 import { toErrorMessage } from "@/lib/utils";
 import type { ContributionRate } from "@/types/payroll.types";
@@ -173,7 +173,7 @@ export function ContributionRatesCard() {
                     <TableCell className="font-medium">{schemeLabel(rate.scheme)}</TableCell>
                     <TableCell>{provinceLabel(rate.province)}</TableCell>
                     <TableCell>{startMonthLabel(rate.effective_from)}</TableCell>
-                    <TableCell className="text-right">{fmtPKR(rate.wage_ceiling)}</TableCell>
+                    <TableCell className="text-right">{formatPKR(rate.wage_ceiling)}</TableCell>
                     <TableCell className="text-right">{rate.employee_rate}%</TableCell>
                     <TableCell className="text-right">{rate.employer_rate}%</TableCell>
                     <TableCell className="text-right">
