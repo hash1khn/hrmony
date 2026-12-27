@@ -144,7 +144,7 @@ export function MyAttendanceSelfService({
       const match = orgToday
         ? (rows.find((a: Attendance) => dayKey(a.date) === orgToday) ?? null)
         : null;
-      setTodayRow(match);
+      setTodayRow(match ?? res?.data?.openOvernightAttendance ?? null);
     } catch {
       setTodayRow(null);
     }
@@ -174,15 +174,9 @@ export function MyAttendanceSelfService({
       })
     : null;
 
-  const presentDays = summary?.present || 0;
+  const presentDays = summary?.days_present ?? 0;
   const lateDays = summary?.late || 0;
-  const attendanceRate =
-    (summary?.total_days || 0) > 0
-      ? (
-          ((presentDays + (summary?.half_day || 0)) / (summary?.total_days || 1)) *
-          100
-        ).toFixed(1)
-      : "0";
+  const attendanceRate = summary?.attendance_rate ?? 0;
 
   const totalHoursWorked = Number(
     attendances
@@ -480,7 +474,7 @@ export function MyAttendanceSelfService({
           />
           <KPICard
             title="Attendance Rate"
-            value={Number(attendanceRate)}
+            value={attendanceRate}
             description="Presence percentage"
             trend="Rate %"
             interactiveImage="managers"
@@ -744,76 +738,74 @@ export function MyAttendanceSelfService({
 
           <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
             <CardContent className="p-0">
-              <div className="w-full overflow-x-auto">
-                <Table className="min-w-[760px]">
-                  <TableHeader>
-                    <TableRow className="border-b border-border/60 bg-[hsl(var(--primary))]/5 hover:bg-muted/40">
-                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>
-                        Date
-                      </TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Total Hours</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tr-lg`}>
-                        Location
-                      </TableHead>
+              <Table containerLabel="My attendance records table" className="min-w-[760px]">
+                <TableHeader>
+                  <TableRow className="border-b border-border/60 bg-[hsl(var(--primary))]/5 hover:bg-muted/40">
+                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>
+                      Date
+                    </TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Total Hours</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
+                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tr-lg`}>
+                      Location
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {historyBusy ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8">
+                        Loading attendance records...
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {historyBusy ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8">
-                          Loading attendance records...
-                        </TableCell>
-                      </TableRow>
-                    ) : attendances.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                          No attendance records found
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      attendances.map((record) => {
-                        const hours = calculateHours(record.check_in_time, record.check_out_time);
-                        return (
-                          <TableRow
-                            key={record.id}
-                            className="border-b border-border/40 transition-colors hover:bg-white/40"
-                          >
-                            <TableCell>
-                              <div className="font-medium">{formatDate(record.date)}</div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
-                                {record.late_minutes > 0 && (
-                                  <Badge variant="destructive" className="text-xs">
-                                    +{record.late_minutes}m
-                                  </Badge>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
-                            </TableCell>
-                            <TableCell>
-                              <span className="font-mono text-sm">{hours}</span>
-                            </TableCell>
-                            <TableCell>{getStatusBadge(record.status)}</TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-foreground/50" />
-                                <span className="text-sm">{record.notes || "Office"}</span>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+                  ) : attendances.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        No attendance records found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    attendances.map((record) => {
+                      const hours = calculateHours(record.check_in_time, record.check_out_time);
+                      return (
+                        <TableRow
+                          key={record.id}
+                          className="border-b border-border/40 transition-colors hover:bg-white/40"
+                        >
+                          <TableCell>
+                            <div className="font-medium">{formatDate(record.date)}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
+                              {record.late_minutes > 0 && (
+                                <Badge variant="destructive" className="text-xs">
+                                  +{record.late_minutes}m
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-mono text-sm">{hours}</span>
+                          </TableCell>
+                          <TableCell>{getStatusBadge(record.status)}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-foreground/50" />
+                              <span className="text-sm">{record.notes || "Office"}</span>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         </TabsContent>

@@ -1,14 +1,16 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 
-const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
-      <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
-    </div>
-  ),
-);
+const Table = React.forwardRef<
+  HTMLTableElement,
+  React.HTMLAttributes<HTMLTableElement> & { containerLabel?: string }
+>(({ className, containerLabel, ...props }, ref) => (
+  <ScrollRegion label={containerLabel ?? "Scrollable table"}>
+    <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
+  </ScrollRegion>
+));
 Table.displayName = "Table";
 
 const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(

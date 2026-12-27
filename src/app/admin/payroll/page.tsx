@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { motion } from "framer-motion";
 import { 
@@ -94,7 +94,10 @@ import {
 } from '@/store/slices/payrollSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, PayrollRunResult, CalculatePayrollDto } from '@/types/payroll.types';
+import PrintPayslipButton from '@/components/payroll/PrintPayslipButton';
+import RunExportMenuItems from '@/components/payroll/RunExportMenuItems';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
+import { SELF_RELEASE_NOTE, canReleaseRun, isSelfRelease, releaseBlockedLabel } from '@/lib/payroll-approval';
 import {
   PayrollRunsFilters,
   PayrollRunsListMessage,
@@ -102,14 +105,18 @@ import {
   hasRunsListMessage,
   usePayrollRunsList,
 } from '@/components/payroll/PayrollRunsListControls';
-import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, payrollPeriod, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { IncompleteRunBadge, RunFailuresDialog } from '@/components/payroll/RunFailures';
 import { toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
 
+// Rows of a payroll run follow the run: release processes them and the run's Mark as Paid pays them
+const RUN_ROW_STATUS_HINT = 'Part of a payroll run: use Release and Mark as Paid on the Payroll Runs tab';
+
 export default function AdminPayroll() {
   const { user } = useAuth();
+  const payslipRef = useRef<HTMLDivElement>(null);
   const { theme, themeClasses, cssVariables } = useTheme();
   const dispatch = useAppDispatch();
   const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
@@ -1061,13 +1068,12 @@ export default function AdminPayroll() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
-            <Table>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <Table containerLabel="Payroll records table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Employee</TableHead>
@@ -1155,13 +1161,19 @@ export default function AdminPayroll() {
                               View Details
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            {payroll.status === 'pending' && (
+                            {payroll.payroll_run_id != null && payroll.status !== 'paid' && (
+                              <DropdownMenuItem disabled>
+                                <Clock className="w-4 h-4 mr-2" />
+                                {RUN_ROW_STATUS_HINT}
+                              </DropdownMenuItem>
+                            )}
+                            {payroll.payroll_run_id == null && payroll.status === 'pending' && (
                               <DropdownMenuItem onClick={() => handleMarkProcessed(payroll)}>
                                 <Clock className="w-4 h-4 mr-2" />
                                 Mark as Processed
                               </DropdownMenuItem>
                             )}
-                            {payroll.status === 'processed' && (
+                            {payroll.payroll_run_id == null && payroll.status === 'processed' && (
                               <DropdownMenuItem onClick={() => handleMarkPaid(payroll)}>
                                 <CheckCircle2 className="w-4 h-4 mr-2" />
                                 Mark as Paid
@@ -1192,8 +1204,7 @@ export default function AdminPayroll() {
                 )}
               </TableBody>
             </Table>
-            )}
-          </div>
+          )}
         </CardContent>
       </Card>
 
@@ -1279,8 +1290,12 @@ export default function AdminPayroll() {
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'in_review' && (
-                                  <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={async () => { if (await confirm(runConfirmation('release', `${month} ${run.year}`))) runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.'); }}>
-                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
+                                  <DropdownMenuItem
+                                    disabled={!canReleaseRun(run, user) || isRunIncomplete(run)}
+                                    onClick={async () => { if (await confirm(runConfirmation('release', `${month} ${run.year}`, isSelfRelease(run, user) ? SELF_RELEASE_NOTE : undefined))) runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.'); }}
+                                  >
+                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                                    {!canReleaseRun(run, user) ? releaseBlockedLabel : isSelfRelease(run, user) ? 'Release (self-approved)' : 'Release'}
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (
@@ -1293,6 +1308,7 @@ export default function AdminPayroll() {
                                     <Undo2 className="mr-2 h-4 w-4" /> {revertLabel(run.status)}
                                   </DropdownMenuItem>
                                 )}
+                                <RunExportMenuItems run={run} />
                                 {canCancelRun(run) && (
                                   <>
                                     <DropdownMenuSeparator />
@@ -1411,6 +1427,10 @@ export default function AdminPayroll() {
                   </div>
                 )}
 
+                {selectedPayroll.payroll_run_id != null && selectedPayroll.status !== 'paid' && (
+                  <p className="pt-4 border-t text-sm text-muted-foreground">{RUN_ROW_STATUS_HINT}</p>
+                )}
+
                 {selectedPayroll.notes && (
                   <div className="pt-4 border-t">
                     <label className="text-sm font-medium text-muted-foreground">Notes</label>
@@ -1427,7 +1447,7 @@ export default function AdminPayroll() {
                     <Download className="w-4 h-4 mr-2" />
                     Download PDF
                   </Button>
-                  {selectedPayroll.status === 'processed' && (
+                  {selectedPayroll.payroll_run_id == null && selectedPayroll.status === 'processed' && (
                     <Button
                       className={`flex-1 ${theme.primary}`}
                       onClick={async () => {
@@ -1590,7 +1610,7 @@ export default function AdminPayroll() {
               <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payroll Breakdown</p>
                 <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
-                  {(calcResult.lines ?? []).map((line: any, i: number) => (
+                  {(calcResult.lines ?? []).filter((line: any) => line.type !== 'employer_contribution').map((line: any, i: number) => (
                     <div key={i} className="flex justify-between items-center text-sm">
                       <span className={line.type === 'earning' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
                         {line.type === 'earning' ? '+' : '−'} {line.name}
@@ -1613,6 +1633,17 @@ export default function AdminPayroll() {
                     <span className="text-primary tabular-nums">{formatCurrency(calcResult.net_salary)}</span>
                   </div>
                 </div>
+                {(calcResult.lines ?? []).some((line: any) => line.type === 'employer_contribution') && (
+                  <div className="pt-2 border-t space-y-1 text-sm text-muted-foreground">
+                    <p className="text-xs">Paid by the company on top of the salary</p>
+                    {(calcResult.lines ?? []).filter((line: any) => line.type === 'employer_contribution').map((line: any, i: number) => (
+                      <div key={i} className="flex justify-between">
+                        <span>{line.name}</span>
+                        <span className="tabular-nums">{formatCurrency(line.amount)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1757,7 +1788,7 @@ export default function AdminPayroll() {
             </div>
           ) : payslipRecord ? (
             <>
-              <div id="payslip-print-area">
+              <div ref={payslipRef}>
                 <PakistanPayslip
                   data={mapToPayslipViewModel(
                     payslipRecord,
@@ -1776,10 +1807,13 @@ export default function AdminPayroll() {
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <Button variant="outline" onClick={() => setShowPayslipModal(false)}>Close</Button>
-                <Button onClick={() => window.print()}>
-                  <Printer className="w-4 h-4 mr-2" />
-                  Print / Download PDF
-                </Button>
+                <PrintPayslipButton
+                  target={payslipRef}
+                  payslip={{
+                    employeeName: payslipSourcePayroll?.employeeName ?? 'Employee',
+                    period: payrollPeriod(payslipRecord).label,
+                  }}
+                />
               </div>
             </>
           ) : (
