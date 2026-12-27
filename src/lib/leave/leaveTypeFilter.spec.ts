@@ -10,9 +10,12 @@ describe("approvalRequiredLeaveTypes", () => {
     expect(approvalRequiredLeaveTypes(types)).toEqual([types[0]]);
   });
 
-  it("keeps types where the flag is missing", () => {
-    const types = [{ id: 3, name: "C" }];
-    expect(approvalRequiredLeaveTypes(types)).toEqual(types);
+  it("drops types where the flag is missing or null", () => {
+    const types = [
+      { id: 3, name: "C" },
+      { id: 4, name: "D", requires_approval: null },
+    ];
+    expect(approvalRequiredLeaveTypes(types)).toEqual([]);
   });
 
   it("handles an empty list", () => {

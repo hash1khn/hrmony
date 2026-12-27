@@ -1,6 +1,6 @@
 import { personName } from "@/lib/approvals";
 
-export const MAX_REPORT_PAGES = 20;
+const MAX_REPORT_PAGES = 20;
 export const REPORT_PAGE_LIMIT = 100;
 
 export interface DirectReportRow {

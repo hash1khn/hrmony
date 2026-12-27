@@ -166,14 +166,19 @@ export default function HRManagerLeaveRequests() {
   } | null>(null);
   const [editLeaveSaving, setEditLeaveSaving] = useState(false);
 
+  const loadRoster = React.useCallback(
+    () => dispatch(fetchEmployees({ page: 1, pageSize: 500, filters: {} })),
+    [dispatch],
+  );
+
   React.useEffect(() => {
     dispatch(fetchLeaveTypes());
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
-    dispatch(fetchEmployees({ page: 1, pageSize: 500, filters: {} }));
+    loadRoster();
     if (role === "admin") {
       dispatch(fetchHRManagers({ page: 1, pageSize: 200, filters: {} }));
     }
-  }, [dispatch, role]);
+  }, [dispatch, role, loadRoster]);
 
   React.useEffect(() => {
     dispatch(fetchLeaveReport({ year: new Date().getFullYear(), limit: REPORT_PAGE_SIZE }));
@@ -529,8 +534,8 @@ export default function HRManagerLeaveRequests() {
         employees={balanceFilterOptions}
         employeesLoading={employeesLoading}
         employeesError={employeesError}
-        employeesTruncated={employeesTotalCount > rosterEmployees.length}
-        onRetry={() => void dispatch(fetchEmployees({ page: 1, pageSize: 500, filters: {} }))}
+        employeesTruncated={employeesTotalCount > rosterEmployees.length && !employeesLoading}
+        onRetry={() => void loadRoster()}
         onSubmitted={refetch}
       />
 

@@ -181,7 +181,11 @@ export function ApplyLeaveOnBehalfDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">
-                    {leaveTypes.length === 0 ? "No leave types available" : "Select…"}
+                    {leaveTypes.length === 0
+                      ? leaveTypesLoading
+                        ? "Loading…"
+                        : "No leave types available"
+                      : "Select…"}
                   </SelectItem>
                   {leaveTypes.map((lt) => (
                     <SelectItem key={lt.id} value={String(lt.id)}>
@@ -193,9 +197,14 @@ export function ApplyLeaveOnBehalfDialog({
               {leaveTypesLoading ? (
                 <p className="text-sm text-muted-foreground">Loading leave types…</p>
               ) : leaveTypesError && allLeaveTypes.length === 0 ? (
-                <p className="text-sm text-destructive" role="alert">
-                  Could not load leave types.
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm text-destructive" role="alert">
+                    Could not load leave types.
+                  </p>
+                  <Button type="button" variant="outline" size="sm" onClick={() => void dispatch(fetchLeaveTypes())}>
+                    Retry
+                  </Button>
+                </div>
               ) : null}
             </div>
             <LeaveDurationSelect
