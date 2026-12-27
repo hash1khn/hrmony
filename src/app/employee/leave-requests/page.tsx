@@ -53,7 +53,7 @@ import { TeamLeaveApprovalsPanel } from '@/components/leave/TeamLeaveApprovalsPa
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import KPICard from '@/components/KPICard';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
-import { halfDayEndDate, halfDayLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
+import { halfDayEndDate, halfDayLabel, myLeaveDurationLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { downloadMyLeaveRequestsCsv, type MyLeaveRequestCsvRow } from '@/lib/leaveCsvExport';
 import { apiClient } from '@/lib/api';
 
@@ -444,7 +444,7 @@ export default function EmployeeLeaveRequests() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <CalendarDays className="w-4 h-4 text-foreground/50" />
-                          <span className="font-medium">{halfDayLabel(request.half_day_session) ?? `${request.days_taken ?? '-'} days`}</span>
+                          <span className="font-medium">{myLeaveDurationLabel(request)}</span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -533,8 +533,7 @@ export default function EmployeeLeaveRequests() {
                         </p>
                         {b.fromPolicy ? (
                           <p className="text-xs text-muted-foreground mt-2">
-                            No balance record for {balanceYear} yet: your entitlement for this leave type. HR can
-                            record your official balance.
+                            Based on your {balanceYear} entitlement. HR has not recorded a balance yet.
                           </p>
                         ) : null}
                       </CardContent>
@@ -641,7 +640,7 @@ export default function EmployeeLeaveRequests() {
             {newRequest.startDate && newRequest.endDate && (
               <div className="rounded-xl border border-[hsl(var(--theme-primary))]/25 bg-[hsl(var(--theme-primary))]/10 p-3 backdrop-blur-sm">
                 <div className={`text-sm font-medium ${themeClasses.primaryText}`}>
-                  {newRequest.halfDaySession ? `Duration: ${halfDayLabel(newRequest.halfDaySession)}` : `Total Days: ${calculateDays()} day${calculateDays() !== 1 ? 's' : ''}`}
+                  {newRequest.halfDaySession ? `Duration: ${halfDayLabel(newRequest.halfDaySession)}` : `Calendar days: ${calculateDays()}`}
                 </div>
               </div>
             )}
@@ -667,8 +666,8 @@ export default function EmployeeLeaveRequests() {
               onClick={() => submitLock.run(handleSubmitNewRequest)}
               disabled={submitLock.pending}
             >
-              <Send className="w-4 h-4 mr-2" />
-              {submitLock.pending ? 'Submitting...' : 'Submit Request'}
+              {submitLock.pending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
+              {submitLock.pending ? 'Submitting…' : 'Submit Request'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   Plus,
@@ -511,11 +511,17 @@ export default function PayrollSettingsPage() {
     }
   };
 
+  const employeeNames = useMemo(() => new Map(employees.map((e) => [e.id, e.name])), [employees]);
+  const loanEmployeeName = (loan: EmployeeLoan) =>
+    loan.employeeName || employeeNames.get(loan.employee_id) || `Employee #${loan.employee_id}`;
   const filteredLoans = loanStatusFilter === "all" ? loans : loans.filter((l) => l.status === loanStatusFilter);
   const currentSettings: OrgPayrollSettings = settings ?? {
     default_working_days: 26, hours_per_day: 8, overtime_multiplier: 1.5,
     late_deduction_type: "per_occurrence", late_deduction_amount: 0, late_threshold_count: 3,
   };
+  // Older rows can hold a type the payroll calculation does not know, such as "fixed"
+  const storedLateType: string = currentSettings.late_deduction_type;
+  const unsupportedLateType = ["per_occurrence", "threshold"].includes(storedLateType) ? null : storedLateType;
 
   return (
     <div className="max-w-5xl mx-auto space-y-10">
@@ -588,8 +594,18 @@ export default function PayrollSettingsPage() {
                       <SelectContent>
                         <SelectItem value="per_occurrence">Per Occurrence</SelectItem>
                         <SelectItem value="threshold">Threshold-based</SelectItem>
+                        {unsupportedLateType && (
+                          <SelectItem value={unsupportedLateType} disabled className="capitalize">
+                            {unsupportedLateType.replace(/_/g, " ")} (not supported)
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
+                    {unsupportedLateType && (
+                      <p className="text-xs text-amber-700">
+                        Payroll applies no late deduction for this type. Choose one of the others.
+                      </p>
+                    )}
                   </div>
                   {currentSettings.late_deduction_type === "per_occurrence" && (
                     <div className="space-y-2">
@@ -798,7 +814,7 @@ export default function PayrollSettingsPage() {
                   {filteredLoans.map((loan) => (
                     <TableRow key={loan.id}>
                       <TableCell className="font-medium">
-                        {loan.employeeName ?? `Employee #${loan.employee_id}`}
+                        {loanEmployeeName(loan)}
                       </TableCell>
                       <TableCell className="capitalize">{loan.loan_type}</TableCell>
                       <TableCell className="text-right">{fmtPKR(Number(loan.total_amount))}</TableCell>
@@ -811,7 +827,7 @@ export default function PayrollSettingsPage() {
                           <Button
                             variant="ghost" size="icon"
                             className="h-8 w-8 text-destructive hover:text-destructive"
-                            aria-label={`Cancel ${loan.loan_type} loan for ${loan.employeeName ?? `employee #${loan.employee_id}`}`}
+                            aria-label={`Cancel ${loan.loan_type} loan for ${loanEmployeeName(loan)}`}
                             onClick={() => handleCancelLoan(loan.id)}
                             disabled={cancellingLoanId === loan.id}
                             title="Cancel loan"

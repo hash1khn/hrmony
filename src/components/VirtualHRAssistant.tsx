@@ -16,15 +16,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getRoleTheme } from "@/lib/theme";
 import { UserRole } from "@/types/auth.types";
 import { apiClient } from "@/lib/api";
+import { toChatHistory, type ChatMessage } from "@/lib/chatHistory";
 import { ChatReplyText } from "@/components/chat/ChatReplyText";
 
 interface VirtualHRAssistantProps {
   className?: string;
-}
-
-interface ChatMessage {
-  role: "user" | "bot";
-  text: string;
 }
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -34,21 +30,23 @@ const ROLE_LABEL: Record<UserRole, string> = {
   [UserRole.EMPLOYEE]: "Employee Assistant",
 };
 
+// Only questions the assistant's data can answer: org-wide counts and job postings for admin and
+// HR, page directions for super admin. It has no attendance list, audit or system health data.
 const STARTER_QUESTIONS: Record<UserRole, string[]> = {
   [UserRole.SUPER_ADMIN]: [
-    "How many organizations are registered?",
-    "Show me recent audit events",
-    "What is the system health status?",
+    "Where do I manage organizations?",
+    "Where do I manage plans?",
+    "Where do I manage holidays?",
   ],
   [UserRole.ADMIN]: [
     "How many pending leave requests are there?",
-    "Show me today's attendance summary",
-    "Who is on leave today?",
+    "How many employees do we have?",
+    "How many open tickets do we have?",
   ],
   [UserRole.HR_MANAGER]: [
-    "Show me pending leave approvals",
+    "How many pending leave requests are there?",
     "How many open tickets do we have?",
-    "Who has not checked in today?",
+    "Which job postings are open?",
   ],
   [UserRole.EMPLOYEE]: [
     "How many leave days do I have left?",
@@ -104,7 +102,11 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
       setMessages([
         {
           role: "bot",
-          text: `Hi! I'm your ${assistantName}. I have access to your live HR data — ask me about your leave balance, attendance, tickets, shifts, or anything HR related.`,
+          local: true,
+          text:
+            role === UserRole.SUPER_ADMIN
+              ? `Hi! I'm your ${assistantName}. I can point you to the right page for organizations, plans and holidays.`
+              : `Hi! I'm your ${assistantName}. I have access to your live HR data. Ask me about your leave balance, attendance, tickets, shifts, or anything HR related.`,
         },
       ]);
     }
@@ -119,11 +121,16 @@ const VirtualHRAssistant: React.FC<VirtualHRAssistantProps> = ({ className }) =>
     try {
       const res = await apiClient.post<{ reply: string }>("/chatbot/message", {
         message: trimmed,
+        history: toChatHistory(messages),
       });
       const reply = (res as any)?.data?.reply ?? "Sorry, I could not get a response.";
       setMessages((prev) => [...prev, { role: "bot", text: reply }]);
     } catch {
-      setMessages((prev) => [...prev, { role: "bot", text: CHAT_ERROR_TEXT }]);
+      // Keep the unanswered question out of the history sent with the next message
+      setMessages((prev) => [
+        ...prev.map((m, i) => (i === prev.length - 1 ? { ...m, local: true } : m)),
+        { role: "bot", text: CHAT_ERROR_TEXT, local: true },
+      ]);
     } finally {
       setIsLoading(false);
     }

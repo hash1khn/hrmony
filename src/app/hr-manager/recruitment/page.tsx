@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/data-states";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -514,7 +515,7 @@ export default function HRManagerRecruitment() {
           <TabsTrigger value="jobs">
             <Briefcase className="w-4 h-4 mr-2" /> Job Postings
           </TabsTrigger>
-          <TabsTrigger value="candidates" disabled={!selectedJob}>
+          <TabsTrigger value="candidates">
             <Users className="w-4 h-4 mr-2" />
             {selectedJob ? `Candidates — ${selectedJob.title}` : "Candidates"}
           </TabsTrigger>
@@ -615,7 +616,7 @@ export default function HRManagerRecruitment() {
                               </p>
                             )}
                           </TableCell>
-                          <TableCell>{job.departments?.name ?? "—"}</TableCell>
+                          <TableCell>{job.departments?.name || "No department"}</TableCell>
                           <TableCell>{getJobStatusBadge(job.status)}</TableCell>
                           <TableCell>
                             {job._count?.job_applications ?? 0}
@@ -730,6 +731,17 @@ export default function HRManagerRecruitment() {
             </div>
           )}
 
+          {!selectedJob ? (
+            <Card>
+              <CardContent>
+                <EmptyState
+                  icon={Users}
+                  title="Choose a job to see its candidates"
+                  description="Open Job Postings and use the eye button on a job."
+                />
+              </CardContent>
+            </Card>
+          ) : (
           <Card>
             <CardContent className="p-0">
               <Table>
@@ -902,8 +914,9 @@ export default function HRManagerRecruitment() {
               </Table>
             </CardContent>
           </Card>
+          )}
 
-          {candidatePagination.totalPages > 1 && (
+          {selectedJob && candidatePagination.totalPages > 1 && (
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
                 Page {candidatePagination.page} of{" "}

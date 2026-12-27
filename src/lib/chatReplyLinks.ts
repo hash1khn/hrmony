@@ -40,6 +40,7 @@ export const CHAT_LINKABLE_PATHS: ReadonlySet<string> = new Set([
   "/hr-manager/employees",
   "/hr-manager/leave-requests",
   "/hr-manager/payroll",
+  "/hr-manager/profile",
   "/hr-manager/recruitment",
   "/hr-manager/reports",
   "/hr-manager/settings",

@@ -1,4 +1,4 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { combineReducers, configureStore, createAction, type UnknownAction } from '@reduxjs/toolkit';
 import employeesReducer from './slices/employeesSlice';
 import hrManagersReducer from './slices/hrManagersSlice';
 import shiftsReducer from './slices/shiftsSlice';
@@ -13,22 +13,30 @@ import dashboardReducer from './slices/dashboardSlice';
 import notificationsReducer from './slices/notificationsSlice';
 import reportsReducer from './slices/reportsSlice';
 
+const appReducer = combineReducers({
+  employees: employeesReducer,
+  hrManagers: hrManagersReducer,
+  shifts: shiftsReducer,
+  tickets: ticketsReducer,
+  attendance: attendanceReducer,
+  leave: leaveReducer,
+  organization: organizationReducer,
+  payroll: payrollReducer,
+  jobs: jobsReducer,
+  announcements: announcementsReducer,
+  dashboard: dashboardReducer,
+  notifications: notificationsReducer,
+  reports: reportsReducer,
+});
+
+/** Empties every slice, so the next user on this tab never sees the previous user's data. */
+export const resetSession = createAction('session/reset');
+
+export const rootReducer = (state: ReturnType<typeof appReducer> | undefined, action: UnknownAction) =>
+  appReducer(resetSession.match(action) ? undefined : state, action);
+
 export const store = configureStore({
-  reducer: {
-    employees: employeesReducer,
-    hrManagers: hrManagersReducer,
-    shifts: shiftsReducer,
-    tickets: ticketsReducer,
-    attendance: attendanceReducer,
-    leave: leaveReducer,
-    organization: organizationReducer,
-    payroll: payrollReducer,
-    jobs: jobsReducer,
-    announcements: announcementsReducer,
-    dashboard: dashboardReducer,
-    notifications: notificationsReducer,
-    reports: reportsReducer,
-  },
+  reducer: rootReducer,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: {

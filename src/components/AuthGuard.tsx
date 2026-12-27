@@ -1,14 +1,23 @@
 "use client";
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import { getDashboardRoute } from '@/lib/dashboard-route';
 import { UserRole } from '@/types/auth.types';
 
 interface AuthGuardProps {
   children: React.ReactNode;
   requiredRole?: UserRole | UserRole[];
   redirectTo?: string;
+}
+
+/** Super admins can open every dashboard; everyone else needs one of the listed roles. */
+function hasRequiredRole(role: UserRole, requiredRole?: UserRole | UserRole[]) {
+  if (!requiredRole || role === UserRole.SUPER_ADMIN) return true;
+  return Array.isArray(requiredRole) ? requiredRole.includes(role) : requiredRole === role;
 }
 
 export default function AuthGuard({ 
@@ -19,76 +28,41 @@ export default function AuthGuard({
   const { isAuthenticated, user, isLoading } = useAuth();
   const router = useRouter();
 
+  const deniedHome =
+    !isLoading && isAuthenticated && user && !hasRequiredRole(user.role, requiredRole)
+      ? getDashboardRoute(user.role)
+      : null;
+
   useEffect(() => {
-    if (!isLoading) {
-      // Redirect to login if not authenticated
-      if (!isAuthenticated) {
-        router.push(redirectTo);
-        return;
-      }
-
-      // Check role-based access if required role is specified
-      if (requiredRole && user) {
-        // Super admin can access any dashboard
-        if (user.role === UserRole.SUPER_ADMIN) {
-          return; // Allow access
-        }
-        
-        // Check if user role matches required role(s)
-        const allowedRoles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
-        const hasAccess = allowedRoles.includes(user.role);
-        
-        if (!hasAccess) {
-          // Redirect to appropriate dashboard based on user role
-          const getDashboardRoute = (role: UserRole): string => {
-            switch (role) {
-              case UserRole.SUPER_ADMIN:
-                return '/superadmin';
-              case UserRole.ADMIN:
-                return '/admin';
-              case UserRole.HR_MANAGER:
-                return '/hr-manager';
-              case UserRole.EMPLOYEE:
-                return '/employee';
-              default:
-                return '/employee';
-            }
-          };
-          
-          router.push(getDashboardRoute(user.role));
-          return;
-        }
-      }
+    if (isLoading) return;
+    if (!isAuthenticated) {
+      router.push(redirectTo);
+    } else if (deniedHome) {
+      // replace, so Back does not return to the page that was refused
+      router.replace(deniedHome);
     }
-  }, [isAuthenticated, user, isLoading, requiredRole, redirectTo, router]);
+  }, [isAuthenticated, isLoading, deniedHome, redirectTo, router]);
 
-  // Show loading state while checking authentication
-  if (isLoading) {
+  // Stays on screen until the redirect lands, so a slow navigation is never a blank page
+  if (deniedHome) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
-      </div>
+      <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <h1 className="text-2xl font-semibold">You do not have access to this page</h1>
+        <p className="text-muted-foreground">Taking you to your dashboard.</p>
+        <Button asChild>
+          <Link href={deniedHome} replace>Go to my dashboard</Link>
+        </Button>
+      </main>
     );
   }
 
-  // Don't render children if not authenticated or role doesn't match
-  if (!isAuthenticated) {
-    return null;
-  }
-  
-  if (requiredRole && user) {
-    // Super admin can access anything
-    if (user.role === UserRole.SUPER_ADMIN) {
-      return <>{children}</>;
-    }
-    
-    // Check if user role matches required role(s)
-    const allowedRoles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
-    const hasAccess = allowedRoles.includes(user.role);
-    
-    if (!hasAccess) {
-      return null;
-    }
+  if (isLoading || !isAuthenticated) {
+    return (
+      <div role="status" className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+        <span className="sr-only">Loading</span>
+      </div>
+    );
   }
 
   return <>{children}</>;

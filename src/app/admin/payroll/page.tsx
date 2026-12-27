@@ -105,7 +105,7 @@ import {
   hasRunsListMessage,
   usePayrollRunsList,
 } from '@/components/payroll/PayrollRunsListControls';
-import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, payrollPeriod, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
+import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, payrollGross, payrollPeriod, revertLabel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { IncompleteRunBadge, RunFailuresDialog } from '@/components/payroll/RunFailures';
 import { plural, toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
@@ -121,6 +121,7 @@ export default function AdminPayroll() {
   const dispatch = useAppDispatch();
   const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
   const isLoading = useAppSelector((state) => state.payroll.isLoading);
+  const recordsPagination = useAppSelector((state) => state.payroll.pagination);
   const runsList = usePayrollRunsList();
   const { runs: payrollRuns, loading: runsLoading } = runsList;
 
@@ -132,9 +133,10 @@ export default function AdminPayroll() {
   }, [dispatch]);
 
   useEffect(() => {
-    refreshPayroll();
+    dispatch(fetchPayrolls({ page: 1 }));
+    dispatch(fetchPayrollRuns(undefined));
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
-  }, [dispatch, refreshPayroll]);
+  }, [dispatch]);
 
   const [pendingRunId, setPendingRunId] = useState<number | null>(null);
 
@@ -642,7 +644,7 @@ export default function AdminPayroll() {
                   <td>${p.employeeName ?? ''}</td>
                   <td>${p.department ?? ''}</td>
                   <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(p.gross_salary)}</td>
+                  <td>${formatCurrency(payrollGross(p))}</td>
                   <td>${formatCurrency(p.deductions)}</td>
                   <td><strong>${formatCurrency(p.net_salary)}</strong></td>
                   <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
@@ -732,7 +734,7 @@ export default function AdminPayroll() {
                   <td>${p.employeeName ?? ''}</td>
                   <td>${p.department ?? ''}</td>
                   <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(p.gross_salary)}</td>
+                  <td>${formatCurrency(payrollGross(p))}</td>
                   <td>${formatCurrency(p.deductions)}</td>
                   <td><strong>${formatCurrency(p.net_salary)}</strong></td>
                   <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
@@ -819,6 +821,11 @@ export default function AdminPayroll() {
         {/* ── Tab: Payroll Records ──────────────────────────────────────── */}
         <TabsContent value="records" className="space-y-8">
 
+      {recordsPagination && recordsPagination.pages > 1 && (
+        <p className="text-sm text-muted-foreground">
+          The totals below cover the {payrolls.length} records on page {recordsPagination.page} of {recordsPagination.pages}, not all {recordsPagination.total}.
+        </p>
+      )}
       {/* KPI Cards - Dashboard Style (Big Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
         {/* Total Payroll Card */}
@@ -1034,7 +1041,9 @@ export default function AdminPayroll() {
             <div>
               <CardTitle>Payroll Records</CardTitle>
               <CardDescription>
-                {plural(filteredPayroll.length, 'payroll record')} found
+                {recordsPagination && recordsPagination.pages > 1
+                  ? `${plural(filteredPayroll.length, 'payroll record')} on this page, ${recordsPagination.total} in total. Search and filters apply to this page.`
+                  : `${plural(filteredPayroll.length, 'payroll record')} found`}
               </CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={refreshPayroll}>
@@ -1104,7 +1113,7 @@ export default function AdminPayroll() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatCurrency(payroll.gross_salary)}
+                        {formatCurrency(payrollGross(payroll))}
                       </TableCell>
                       <TableCell className="text-right text-red-600 dark:text-red-400">
                         -{formatCurrency(payroll.deductions)}
@@ -1180,6 +1189,29 @@ export default function AdminPayroll() {
                 )}
               </TableBody>
             </Table>
+          )}
+          {recordsPagination && (recordsPagination.pages > 1 || recordsPagination.page > 1) && (
+            <div className="flex items-center justify-end gap-3 border-t p-4">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isLoading || recordsPagination.page <= 1}
+                onClick={() => dispatch(fetchPayrolls({ page: recordsPagination.page - 1 }))}
+              >
+                Previous
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Page {recordsPagination.page} of {recordsPagination.pages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isLoading || recordsPagination.page >= recordsPagination.pages}
+                onClick={() => dispatch(fetchPayrolls({ page: recordsPagination.page + 1 }))}
+              >
+                Next
+              </Button>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -1382,7 +1414,7 @@ export default function AdminPayroll() {
                 <div className="space-y-3 pt-4 border-t">
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Gross Salary</span>
-                    <span className="font-semibold text-lg">{formatCurrency(selectedPayroll.gross_salary)}</span>
+                    <span className="font-semibold text-lg">{formatCurrency(payrollGross(selectedPayroll))}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Total Deductions</span>
