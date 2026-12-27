@@ -132,6 +132,7 @@ export interface Candidate {
   application_screenings?: ApplicationScreening | null;
   users?: { id: number; first_name: string; last_name: string } | null;
   next_statuses?: APPLICATION_STATUS[];
+  scheduling_warning?: string | null;
 }
 
 export interface ApplicationStatusHistoryEntry {
