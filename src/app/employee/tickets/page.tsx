@@ -15,6 +15,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
@@ -236,16 +237,16 @@ function EmployeeTickets() {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">My Tickets</h1>
-          <p className="text-foreground/70 mt-2">Create and manage your support tickets</p>
-        </div>
-        <Button className="w-full sm:w-auto" onClick={() => setShowCreateModal(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          Create New Ticket
-        </Button>
-      </div>
+      <PageHeader
+        title="My Tickets"
+        description="Create and manage your support tickets"
+        actions={
+          <Button className="w-full sm:w-auto" onClick={() => setShowCreateModal(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Create New Ticket
+          </Button>
+        }
+      />
 
       {/* KPI cards — same style as employee dashboard */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">

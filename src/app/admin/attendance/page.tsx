@@ -26,6 +26,7 @@ import {
   Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { StatTile } from '@/components/StatTile';
@@ -259,20 +260,16 @@ export default function AdminAttendance() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Attendance Management</h1>
-          <p className="text-foreground/70 mt-2">
-            Monitor and manage employee attendance across the organization
-          </p>
-        </div>
-        <div className="flex gap-3">
+      <PageHeader
+        title="Attendance Management"
+        description="Monitor and manage employee attendance across the organization"
+        actions={
           <Button variant="outline" onClick={exportCsv} disabled={exporting}>
             <Download className="w-4 h-4 mr-2" />
             {exporting ? "Exporting..." : "Export CSV"}
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <Alert>
         <Info className="h-4 w-4" />

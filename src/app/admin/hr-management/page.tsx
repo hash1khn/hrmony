@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 import { ShieldPlus, Plus, Edit, Trash2, Mail, Phone, UserPlus, Upload, Download, Eye, MoreHorizontal, AlertTriangle, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { StatTile } from '@/components/StatTile';
@@ -307,44 +308,34 @@ export default function HRManagement() {
   return (
     <div className="space-y-8">
       {/* Header - Role-based title and description */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">
-            HR Management & Employee Management
-          </h1>
-          <p className="text-foreground/70 mt-2">
-            Manage HR Managers and employees with full administrative control
-          </p>
-        </div>
-        <div className="flex gap-3">
-          {/* Employee Management Buttons */}
-          <Button variant="outline" onClick={() => setShowBulkImport(true)}>
-            <Upload className="w-4 h-4 mr-2" />
-            Bulk Import
-          </Button>
-          
-          {/* Add Employee Button */}
-          <Button onClick={() => {
-            // Switch to employees tab first
-            setActiveTab("employees");
-            // Trigger the add employee modal in EmployeeManagement component
-            // Tiny delay to ensure Tab content is rendered if it wasn't
-            setTimeout(() => {
-              const event = new CustomEvent('openAddEmployeeModal');
-              window.dispatchEvent(event);
-            }, 50);
-          }}>
-            <UserPlus className="w-4 h-4 mr-2" />
-            Add Employee
-          </Button>
-          
-          {/* HR Manager Creation */}
-          <Button onClick={() => setShowCreateForm(true)}>
-            <Plus className="w-4 h-4 mr-2" />
-            Create HR Manager
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="HR Management & Employee Management"
+        description="Manage HR Managers and employees with full administrative control"
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setShowBulkImport(true)}>
+              <Upload className="w-4 h-4 mr-2" />
+              Bulk Import
+            </Button>
+
+            <Button onClick={() => {
+              setActiveTab("employees");
+              setTimeout(() => {
+                const event = new CustomEvent('openAddEmployeeModal');
+                window.dispatchEvent(event);
+              }, 50);
+            }}>
+              <UserPlus className="w-4 h-4 mr-2" />
+              Add Employee
+            </Button>
+
+            <Button onClick={() => setShowCreateForm(true)}>
+              <Plus className="w-4 h-4 mr-2" />
+              Create HR Manager
+            </Button>
+          </>
+        }
+      />
 
       {/* HR manager counts */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">

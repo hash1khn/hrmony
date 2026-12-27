@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle, Check, X, AlertCircle, MoreHorizontal, History } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -222,12 +223,7 @@ export default function OversightApprovals() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Approvals</h1>
-          <p className="text-foreground/70 mt-2">Pending approvals you can act on</p>
-        </div>
-      </div>
+      <PageHeader title="Approvals" description="Pending approvals you can act on" />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start lg:items-stretch">
         <StatTile

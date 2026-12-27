@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { StatTile } from "@/components/StatTile";
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
@@ -321,16 +322,16 @@ export default function HRManagerTickets() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Ticket Management</h1>
-          <p className="text-foreground/70 mt-2">Manage and resolve all organization tickets</p>
-        </div>
-        <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          Create New Ticket
-        </Button>
-      </div>
+      <PageHeader
+        title="Ticket Management"
+        description="Manage and resolve all organization tickets"
+        actions={
+          <Button onClick={() => setShowCreateModal(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Create New Ticket
+          </Button>
+        }
+      />
 
       {/* KPI Cards — same pattern as HR Manager dashboard */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">

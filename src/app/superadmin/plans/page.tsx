@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -171,23 +172,21 @@ export default function SuperAdminPlansPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Plans &amp; pricing</h1>
-          <p className="text-sm text-muted-foreground">
-            Everything here drives the public pricing section and the limits enforced for each organization.
-          </p>
-        </div>
-        <Button
-          onClick={() => {
-            setEditing(null);
-            setModalOpen(true);
-          }}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          New plan
-        </Button>
-      </div>
+      <PageHeader
+        title="Plans &amp; pricing"
+        description="Everything here drives the public pricing section and the limits enforced for each organization."
+        actions={
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setModalOpen(true);
+            }}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            New plan
+          </Button>
+        }
+      />
 
       <Card>
         <CardHeader>

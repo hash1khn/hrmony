@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Clock, Plus, Edit, Trash2, Search, MoreHorizontal, Loader2, Calendar, User, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -373,12 +374,10 @@ export default function ShiftManagement() {
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Shift Management</h1>
-          <p className="text-foreground/70 mt-2">Manage shifts, assignments, and schedule overrides</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Shift Management"
+        description="Manage shifts, assignments, and schedule overrides"
+      />
 
       {shiftsError && (
         <Alert variant="destructive">

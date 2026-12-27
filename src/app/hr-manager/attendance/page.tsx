@@ -21,6 +21,7 @@ import {
   
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -228,14 +229,11 @@ export default function HRManagerAttendance() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border bg-card p-6 shadow-sm sm:p-8">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-foreground">Attendance Management</h1>
-          <p className="mt-2 max-w-2xl text-sm text-foreground/70 sm:text-base">
-            Monitor and manage employee attendance, track hours, and identify patterns
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-3">
+      <PageHeader
+        className="rounded-xl border bg-card p-6 shadow-sm sm:p-8"
+        title="Attendance Management"
+        description="Monitor and manage employee attendance, track hours, and identify patterns"
+        actions={
           <Button
             variant="outline"
             className={cn('rounded-xl bg-card shadow-sm')}
@@ -245,8 +243,8 @@ export default function HRManagerAttendance() {
             <Download className="mr-2 h-4 w-4" />
             {exporting ? "Exporting..." : "Export CSV"}
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Statistics — dashboard-style KPIs */}
       <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">

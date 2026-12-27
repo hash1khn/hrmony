@@ -20,6 +20,7 @@ import {
   Timer,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/data-states";
 import { apiClient } from "@/lib/api";
 import { toErrorMessage } from "@/lib/utils";
@@ -236,24 +237,26 @@ export default function MyTeamPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div
-        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground flex items-center gap-2">
+      <PageHeader
+        title={
+          <>
             <Users className="h-6 w-6 text-primary" />
             My Team
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          </>
+        }
+        description={
+          <>
             Today&apos;s attendance for your direct reports ·{" "}
             {new Date().toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => void fetchTeam()} disabled={loading} className="gap-2 self-start sm:self-auto">
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
-      </div>
+          </>
+        }
+        actions={
+          <Button variant="outline" size="sm" onClick={() => void fetchTeam()} disabled={loading} className="gap-2">
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        }
+      />
 
       {loadError && members.length === 0 ? (
         <Card>

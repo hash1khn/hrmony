@@ -16,6 +16,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -527,12 +528,10 @@ export default function PayrollSettingsPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-10">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Payroll Settings</h1>
-        <p className="text-muted-foreground mt-1">
-          Configure working days, allowances, tax brackets, and loan policies used in payroll calculation.
-        </p>
-      </div>
+      <PageHeader
+        title="Payroll Settings"
+        description="Configure working days, allowances, tax brackets, and loan policies used in payroll calculation."
+      />
 
       {/* ── Section 0: Calculation Settings ─────────────────────────────── */}
       <div>

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Building2, Users, Clock, Plus, Edit, Trash2, Save, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, MoreHorizontal, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -574,12 +575,10 @@ export default function OrganizationSetup() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Organization setup</h1>
-          <p className="text-foreground/70 mt-2">Configure your company profile, departments, and policies</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Organization setup"
+        description="Configure your company profile, departments, and policies"
+      />
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
         <nav

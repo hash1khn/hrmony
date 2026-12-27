@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Edit, Trash2, AlertTriangle, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { StatTile } from '@/components/StatTile';
@@ -404,24 +405,22 @@ export default function EmployeeManagement({
     <div className="space-y-8">
       {/* Header */}
       {showHeader && (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-foreground">Employee Management</h1>
-            <p className="text-foreground/70 mt-2">
-              Manage employees and handle employee-related tasks
-            </p>
-          </div>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={() => setShowBulkImport(true)}>
-              <Upload className="w-4 h-4 mr-2" />
-              Bulk Import
-            </Button>
-            <Button onClick={() => setShowAddEmployee(true)}>
-              <UserPlus className="w-4 h-4 mr-2" />
-              Add Employee
-            </Button>
-          </div>
-        </div>
+        <PageHeader
+          title="Employee Management"
+          description="Manage employees and handle employee-related tasks"
+          actions={
+            <>
+              <Button variant="outline" onClick={() => setShowBulkImport(true)}>
+                <Upload className="w-4 h-4 mr-2" />
+                Bulk Import
+              </Button>
+              <Button onClick={() => setShowAddEmployee(true)}>
+                <UserPlus className="w-4 h-4 mr-2" />
+                Add Employee
+              </Button>
+            </>
+          }
+        />
       )}
 
       {/* Stats Cards */}

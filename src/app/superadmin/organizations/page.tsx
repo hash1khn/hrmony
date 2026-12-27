@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -139,12 +140,10 @@ export default function SuperAdminOrganizationsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Organizations</h1>
-        <p className="text-sm text-muted-foreground">
-          Assign each organization a plan. Organizations without a plan have no limits.
-        </p>
-      </div>
+      <PageHeader
+        title="Organizations"
+        description="Assign each organization a plan. Organizations without a plan have no limits."
+      />
 
       {pendingCount > 0 && (
         <div className="flex items-center justify-between rounded-md border bg-card p-3 text-sm">
