@@ -10,7 +10,6 @@ import {
   
   Edit,
   Eye,
-  RefreshCw,
   
   X,
   Send,
@@ -91,6 +90,8 @@ import TicketQuestionFields from '@/components/tickets/TicketQuestionFields';
 import { useTicketQuestions } from '@/hooks/useTicketQuestions';
 import TicketCommentThread from '@/components/tickets/TicketCommentThread';
 import { PriorityBadge, StatusBadge } from "@/components/StatusBadge";
+import { ErrorState, LoadingState } from "@/components/ui/data-states";
+import { useTicketCounts } from "@/hooks/useTicketCounts";
 
 export default function AdminTickets() {
   const dispatch = useAppDispatch();
@@ -102,6 +103,8 @@ export default function AdminTickets() {
   const assignedTickets = useAppSelector(state => state.tickets.assignedTickets ?? []);
   const selectedTicket = useAppSelector(state => state.tickets.selectedTicket ?? null);
   const isLoading = useAppSelector(state => state.tickets.isLoading);
+  const listError = useAppSelector(state => state.tickets.listError);
+  const counts = useTicketCounts('org');
   const pagination = useAppSelector(state => state.tickets.pagination);
   const assignedPagination = useAppSelector(state => state.tickets.assignedPagination);
   const assignableEmployees = useAppSelector(state => state.employees.employees ?? []);
@@ -319,9 +322,6 @@ export default function AdminTickets() {
     setSearchTerm('');
   };
 
-  const openCount = tickets.filter(t => t.status === TICKET_STATUS.OPEN).length;
-  const inProgressCount = tickets.filter(t => t.status === TICKET_STATUS.IN_PROGRESS).length;
-  const closedCount = tickets.filter(t => t.status === TICKET_STATUS.CLOSED).length;
 
   return (
     <div className="space-y-8">
@@ -339,10 +339,10 @@ export default function AdminTickets() {
 
       {/* Statistics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-        <StatTile label="Total tickets" value={pagination.total} />
-        <StatTile label="Open" value={openCount} hint="On this page" />
-        <StatTile label="In progress" value={inProgressCount} hint="On this page" />
-        <StatTile label="Closed" value={closedCount} hint="On this page" />
+        <StatTile label="Total tickets" value={counts?.total ?? "—"} />
+        <StatTile label="Open" value={counts?.open ?? "—"} />
+        <StatTile label="In progress" value={counts?.inProgress ?? "—"} />
+        <StatTile label="Closed" value={counts?.closed ?? "—"} />
       </div>
 
       {/* Tabs */}
@@ -418,11 +418,10 @@ export default function AdminTickets() {
           {/* Tickets Table */}
           <Card>
             <CardContent className="p-0">
-              {isLoading ? (
-                <div className="p-8 text-center">
-                  <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-foreground/50" />
-                  <p className="text-foreground/70">Loading tickets...</p>
-                </div>
+              {isLoading && tickets.length === 0 ? (
+                <LoadingState label="Loading tickets..." />
+              ) : listError ? (
+                <ErrorState title="Could not load tickets." onRetry={refetchBoth} />
               ) : tickets.length === 0 ? (
                 <div className="p-8 text-center">
                   <Ticket className="w-12 h-12 mx-auto mb-4 text-foreground/30" />
@@ -445,11 +444,11 @@ export default function AdminTickets() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Title</TableHead>
-                      <TableHead>Category</TableHead>
+                      <TableHead className="hidden md:table-cell">Category</TableHead>
                       <TableHead>Priority</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Assigned To</TableHead>
-                      <TableHead>Created</TableHead>
+                      <TableHead className="hidden md:table-cell">Assigned To</TableHead>
+                      <TableHead className="hidden md:table-cell">Created</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -457,16 +456,16 @@ export default function AdminTickets() {
                     {tickets.map((ticket) => (
                       <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
-                        <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
+                        <TableCell className="hidden md:table-cell"><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                         <TableCell><PriorityBadge priority={ticket.priority} /></TableCell>
                         <TableCell><StatusBadge status={ticket.status} /></TableCell>
-                        <TableCell>
+                        <TableCell className="hidden md:table-cell">
                           {ticket.assigned_user
                             ? <span className="text-sm">{ticket.assigned_user.name}</span>
                             : <span className="text-sm text-muted-foreground">Unassigned</span>
                           }
                         </TableCell>
-                        <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
+                        <TableCell className="hidden text-sm text-foreground/70 md:table-cell">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
                             <Button aria-label={`View ${ticket.title}`} title="View" variant="ghost" size="sm" onClick={() => handleViewTicket(ticket)}>
@@ -494,11 +493,10 @@ export default function AdminTickets() {
         <TabsContent value="assigned" className="space-y-6">
           <Card>
             <CardContent className="p-0">
-              {isLoading ? (
-                <div className="p-8 text-center">
-                  <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-foreground/50" />
-                  <p className="text-foreground/70">Loading assigned tickets...</p>
-                </div>
+              {isLoading && assignedTickets.length === 0 ? (
+                <LoadingState label="Loading assigned tickets..." />
+              ) : listError ? (
+                <ErrorState title="Could not load your assigned tickets." onRetry={refetchBoth} />
               ) : assignedTickets.length === 0 ? (
                 <div className="p-8 text-center">
                   <Ticket className="w-12 h-12 mx-auto mb-4 text-foreground/30" />
@@ -509,10 +507,10 @@ export default function AdminTickets() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Title</TableHead>
-                      <TableHead>Category</TableHead>
+                      <TableHead className="hidden md:table-cell">Category</TableHead>
                       <TableHead>Priority</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Created</TableHead>
+                      <TableHead className="hidden md:table-cell">Created</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -520,10 +518,10 @@ export default function AdminTickets() {
                     {assignedTickets.map((ticket) => (
                       <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
-                        <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
+                        <TableCell className="hidden md:table-cell"><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                         <TableCell><PriorityBadge priority={ticket.priority} /></TableCell>
                         <TableCell><StatusBadge status={ticket.status} /></TableCell>
-                        <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
+                        <TableCell className="hidden text-sm text-foreground/70 md:table-cell">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
                             <Button aria-label={`View ${ticket.title}`} title="View" variant="ghost" size="sm" onClick={() => handleViewTicket(ticket)}>
@@ -633,7 +631,7 @@ export default function AdminTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button disabled={submitLock.pending || isLoading || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
+            <Button disabled={submitLock.pending || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>

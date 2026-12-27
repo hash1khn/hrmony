@@ -669,7 +669,7 @@ export function MyAttendanceSelfService({
 
           <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-0">
-              <Table containerLabel="My attendance records table" className="min-w-[760px]">
+              <Table containerLabel="My attendance records table" className="md:min-w-[760px]">
                 <TableHeader>
                   <TableRow className="border-b border-border/60 bg-primary/5 hover:bg-muted/40">
                     <TableHead className="text-primary font-semibold rounded-tl-lg">
@@ -679,7 +679,7 @@ export function MyAttendanceSelfService({
                     <TableHead className="text-primary font-semibold">Check Out</TableHead>
                     <TableHead className="text-primary font-semibold">Total Hours</TableHead>
                     <TableHead className="text-primary font-semibold">Status</TableHead>
-                    <TableHead className="text-primary font-semibold rounded-tr-lg">
+                    <TableHead className="hidden rounded-tr-lg font-semibold text-primary md:table-cell">
                       Location
                     </TableHead>
                   </TableRow>
@@ -707,6 +707,9 @@ export function MyAttendanceSelfService({
                         >
                           <TableCell>
                             <div className="font-medium">{formatDate(record.date)}</div>
+                            {parseLocation(record.notes) && (
+                              <p className="mt-1 text-sm text-muted-foreground md:hidden">{parseLocation(record.notes)}</p>
+                            )}
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
@@ -725,7 +728,7 @@ export function MyAttendanceSelfService({
                             <span className="font-mono text-sm">{hours}</span>
                           </TableCell>
                           <TableCell><StatusBadge status={record.status} /></TableCell>
-                          <TableCell>
+                          <TableCell className="hidden md:table-cell">
                             <div className="flex items-center gap-1">
                               <MapPin className="w-3 h-3 text-foreground/50" />
                               <span className="text-sm">{parseLocation(record.notes) ?? "—"}</span>

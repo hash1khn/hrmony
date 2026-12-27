@@ -140,7 +140,7 @@ export default function HRManagement() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Card className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
+          <h1 className="mb-4 text-2xl font-semibold text-foreground">Access Denied</h1>
           <p className="text-gray-600">You don&apos;t have permission to access this page.</p>
         </Card>
       </div>

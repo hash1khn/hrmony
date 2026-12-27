@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Ticket,
   Search,
   Plus,
   Edit,
   Eye,
-  RefreshCw,
   
   X,
   Send,
@@ -72,8 +73,23 @@ import { useTicketQuestions } from '@/hooks/useTicketQuestions';
 import TicketCommentThread from '@/components/tickets/TicketCommentThread';
 import { StatTile } from "@/components/StatTile";
 import { PriorityBadge, StatusBadge } from "@/components/StatusBadge";
+import { ErrorState, LoadingState } from "@/components/ui/data-states";
+import { useTicketCounts } from "@/hooks/useTicketCounts";
 
-export default function EmployeeTickets() {
+export default function EmployeeTicketsPage() {
+  // useSearchParams needs a Suspense boundary for static rendering
+  return (
+    <Suspense fallback={<LoadingState label="Loading tickets..." />}>
+      <EmployeeTickets />
+    </Suspense>
+  );
+}
+
+const TICKETS_PATH = '/employee/tickets';
+const ticketHref = (id: number) => `${TICKETS_PATH}?ticket=${id}`;
+
+function EmployeeTickets() {
+  const router = useRouter();
   const dispatch = useAppDispatch();
   const { toast } = useToast();
 
@@ -81,12 +97,13 @@ export default function EmployeeTickets() {
   const tickets = useAppSelector(state => state.tickets.myTickets ?? []);
   const selectedTicket = useAppSelector(state => state.tickets.selectedTicket ?? null);
   const isLoading = useAppSelector(state => state.tickets.isLoading);
+  const listError = useAppSelector(state => state.tickets.listError);
+  const counts = useTicketCounts('mine');
   const pagination = useAppSelector(state => state.tickets.myPagination);
 
   // UI state
   const submitLock = useSubmitLock();
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showDetailModal, setShowDetailModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
 
   const [filters, setFilters] = useState<TicketQueryDto>({ page: 1, limit: 10 });
@@ -145,14 +162,25 @@ export default function EmployeeTickets() {
     dispatch(fetchMyTickets(filters));
   };
 
-  const handleViewTicket = async (id: number) => {
-    const result = await dispatch(fetchTicketById(id));
-    if (fetchTicketById.rejected.match(result)) {
+  // The open ticket lives in the URL, so it can be linked to and Back closes it.
+  const ticketParam = Number(useSearchParams().get('ticket'));
+  const openTicketId = Number.isInteger(ticketParam) && ticketParam > 0 ? ticketParam : null;
+  const showDetailModal = openTicketId !== null && selectedTicket?.id === openTicketId && !showEditModal;
+  const handleViewTicket = (id: number) => router.push(ticketHref(id), { scroll: false });
+  const closeTicket = () => router.replace(TICKETS_PATH, { scroll: false });
+
+  useEffect(() => {
+    if (openTicketId === null) return;
+    let current = true;
+    dispatch(fetchTicketById(openTicketId)).then((result) => {
+      if (!current || !fetchTicketById.rejected.match(result)) return;
       toast({ title: "Error", description: result.error.message || "Failed to load ticket details.", variant: "destructive" });
-      return;
-    }
-    setShowDetailModal(true);
-  };
+      router.replace(TICKETS_PATH, { scroll: false });
+    });
+    return () => {
+      current = false;
+    };
+  }, [dispatch, openTicketId, router, toast]);
 
   const handleOpenEdit = (ticket: TicketType) => {
     if (ticket.status === TICKET_STATUS.CLOSED) {
@@ -201,19 +229,6 @@ export default function EmployeeTickets() {
     setSearchTerm('');
   };
 
-  const openCount = useMemo(
-    () => tickets.filter((t) => t.status === TICKET_STATUS.OPEN).length,
-    [tickets],
-  );
-  const inProgressCount = useMemo(
-    () => tickets.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS).length,
-    [tickets],
-  );
-  const closedCount = useMemo(
-    () => tickets.filter((t) => t.status === TICKET_STATUS.CLOSED).length,
-    [tickets],
-  );
-
   const glassPanel = `bg-card border rounded-2xl shadow-sm`;
   const glassInput =
     'bg-card shadow-sm focus-visible:ring-primary/30';
@@ -236,23 +251,23 @@ export default function EmployeeTickets() {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
         <StatTile
           label="Total Tickets"
-          value={isLoading && pagination.total === 0 ? '—' : pagination.total}
-          hint="Matching your filters"
+          value={counts?.total ?? '—'}
+          hint="All your tickets"
         />
         <StatTile
           label="Open"
-          value={isLoading && tickets.length === 0 ? '—' : openCount}
-          hint="On this page"
+          value={counts?.open ?? '—'}
+          hint="Not started yet"
         />
         <StatTile
           label="In Progress"
-          value={isLoading && tickets.length === 0 ? '—' : inProgressCount}
-          hint="On this page"
+          value={counts?.inProgress ?? '—'}
+          hint="Being worked on"
         />
         <StatTile
           label="Closed"
-          value={isLoading && tickets.length === 0 ? '—' : closedCount}
-          hint="On this page"
+          value={counts?.closed ?? '—'}
+          hint="Resolved"
         />
       </div>
 
@@ -321,11 +336,10 @@ export default function EmployeeTickets() {
       {/* Tickets Table */}
       <Card className={`${glassPanel} overflow-hidden`}>
         <CardContent className="p-0">
-          {isLoading ? (
-            <div className="p-8 text-center">
-              <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-foreground/50" />
-              <p className="text-foreground/70">Loading tickets...</p>
-            </div>
+          {isLoading && tickets.length === 0 ? (
+            <LoadingState label="Loading tickets..." />
+          ) : listError ? (
+            <ErrorState title="Could not load your tickets." onRetry={() => dispatch(fetchMyTickets(filters))} />
           ) : tickets.length === 0 ? (
             <div className="p-8 text-center">
               <Ticket className="w-12 h-12 mx-auto mb-4 text-foreground/30" />
@@ -344,15 +358,15 @@ export default function EmployeeTickets() {
               )}
             </div>
           ) : (
-            <Table containerLabel="My tickets table" className="min-w-[900px]">
+            <Table containerLabel="My tickets table" className="md:min-w-[900px]">
               <TableHeader>
                 <TableRow className="border-b bg-muted/40 hover:bg-muted">
                   <TableHead className="text-primary font-semibold">Title</TableHead>
-                  <TableHead className="text-primary font-semibold">Category</TableHead>
+                  <TableHead className="hidden text-primary font-semibold md:table-cell">Category</TableHead>
                   <TableHead className="text-primary font-semibold">Priority</TableHead>
                   <TableHead className="text-primary font-semibold">Status</TableHead>
-                  <TableHead className="text-primary font-semibold">Created</TableHead>
-                  <TableHead className="text-primary font-semibold">Last Updated</TableHead>
+                  <TableHead className="hidden text-primary font-semibold md:table-cell">Created</TableHead>
+                  <TableHead className="hidden text-primary font-semibold md:table-cell">Last Updated</TableHead>
                   <TableHead className="text-right text-primary font-semibold">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -363,12 +377,21 @@ export default function EmployeeTickets() {
                     className="cursor-pointer border-b bg-card hover:bg-muted data-[state=selected]:bg-white/30 transition-colors"
                     onClick={() => handleViewTicket(ticket.id)}
                   >
-                    <TableCell className="font-medium">{ticket.title}</TableCell>
-                    <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
+                    <TableCell className="font-medium">
+                      <Link
+                        href={ticketHref(ticket.id)}
+                        scroll={false}
+                        className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {ticket.title}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell"><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
                     <TableCell><PriorityBadge priority={ticket.priority} /></TableCell>
                     <TableCell><StatusBadge status={ticket.status} /></TableCell>
-                    <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
-                    <TableCell className="text-sm text-foreground/70">{formatDate(ticket.updated_at)}</TableCell>
+                    <TableCell className="hidden text-sm text-foreground/70 md:table-cell">{formatDate(ticket.created_at)}</TableCell>
+                    <TableCell className="hidden text-sm text-foreground/70 md:table-cell">{formatDate(ticket.updated_at)}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
                         <Button variant="ghost" size="sm" aria-label={`View ticket ${ticket.title}`} onClick={() => handleViewTicket(ticket.id)}>
@@ -473,7 +496,7 @@ export default function EmployeeTickets() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
-            <Button disabled={submitLock.pending || isLoading || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
+            <Button disabled={submitLock.pending || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
               <Send className="w-4 h-4 mr-2" />Create Ticket
             </Button>
           </DialogFooter>
@@ -481,7 +504,7 @@ export default function EmployeeTickets() {
       </Dialog>
 
       {/* Ticket Detail Modal */}
-      <Dialog open={showDetailModal} onOpenChange={setShowDetailModal}>
+      <Dialog open={showDetailModal} onOpenChange={(open) => { if (!open) closeTicket(); }}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           {selectedTicket && (
             <>
@@ -549,11 +572,11 @@ export default function EmployeeTickets() {
                 </div>
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setShowDetailModal(false)}>
+                <Button variant="outline" onClick={closeTicket}>
                   <ArrowLeft className="w-4 h-4 mr-2" />Back to List
                 </Button>
                 {selectedTicket.status !== TICKET_STATUS.CLOSED && (
-                  <Button onClick={() => { setShowDetailModal(false); handleOpenEdit(selectedTicket); }}>
+                  <Button onClick={() => { closeTicket(); handleOpenEdit(selectedTicket); }}>
                     <Edit className="w-4 h-4 mr-2" />Edit Ticket
                   </Button>
                 )}

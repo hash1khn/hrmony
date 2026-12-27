@@ -14,6 +14,7 @@ import { apiClient } from "@/lib/api";
 import { revalidatePlanPages } from "@/lib/revalidate-plans";
 import PlanFormModal from "@/components/superadmin/PlanFormModal";
 import type { CreatePlanDto, Plan } from "@/types/plan.types";
+import { ErrorState } from "@/components/ui/data-states";
 
 const limit = (value: number | null) => (value === null ? "Unlimited" : value.toLocaleString("en-US"));
 
@@ -27,6 +28,7 @@ export default function SuperAdminPlansPage() {
   const confirm = useConfirm();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Plan | null>(null);
@@ -36,7 +38,9 @@ export default function SuperAdminPlansPage() {
     try {
       const response = await apiClient.getPlans({ limit: 100 });
       setPlans(response.data?.items ?? []);
+      setFailed(false);
     } catch (err) {
+      setFailed(true);
       toast({
         title: "Could not load plans",
         description: err instanceof Error ? err.message : "Please try again.",
@@ -72,12 +76,19 @@ export default function SuperAdminPlansPage() {
       });
     });
 
+  /** Only one plan can be "Most popular". Pass null while the new plan has no id yet. */
+  const unfeatureOthers = (keepId: number | null) =>
+    Promise.all(
+      plans.filter((p) => p.is_featured && p.id !== keepId).map((p) => apiClient.updatePlan(p.id, { is_featured: false }))
+    );
+
   const handleSubmit = async (data: CreatePlanDto) => {
     if (editing) {
       await apiClient.updatePlan(editing.id, data);
     } else {
       await apiClient.createPlan(data);
     }
+    if (data.is_featured) await unfeatureOthers(editing?.id ?? null);
     const wasEditing = !!editing;
     setModalOpen(false);
     setEditing(null);
@@ -109,9 +120,7 @@ export default function SuperAdminPlansPage() {
       await guarded(async () => {
         await apiClient.updatePlan(plan.id, { [field]: value });
         if (field === "is_featured" && value) {
-          await Promise.all(
-            plans.filter((p) => p.is_featured && p.id !== plan.id).map((p) => apiClient.updatePlan(p.id, { is_featured: false }))
-          );
+          await unfeatureOthers(plan.id);
         }
       });
       await afterChange("Plan updated");
@@ -191,6 +200,8 @@ export default function SuperAdminPlansPage() {
         <CardContent>
           {loading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Loading plans...</p>
+          ) : failed && plans.length === 0 ? (
+            <ErrorState title="Could not load plans." onRetry={loadPlans} />
           ) : plans.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               No plans yet. Create one, or run <code>npm run seed:plans</code> in the backend.

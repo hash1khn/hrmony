@@ -1,32 +1,42 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Ticket, Clock, CheckCircle, User } from "lucide-react";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { fetchTickets } from "@/store/slices/ticketsSlice";
-import { TICKET_STATUS, CATEGORY_LABELS } from "@/types/ticket.types";
+import { ErrorState } from "@/components/ui/data-states";
+import { apiClient } from "@/lib/api";
+import type { TicketCounts } from "@/hooks/useTicketCounts";
+import { TICKET_STATUS, CATEGORY_LABELS, type Ticket as TicketType } from "@/types/ticket.types";
 import { PriorityBadge } from "@/components/StatusBadge";
 import Link from "next/link";
 
-const TicketManagement = () => {
-  const dispatch = useAppDispatch();
-  const { tickets, pagination, isLoading } = useAppSelector((s) => s.tickets);
+const SHOWN = 3;
 
-  useEffect(() => {
-    dispatch(fetchTickets({ limit: 50 }));
-  }, [dispatch]);
+/** The newest open tickets, then those in progress. Kept out of the store, which holds the tickets page's list. */
+async function fetchActiveTickets(): Promise<TicketType[]> {
+  const load = async (status: TICKET_STATUS) =>
+    (await apiClient.searchTickets({ status, page: 1, limit: SHOWN })).data?.items ?? [];
+  const [open, inProgress] = await Promise.all([load(TICKET_STATUS.OPEN), load(TICKET_STATUS.IN_PROGRESS)]);
+  return [...open, ...inProgress].slice(0, SHOWN);
+}
 
-  // Derive stats from real data
-  const openTickets = tickets.filter((t) => t.status === TICKET_STATUS.OPEN);
-  const inProgressTickets = tickets.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS);
-  const resolvedTickets = tickets.filter((t) => t.status === TICKET_STATUS.CLOSED);
-  const totalTickets = pagination.total;
+const TicketManagement = ({ counts }: { counts: TicketCounts | null }) => {
+  const [activeTickets, setActiveTickets] = useState<TicketType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  // Active tickets = open + in-progress, show up to 3
-  const activeTickets = [...openTickets, ...inProgressTickets].slice(0, 3);
+  const load = useCallback(() => {
+    setIsLoading(true);
+    setFailed(false);
+    fetchActiveTickets()
+      .then(setActiveTickets)
+      .catch(() => setFailed(true))
+      .finally(() => setIsLoading(false));
+  }, []);
+
+  useEffect(load, [load]);
 
   const getCategoryBadge = (category: string) => {
     const label = CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS] ?? category;
@@ -45,7 +55,7 @@ const TicketManagement = () => {
             <div>
               <p className="text-xs text-gray-600">Total</p>
               <p className="text-lg font-bold text-gray-900">
-                {isLoading ? "—" : totalTickets}
+                {counts?.total ?? "—"}
               </p>
             </div>
           </div>
@@ -56,10 +66,9 @@ const TicketManagement = () => {
               <CheckCircle className="w-4 h-4 text-primary" />
             </div>
             <div>
-              {/* Label qualified because count is derived from the loaded batch (limit: 50), not a server aggregate */}
-              <p className="text-xs text-gray-600">Resolved (shown)</p>
+              <p className="text-xs text-gray-600">Resolved</p>
               <p className="text-lg font-bold text-gray-900">
-                {isLoading ? "—" : resolvedTickets.length}
+                {counts?.closed ?? "—"}
               </p>
             </div>
           </div>
@@ -77,6 +86,8 @@ const TicketManagement = () => {
         <CardContent className="pt-0">
           {isLoading ? (
             <div className="py-8 text-center text-muted-foreground">Loading…</div>
+          ) : failed ? (
+            <ErrorState title="Could not load tickets." onRetry={load} />
           ) : activeTickets.length === 0 ? (
             <div className="py-8 text-center text-muted-foreground text-sm">No active tickets</div>
           ) : (

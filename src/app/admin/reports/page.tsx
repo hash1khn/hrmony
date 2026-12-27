@@ -30,11 +30,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchTickets } from "@/store/slices/ticketsSlice";
+import { useTicketCounts } from "@/hooks/useTicketCounts";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { fetchReport } from "@/store/slices/reportsSlice";
 import { apiClient } from "@/lib/api";
 import { plural } from "@/lib/utils";
-import { CATEGORY_LABELS, TICKET_CATEGORY, TICKET_STATUS } from "@/types/ticket.types";
+import { CATEGORY_LABELS, TICKET_CATEGORY } from "@/types/ticket.types";
 import type { ReportSummaries, ReportType } from "@/types/report.types";
 import { StatTile } from "@/components/StatTile";
 import PayrollDepartmentCharts from "@/components/payroll/PayrollDepartmentCharts";
@@ -102,9 +103,7 @@ export default function Reports() {
     }
   };
 
-  // Ticket stats (left as-is per issue)
-  const resolvedTickets = tickets.filter((t) => t.status === TICKET_STATUS.CLOSED).length;
-  const pendingTickets = tickets.filter((t) => t.status === TICKET_STATUS.OPEN).length;
+  const ticketCounts = useTicketCounts("org");
 
   const empSummary = employeesReport.data?.summary as ReportSummaries["employees"] | undefined;
   const attSummary = attendanceReport.data?.summary as ReportSummaries["attendance"] | undefined;
@@ -236,8 +235,8 @@ export default function Reports() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
         <StatTile label="Total Employees" value={totalEmployees} hint="In selected scope" />
         <StatTile label="Present (period)" value={presentCount} hint={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} />
-        <StatTile label="Open Tickets" value={pendingTickets} hint="Awaiting resolution (tickets module)" />
-        <StatTile label="Resolved Tickets" value={resolvedTickets} hint="Closed tickets (tickets module)" />
+        <StatTile label="Open Tickets" value={ticketCounts?.open ?? "—"} hint="Not started yet, all dates" />
+        <StatTile label="Resolved Tickets" value={ticketCounts?.closed ?? "—"} hint="Closed tickets, all dates" />
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
@@ -452,14 +451,14 @@ export default function Reports() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><BarChart3 className="w-5 h-5" />Ticket Overview</CardTitle>
-                <CardDescription>Summary of support tickets (tickets module, not report API)</CardDescription>
+                <CardDescription>All support tickets, whatever dates are selected above</CardDescription>
               </CardHeader>
               <CardContent>
                 {tickets.length === 0 ? <p className="text-muted-foreground text-sm py-4 text-center">No ticket data available.</p> : (
                   <div className="grid grid-cols-1 gap-4 mb-6 sm:grid-cols-3">
-                    <StatTile inset label="Total Tickets" value={ticketTotal} />
-                    <StatTile inset label="Resolved" value={resolvedTickets} />
-                    <StatTile inset label="Open" value={pendingTickets} />
+                    <StatTile inset label="Total Tickets" value={ticketCounts?.total ?? "—"} />
+                    <StatTile inset label="Resolved" value={ticketCounts?.closed ?? "—"} />
+                    <StatTile inset label="Open" value={ticketCounts?.open ?? "—"} />
                   </div>
                 )}
               </CardContent>
@@ -467,7 +466,7 @@ export default function Reports() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><PieChart className="w-5 h-5" />Tickets by Category</CardTitle>
-                <CardDescription>Distribution by ticket type</CardDescription>
+                <CardDescription>{ticketTotal > tickets.length ? `The latest ${tickets.length} tickets by type` : "All tickets by type"}</CardDescription>
               </CardHeader>
               <CardContent>
                 {tickets.length === 0 ? <p className="text-muted-foreground text-sm py-4 text-center">No ticket data available.</p> : (

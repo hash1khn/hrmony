@@ -49,13 +49,17 @@ import { fetchLeaveTypes } from '@/store/slices/leaveSlice';
 import { fetchMyLeaves, submitLeaveRequest, cancelMyLeave, fetchMyLeaveBalances } from '@/store/slices/leaveSlice';
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { TeamLeaveApprovalsPanel } from '@/components/leave/TeamLeaveApprovalsPanel';
-import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
+import { leaveAllocated, leaveRemaining, leaveTotals, mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import { StatTile } from "@/components/StatTile";
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import { halfDayEndDate, halfDayLabel, myLeaveDurationLabel, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { downloadMyLeaveRequestsCsv, type MyLeaveRequestCsvRow } from '@/lib/leaveCsvExport';
 import { apiClient } from '@/lib/api';
 import { StatusBadge } from "@/components/StatusBadge";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/data-states";
+
+/** Without a limit the server sends only the latest 10 requests. */
+const MY_LEAVES_LIMIT = 100;
 
 export default function EmployeeLeaveRequests() {
   const confirm = useConfirm();
@@ -66,6 +70,8 @@ export default function EmployeeLeaveRequests() {
   const leaveTypesLoading = useAppSelector((state) => state.leave.isLoading);
   const myLeaves = useAppSelector((state) => state.leave.myLeaves) ?? [];
   const myLeavesLoading = useAppSelector((state) => state.leave.myLeavesLoading);
+  const myLeavesError = useAppSelector((state) => state.leave.myLeavesError);
+  const serverTotal = useAppSelector((state) => state.leave.myLeavesPagination.total);
   const myLeaveBalances = useAppSelector((state) => state.leave.myLeaveBalances) ?? [];
   const myLeaveBalancesLoading = useAppSelector((state) => state.leave.myLeaveBalancesLoading);
   
@@ -104,13 +110,15 @@ export default function EmployeeLeaveRequests() {
     halfDaySession: "" as LeaveHalfDaySession | "",
   });
 
+  const loadLeaves = React.useCallback(() => dispatch(fetchMyLeaves({ page: 1, limit: MY_LEAVES_LIMIT })), [dispatch]);
+
   React.useEffect(() => {
     const year = new Date().getFullYear();
     dispatch(fetchLeaveTypes());
-    dispatch(fetchMyLeaves(undefined));
+    loadLeaves();
     dispatch(fetchMyLeaveBalances(year));
     dispatch(fetchMyEmployee());
-  }, [dispatch]);
+  }, [dispatch, loadLeaves]);
 
   // Use real API data
   const leaveRequests = myLeaves;
@@ -128,18 +136,7 @@ export default function EmployeeLeaveRequests() {
   );
 
   // Leave balance derived from API + org leave types (policy defaults when no DB row)
-  const leaveBalance = useMemo(() => {
-    const totalUsed = mergedMyLeaveBalances.reduce((sum, b) => sum + b.used, 0);
-    const totalAllowed = mergedMyLeaveBalances.reduce(
-      (sum, b) => sum + b.total_allocated + b.carried_forward,
-      0,
-    );
-    const totalRemaining = mergedMyLeaveBalances.reduce(
-      (sum, b) => sum + Math.max(0, b.total_allocated + b.carried_forward - b.used),
-      0,
-    );
-    return { totalUsed, totalRemaining, totalAllowed };
-  }, [mergedMyLeaveBalances]);
+  const leaveBalance = useMemo(() => leaveTotals(mergedMyLeaveBalances), [mergedMyLeaveBalances]);
 
   // Get leave types from API, with "All" option for filtering
   const leaveTypeOptions = ["All", ...leaveTypes.map(lt => lt.name)];
@@ -223,7 +220,7 @@ export default function EmployeeLeaveRequests() {
     toast({ title: "Leave Request Submitted", description: "Your leave request has been submitted for approval" });
     setShowNewRequestModal(false);
     setNewRequest({ leaveTypeId: "", startDate: "", endDate: "", reason: "", halfDaySession: "" });
-    dispatch(fetchMyLeaves(undefined));
+    loadLeaves();
     dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
   };
 
@@ -280,7 +277,7 @@ export default function EmployeeLeaveRequests() {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
         <StatTile
           label="Total Requests"
-          value={myLeavesLoading && leaveRequests.length === 0 ? '—' : totalRequests}
+          value={myLeavesLoading && leaveRequests.length === 0 ? '—' : serverTotal}
           hint="All submitted requests"
         />
         <StatTile
@@ -371,6 +368,7 @@ export default function EmployeeLeaveRequests() {
                 </div>
                 <p className="text-sm text-muted-foreground">
                   Showing {filteredRequests.length} of {totalRequests} requests
+                  {serverTotal > totalRequests ? `. Only your ${totalRequests} latest requests are listed; Export CSV has all ${serverTotal}.` : ""}
                 </p>
               </div>
             </CardContent>
@@ -379,24 +377,33 @@ export default function EmployeeLeaveRequests() {
           {/* Leave Requests Table */}
           <Card className={`${glassPanel} overflow-hidden`}>
             <CardContent className="p-0">
-              <Table containerLabel="My leave requests table" className="min-w-[980px]">
+              <Table containerLabel="My leave requests table" className="md:min-w-[980px]">
                 <TableHeader>
                   <TableRow className="border-b bg-muted/40 hover:bg-muted">
                     <TableHead className="text-primary font-semibold">Leave Type</TableHead>
                     <TableHead className="text-primary font-semibold">Dates</TableHead>
-                    <TableHead className="text-primary font-semibold">Duration</TableHead>
-                    <TableHead className="text-primary font-semibold">Reason</TableHead>
+                    <TableHead className="hidden text-primary font-semibold md:table-cell">Duration</TableHead>
+                    <TableHead className="hidden text-primary font-semibold md:table-cell">Reason</TableHead>
                     <TableHead className="text-primary font-semibold">Status</TableHead>
-                    <TableHead className="text-primary font-semibold">Submitted</TableHead>
-                    <TableHead className="text-primary font-semibold">Manager</TableHead>
+                    <TableHead className="hidden text-primary font-semibold md:table-cell">Submitted</TableHead>
+                    <TableHead className="hidden text-primary font-semibold md:table-cell">Manager</TableHead>
                     <TableHead className="text-right text-primary font-semibold">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {myLeavesLoading ? (
-                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
+                  {myLeavesLoading && leaveRequests.length === 0 ? (
+                    <TableRow><TableCell colSpan={8}><LoadingState label="Loading your leave requests..." /></TableCell></TableRow>
+                  ) : myLeavesError ? (
+                    <TableRow><TableCell colSpan={8}><ErrorState title="Could not load your leave requests." onRetry={loadLeaves} /></TableCell></TableRow>
+                  ) : leaveRequests.length === 0 ? (
+                    <TableRow><TableCell colSpan={8}><EmptyState icon={CalendarDays} title="No leave requests yet" description="Use New Request to apply." /></TableCell></TableRow>
                   ) : filteredRequests.length === 0 ? (
-                    <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No leave requests found</TableCell></TableRow>
+                    <TableRow>
+                      <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                        <p className="mb-4">No requests match your filters</p>
+                        <Button variant="outline" onClick={() => { setSearchTerm(""); setSelectedStatus(""); setSelectedType(""); }}>Clear filters</Button>
+                      </TableCell>
+                    </TableRow>
                   ) : filteredRequests.map((request: any) => (
                     <TableRow
                       key={request.id}
@@ -404,6 +411,9 @@ export default function EmployeeLeaveRequests() {
                     >
                       <TableCell>
                         <div className="font-medium">{request.leave_types?.name ?? '-'}</div>
+                        <p className="mt-1 text-sm text-muted-foreground md:hidden">
+                          {myLeaveDurationLabel(request)}{request.reason ? ` · ${request.reason}` : ""}
+                        </p>
                       </TableCell>
                       <TableCell>
                         <div>
@@ -411,22 +421,22 @@ export default function EmployeeLeaveRequests() {
                           <div className="font-mono text-sm text-foreground/70">to {formatDate(request.end_date)}</div>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-1">
                           <CalendarDays className="w-4 h-4 text-foreground/50" />
                           <span className="font-medium">{myLeaveDurationLabel(request)}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <div className="max-w-xs truncate" title={request.reason}>
                           {request.reason ?? '-'}
                         </div>
                       </TableCell>
                       <TableCell><StatusBadge status={request.status} /></TableCell>
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <div className="text-sm">{formatDate(request.created_at)}</div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <div className="text-sm">
                           {request.users ? `${request.users.first_name ?? ''} ${request.users.last_name ?? ''}`.trim() || '-' : '-'}
                         </div>
@@ -445,7 +455,7 @@ export default function EmployeeLeaveRequests() {
                                   toast({ title: 'Error', description: 'Failed to cancel leave', variant: 'destructive' });
                                 } else {
                                   toast({ title: 'Cancelled', description: 'Leave request cancelled' });
-                                  dispatch(fetchMyLeaves(undefined));
+                                  loadLeaves();
                                   dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
                                 }
                               }}
@@ -495,11 +505,11 @@ export default function EmployeeLeaveRequests() {
                       </CardHeader>
                       <CardContent>
                         <div className="text-3xl font-bold text-foreground mb-2">
-                          {Math.max(0, b.total_allocated + b.carried_forward - b.used)}
+                          {leaveRemaining(b)}
                         </div>
                         <p className="text-sm text-foreground/70">days remaining</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {b.used} used of {b.total_allocated + b.carried_forward} allocated
+                          {b.used} used of {leaveAllocated(b)} allocated
                           {b.carried_forward > 0 ? ` (${b.carried_forward} carried)` : ""}
                         </p>
                         {b.fromPolicy ? (

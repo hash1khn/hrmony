@@ -256,14 +256,35 @@ export function mapToPayslipViewModel(
   };
 }
 
-export type PayPeriodFilter = 'all' | 'current' | 'last' | 'quarter';
+export type PayPeriodFilter = 'all' | 'current' | 'last' | 'quarter' | 'custom';
+
+export interface CustomPayPeriod {
+  from: string;
+  to: string;
+}
+
+/** Why a custom range cannot be used yet; null when it can. */
+export function customPayPeriodError({ from, to }: CustomPayPeriod): string | null {
+  if (!from || !to) return 'Choose a start and an end date.';
+  return from > to ? 'The end date must be on or after the start date.' : null;
+}
 
 /**
  * Date bounds for the payroll search. The start is one day before the month, because runs can be stored one day
  * early (see payrollPeriod). The end bound keeps the previous month out.
  */
-export function payPeriodRange(filter: PayPeriodFilter, today = new Date()): { period_start?: string; period_end?: string } {
+export function payPeriodRange(
+  filter: PayPeriodFilter,
+  today = new Date(),
+  custom?: CustomPayPeriod,
+): { period_start?: string; period_end?: string } {
   if (filter === 'all') return {};
+  if (filter === 'custom') {
+    if (!custom || customPayPeriodError(custom)) return {};
+    const start = new Date(`${custom.from}T00:00:00.000Z`);
+    start.setUTCDate(start.getUTCDate() - 1);
+    return { period_start: start.toISOString().slice(0, 10), period_end: custom.to };
+  }
   const year = today.getFullYear();
   const month = today.getMonth();
   const [first, last] = {

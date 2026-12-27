@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import {
   Download,
   Plus,
@@ -99,6 +99,7 @@ import type {
 } from '@/types/payroll.types';
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatPKR } from "@/lib/format-pkr";
+import { ErrorState } from "@/components/ui/data-states";
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -133,12 +134,17 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
   const [notes, setNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [loadingLines, setLoadingLines] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
+  // A late answer for another employee must never fill this form: Save would write it to the wrong person.
+  const latestRequest = useRef(0);
+  const loadLines = useCallback(() => {
+    const request = ++latestRequest.current;
     setLoadingLines(true);
+    setLoadFailed(false);
     apiClient.getRunEmployee(runId, employee.employee_id)
       .then((res) => {
+        if (request !== latestRequest.current) return;
         const details: PayrollDetail[] = res?.data?.details ?? [];
         setLines(
           details.map((d) => ({
@@ -151,9 +157,17 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
         );
         setNotes(res?.data?.notes ?? '');
       })
-      .catch(() => setLines([]))
-      .finally(() => setLoadingLines(false));
-  }, [open, runId, employee.employee_id]);
+      .catch(() => {
+        if (request === latestRequest.current) setLoadFailed(true);
+      })
+      .finally(() => {
+        if (request === latestRequest.current) setLoadingLines(false);
+      });
+  }, [runId, employee.employee_id]);
+
+  useEffect(() => {
+    if (open) loadLines();
+  }, [open, loadLines]);
 
   const totalEarnings = lines.filter((l) => l.type === 'earning').reduce((s, l) => s + Number(l.amount), 0);
   const totalDeductions = lines.filter((l) => l.type === 'deduction').reduce((s, l) => s + Number(l.amount), 0);
@@ -187,6 +201,8 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
         </DialogHeader>
         {loadingLines ? (
           <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        ) : loadFailed ? (
+          <ErrorState title="Could not load the payroll lines." onRetry={loadLines} />
         ) : (
           <div className="space-y-4">
             <Table>
@@ -203,7 +219,7 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
                   <TableRow key={idx}>
                     <TableCell>
                       <Select value={line.type} onValueChange={(v) => updateLine(idx, 'type', v)}>
-                        <SelectTrigger aria-label="Filter by leave type" className="h-8 w-28"><SelectValue /></SelectTrigger>
+                        <SelectTrigger aria-label="Line type" className="h-8 w-28"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="earning">Earning</SelectItem>
                           <SelectItem value="deduction">Deduction</SelectItem>
@@ -259,7 +275,8 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isSaving}>Cancel</Button>
-          <Button onClick={handleSave} disabled={isSaving || loadingLines}>
+          {/* Saving replaces every line, so it must stay off when the current lines are unknown. */}
+          <Button onClick={handleSave} disabled={isSaving || loadingLines || loadFailed}>
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save Changes
           </Button>
         </DialogFooter>

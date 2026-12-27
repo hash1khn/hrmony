@@ -1,5 +1,6 @@
 'use client';
 
+import { leaveAllocated, mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -261,7 +262,11 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
 
   const rawEmployee = useAppSelector((s) => s.employees.myEmployee);
   const myEmployeeLoading = useAppSelector((s) => s.employees.myEmployeeLoading);
-  const myLeaveBalances = useAppSelector((s) => s.leave.myLeaveBalances) ?? [];
+  const rawLeaveBalances = useAppSelector((s) => s.leave.myLeaveBalances);
+  const myLeaveBalances = useMemo(
+    () => mergeLeaveTypesWithBalanceRecords([], rawLeaveBalances ?? [], new Date().getFullYear()),
+    [rawLeaveBalances],
+  );
   const myLeaves = useAppSelector((s) => s.leave.myLeaves) ?? [];
   const myPayrolls = useAppSelector((s) => s.payroll.myPayrolls) ?? [];
   const payrollLoading = useAppSelector((s) => s.payroll.isLoading);
@@ -496,12 +501,9 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
               <p className="text-sm text-muted-foreground text-center py-6">No leave balance data yet.</p>
             ) : (
               <div className="space-y-5">
-                {myLeaveBalances.map((b: any) => {
-                  const name = (b.leave_types as any)?.name ?? 'Leave';
-                  const allocated = (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
-                  const used = Number(b.used) || 0;
-                  return <LeaveBalanceBar key={b.id ?? `projected-${b.leave_type_id}`} name={name} used={used} allocated={allocated} />;
-                })}
+                {myLeaveBalances.map((b) => (
+                  <LeaveBalanceBar key={b.id} name={b.leave_types?.name ?? 'Leave'} used={b.used} allocated={leaveAllocated(b)} />
+                ))}
               </div>
             )}
           </GlassPanel>

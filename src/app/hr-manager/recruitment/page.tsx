@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useCallback, useState, useEffect, useRef } from "react";
 import {
   Briefcase,
   Search,
@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/data-states";
+import { EmptyState, ErrorState } from "@/components/ui/data-states";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -121,6 +121,8 @@ export default function HRManagerRecruitment() {
   const candidates = useAppSelector((s) => s.jobs.candidates ?? []);
   const candidatePagination = useAppSelector((s) => s.jobs.candidatePagination);
   const isLoading = useAppSelector((s) => s.jobs.isLoading);
+  const jobsError = useAppSelector((s) => s.jobs.jobsError);
+  const candidatesError = useAppSelector((s) => s.jobs.candidatesError);
   const isUploadingResumes = useAppSelector((s) => s.jobs.isUploadingResumes);
   const selectedJob = useAppSelector((s) => s.jobs.selectedJob);
 
@@ -128,6 +130,7 @@ export default function HRManagerRecruitment() {
   const submitLock = useSubmitLock();
   const [activeTab, setActiveTab] = useState<"jobs" | "candidates">("jobs");
   const [searchTerm, setSearchTerm] = useState("");
+  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [candidatePage, setCandidatePage] = useState(1);
@@ -154,30 +157,37 @@ export default function HRManagerRecruitment() {
   const [createDetails, setCreateDetails] = useState<JobDetailsForm>(EMPTY_JOB_DETAILS);
   const [editDetails, setEditDetails] = useState<JobDetailsForm>(EMPTY_JOB_DETAILS);
 
-  // Initial load
+  // Wait for a pause in typing before searching
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchTerm.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  /** Every reload goes through here, so the list always keeps the current page and filters. */
+  const loadJobs = useCallback(() => {
     dispatch(
       fetchJobs({
         page,
         limit: 10,
-        search: searchTerm || undefined,
-        status:
-          statusFilter !== "all" ? (statusFilter as JOB_STATUS) : undefined,
+        search: search || undefined,
+        status: statusFilter !== "all" ? (statusFilter as JOB_STATUS) : undefined,
       }),
     );
-  }, [dispatch, page, searchTerm, statusFilter]);
+  }, [dispatch, page, search, statusFilter]);
 
-  // Load candidates when tab switches or selected job changes
+  useEffect(loadJobs, [loadJobs]);
+
+  const loadCandidates = useCallback(() => {
+    if (!selectedJob) return;
+    dispatch(fetchCandidates({ jobId: selectedJob.id, query: { page: candidatePage, limit: 10 } }));
+  }, [dispatch, selectedJob, candidatePage]);
+
   useEffect(() => {
-    if (activeTab === "candidates" && selectedJob) {
-      dispatch(
-        fetchCandidates({
-          jobId: selectedJob.id,
-          query: { page: candidatePage, limit: 10 },
-        }),
-      );
-    }
-  }, [dispatch, activeTab, selectedJob, candidatePage]);
+    if (activeTab === "candidates") loadCandidates();
+  }, [activeTab, loadCandidates]);
 
   // ── Handlers ────────────────────────────────────────────────────────────────
 
@@ -199,7 +209,7 @@ export default function HRManagerRecruitment() {
       setShowCreateModal(false);
       setCreateForm({ title: "", description: "", status: JOB_STATUS.OPEN });
       setCreateDetails(EMPTY_JOB_DETAILS);
-      dispatch(fetchJobs({ page, limit: 10 }));
+      loadJobs();
     } else {
       toast({
         title: String(result.payload ?? "Failed to create job"),
@@ -333,7 +343,7 @@ export default function HRManagerRecruitment() {
       dispatch(
         fetchCandidates({ jobId: uploadJobId, query: { page: 1, limit: 10 } }),
       );
-      dispatch(fetchJobs({ page, limit: 10 }));
+      loadJobs();
     } else {
       toast({
         title: String(result.payload ?? "Upload failed"),
@@ -489,10 +499,7 @@ export default function HRManagerRecruitment() {
               <Input aria-label="Search jobs"
                 placeholder="Search jobs..."
                 value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-9"
               />
             </div>
@@ -518,7 +525,7 @@ export default function HRManagerRecruitment() {
             <Button aria-label="Refresh jobs"
               variant="outline"
               size="icon"
-              onClick={() => dispatch(fetchJobs({ page, limit: 10 }))}
+              onClick={loadJobs}
             >
               <RefreshCw
                 className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`}
@@ -550,13 +557,35 @@ export default function HRManagerRecruitment() {
                         Loading...
                       </TableCell>
                     </TableRow>
+                  ) : jobsError ? (
+                    <TableRow>
+                      <TableCell colSpan={6}>
+                        <ErrorState title="Could not load jobs." onRetry={loadJobs} />
+                      </TableCell>
+                    </TableRow>
                   ) : jobs.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={6}
                         className="text-center text-muted-foreground py-10"
                       >
-                        No jobs found. Create your first job posting.
+                        {search || statusFilter !== "all" ? (
+                          <>
+                            <p className="mb-4">No jobs match your filters</p>
+                            <Button
+                              variant="outline"
+                              onClick={() => {
+                                setSearchTerm("");
+                                setStatusFilter("all");
+                                setPage(1);
+                              }}
+                            >
+                              Clear filters
+                            </Button>
+                          </>
+                        ) : (
+                          "No jobs yet. Create your first job posting."
+                        )}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -729,6 +758,12 @@ export default function HRManagerRecruitment() {
                         className="text-center text-muted-foreground py-10"
                       >
                         Loading candidates...
+                      </TableCell>
+                    </TableRow>
+                  ) : candidatesError ? (
+                    <TableRow>
+                      <TableCell colSpan={6}>
+                        <ErrorState title="Could not load candidates." onRetry={loadCandidates} />
                       </TableCell>
                     </TableRow>
                   ) : candidates.length === 0 ? (
@@ -969,8 +1004,8 @@ export default function HRManagerRecruitment() {
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>
               Cancel
             </Button>
-            <Button onClick={() => submitLock.run(handleCreate)} disabled={submitLock.pending || isLoading}>
-              {isLoading ? "Creating..." : "Create Job"}
+            <Button onClick={() => submitLock.run(handleCreate)} disabled={submitLock.pending}>
+              {submitLock.pending ? "Creating..." : "Create Job"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1032,8 +1067,8 @@ export default function HRManagerRecruitment() {
             <Button variant="outline" onClick={() => setShowEditModal(false)}>
               Cancel
             </Button>
-            <Button onClick={() => submitLock.run(handleEdit)} disabled={submitLock.pending || isLoading}>
-              {isLoading ? "Saving..." : "Save Changes"}
+            <Button onClick={() => submitLock.run(handleEdit)} disabled={submitLock.pending}>
+              {submitLock.pending ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1056,10 +1091,10 @@ export default function HRManagerRecruitment() {
             </Button>
             <Button
               variant="destructive"
-              onClick={handleDelete}
-              disabled={isLoading}
+              onClick={() => submitLock.run(handleDelete)}
+              disabled={submitLock.pending}
             >
-              {isLoading ? "Deleting..." : "Delete"}
+              {submitLock.pending ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -78,6 +78,7 @@ import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
 import { StatTile } from "@/components/StatTile";
 import { cn } from '@/lib/utils';
 import { StatusBadge } from "@/components/StatusBadge";
+import { ErrorState } from "@/components/ui/data-states";
 
 function leaveBalanceRemainingDays(bal: {
   total_allocated?: number | null;
@@ -297,19 +298,15 @@ export default function HRManagerLeaveRequests() {
     });
   }, [leaveRequests, searchTerm]);
 
-  const totalRequests = pagination?.total ?? leaveRequests.length;
-  const pendingRequests = leaveRequests.filter(
-    (r) => r.statusRaw === "pending"
-  ).length;
-  const approvedRequests = leaveRequests.filter(
-    (r) => r.statusRaw === "approved"
-  ).length;
-  const rejectedRequests = leaveRequests.filter(
-    (r) => r.statusRaw === "rejected"
-  ).length;
-  const showPageScopedStats = Boolean(
-    pagination && (pagination.hasNext || pagination.hasPrev)
-  );
+  // Server totals per status within the chosen department and type. useHrLeaves reloads them after a decision.
+  const countQuery = { department_id: leaveQuery.department_id, leave_type_id: leaveQuery.leave_type_id, page: 1, limit: 1 };
+  const pendingRequests = useHrLeaves({ ...countQuery, status: "pending" }).pagination?.total;
+  const approvedRequests = useHrLeaves({ ...countQuery, status: "approved" }).pagination?.total;
+  const rejectedRequests = useHrLeaves({ ...countQuery, status: "rejected" }).pagination?.total;
+  const totalRequests =
+    pendingRequests === undefined || approvedRequests === undefined || rejectedRequests === undefined
+      ? undefined
+      : pendingRequests + approvedRequests + rejectedRequests;
 
   const handleApprove = (request: HrLeaveRequestRow) => {
     setSelectedRequest(request);
@@ -567,36 +564,28 @@ export default function HRManagerLeaveRequests() {
       <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
         <StatTile
           label="Total Requests"
-          value={totalRequests}
-          hint="All matching records"
+          value={totalRequests ?? "—"}
+          hint="In the chosen department and type"
         />
         <StatTile
           label="Pending"
-          value={pendingRequests}
-          hint="On this page"
+          value={pendingRequests ?? "—"}
+          hint="Awaiting a decision"
         />
         <StatTile
           label="Approved"
-          value={approvedRequests}
-          hint="On this page"
+          value={approvedRequests ?? "—"}
+          hint="Approved requests"
         />
         <StatTile
           label="Rejected"
-          value={rejectedRequests}
-          hint="On this page"
+          value={rejectedRequests ?? "—"}
+          hint="Rejected requests"
         />
       </div>
 
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {showPageScopedStats ? (
-        <p className="text-xs text-muted-foreground">
-          Pending, approved, and rejected counts reflect the current page of
-          results. Total counts all matching records.
-        </p>
+        <ErrorState title="Could not load leave requests." onRetry={() => void refetch()} />
       ) : null}
 
       {/* Main Content Tabs */}
@@ -709,7 +698,7 @@ export default function HRManagerLeaveRequests() {
                     <>
                       Showing {filteredRequests.length} row
                       {filteredRequests.length === 1 ? "" : "s"} (search) ·{" "}
-                      {totalRequests} total matching
+                      {pagination?.total ?? leaveRequests.length} total matching
                       {pagination
                         ? ` · page ${pagination.page} of ${pagination.pages || 1}`
                         : ""}
@@ -839,7 +828,7 @@ export default function HRManagerLeaveRequests() {
                       </TableCell>
                     </TableRow>
                   ) : null}
-                  {!isLoading && filteredRequests.length === 0 ? (
+                  {!isLoading && !error && filteredRequests.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={7}

@@ -46,7 +46,7 @@ import {
   fetchMyLeaveBalances,
 } from "@/store/slices/leaveSlice";
 import { toErrorMessage } from "@/lib/utils";
-import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
+import { leaveAllocated, leaveRemaining, leaveTotals, mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
 import { halfDayEndDate, halfDayLabel, myLeaveDurationLabel, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -94,7 +94,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
   const balanceYear = new Date().getFullYear();
 
   const refreshMine = useCallback(() => {
-    dispatch(fetchMyLeaves(undefined));
+    dispatch(fetchMyLeaves({ page: 1, limit: 100 }));
     dispatch(fetchMyLeaveBalances(balanceYear));
   }, [dispatch, balanceYear]);
 
@@ -113,18 +113,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
     [leaveTypes, myLeaveBalances, balanceYear],
   );
 
-  const leaveBalance = useMemo(() => {
-    const totalUsed = mergedMyLeaveBalances.reduce((sum, b) => sum + b.used, 0);
-    const totalAllowed = mergedMyLeaveBalances.reduce(
-      (sum, b) => sum + b.total_allocated + b.carried_forward,
-      0,
-    );
-    const totalRemaining = mergedMyLeaveBalances.reduce(
-      (sum, b) => sum + Math.max(0, b.total_allocated + b.carried_forward - b.used),
-      0,
-    );
-    return { totalUsed, totalRemaining, totalAllowed };
-  }, [mergedMyLeaveBalances]);
+  const leaveBalance = useMemo(() => leaveTotals(mergedMyLeaveBalances), [mergedMyLeaveBalances]);
 
   const leaveTypeOptions = ["All", ...leaveTypes.map((lt) => lt.name)];
   const statuses = ["All", "pending", "approved", "rejected"];
@@ -342,13 +331,13 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
 
           <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-0">
-              <Table containerLabel="My leave requests table" className="min-w-[720px]">
+              <Table containerLabel="My leave requests table" className="md:min-w-[720px]">
                 <TableHeader>
                   <TableRow className="border-b border-border/60 bg-primary/5 hover:bg-muted/40">
                     <TableHead className="text-primary">Leave type</TableHead>
                     <TableHead className="text-primary">Dates</TableHead>
-                    <TableHead className="text-primary">Duration</TableHead>
-                    <TableHead className="text-primary">Reason</TableHead>
+                    <TableHead className="hidden text-primary md:table-cell">Duration</TableHead>
+                    <TableHead className="hidden text-primary md:table-cell">Reason</TableHead>
                     <TableHead className="text-primary">Status</TableHead>
                     <TableHead className="text-right text-primary">Actions</TableHead>
                   </TableRow>
@@ -365,7 +354,7 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                       <TableCell colSpan={6}>
                         <ErrorState
                           title="Could not load your leave requests."
-                          onRetry={() => dispatch(fetchMyLeaves(undefined))}
+                          onRetry={() => dispatch(fetchMyLeaves({ page: 1, limit: 100 }))}
                         />
                       </TableCell>
                     </TableRow>
@@ -397,6 +386,9 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                       >
                         <TableCell className="font-medium">
                           {request.leave_types?.name ?? "—"}
+                          <p className="mt-1 text-sm font-normal text-muted-foreground md:hidden">
+                            {myLeaveDurationLabel(request)}{request.reason ? ` · ${request.reason}` : ""}
+                          </p>
                         </TableCell>
                         <TableCell>
                           <div className="font-mono text-sm">{formatDate(request.start_date)}</div>
@@ -404,13 +396,13 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                             to {formatDate(request.end_date)}
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="hidden md:table-cell">
                           <div className="flex items-center gap-1">
                             <CalendarDays className="w-4 h-4 text-muted-foreground" />
                             <span>{myLeaveDurationLabel(request)}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="max-w-[200px] truncate" title={request.reason}>
+                        <TableCell className="hidden max-w-[200px] truncate md:table-cell" title={request.reason}>
                           {request.reason ?? "—"}
                         </TableCell>
                         <TableCell><StatusBadge status={request.status} /></TableCell>
@@ -469,11 +461,11 @@ export function MyLeaveSelfService({ compact, subtitle }: MyLeaveSelfServiceProp
                       </CardHeader>
                       <CardContent>
                         <div className="text-3xl font-bold mb-2">
-                          {Math.max(0, b.total_allocated + b.carried_forward - b.used)}
+                          {leaveRemaining(b)}
                         </div>
                         <p className="text-sm text-muted-foreground">days remaining</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {b.used} used of {b.total_allocated + b.carried_forward} allocated
+                          {b.used} used of {leaveAllocated(b)} allocated
                         </p>
                         {b.fromPolicy ? (
                           <p className="text-xs text-muted-foreground mt-2">
