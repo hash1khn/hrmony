@@ -2,14 +2,14 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from "framer-motion";
-import CountUp from "react-countup";
-import { UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Building2, CalendarPlus, Clock, TrendingUp, Edit, Trash2, AlertTriangle, Copy, Check } from 'lucide-react';
+
+import { UserPlus, Upload, Search, Download, Eye, MoreHorizontal, Edit, Trash2, AlertTriangle, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { StatTile } from '@/components/StatTile';
+import { Card, CardContent } from '@/components/ui/card';
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Table,
@@ -29,16 +29,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
+
 import { useToast } from '@/components/ui/use-toast';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
-import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
-import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, setPageSize, bulkImportEmployees } from '@/store/slices/employeesSlice';
+import { fetchEmployees, createEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { apiClient } from '@/lib/api';
 import { localDateString } from '@/lib/dateUtils';
 import { plural } from '@/lib/utils';
@@ -48,6 +47,8 @@ import EmployeeAddonsFields, { emptyEmployeeAddons, invalidAddonAmounts, toCreat
 import { EMPLOYEE_IMPORT_CSV_TEMPLATE } from '@/lib/csvEmployeeImport';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 import ProbationOnHireField from '@/components/employees/ProbationOnHireField';
+import { StatusBadge } from '@/components/StatusBadge';
+import { formatPKR } from '@/lib/format-pkr';
 
 interface EmployeeManagementProps {
   showHeader?: boolean;
@@ -59,7 +60,6 @@ export default function EmployeeManagement({
   showStats = true 
 }: EmployeeManagementProps) {
   const { user } = useAuth();
-  const { theme, themeClasses, cssVariables } = useTheme();
   const confirm = useConfirm();
   const { toast } = useToast();
   const router = useRouter();
@@ -401,22 +401,22 @@ export default function EmployeeManagement({
   const lastRow = Math.min(totalCount, (currentPage - 1) * pageSize + employees.length);
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-8">
       {/* Header */}
       {showHeader && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>Employee Management</h1>
+            <h1 className="text-2xl font-semibold text-foreground">Employee Management</h1>
             <p className="text-foreground/70 mt-2">
               Manage employees and handle employee-related tasks
             </p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" onClick={() => setShowBulkImport(true)} className={themeClasses.secondaryButton}>
+            <Button variant="outline" onClick={() => setShowBulkImport(true)}>
               <Upload className="w-4 h-4 mr-2" />
               Bulk Import
             </Button>
-            <Button onClick={() => setShowAddEmployee(true)} className={themeClasses.primaryButton}>
+            <Button onClick={() => setShowAddEmployee(true)}>
               <UserPlus className="w-4 h-4 mr-2" />
               Add Employee
             </Button>
@@ -426,154 +426,11 @@ export default function EmployeeManagement({
 
       {/* Stats Cards */}
       {showStats && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1, duration: 0.5 }}
-            className="h-full"
-          >
-            <Card className={`h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass cursor-default flex flex-col relative overflow-hidden ${themeClasses.gradientCard}`}>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-blue-100 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
-              <div className="flex items-start mb-4 relative z-10">
-                <div className="mr-4 flex-shrink-0">
-                  <motion.div 
-                    className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
-                    style={{
-                      background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.accentColor})`
-                    }}
-                    whileHover={{ scale: 1.1, rotate: 5 }}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                  >
-                    <Building2 className="w-10 h-10 text-white" />
-                  </motion.div>
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-700 mb-3">Total Employees</h3>
-                  <div className="text-5xl font-bold text-gray-900 mb-3">
-                    {stats ? <CountUp end={stats.total} duration={1.5} separator="," /> : "—"}
-                  </div>
-                  <p className="text-base text-gray-600 mb-4 font-medium">All registered employees</p>
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-green-500" />
-                    <span className="text-base font-semibold text-green-600">+12% this month</span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.5 }}
-            className="h-full"
-          >
-            <Card className={`h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass cursor-default flex flex-col relative overflow-hidden ${themeClasses.gradientCard}`}>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-green-50 to-green-100 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
-              <div className="flex items-start mb-4 relative z-10">
-                <div className="mr-4 flex-shrink-0">
-                  <motion.div 
-                    className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
-                    style={{
-                      background: `linear-gradient(135deg, ${theme.accentColor}, ${theme.primaryColor})`
-                    }}
-                    whileHover={{ scale: 1.1, rotate: -5 }}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                  >
-                    <Building2 className="w-10 h-10 text-white" />
-                  </motion.div>
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-700 mb-3">Active Employees</h3>
-                  <div className="text-5xl font-bold text-gray-900 mb-3">
-                    {stats ? <CountUp end={stats.active} duration={1.5} separator="," /> : "—"}
-                  </div>
-                  <p className="text-base text-gray-600 mb-4 font-medium">{stats && stats.total > 0 ? `${((stats.active / stats.total) * 100).toFixed(1)}% of total workforce` : "Currently employed"}</p>
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-green-500" />
-                    <span className="text-base font-semibold text-green-600">Active status</span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
-            className="h-full"
-          >
-            <Card className={`h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass cursor-default flex flex-col relative overflow-hidden ${themeClasses.gradientCard}`}>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-orange-50 to-orange-100 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
-              <div className="flex items-start mb-4 relative z-10">
-                <div className="mr-4 flex-shrink-0">
-                  <motion.div 
-                    className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
-                    style={{
-                      background: `linear-gradient(135deg, ${theme.primaryColor}, ${theme.secondaryColor})`
-                    }}
-                    whileHover={{ scale: 1.1, rotate: 5 }}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                    >
-                    <CalendarPlus className="w-10 h-10 text-white" />
-                  </motion.div>
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-700 mb-3">New This Month</h3>
-                  <div className="text-5xl font-bold text-gray-900 mb-3">
-                    {stats ? <CountUp end={stats.newThisMonth} duration={1.5} separator="," /> : "—"}
-                  </div>
-                  <p className="text-base text-gray-600 mb-4 font-medium">Recent hires this month</p>
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-orange-500" />
-                    <span className="text-base font-semibold text-orange-600">Growth trend</span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.5 }}
-            className="h-full"
-          >
-            <Card className={`h-full p-5 hover:shadow-xl hover:scale-[1.01] transition-all duration-300 rounded-2xl frosted-glass cursor-default flex flex-col relative overflow-hidden ${themeClasses.gradientCard}`}>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-purple-50 to-purple-100 rounded-full -translate-y-16 translate-x-16 opacity-30"></div>
-              <div className="flex items-start mb-4 relative z-10">
-                <div className="mr-4 flex-shrink-0">
-                  <motion.div 
-                    className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-lg cursor-pointer"
-                    style={{
-                      background: `linear-gradient(135deg, ${theme.secondaryColor}, ${theme.primaryColor})`
-                    }}
-                    whileHover={{ scale: 1.1, rotate: -5 }}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                  >
-                    <Clock className="w-10 h-10 text-white" />
-                  </motion.div>
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-700 mb-3">On Leave</h3>
-                  <div className="text-5xl font-bold text-gray-900 mb-3">
-                    {stats ? <CountUp end={stats.onLeave} duration={1.5} separator="," /> : "—"}
-                  </div>
-                  <p className="text-base text-gray-600 mb-4 font-medium">Currently on leave</p>
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-5 h-5 text-purple-500" />
-                    <span className="text-base font-semibold text-purple-600">Away status</span>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+          <StatTile label="Total employees" value={stats ? stats.total.toLocaleString() : "—"} />
+          <StatTile label="Active employees" value={stats ? stats.active.toLocaleString() : "—"} hint={stats && stats.total > 0 ? `${((stats.active / stats.total) * 100).toFixed(1)}% of all employees` : undefined} />
+          <StatTile label="New this month" value={stats ? stats.newThisMonth.toLocaleString() : "—"} />
+          <StatTile label="On leave" value={stats ? stats.onLeave.toLocaleString() : "—"} />
         </div>
       )}
 
@@ -594,14 +451,14 @@ export default function EmployeeManagement({
               <div className="flex gap-4">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
-                  <Input
+                  <Input aria-label="Search by first name, last name or position"
                     placeholder="Search by first name, last name or position..."
                     className="pl-10"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
                 </div>
-                <select
+                <select aria-label="Filter by department"
                   className="px-3 py-2 border border-input rounded-md min-w-[150px]"
                   value={selectedDepartment}
                   onChange={(e) => setSelectedDepartment(e.target.value)}
@@ -613,7 +470,7 @@ export default function EmployeeManagement({
                     </option>
                   ))}
                 </select>
-                <select
+                <select aria-label="Filter by status"
                   className="px-3 py-2 border border-input rounded-md min-w-[120px]"
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
@@ -716,17 +573,17 @@ export default function EmployeeManagement({
             {!listPending && (
               <Table>
                 <TableHeader>
-                  <TableRow className={`${theme.primary}/20 hover:${theme.primary}/30 rounded-t-lg`}>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Employee ID</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Employee</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Role</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Salary</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Hire Date</TableHead>
-                    <TableHead className={`text-center ${themeClasses.primaryText} font-semibold`}>View</TableHead>
-                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
+                  <TableRow className="bg-primary/20 hover:bg-primary/30 rounded-t-lg">
+                    <TableHead className="text-primary font-semibold rounded-tl-lg">Employee ID</TableHead>
+                    <TableHead className="text-primary font-semibold">Employee</TableHead>
+                    <TableHead className="text-primary font-semibold">Department</TableHead>
+                    <TableHead className="text-primary font-semibold">Role</TableHead>
+                    <TableHead className="text-primary font-semibold">Manager</TableHead>
+                    <TableHead className="text-primary font-semibold">Salary</TableHead>
+                    <TableHead className="text-primary font-semibold">Status</TableHead>
+                    <TableHead className="text-primary font-semibold">Hire Date</TableHead>
+                    <TableHead className="text-center text-primary font-semibold">View</TableHead>
+                    <TableHead className="text-right text-primary font-semibold rounded-tr-lg">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -747,7 +604,7 @@ export default function EmployeeManagement({
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="w-8 h-8">
-                          <AvatarImage src={`https://api.dicebear.com/7.x/initials/svg?seed=${employee.name}`} />
+                          <AvatarImage src={employee.avatar} alt="" />
                           <AvatarFallback className="text-xs">
                             {employee.name.split(' ').map((n: string) => n[0]).join('')}
                           </AvatarFallback>
@@ -763,19 +620,9 @@ export default function EmployeeManagement({
                     <TableCell>{employee.department}</TableCell>
                     <TableCell>{employee.position || employee.role}</TableCell>
                     <TableCell>{employee.manager || 'N/A'}</TableCell>
-                    <TableCell>{employee.salary ? `$${employee.salary.toLocaleString()}` : 'N/A'}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatPKR(employee.salary || null)}</TableCell>
                     <TableCell>
-                      <Badge
-                        variant={
-                          employee.status === "Active" 
-                            ? "default" 
-                            : employee.status === "On Leave"
-                            ? "secondary"
-                            : "destructive"
-                        }
-                      >
-                        {employee.status}
-                      </Badge>
+                      <StatusBadge status={employee.status} />
                     </TableCell>
                     <TableCell>{formatDateOnly(employee.hireDate)}</TableCell>
                     <TableCell className="text-center">
@@ -783,15 +630,16 @@ export default function EmployeeManagement({
                         variant="ghost"
                         size="sm"
                         onClick={() => handleViewEmployee(employee.id)}
-                        className={`hover:${theme.primary}/10`}
+                        aria-label={`View ${employee.name}`}
+                        className="hover:bg-primary/10"
                       >
-                        <Eye className={`w-4 h-4 ${themeClasses.primaryIcon}`} />
+                        <Eye className="w-4 h-4 text-primary" />
                       </Button>
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
+                          <Button variant="ghost" size="sm" aria-label={`Actions for ${employee.name}`}>
                             <MoreHorizontal className="w-4 h-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -865,7 +713,7 @@ export default function EmployeeManagement({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="firstName">First Name *</Label>
                 <Input 
@@ -890,12 +738,12 @@ export default function EmployeeManagement({
               <Input 
                 id="email" 
                 type="email" 
-                placeholder="john@company.com" 
+                placeholder="ayesha@company.com" 
                 value={newEmployee.email}
                 onChange={(e) => setNewEmployee({...newEmployee, email: e.target.value})}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="department_id">Department *</Label>
                 <select
@@ -940,7 +788,7 @@ export default function EmployeeManagement({
                 </select>
               </div>
             )}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="salary">Salary</Label>
                 <Input 
@@ -1087,14 +935,14 @@ export default function EmployeeManagement({
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-sm font-semibold">Employee Name</Label>
+                <p className="text-sm font-semibold">Employee Name</p>
                 <div className="p-3 bg-muted rounded-md">
                   <p className="font-medium">{createdEmployeeCredentials?.name}</p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-semibold">Email</Label>
+                <p className="text-sm font-semibold">Email</p>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 p-3 bg-muted rounded-md font-mono text-sm">
                     {createdEmployeeCredentials?.email}
@@ -1120,7 +968,7 @@ export default function EmployeeManagement({
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm font-semibold">Temporary Password</Label>
+                <p className="text-sm font-semibold">Temporary Password</p>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 p-3 bg-muted rounded-md font-mono text-sm">
                     {createdEmployeeCredentials?.password}

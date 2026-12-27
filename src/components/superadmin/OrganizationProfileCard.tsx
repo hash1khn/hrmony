@@ -77,7 +77,7 @@ export function OrganizationProfileCard({ organization, onSaved }: Props) {
   };
 
   return (
-    <Card className="frosted-glass">
+    <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle>Profile</CardTitle>
         {!editing && (

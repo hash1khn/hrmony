@@ -38,7 +38,7 @@ export default function AiUsagePanel() {
   }, [load]);
 
   return (
-    <Card className="glass rounded-3xl p-8 border-0" data-testid="ai-usage-panel">
+    <Card className="p-6" data-testid="ai-usage-panel">
       <h3 className="text-xl font-semibold mb-6">AI Usage</h3>
       {loading ? (
         <div className="space-y-6">

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { ArrowDown, ArrowUp, Layers, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -276,7 +275,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.07, duration: 0.4 }}>
+    <div>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <div className="flex items-center gap-3">
@@ -393,6 +392,6 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
         </CardContent>
       </Card>
       <StructureDialog open={dialogOpen} editing={editing} allowances={allowances} onClose={() => setDialogOpen(false)} onSaved={load} />
-    </motion.div>
+    </div>
   );
 }

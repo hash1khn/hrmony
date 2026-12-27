@@ -199,12 +199,6 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="plan-name">Name</Label>
@@ -331,6 +325,12 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
               </div>
             ))}
           </div>
+
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>

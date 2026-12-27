@@ -372,7 +372,7 @@ export default function ShiftManagement() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Shift Management</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Shift Management</h1>
           <p className="text-foreground/70 mt-2">Manage shifts, assignments, and schedule overrides</p>
         </div>
       </div>
@@ -398,7 +398,7 @@ export default function ShiftManagement() {
 
         {/* Shifts Tab */}
         <TabsContent value="shifts" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -410,7 +410,7 @@ export default function ShiftManagement() {
                 </div>
                 <div className="flex items-center gap-3">
                   <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger aria-label="Filter by department" className="w-[180px]">
                       <SelectValue placeholder="Filter by department" />
                     </SelectTrigger>
                     <SelectContent>
@@ -431,7 +431,7 @@ export default function ShiftManagement() {
             <CardContent>
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
-                  <Input
+                  <Input aria-label="Search shifts"
                     placeholder="Search shifts..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -520,7 +520,7 @@ export default function ShiftManagement() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${shift.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -554,7 +554,7 @@ export default function ShiftManagement() {
 
         {/* Assignments Tab */}
         <TabsContent value="assignments" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -651,7 +651,7 @@ export default function ShiftManagement() {
                           <TableCell className="text-right">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                <Button aria-label="Assignment actions" variant="ghost" className="h-8 w-8 p-0">
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
@@ -684,7 +684,7 @@ export default function ShiftManagement() {
 
         {/* Schedules Tab */}
         <TabsContent value="schedules" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -756,7 +756,7 @@ export default function ShiftManagement() {
                           <TableCell className="text-right">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                <Button aria-label="Schedule actions" variant="ghost" className="h-8 w-8 p-0">
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
@@ -847,9 +847,9 @@ export default function ShiftManagement() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Employee *</Label>
+              <Label htmlFor="shifts-employee">Employee *</Label>
               <Select value={assignForm.employee_id} onValueChange={(value) => setAssignForm({ ...assignForm, employee_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+                <SelectTrigger id="shifts-employee"><SelectValue placeholder="Select employee" /></SelectTrigger>
                 <SelectContent>
                   {employeesLoading ? (
                     <SelectItem value="loading" disabled>Loading employees...</SelectItem>
@@ -866,9 +866,9 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Shift *</Label>
+              <Label htmlFor="shifts-shift">Shift *</Label>
               <Select value={assignForm.shift_id} onValueChange={(value) => setAssignForm({ ...assignForm, shift_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectTrigger id="shifts-shift"><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
@@ -879,12 +879,12 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Start Date *</Label>
-              <Input type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
+              <Label htmlFor="shifts-start-date">Start Date *</Label>
+              <Input id="shifts-start-date" type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>End Date (Optional)</Label>
-              <Input type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
+              <Label htmlFor="shifts-end-date-optional">End Date (Optional)</Label>
+              <Input id="shifts-end-date-optional" type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
@@ -905,8 +905,8 @@ export default function ShiftManagement() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Select Employees *</Label>
-              <div className="max-h-44 overflow-y-auto rounded-md border p-3 space-y-2">
+              <p id="bulk-assign-employees" className="text-sm font-medium">Employees *</p>
+              <div role="group" aria-labelledby="bulk-assign-employees" className="max-h-44 overflow-y-auto rounded-md border p-3 space-y-2">
                 {employeesLoading ? (
                   <p className="text-sm text-muted-foreground">Loading employees...</p>
                 ) : allEmployees.length === 0 ? (
@@ -932,9 +932,9 @@ export default function ShiftManagement() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Shift *</Label>
+              <Label htmlFor="shifts-shift-2">Shift *</Label>
               <Select value={bulkAssignForm.shift_id} onValueChange={(value) => setBulkAssignForm({ ...bulkAssignForm, shift_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectTrigger id="shifts-shift-2"><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
@@ -945,12 +945,12 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Start Date *</Label>
-              <Input type="date" value={bulkAssignForm.start_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, start_date: e.target.value })} />
+              <Label htmlFor="shifts-start-date-2">Start Date *</Label>
+              <Input id="shifts-start-date-2" type="date" value={bulkAssignForm.start_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, start_date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>End Date (Optional)</Label>
-              <Input type="date" value={bulkAssignForm.end_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, end_date: e.target.value })} />
+              <Label htmlFor="shifts-end-date-optional-2">End Date (Optional)</Label>
+              <Input id="shifts-end-date-optional-2" type="date" value={bulkAssignForm.end_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, end_date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
@@ -971,16 +971,16 @@ export default function ShiftManagement() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Employee</Label>
-              <Input
+              <Label htmlFor="shifts-employee-2">Employee</Label>
+              <Input id="shifts-employee-2"
                 value={allEmployees.find((e) => e.id.toString() === assignForm.employee_id)?.name ?? `Employee #${assignForm.employee_id}`}
                 disabled
               />
             </div>
             <div className="space-y-2">
-              <Label>Shift *</Label>
+              <Label htmlFor="shifts-shift-3">Shift *</Label>
               <Select value={assignForm.shift_id} onValueChange={(value) => setAssignForm({ ...assignForm, shift_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectTrigger id="shifts-shift-3"><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
@@ -991,12 +991,12 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Start Date *</Label>
-              <Input type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
+              <Label htmlFor="shifts-start-date-3">Start Date *</Label>
+              <Input id="shifts-start-date-3" type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>End Date (Optional)</Label>
-              <Input type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
+              <Label htmlFor="shifts-end-date-optional-3">End Date (Optional)</Label>
+              <Input id="shifts-end-date-optional-3" type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
@@ -1022,9 +1022,9 @@ export default function ShiftManagement() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Employee *</Label>
+              <Label htmlFor="shifts-employee-3">Employee *</Label>
               <Select value={scheduleForm.employee_id} onValueChange={(value) => setScheduleForm({ ...scheduleForm, employee_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+                <SelectTrigger id="shifts-employee-3"><SelectValue placeholder="Select employee" /></SelectTrigger>
                 <SelectContent>
                   {employeesLoading ? (
                     <SelectItem value="loading" disabled>Loading employees...</SelectItem>
@@ -1041,9 +1041,9 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Shift *</Label>
+              <Label htmlFor="shifts-shift-4">Shift *</Label>
               <Select value={scheduleForm.shift_id} onValueChange={(value) => setScheduleForm({ ...scheduleForm, shift_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectTrigger id="shifts-shift-4"><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
@@ -1054,8 +1054,8 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Date *</Label>
-              <Input type="date" value={scheduleForm.date} onChange={(e) => setScheduleForm({ ...scheduleForm, date: e.target.value })} />
+              <Label htmlFor="shifts-date">Date *</Label>
+              <Input id="shifts-date" type="date" value={scheduleForm.date} onChange={(e) => setScheduleForm({ ...scheduleForm, date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>

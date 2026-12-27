@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle, Check, X, AlertCircle, MoreHorizontal, History } from 'lucide-react';
+import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Textarea } from '@/components/ui/textarea';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/components/ui/use-toast';
-import KPICard from '@/components/KPICard';
+import { StatTile } from "@/components/StatTile";
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { SELF_RELEASE_NOTE, isOwnRun } from '@/lib/payroll-approval';
@@ -90,9 +91,9 @@ function StageBadges({ stages }: { stages: ApprovalStage[] }) {
     <div className="flex flex-col gap-1">
       {stages.map((s) => (
         <div key={s.stage} className="flex flex-col">
-          <Badge variant="outline" className={`w-fit ${s.status === 'approved' ? 'text-chart-2' : 'text-chart-5'}`}>
-            {stageLabel(s.stage)}: {s.status}
-          </Badge>
+          <span className="flex items-center gap-2 text-sm">
+            {stageLabel(s.stage)} <StatusBadge status={s.status} />
+          </span>
           <span className="text-xs text-foreground/70">Approvers: {s.approver_roles.map(roleLabel).join(', ')}</span>
         </div>
       ))}
@@ -223,25 +224,21 @@ export default function OversightApprovals() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Approvals</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Approvals</h1>
           <p className="text-foreground/70 mt-2">Pending approvals you can act on</p>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-6 items-start lg:items-stretch">
-        <KPICard
-          title="Payroll awaiting release"
+        <StatTile
+          label="Payroll awaiting release"
           value={payroll.pagination?.total ?? '-'}
-          description="Payroll runs in review"
-          interactiveImage="payroll"
-          animationDelay={0}
+          hint="Payroll runs in review"
         />
-        <KPICard
-          title="Leave awaiting you"
+        <StatTile
+          label="Leave awaiting you"
           value={leave.pagination?.total ?? '-'}
-          description="Leave requests you can decide"
-          interactiveImage="escalations"
-          animationDelay={200}
+          hint="Leave requests you can decide"
         />
       </div>
 
@@ -252,7 +249,7 @@ export default function OversightApprovals() {
         </TabsList>
 
         <TabsContent value="payroll" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle>Payroll</CardTitle>
               <CardDescription>Payroll runs submitted for review and waiting for release</CardDescription>
@@ -294,7 +291,7 @@ export default function OversightApprovals() {
         </TabsContent>
 
         <TabsContent value="leaves" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle>Leave</CardTitle>
               <CardDescription>Leave requests waiting for your decision</CardDescription>

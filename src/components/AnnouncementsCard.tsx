@@ -14,7 +14,6 @@ import {
   Send,
 } from "lucide-react";
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -240,10 +239,10 @@ function AnnouncementModal({ open, onClose, editing }: AnnouncementModalProps) {
         <div className="space-y-4 py-2">
           {/* Title */}
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">
+            <label htmlFor="announcements-card-title" className="text-sm font-medium text-foreground">
               Title <span className="text-red-500">*</span>
             </label>
-            <Input
+            <Input id="announcements-card-title"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="Announcement title"
@@ -253,10 +252,10 @@ function AnnouncementModal({ open, onClose, editing }: AnnouncementModalProps) {
 
           {/* Content */}
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">
+            <label htmlFor="announcements-card-content" className="text-sm font-medium text-foreground">
               Content
             </label>
-            <Textarea
+            <Textarea id="announcements-card-content"
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
               placeholder="Announcement body (optional)"
@@ -267,7 +266,7 @@ function AnnouncementModal({ open, onClose, editing }: AnnouncementModalProps) {
 
           {/* Status */}
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">
+            <label htmlFor="announcements-card-status" className="text-sm font-medium text-foreground">
               Status
             </label>
             <Select
@@ -276,7 +275,7 @@ function AnnouncementModal({ open, onClose, editing }: AnnouncementModalProps) {
                 setForm({ ...form, status: v as AnnouncementStatus })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger id="announcements-card-status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -288,10 +287,10 @@ function AnnouncementModal({ open, onClose, editing }: AnnouncementModalProps) {
 
           {/* Expires at */}
           <div className="space-y-1">
-            <label className="text-sm font-medium text-foreground">
+            <label htmlFor="announcements-card-expires-at-optional" className="text-sm font-medium text-foreground">
               Expires at (optional)
             </label>
-            <Input
+            <Input id="announcements-card-expires-at-optional"
               type="date"
               value={form.expires_at}
               onChange={(e) => setForm({ ...form, expires_at: e.target.value })}
@@ -356,7 +355,7 @@ function AnnouncementCard({
 
   return (
     <Card
-      className="p-3 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] shadow-md hover:shadow-xl rounded-xl"
+      className="p-3 transition-all shadow-md rounded-xl"
       style={{
         backgroundColor: "rgba(255, 255, 255, 0.3)",
         backdropFilter: "blur(20px)",
@@ -468,7 +467,7 @@ function AnnouncementCard({
           {content.length > 80 && (
             <button
               onClick={() => setIsExpanded((v) => !v)}
-              className="mt-1 text-xs text-[hsl(var(--theme-primary))] font-medium flex items-center gap-1 hover:underline hover:shadow-sm px-1 py-0.5 rounded transition-all duration-200"
+              className="mt-1 text-xs text-primary font-medium flex items-center gap-1 hover:underline hover:shadow-sm px-1 py-0.5 rounded transition-all duration-200"
             >
               {isExpanded ? (
                 <>
@@ -604,7 +603,7 @@ export default function AnnouncementsSection() {
   return (
     <section className="space-y-6">
       <Card
-        className="frosted-glass p-6 h-full flex flex-col shadow-xl"
+        className="p-6 h-full flex flex-col"
         style={{
           boxShadow: `
             0 10px 15px -3px rgba(0, 0, 0, 0.1),
@@ -650,16 +649,13 @@ export default function AnnouncementsSection() {
                       onClick={() =>
                         setFilter(key as "all" | AnnouncementStatus)
                       }
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+                      type="button"
+                      aria-pressed={filter === key}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                         filter === key
-                          ? "text-white shadow-lg hover:shadow-xl"
-                          : "bg-muted/50 text-muted-foreground hover:bg-muted hover:shadow-md"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground hover:text-foreground"
                       }`}
-                      style={
-                        filter === key
-                          ? { backgroundColor: "hsl(var(--primary))" }
-                          : {}
-                      }
                     >
                       <Icon className="w-3 h-3 mr-1.5 inline" />
                       {label}
@@ -708,11 +704,8 @@ export default function AnnouncementsSection() {
           {!loading &&
             !error &&
             filteredList.map((announcement, i) => (
-              <motion.div
+              <div
                 key={announcement.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.05 }}
               >
                 <AnnouncementCard
                   announcement={announcement}
@@ -722,7 +715,7 @@ export default function AnnouncementsSection() {
                   onDelete={handleDelete}
                   onPublish={handlePublish}
                 />
-              </motion.div>
+              </div>
             ))}
         </div>
 

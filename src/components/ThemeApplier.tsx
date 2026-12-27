@@ -14,10 +14,10 @@ interface ThemeApplierProps {
 export default function ThemeApplier({ roleClass }: ThemeApplierProps) {
   useEffect(() => {
     const allRoleClasses = [
-      "bg-gradient-admin",
-      "bg-gradient-hr-manager",
-      "bg-gradient-employee",
-      "bg-gradient-superadmin",
+      "theme-admin",
+      "theme-hr-manager",
+      "theme-employee",
+      "theme-superadmin",
     ];
     // Remove any previously applied role class
     document.body.classList.remove(...allRoleClasses);

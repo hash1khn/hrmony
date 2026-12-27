@@ -10,19 +10,17 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
-import { useTheme } from "@/hooks/useTheme";
 import { OVERTIME_ELIGIBLE_TYPES, type OvertimeEligibleType } from "@/types/payroll.types";
 
 const DEFAULT_THRESHOLD_MINUTES = 30;
 const MAX_THRESHOLD_MINUTES = 720;
 const LOAD_FAILED_MESSAGE = "Could not load overtime settings.";
-const SWITCH_CLASS = "data-[state=checked]:bg-[var(--role-primary)] data-[state=unchecked]:bg-gray-300";
+const SWITCH_CLASS = "data-[state=checked]:bg-primary data-[state=unchecked]:bg-gray-400";
 
 const typeLabel = (t: OvertimeEligibleType) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function OvertimeSettingsCard() {
   const { toast } = useToast();
-  const { themeClasses } = useTheme();
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -74,7 +72,7 @@ export function OvertimeSettingsCard() {
   };
 
   return (
-    <Card className="frosted-glass" data-testid="overtime-settings-card">
+    <Card data-testid="overtime-settings-card">
       <CardHeader>
         <CardTitle>Overtime</CardTitle>
         <CardDescription>Track time worked after shift end and choose who is eligible</CardDescription>
@@ -109,8 +107,8 @@ export function OvertimeSettingsCard() {
           <Label htmlFor="overtimeApproval">Require approval</Label>
         </div>
         <div className="space-y-2">
-          <Label>Eligible employment types</Label>
-          <div className="flex flex-wrap gap-6">
+          <p id="overtimeTypes" className="text-sm font-medium">Eligible employment types</p>
+          <div role="group" aria-labelledby="overtimeTypes" className="flex flex-wrap gap-6">
             {OVERTIME_ELIGIBLE_TYPES.map((t) => (
               <div key={t} className="flex items-center gap-2">
                 <Checkbox
@@ -125,7 +123,7 @@ export function OvertimeSettingsCard() {
           </div>
         </div>
         <div className="flex justify-end">
-          <Button type="button" className={themeClasses.primaryButton} onClick={save} disabled={locked || invalid}>
+          <Button type="button" onClick={save} disabled={locked || invalid}>
             {saving ? "Saving..." : "Save Overtime Settings"}
           </Button>
         </div>

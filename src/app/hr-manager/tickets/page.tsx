@@ -9,7 +9,7 @@ import {
   Edit,
   Eye,
   RefreshCw,
-  Flag,
+  
   X,
   Send,
   ArrowLeft,
@@ -17,7 +17,7 @@ import {
   Trash2,
   CheckCircle2,
 } from 'lucide-react';
-import KPICard from '@/components/KPICard';
+import { StatTile } from "@/components/StatTile";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,7 +53,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { useTheme } from '@/hooks/useTheme';
 import { useToast } from '@/components/ui/use-toast';
 import { apiClient } from '@/lib/api';
 import { useSubmitLock } from '@/hooks/useSubmitLock';
@@ -90,10 +89,10 @@ import TicketAnswerList from '@/components/tickets/TicketAnswerList';
 import TicketQuestionFields from '@/components/tickets/TicketQuestionFields';
 import { useTicketQuestions } from '@/hooks/useTicketQuestions';
 import TicketCommentThread from '@/components/tickets/TicketCommentThread';
+import { PriorityBadge, StatusBadge } from "@/components/StatusBadge";
 
 export default function HRManagerTickets() {
   const dispatch = useAppDispatch();
-  const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
 
   // Redux state
@@ -356,34 +355,6 @@ export default function HRManagerTickets() {
   };
 
   // Display helpers
-  const getStatusBadge = (status: TICKET_STATUS) => {
-    switch (status) {
-      case TICKET_STATUS.OPEN:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">{STATUS_LABELS[status]}</Badge>;
-      case TICKET_STATUS.IN_PROGRESS:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent">{STATUS_LABELS[status]}</Badge>;
-      case TICKET_STATUS.CLOSED:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">{STATUS_LABELS[status]}</Badge>;
-      default:
-        return <Badge variant="secondary">{STATUS_LABELS[status]}</Badge>;
-    }
-  };
-
-  const getPriorityBadge = (priority: TICKET_PRIORITY) => {
-    switch (priority) {
-      case TICKET_PRIORITY.LOW:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-800 shadow-none hover:bg-transparent">{PRIORITY_LABELS[priority]}</Badge>;
-      case TICKET_PRIORITY.MEDIUM:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">{PRIORITY_LABELS[priority]}</Badge>;
-      case TICKET_PRIORITY.HIGH:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-orange-800 shadow-none hover:bg-transparent">{PRIORITY_LABELS[priority]}</Badge>;
-      case TICKET_PRIORITY.URGENT:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent"><Flag className="w-3 h-3 mr-1" />{PRIORITY_LABELS[priority]}</Badge>;
-      default:
-        return <Badge variant="secondary">{PRIORITY_LABELS[priority]}</Badge>;
-    }
-  };
-
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', {
@@ -398,14 +369,14 @@ export default function HRManagerTickets() {
   };
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>Ticket Management</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Ticket Management</h1>
           <p className="text-foreground/70 mt-2">Manage and resolve all organization tickets</p>
         </div>
-        <Button className={themeClasses.primaryButton} onClick={() => setShowCreateModal(true)}>
+        <Button onClick={() => setShowCreateModal(true)}>
           <Plus className="w-4 h-4 mr-2" />
           Create New Ticket
         </Button>
@@ -413,52 +384,40 @@ export default function HRManagerTickets() {
 
       {/* KPI Cards — same pattern as HR Manager dashboard */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
-        <KPICard
-          title="Total Tickets"
+        <StatTile
+          label="Total Tickets"
           value={orgKpiLoading ? "—" : (orgKpi?.total ?? 0)}
-          description="All tickets in your organization"
-          trend="Pipeline volume"
-          interactiveImage="tickets"
-          animationDelay={0}
+          hint="All tickets in your organization"
         />
-        <KPICard
-          title="Open"
+        <StatTile
+          label="Open"
           value={orgKpiLoading ? "—" : (orgKpi?.open ?? 0)}
-          description="Awaiting triage or assignment"
-          trend="Needs attention"
-          interactiveImage="late"
-          animationDelay={200}
+          hint="Awaiting triage or assignment"
         />
-        <KPICard
-          title="In Progress"
+        <StatTile
+          label="In Progress"
           value={orgKpiLoading ? "—" : (orgKpi?.inProgress ?? 0)}
-          description="Actively being worked"
-          trend="In flight"
-          interactiveImage="escalations"
-          animationDelay={400}
+          hint="Actively being worked"
         />
-        <KPICard
-          title="Closed"
+        <StatTile
+          label="Closed"
           value={orgKpiLoading ? "—" : (orgKpi?.closed ?? 0)}
-          description="Resolved tickets"
-          trend="Completed"
-          interactiveImage="present"
-          animationDelay={600}
+          hint="Resolved tickets"
         />
       </div>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'all' | 'assigned')}>
-        <TabsList className="glass-soft inline-flex h-11 items-center gap-1 rounded-full border border-white/40 p-1 shadow-lg">
+        <TabsList className="bg-card border inline-flex h-11 items-center gap-1 rounded-full p-1 shadow-sm">
           <TabsTrigger
             value="all"
-            className="rounded-full px-5 py-2 text-sm data-[state=active]:bg-[hsl(var(--theme-primary))] data-[state=active]:text-white data-[state=active]:shadow-md"
+            className="rounded-full px-5 py-2 text-sm data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md"
           >
             All Tickets
           </TabsTrigger>
           <TabsTrigger
             value="assigned"
-            className="rounded-full px-5 py-2 text-sm data-[state=active]:bg-[hsl(var(--theme-primary))] data-[state=active]:text-white data-[state=active]:shadow-md"
+            className="rounded-full px-5 py-2 text-sm data-[state=active]:bg-primary data-[state=active]:text-white data-[state=active]:shadow-md"
           >
             My Assigned
           </TabsTrigger>
@@ -466,13 +425,13 @@ export default function HRManagerTickets() {
 
         <TabsContent value="all" className="space-y-6">
           {/* Filters */}
-          <Card className="frosted-glass overflow-hidden rounded-3xl border border-white/25 shadow-xl">
+          <Card className="overflow-hidden rounded-xl">
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap gap-4">
                   <div className="relative flex-1 min-w-[200px]">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
-                    <Input
+                    <Input aria-label="Search tickets"
                       placeholder="Search tickets..."
                       className="pl-10"
                       value={searchTerm}
@@ -483,7 +442,7 @@ export default function HRManagerTickets() {
                     value={filters.status || 'all'}
                     onValueChange={(v) => setFilters(prev => ({ ...prev, status: v === 'all' ? undefined : v as TICKET_STATUS, page: 1 }))}
                   >
-                    <SelectTrigger className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
+                    <SelectTrigger aria-label="Filter by status" className="w-[150px]"><SelectValue placeholder="Status" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Status</SelectItem>
                       <SelectItem value={TICKET_STATUS.OPEN}>Open</SelectItem>
@@ -495,7 +454,7 @@ export default function HRManagerTickets() {
                     value={filters.priority || 'all'}
                     onValueChange={(v) => setFilters(prev => ({ ...prev, priority: v === 'all' ? undefined : v as TICKET_PRIORITY, page: 1 }))}
                   >
-                    <SelectTrigger className="w-[150px]"><SelectValue placeholder="Priority" /></SelectTrigger>
+                    <SelectTrigger aria-label="Filter by priority" className="w-[150px]"><SelectValue placeholder="Priority" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Priority</SelectItem>
                       <SelectItem value={TICKET_PRIORITY.LOW}>Low</SelectItem>
@@ -508,7 +467,7 @@ export default function HRManagerTickets() {
                     value={filters.category || 'all'}
                     onValueChange={(v) => setFilters(prev => ({ ...prev, category: v === 'all' ? undefined : v as TICKET_CATEGORY, page: 1 }))}
                   >
-                    <SelectTrigger className="w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
+                    <SelectTrigger aria-label="Filter by category" className="w-[180px]"><SelectValue placeholder="Category" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Categories</SelectItem>
                       {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -528,7 +487,7 @@ export default function HRManagerTickets() {
           </Card>
 
           {/* Tickets Table */}
-          <Card className="frosted-glass overflow-hidden rounded-3xl border border-white/25 shadow-xl">
+          <Card className="overflow-hidden rounded-xl">
             <CardContent className="p-0">
               {isLoading ? (
                 <div className="p-8 text-center">
@@ -538,10 +497,19 @@ export default function HRManagerTickets() {
               ) : tickets.length === 0 ? (
                 <div className="p-8 text-center">
                   <Ticket className="w-12 h-12 mx-auto mb-4 text-foreground/30" />
-                  <p className="text-foreground/70 mb-4">No tickets found</p>
-                  <Button onClick={() => setShowCreateModal(true)}>
-                    <Plus className="w-4 h-4 mr-2" />Create Your First Ticket
-                  </Button>
+                  {filters.status || filters.priority || filters.category || filters.search ? (
+                    <>
+                      <p className="mb-4 text-muted-foreground">No tickets match your filters</p>
+                      <Button variant="outline" onClick={handleClearFilters}>Clear filters</Button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mb-4 text-muted-foreground">No tickets yet</p>
+                      <Button onClick={() => setShowCreateModal(true)}>
+                        <Plus className="w-4 h-4 mr-2" />Create ticket
+                      </Button>
+                    </>
+                  )}
                 </div>
               ) : (
                 <Table>
@@ -561,8 +529,8 @@ export default function HRManagerTickets() {
                       <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
                         <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
-                        <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
-                        <TableCell>{getStatusBadge(ticket.status)}</TableCell>
+                        <TableCell><PriorityBadge priority={ticket.priority} /></TableCell>
+                        <TableCell><StatusBadge status={ticket.status} /></TableCell>
                         <TableCell>
                           {ticket.assigned_user
                             ? <span className="text-sm">{ticket.assigned_user.name}</span>
@@ -572,14 +540,14 @@ export default function HRManagerTickets() {
                         <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                            <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
+                            <Button aria-label={`View ${ticket.title}`} title="View" variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
                               <Eye className="w-4 h-4" />
                             </Button>
-                            <Button variant="ghost" size="sm" onClick={() => { dispatch(setSelectedTicket(ticket)); setShowAssignModal(true); }}>
+                            <Button aria-label={`Assign ${ticket.title}`} title="Assign" variant="ghost" size="sm" onClick={() => { dispatch(setSelectedTicket(ticket)); setShowAssignModal(true); }}>
                               <UserPlus className="w-4 h-4" />
                             </Button>
                             {ticket.status !== TICKET_STATUS.CLOSED && (
-                              <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(ticket)}>
+                              <Button aria-label={`Edit ${ticket.title}`} title="Edit" variant="ghost" size="sm" onClick={() => handleOpenEdit(ticket)}>
                                 <Edit className="w-4 h-4" />
                               </Button>
                             )}
@@ -595,7 +563,7 @@ export default function HRManagerTickets() {
         </TabsContent>
 
         <TabsContent value="assigned" className="space-y-6">
-          <Card className="frosted-glass overflow-hidden rounded-3xl border border-white/25 shadow-xl">
+          <Card className="overflow-hidden rounded-xl">
             <CardContent className="p-0">
               {isLoading ? (
                 <div className="p-8 text-center">
@@ -624,21 +592,21 @@ export default function HRManagerTickets() {
                       <TableRow key={ticket.id} className="cursor-pointer hover:bg-muted/50" onClick={() => handleViewTicket(ticket.id)}>
                         <TableCell className="font-medium">{ticket.title}</TableCell>
                         <TableCell><Badge variant="outline">{CATEGORY_LABELS[ticket.category]}</Badge></TableCell>
-                        <TableCell>{getPriorityBadge(ticket.priority)}</TableCell>
-                        <TableCell>{getStatusBadge(ticket.status)}</TableCell>
+                        <TableCell><PriorityBadge priority={ticket.priority} /></TableCell>
+                        <TableCell><StatusBadge status={ticket.status} /></TableCell>
                         <TableCell className="text-sm text-foreground/70">{formatDate(ticket.created_at)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center gap-2 justify-end" onClick={(e) => e.stopPropagation()}>
-                            <Button variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
+                            <Button aria-label={`View ${ticket.title}`} title="View" variant="ghost" size="sm" onClick={() => handleViewTicket(ticket.id)}>
                               <Eye className="w-4 h-4" />
                             </Button>
                             {ticket.status === TICKET_STATUS.OPEN && (
-                              <Button variant="ghost" size="sm" disabled={submitLock.pending} onClick={() => submitLock.run(() => handleUpdateStatus(ticket.id, TICKET_STATUS.IN_PROGRESS))}>
+                              <Button aria-label={`Start work on ${ticket.title}`} title="Start work" variant="ghost" size="sm" disabled={submitLock.pending} onClick={() => submitLock.run(() => handleUpdateStatus(ticket.id, TICKET_STATUS.IN_PROGRESS))}>
                                 <Clock className="w-4 h-4" />
                               </Button>
                             )}
                             {ticket.status !== TICKET_STATUS.CLOSED && (
-                              <Button variant="ghost" size="sm" onClick={() => { dispatch(setSelectedTicket(ticket)); setShowResolveModal(true); }}>
+                              <Button aria-label={`Resolve ${ticket.title}`} title="Resolve" variant="ghost" size="sm" onClick={() => { dispatch(setSelectedTicket(ticket)); setShowResolveModal(true); }}>
                                 <CheckCircle2 className="w-4 h-4" />
                               </Button>
                             )}
@@ -698,11 +666,11 @@ export default function HRManagerTickets() {
               />
               <p className="text-xs text-foreground/50">{createForm.title.length}/255 characters</p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="category">Category *</Label>
                 <Select value={createForm.category} onValueChange={(v) => setCreateForm({ ...createForm, category: v as TICKET_CATEGORY })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="category"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
                       <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -713,7 +681,7 @@ export default function HRManagerTickets() {
               <div className="space-y-2">
                 <Label htmlFor="priority">Priority</Label>
                 <Select value={createForm.priority} onValueChange={(v) => setCreateForm({ ...createForm, priority: v as TICKET_PRIORITY })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="priority"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
                       <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -755,28 +723,28 @@ export default function HRManagerTickets() {
                     <DialogDescription className="mt-2">Ticket #{selectedTicket.id}</DialogDescription>
                   </div>
                   <div className="flex gap-2">
-                    {getStatusBadge(selectedTicket.status)}
-                    {getPriorityBadge(selectedTicket.priority)}
+                    <StatusBadge status={selectedTicket.status} />
+                    <PriorityBadge priority={selectedTicket.priority} />
                   </div>
                 </div>
               </DialogHeader>
               <div className="space-y-6 py-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <Label className="text-sm text-foreground/70">Category</Label>
+                    <p className="text-sm text-foreground/70 font-medium">Category</p>
                     <p className="font-medium">{CATEGORY_LABELS[selectedTicket.category]}</p>
                   </div>
                   <div>
-                    <Label className="text-sm text-foreground/70">Priority</Label>
+                    <p className="text-sm text-foreground/70 font-medium">Priority</p>
                     <p className="font-medium">{PRIORITY_LABELS[selectedTicket.priority]}</p>
                   </div>
                   <div>
-                    <Label className="text-sm text-foreground/70">Status</Label>
+                    <p className="text-sm text-foreground/70 font-medium">Status</p>
                     <p className="font-medium">{STATUS_LABELS[selectedTicket.status]}</p>
                   </div>
                   {selectedTicket.assigned_user && (
                     <div>
-                      <Label className="text-sm text-foreground/70">Assigned To</Label>
+                      <p className="text-sm text-foreground/70 font-medium">Assigned To</p>
                       <p className="font-medium">{selectedTicket.assigned_user.name}</p>
                       <p className="text-sm text-foreground/50">{selectedTicket.assigned_user.email}</p>
                     </div>
@@ -784,13 +752,13 @@ export default function HRManagerTickets() {
                 </div>
                 {selectedTicket.description && (
                   <div>
-                    <Label className="text-sm text-foreground/70">Description</Label>
+                    <p className="text-sm text-foreground/70 font-medium">Description</p>
                     <p className="mt-1 whitespace-pre-wrap">{selectedTicket.description}</p>
                   </div>
                 )}
                 {selectedTicket.resolution && (
                   <div className="p-4 bg-primary/5 rounded-lg">
-                    <Label className="text-sm text-foreground/70">Resolution</Label>
+                    <p className="text-sm text-foreground/70 font-medium">Resolution</p>
                     <p className="mt-1 whitespace-pre-wrap">{selectedTicket.resolution}</p>
                     {selectedTicket.resolved_at && (
                       <p className="text-xs text-foreground/50 mt-2">Resolved on {formatDate(selectedTicket.resolved_at)}</p>
@@ -805,13 +773,13 @@ export default function HRManagerTickets() {
                   onRequestClose={() => { setShowDetailModal(false); setShowResolveModal(true); }}
                 />
                 <TicketCommentThread key={selectedTicket.id} ticketId={selectedTicket.id} />
-                <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-4 border-t">
                   <div>
-                    <Label className="text-sm text-foreground/70">Created</Label>
+                    <p className="text-sm text-foreground/70 font-medium">Created</p>
                     <p className="text-sm">{formatDate(selectedTicket.created_at)}</p>
                   </div>
                   <div>
-                    <Label className="text-sm text-foreground/70">Last Updated</Label>
+                    <p className="text-sm text-foreground/70 font-medium">Last Updated</p>
                     <p className="text-sm">{formatDate(selectedTicket.updated_at)}</p>
                   </div>
                 </div>
@@ -853,11 +821,11 @@ export default function HRManagerTickets() {
               />
               <p className="text-xs text-foreground/50">{editForm.title?.length || 0}/255 characters</p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="edit-category">Category *</Label>
                 <Select value={editForm.category} onValueChange={(v) => setEditForm({ ...editForm, category: v as TICKET_CATEGORY })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="edit-category"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
                       <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -868,7 +836,7 @@ export default function HRManagerTickets() {
               <div className="space-y-2">
                 <Label htmlFor="edit-priority">Priority</Label>
                 <Select value={editForm.priority} onValueChange={(v) => setEditForm({ ...editForm, priority: v as TICKET_PRIORITY })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="edit-priority"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
                       <SelectItem key={key} value={key}>{label}</SelectItem>

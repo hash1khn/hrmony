@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useConfirm } from "@/components/ui/confirm-provider";
 import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
 import { revalidatePlanPages } from "@/lib/revalidate-plans";
@@ -18,11 +19,12 @@ const limit = (value: number | null) => (value === null ? "Unlimited" : value.to
 
 const price = (plan: Plan) => {
   if (plan.is_custom_pricing || plan.price_monthly === null) return "Custom";
-  return `${plan.currency} ${plan.price_monthly} / mo · ${plan.price_yearly ?? "-"} / yr`;
+  return `${plan.currency} ${plan.price_monthly} / mo · ${plan.price_yearly ?? "—"} / yr`;
 };
 
 export default function SuperAdminPlansPage() {
   const { toast } = useToast();
+  const confirm = useConfirm();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -83,10 +85,38 @@ export default function SuperAdminPlansPage() {
   };
 
   const toggle = async (plan: Plan, field: "is_active" | "is_public" | "is_featured", value: boolean) => {
+    if (field === "is_public" ? plan.is_active : field === "is_active" && plan.is_public) {
+      const hides = !value;
+      const confirmed = await confirm({
+        title: hides ? `Hide ${plan.name} from the landing page?` : `Show ${plan.name} on the landing page?`,
+        description:
+          field === "is_active"
+            ? `Visitors ${hides ? "will no longer" : "will"} be able to choose this plan at signup. The public page changes right away.`
+            : "The public pricing section changes right away.",
+        confirmLabel: hides ? "Hide plan" : "Show plan",
+        destructive: hides,
+      });
+      if (!confirmed) return;
+    }
+    // Show the result at once; loadPlans puts the saved state back if the request fails.
+    setPlans((prev) =>
+      prev.map((p) => {
+        if (p.id === plan.id) return { ...p, [field]: value };
+        return field === "is_featured" && value ? { ...p, is_featured: false } : p;
+      })
+    );
     try {
-      await apiClient.updatePlan(plan.id, { [field]: value });
+      await guarded(async () => {
+        await apiClient.updatePlan(plan.id, { [field]: value });
+        if (field === "is_featured" && value) {
+          await Promise.all(
+            plans.filter((p) => p.is_featured && p.id !== plan.id).map((p) => apiClient.updatePlan(p.id, { is_featured: false }))
+          );
+        }
+      });
       await afterChange("Plan updated");
     } catch (err) {
+      await loadPlans();
       toast({
         title: "Update failed",
         description: err instanceof Error ? err.message : "Please try again.",
@@ -134,7 +164,7 @@ export default function SuperAdminPlansPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Plans &amp; pricing</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Plans &amp; pricing</h1>
           <p className="text-sm text-muted-foreground">
             Everything here drives the public pricing section and the limits enforced for each organization.
           </p>
@@ -150,7 +180,7 @@ export default function SuperAdminPlansPage() {
         </Button>
       </div>
 
-      <Card className="frosted-glass">
+      <Card>
         <CardHeader>
           <CardTitle>All plans</CardTitle>
           <CardDescription>
@@ -225,7 +255,12 @@ export default function SuperAdminPlansPage() {
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" aria-label={`Delete ${plan.name}`} disabled={refreshing} onClick={() => setDeleting(plan)}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete ${plan.name}`}
+                          title={plan.subscriber_count ? "Organizations are on this plan, so it cannot be deleted" : undefined}
+                          disabled={refreshing || !!plan.subscriber_count} onClick={() => setDeleting(plan)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
@@ -252,7 +287,7 @@ export default function SuperAdminPlansPage() {
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
         title={`Delete ${deleting?.name ?? ""}?`}
-        description="This removes the plan permanently. Plans assigned to organizations cannot be deleted, so deactivate those instead."
+        description="This removes the plan permanently."
         confirmLabel="Delete"
         cancelLabel="Cancel"
         onConfirm={() => void confirmDelete()}

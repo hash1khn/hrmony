@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import KPICard from "./KPICard";
+import { StatTile } from "@/components/StatTile";
 import { plural } from "@/lib/utils";
 import TotalEmployeeCard from "./TotalEmployeeCard";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -67,31 +67,27 @@ const KPIGrid: React.FC = () => {
         <TotalEmployeeCard />
 
         {/* Departments Count */}
-        <KPICard
-          title="Departments Count"
+        <StatTile
+          label="Departments Count"
           value={deptsLoading ? 0 : departments.length}
-          description={deptsLoading ? "Loading…" : plural(departments.length, "department")}
-          trend={deptsLoading ? undefined : undefined}
-          interactiveImage="departments"
-          animationDelay={200}
+          hint={deptsLoading ? "Loading…" : plural(departments.length, "department")}
+  href="/admin/organization"
         />
 
         {/* Current Payroll Cycle */}
-        <KPICard
-          title="Current Payroll Cycle"
+        <StatTile
+          label="Current Payroll Cycle"
           value={runsLoading ? "—" : payrollCycleLabel}
-          description={payrollCycleDescription}
-          interactiveImage="payroll"
-          animationDelay={400}
+          hint={payrollCycleDescription}
+  href="/admin/payroll"
         />
 
         {/* Leave Requests */}
-        <KPICard
-          title="Leave Requests"
+        <StatTile
+          label="Leave Requests"
           value={leavesLoading ? 0 : leaveCount}
-          description={leavesLoading ? "Loading…" : "Pending approval"}
-          interactiveImage="leave-requests"
-          animationDelay={600}
+          hint={leavesLoading ? "Loading…" : "Pending approval"}
+  href="/admin/leave-requests"
         />
       </div>
     </div>

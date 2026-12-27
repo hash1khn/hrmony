@@ -20,7 +20,7 @@ export default function PricingPage() {
       <div data-landing-page className="min-h-screen overflow-x-hidden bg-[#f5f6f2] text-[#0e1a20]">
         <LandingNav />
         <main id="main" className="pt-24">
-          <Pricing eyebrow="Pricing" asPage />
+          <Pricing asPage />
         </main>
         <LandingFooter />
       </div>

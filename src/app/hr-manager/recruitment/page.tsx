@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
 import {
   Briefcase,
   Search,
@@ -21,6 +20,7 @@ import {
   Star,
   Zap,
   ArrowRight,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -53,7 +53,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useTheme } from "@/hooks/useTheme";
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ui/confirm-provider";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -96,6 +95,7 @@ import {
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getCandidateDisplayName } from "@/lib/candidate-display";
 import type { ApiResponse } from "@/types/auth.types";
+import { StatusBadge } from "@/components/StatusBadge";
 
 type UploadItem = {
   file_name?: string;
@@ -112,7 +112,6 @@ const getUploadItems = (payload: ApiResponse | undefined): UploadItem[] => {
 
 export default function HRManagerRecruitment() {
   const dispatch = useAppDispatch();
-  const { themeClasses } = useTheme();
   const confirm = useConfirm();
   const { toast } = useToast();
 
@@ -440,22 +439,6 @@ export default function HRManagerRecruitment() {
 
   // ── Helpers ──────────────────────────────────────────────────────────────────
 
-  const getJobStatusBadge = (status: JOB_STATUS) => {
-    const map: Record<JOB_STATUS, string> = {
-      [JOB_STATUS.OPEN]: "text-green-800",
-      [JOB_STATUS.CLOSED]: "text-red-800",
-      [JOB_STATUS.FILLED]: "text-blue-800",
-    };
-    return (
-      <Badge
-        variant="outline"
-        className={`border-transparent bg-transparent px-0 py-0 text-base font-bold shadow-none hover:bg-transparent ${map[status] ?? "text-muted-foreground"}`}
-      >
-        {JOB_STATUS_LABELS[status]}
-      </Badge>
-    );
-  };
-
   const getApplicationStatusBadge = (status: APPLICATION_STATUS) => {
     const map: Record<APPLICATION_STATUS, string> = {
       [APPLICATION_STATUS.PENDING]: "text-yellow-800",
@@ -495,7 +478,7 @@ export default function HRManagerRecruitment() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className={`text-2xl font-bold ${themeClasses.primaryText}`}>
+          <h1 className="text-2xl font-semibold text-foreground">
             Recruitment
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -527,7 +510,7 @@ export default function HRManagerRecruitment() {
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
+              <Input aria-label="Search jobs"
                 placeholder="Search jobs..."
                 value={searchTerm}
                 onChange={(e) => {
@@ -544,7 +527,7 @@ export default function HRManagerRecruitment() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-40">
+              <SelectTrigger aria-label="Filter by status" className="w-40">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -556,7 +539,7 @@ export default function HRManagerRecruitment() {
                 ))}
               </SelectContent>
             </Select>
-            <Button
+            <Button aria-label="Refresh jobs"
               variant="outline"
               size="icon"
               onClick={() => dispatch(fetchJobs({ page, limit: 10 }))}
@@ -617,7 +600,7 @@ export default function HRManagerRecruitment() {
                             )}
                           </TableCell>
                           <TableCell>{job.departments?.name || "No department"}</TableCell>
-                          <TableCell>{getJobStatusBadge(job.status)}</TableCell>
+                          <TableCell><StatusBadge kind="job" status={job.status} /></TableCell>
                           <TableCell>
                             {job._count?.job_applications ?? 0}
                           </TableCell>
@@ -629,7 +612,7 @@ export default function HRManagerRecruitment() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                title="View candidates"
+                                title="View candidates" aria-label={`View candidates for ${job.title}`}
                                 onClick={() => openCandidates(job)}
                               >
                                 <Eye className="w-4 h-4" />
@@ -637,7 +620,7 @@ export default function HRManagerRecruitment() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                title="Upload resumes"
+                                title="Upload resumes" aria-label={`Upload resumes for ${job.title}`}
                                 onClick={() => openUploadModal(job)}
                               >
                                 <Upload className="w-4 h-4" />
@@ -645,7 +628,7 @@ export default function HRManagerRecruitment() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                title="Edit"
+                                title="Edit" aria-label={`Edit ${job.title}`}
                                 onClick={() => openEditModal(job)}
                               >
                                 <Edit className="w-4 h-4" />
@@ -653,7 +636,7 @@ export default function HRManagerRecruitment() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                title="Delete"
+                                title="Delete" aria-label={`Delete ${job.title}`}
                                 onClick={() => {
                                   setJobToDelete(job);
                                   setShowDeleteModal(true);
@@ -683,7 +666,8 @@ export default function HRManagerRecruitment() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={page <= 1}
+                  aria-label="Previous page"
+                disabled={page <= 1}
                   onClick={() => setPage((p) => p - 1)}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -691,7 +675,8 @@ export default function HRManagerRecruitment() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={page >= pagination.totalPages}
+                  aria-label="Next page"
+                disabled={page >= pagination.totalPages}
                   onClick={() => setPage((p) => p + 1)}
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -838,7 +823,7 @@ export default function HRManagerRecruitment() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                title="View AI analysis"
+                                title="View AI analysis" aria-label="View AI analysis"
                                 disabled={isUpdatingCandidate}
                                 onClick={() => setCandidateDetail(c)}
                               >
@@ -850,7 +835,7 @@ export default function HRManagerRecruitment() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  title="Retry AI screening"
+                                  title="Retry AI screening" aria-label="Retry AI screening"
                                   disabled={isUploadingResumes}
                                   onClick={() => handleRetryScreening(c.id)}
                                 >
@@ -926,7 +911,8 @@ export default function HRManagerRecruitment() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={candidatePage <= 1}
+                  aria-label="Previous page"
+                disabled={candidatePage <= 1}
                   onClick={() => setCandidatePage((p) => p - 1)}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -934,7 +920,8 @@ export default function HRManagerRecruitment() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={candidatePage >= candidatePagination.totalPages}
+                  aria-label="Next page"
+                disabled={candidatePage >= candidatePagination.totalPages}
                   onClick={() => setCandidatePage((p) => p + 1)}
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -956,8 +943,8 @@ export default function HRManagerRecruitment() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1">
-              <Label>Job Title *</Label>
-              <Input
+              <Label htmlFor="recruitment-job-title">Job Title *</Label>
+              <Input id="recruitment-job-title"
                 placeholder="e.g. Senior Backend Engineer"
                 value={createForm.title}
                 onChange={(e) =>
@@ -966,8 +953,8 @@ export default function HRManagerRecruitment() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Description</Label>
-              <Textarea
+              <Label htmlFor="recruitment-description">Description</Label>
+              <Textarea id="recruitment-description"
                 placeholder="Job requirements, responsibilities..."
                 value={createForm.description ?? ""}
                 onChange={(e) =>
@@ -977,14 +964,14 @@ export default function HRManagerRecruitment() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Status</Label>
+              <Label htmlFor="recruitment-status">Status</Label>
               <Select
                 value={createForm.status}
                 onValueChange={(v) =>
                   setCreateForm((f) => ({ ...f, status: v as JOB_STATUS }))
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="recruitment-status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1021,8 +1008,8 @@ export default function HRManagerRecruitment() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1">
-              <Label>Job Title</Label>
-              <Input
+              <Label htmlFor="recruitment-job-title-2">Job Title</Label>
+              <Input id="recruitment-job-title-2"
                 value={editForm.title ?? ""}
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, title: e.target.value }))
@@ -1030,8 +1017,8 @@ export default function HRManagerRecruitment() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Description</Label>
-              <Textarea
+              <Label htmlFor="recruitment-description-2">Description</Label>
+              <Textarea id="recruitment-description-2"
                 value={editForm.description ?? ""}
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, description: e.target.value }))
@@ -1040,14 +1027,14 @@ export default function HRManagerRecruitment() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Status</Label>
+              <Label htmlFor="recruitment-status-2">Status</Label>
               <Select
                 value={editForm.status ?? JOB_STATUS.OPEN}
                 onValueChange={(v) =>
                   setEditForm((f) => ({ ...f, status: v as JOB_STATUS }))
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="recruitment-status-2">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1123,7 +1110,7 @@ export default function HRManagerRecruitment() {
               <div className="flex items-center gap-3 mb-1">
                 <div className="relative w-9 h-9 flex-shrink-0">
                   <div className="absolute inset-0 rounded-full border-4 border-primary/20" />
-                  <div className="absolute inset-0 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+                  <div className="absolute inset-0 rounded-full border-4 border-primary border-t-transparent animate-spin motion-reduce:animate-none" />
                   <Zap className="absolute inset-0 m-auto w-4 h-4 text-primary" />
                 </div>
                 <div>
@@ -1141,62 +1128,18 @@ export default function HRManagerRecruitment() {
               {/* Per-file animated cards */}
               <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                 {selectedFiles.map((f, i) => (
-                  <motion.div
+                  <div
                     key={i}
-                    initial={{ opacity: 0, x: -12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.12 }}
                     className="relative flex items-center gap-3 rounded-lg border bg-muted/50 px-3 py-2 overflow-hidden"
                   >
-                    {/* Shimmer scan line */}
-                    <motion.div
-                      className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-primary/20 to-transparent pointer-events-none"
-                      initial={{ left: "-4rem" }}
-                      animate={{ left: ["calc(-4rem)", "calc(100% + 4rem)"] }}
-                      transition={{
-                        repeat: Infinity,
-                        duration: 1.4 + i * 0.3,
-                        ease: "linear",
-                        delay: i * 0.2,
-                      }}
-                    />
-                    <div className="w-7 h-7 rounded flex items-center justify-center bg-primary/10 flex-shrink-0 z-10">
-                      <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{
-                          repeat: Infinity,
-                          duration: 2,
-                          ease: "linear",
-                        }}
-                      >
-                        <RefreshCw className="w-3.5 h-3.5 text-primary" />
-                      </motion.div>
-                    </div>
-                    <div className="flex-1 min-w-0 z-10">
+                    <FileText className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium truncate">{f.name}</p>
                       <p className="text-[12px] text-muted-foreground">
                         {(f.size / 1024).toFixed(0)} KB · Scanning…
                       </p>
                     </div>
-                    <motion.div
-                      className="flex gap-0.5 items-end z-10"
-                      initial={false}
-                    >
-                      {[0, 1, 2].map((bar) => (
-                        <motion.div
-                          key={bar}
-                          className="w-0.5 bg-primary rounded-full"
-                          animate={{ height: ["4px", "14px", "4px"] }}
-                          transition={{
-                            repeat: Infinity,
-                            duration: 0.8,
-                            delay: bar * 0.15 + i * 0.1,
-                            ease: "easeInOut",
-                          }}
-                        />
-                      ))}
-                    </motion.div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
 
@@ -1207,8 +1150,9 @@ export default function HRManagerRecruitment() {
           ) : (
             <div className="space-y-3 py-2">
               {/* Drop zone — compact when files already selected */}
-              <div
-                className={`border-2 border-dashed rounded-lg text-center cursor-pointer hover:border-primary transition-colors ${selectedFiles.length > 0 ? "p-3" : "p-8"}`}
+              <button
+                type="button"
+                className={`w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring border-2 border-dashed rounded-lg text-center cursor-pointer hover:border-primary transition-colors ${selectedFiles.length > 0 ? "p-3" : "p-8"}`}
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload
@@ -1216,12 +1160,13 @@ export default function HRManagerRecruitment() {
                 />
                 <p className="text-sm text-muted-foreground">
                   {selectedFiles.length > 0
-                    ? "Click to add more files"
-                    : "Click to select files or drag and drop"}
+                    ? "Add more files"
+                    : "Choose files"}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   PDF, DOCX · up to 20 files
                 </p>
+              </button>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -1230,7 +1175,6 @@ export default function HRManagerRecruitment() {
                   className="hidden"
                   onChange={handleFileChange}
                 />
-              </div>
 
               {/* Selected files list */}
               {selectedFiles.length > 0 && (
@@ -1259,6 +1203,8 @@ export default function HRManagerRecruitment() {
                           </p>
                         </div>
                         <button
+                          type="button"
+                          aria-label={`Remove ${f.name}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedFiles((prev) =>

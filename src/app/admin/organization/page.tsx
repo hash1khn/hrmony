@@ -1,19 +1,19 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Building2, Users, Clock, Plus, Edit, Trash2, Save, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
+import { Building2, Users, Clock, Plus, Edit, Trash2, Save, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, MoreHorizontal, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
+
 import { useToast } from '@/components/ui/use-toast';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { useShifts } from '@/hooks/useShifts';
@@ -35,8 +35,7 @@ import {
   updateOrgEvent as updateOrgEventThunk,
   deleteOrgEvent as deleteOrgEventThunk,
   CreatePenaltyDto,
-  UpdatePenaltyDto,
-} from '@/store/slices/organizationSlice';
+  UpdatePenaltyDto } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import {
   EMPTY_ORG_EVENT_FORM,
@@ -44,10 +43,9 @@ import {
   orgEventEndDateError,
   orgEventFormFrom,
   toCreateOrgEventDto,
-  toUpdateOrgEventDto,
-} from '@/lib/orgEventForm';
+  toUpdateOrgEventDto } from '@/lib/orgEventForm';
 import { plural, toErrorMessage } from '@/lib/utils';
-import { formatDateOnly, formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
+import { formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
 import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
 import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
@@ -58,6 +56,7 @@ import { TaxSlabsCard } from '@/components/payroll/TaxSlabsCard';
 import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
 import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
+import { formatPKR } from '@/lib/format-pkr';
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -214,12 +213,14 @@ export default function OrganizationSetup() {
         toast({
           title: "Error",
           description: error instanceof Error ? error.message : "Failed to create department",
+          variant: "destructive",
         });
       }
     } else {
       toast({
         title: "Error",
         description: "Please enter a department name.",
+        variant: "destructive",
       });
     }
   };
@@ -256,12 +257,14 @@ export default function OrganizationSetup() {
         toast({
           title: "Error",
           description: error instanceof Error ? error.message : "Failed to update department",
+          variant: "destructive",
         });
       }
     } else {
       toast({
         title: "Error",
         description: "Please enter a department name.",
+        variant: "destructive",
       });
     }
   };
@@ -283,6 +286,7 @@ export default function OrganizationSetup() {
         toast({
           title: "Error",
           description: error instanceof Error ? error.message : "Failed to delete department",
+          variant: "destructive",
         });
       }
     }
@@ -557,13 +561,6 @@ export default function OrganizationSetup() {
     { id: 'calendar', label: 'Calendar Events', icon: Calendar },
   ];
 
-  const getStepStatus = (stepId: string, index: number) => {
-    const currentIndex = steps.findIndex(step => step.id === currentStep);
-    if (index < currentIndex) return 'completed';
-    if (index === currentIndex) return 'current';
-    return 'inactive';
-  };
-
   const orgWideShifts = apiShifts.filter(shift => shift.department_id == null);
   const shiftGroups = [
     ...(orgWideShifts.length > 0 ? [{ key: 'org', title: 'Organization-wide shifts', shifts: orgWideShifts }] : []),
@@ -578,83 +575,37 @@ export default function OrganizationSetup() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Organization Setup</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Organization setup</h1>
           <p className="text-foreground/70 mt-2">Configure your company profile, departments, and policies</p>
         </div>
       </div>
 
-      <div className="flex gap-8 items-start">
-        {/* Vertical Step Navigation */}
-        <div className="w-64 flex-shrink-0">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle className="text-lg">Setup Steps</CardTitle>
-              <CardDescription>Complete each section to configure your organization</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {steps.map((step, index) => {
-                  const status = getStepStatus(step.id, index);
-                  const Icon = step.icon;
-                  
-                  return (
-                    <div key={step.id} className="flex items-center gap-4">
-                      {/* Step Indicator */}
-                      <div className="flex flex-col items-center">
-                        <button
-                          onClick={() => setCurrentStep(step.id)}
-                          className={`
-                            w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-200
-                            ${status === 'completed' 
-                              ? 'bg-primary text-primary-foreground' 
-                              : status === 'current' 
-                              ? 'bg-primary border-2 border-primary text-primary-foreground' 
-                              : 'bg-muted border-2 border-border text-muted-foreground'
-                            }
-                            hover:scale-105 cursor-pointer hover:brightness-110
-                          `}
-                        >
-                          {status === 'completed' ? (
-                            <Check className="w-4 h-4" />
-                          ) : (
-                            index + 1
-                          )}
-                        </button>
-                        
-                        {/* Connector Line */}
-                        {index < steps.length - 1 && (
-                          <div className={`
-                            w-0.5 h-8 mt-2
-                            ${status === 'completed' ? 'bg-primary' : 'bg-border'}
-                          `} />
-                        )}
-                      </div>
-                      
-                      {/* Step Label */}
-                      <div className="flex-1">
-                        <button
-                          onClick={() => setCurrentStep(step.id)}
-                          className={`
-                            text-left transition-all duration-200 hover:text-primary
-                            ${status === 'current' ? 'font-bold text-foreground' : 'font-normal text-muted-foreground'}
-                          `}
-                        >
-                          <div className="flex items-center gap-2">
-                            <Icon className={`w-4 h-4 ${status === 'current' ? 'text-primary' : 'text-muted-foreground'}`} />
-                            {step.label}
-                          </div>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <nav
+          aria-label="Organization settings"
+          className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-2 lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-visible"
+        >
+          {steps.map(({ id, label, icon: Icon }) => {
+            const current = id === currentStep;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={current ? 'page' : undefined}
+                onClick={() => setCurrentStep(id)}
+                className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  current ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
 
         {/* Content Area */}
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Tabs value={currentStep} onValueChange={setCurrentStep} className="space-y-6">
 
         {/* Company Profile Tab */}
@@ -664,7 +615,7 @@ export default function OrganizationSetup() {
 
         {/* Departments Tab */}
         <TabsContent value="departments" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Users className="w-5 h-5" />
@@ -755,7 +706,7 @@ export default function OrganizationSetup() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${dept.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -789,7 +740,7 @@ export default function OrganizationSetup() {
 
         {/* Leave Types Tab */}
         <TabsContent value="leave-types" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="w-5 h-5" />
@@ -799,9 +750,7 @@ export default function OrganizationSetup() {
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-3">
-                  </div>
+                <div className="flex justify-end">
                   <Button onClick={() => { setEditingLeaveType(null); setShowAddLeaveTypeModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Leave Type
@@ -893,7 +842,7 @@ export default function OrganizationSetup() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${leaveType.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -927,7 +876,7 @@ export default function OrganizationSetup() {
 
         {/* Leave Policies Tab */}
         <TabsContent value="leave-policies" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="w-5 h-5" />
@@ -1031,7 +980,7 @@ export default function OrganizationSetup() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${policy.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -1065,7 +1014,7 @@ export default function OrganizationSetup() {
 
         {/* Penalties Tab */}
         <TabsContent value="penalties" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5" />
@@ -1075,10 +1024,7 @@ export default function OrganizationSetup() {
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-3">
-                    
-                  </div>
+                <div className="flex justify-end">
                   <Button onClick={() => setShowAddPenaltyModal(true)}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Penalty
@@ -1144,7 +1090,7 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               {penalty.amount ? (
-                                <Badge variant="destructive">Rs. {penalty.amount}</Badge>
+                                <Badge variant="destructive">{formatPKR(penalty.amount)}</Badge>
                               ) : (
                                 <span className="text-muted-foreground text-sm">-</span>
                               )}
@@ -1158,7 +1104,7 @@ export default function OrganizationSetup() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${penalty.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -1198,7 +1144,7 @@ export default function OrganizationSetup() {
 
         {/* Department Shifts Tab */}
         <TabsContent value="shifts" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Settings className="w-5 h-5" />
@@ -1229,7 +1175,7 @@ export default function OrganizationSetup() {
                 <div className="space-y-6">
                   {shiftGroups.map((group) => {
                     return (
-                      <Card key={group.key} className="border-l-4 border-l-primary">
+                      <Card key={group.key}>
                         <CardHeader className="pb-3">
                           <CardTitle className="text-lg flex items-center gap-2">
                             <Users className="w-5 h-5" />
@@ -1282,7 +1228,7 @@ export default function OrganizationSetup() {
                                         <TableCell className="text-right">
                                           <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                              <Button variant="ghost" className="h-8 w-8 p-0">
+                                              <Button aria-label={`Actions for ${shift.name}`} variant="ghost" className="h-8 w-8 p-0">
                                                 <MoreHorizontal className="h-4 w-4" />
                                               </Button>
                                             </DropdownMenuTrigger>
@@ -1329,7 +1275,7 @@ export default function OrganizationSetup() {
 
         {/* Holidays Tab */}
         <TabsContent value="holidays" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <CalendarDays className="w-5 h-5" />
@@ -1412,7 +1358,7 @@ export default function OrganizationSetup() {
                               ) : (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${holiday.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -1450,7 +1396,7 @@ export default function OrganizationSetup() {
 
         {/* Calendar Events Tab */}
         <TabsContent value="calendar" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="w-5 h-5" />
@@ -1524,7 +1470,7 @@ export default function OrganizationSetup() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${event.title}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -1669,7 +1615,7 @@ export default function OrganizationSetup() {
       <AddLeaveTypeModal
         isOpen={showAddLeaveTypeModal}
         onClose={() => { setShowAddLeaveTypeModal(false); setEditingLeaveType(null); }}
-        onAddLeaveType={fetchLeaveTypes}
+        onAddLeaveType={() => dispatch(fetchLeaveTypes())}
         existingLeaveTypes={leaveTypes}
         editingLeaveType={editingLeaveType}
       />
@@ -1704,20 +1650,20 @@ export default function OrganizationSetup() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Penalty Name</Label>
-              <Input
+              <Label htmlFor="organization-penalty-name">Penalty Name</Label>
+              <Input id="organization-penalty-name"
                 value={editPenaltyForm.name || ''}
                 onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, name: e.target.value })}
                 placeholder="Enter penalty name"
               />
             </div>
             <div className="space-y-2">
-              <Label>Type</Label>
+              <Label htmlFor="organization-type">Type</Label>
               <Select
                 value={editPenaltyForm.penalty_type || ''}
                 onValueChange={(v) => setEditPenaltyForm({ ...editPenaltyForm, penalty_type: v as UpdatePenaltyDto['penalty_type'] })}
               >
-                <SelectTrigger>
+                <SelectTrigger id="organization-type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1728,8 +1674,8 @@ export default function OrganizationSetup() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Amount</Label>
-              <Input
+              <Label htmlFor="organization-amount">Amount</Label>
+              <Input id="organization-amount"
                 type="number"
                 value={editPenaltyForm.amount ?? ''}
                 onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, amount: e.target.value ? Number(e.target.value) : undefined })}
@@ -1737,8 +1683,8 @@ export default function OrganizationSetup() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Input
+              <Label htmlFor="organization-description">Description</Label>
+              <Input id="organization-description"
                 value={editPenaltyForm.description || ''}
                 onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, description: e.target.value })}
                 placeholder="Optional description"
@@ -1775,17 +1721,17 @@ export default function OrganizationSetup() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Title *</Label>
-              <Input placeholder="e.g. Company Picnic 2025" value={orgEventForm.title} onChange={(e) => setOrgEventForm({ ...orgEventForm, title: e.target.value })} />
+              <Label htmlFor="organization-title">Title *</Label>
+              <Input id="organization-title" placeholder="e.g. Company Picnic 2025" value={orgEventForm.title} onChange={(e) => setOrgEventForm({ ...orgEventForm, title: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Input placeholder="Optional description" value={orgEventForm.description} onChange={(e) => setOrgEventForm({ ...orgEventForm, description: e.target.value })} />
+              <Label htmlFor="organization-description-2">Description</Label>
+              <Input id="organization-description-2" placeholder="Optional description" value={orgEventForm.description} onChange={(e) => setOrgEventForm({ ...orgEventForm, description: e.target.value })} />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Start Date *</Label>
-                <Input type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
+                <Label htmlFor="organization-start-date">Start Date *</Label>
+                <Input id="organization-start-date" type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="org-event-end-date">End Date</Label>

@@ -1,19 +1,18 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Reveal } from "./Reveal";
 
 export function FinalCta() {
   return (
     <section className="bg-[#0e1a20] text-white">
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-10 px-6 py-24">
-        <Reveal className="max-w-[760px]">
+        <div className="max-w-[760px]">
           <h2 className="text-[40px] font-extrabold leading-[1] tracking-[-0.045em] sm:text-[68px]">
             Stop running HR out of spreadsheets.
           </h2>
           <p className="mt-6 max-w-[520px] text-lg leading-relaxed text-slate-300">
             Create your workspace and bring attendance, leave and hiring into one system.
           </p>
-        </Reveal>
+        </div>
         <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <Link
             href="/signup"

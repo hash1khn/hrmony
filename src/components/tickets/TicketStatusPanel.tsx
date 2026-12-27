@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, Clock, History, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+
 import { formatDateTime } from '@/lib/utils';
 import {
   STATUS_LABELS,
@@ -57,8 +57,9 @@ export default function TicketStatusPanel({
     <div className="space-y-4 pt-4 border-t">
       {canChange && transitions.length > 0 && (
         <div className="space-y-2">
-          <Label className="text-sm text-foreground/70">Change Status</Label>
+          <p className="text-sm font-medium text-foreground/70">Change status</p>
           <Input
+            aria-label="Note for the history (optional)"
             placeholder="Note for the history (optional)"
             value={note}
             maxLength={500}
@@ -86,10 +87,10 @@ export default function TicketStatusPanel({
       )}
 
       <div className="space-y-2">
-        <Label className="text-sm text-foreground/70 flex items-center gap-1">
+        <p className="text-sm text-foreground/70 flex items-center gap-1 font-medium">
           <History className="w-4 h-4" />
           Status History
-        </Label>
+        </p>
         <ol className="space-y-3 border-l pl-4">
           <li className="relative">
             <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-foreground/30" />

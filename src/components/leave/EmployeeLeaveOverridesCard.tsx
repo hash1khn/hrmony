@@ -160,7 +160,7 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
   };
 
   return (
-    <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+    <Card className="overflow-hidden rounded-2xl">
       <CardHeader>
         <CardTitle>Entitlement overrides</CardTitle>
         <CardDescription>

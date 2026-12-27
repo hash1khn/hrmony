@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Plus, AlertTriangle, Clock, Calendar, Save } from 'lucide-react';
+import { Plus, AlertTriangle, Clock, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -316,7 +316,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
           <div className="space-y-2">
             <Label htmlFor="shift-department">Department *</Label>
             <Select value={formData.department} onValueChange={(value) => handleInputChange('department', value)}>
-              <SelectTrigger className={errors.department ? 'border-red-500' : ''}>
+              <SelectTrigger id="shift-department" className={errors.department ? 'border-red-500' : ''}>
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent>
@@ -361,7 +361,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
           </div>
 
           {/* Time Range */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="shift-start">Start Time *</Label>
               <Input
@@ -402,7 +402,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
           )}
 
           {/* Break Minutes and Grace Time */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="shift-break-minutes">Break Minutes (Optional)</Label>
               <Input
@@ -435,7 +435,7 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
           </div>
 
           {/* Effective Dates */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="shift-effective-from">Effective From (Optional)</Label>
               <Input
@@ -464,11 +464,13 @@ export default function AddShiftModal({ isOpen, onClose, onAddShift, existingShi
 
           {/* Work Days */}
           <div className="space-y-2">
-            <Label>Work Days *</Label>
-            <div className="grid grid-cols-7 gap-2">
+            <p id="shift-work-days" className="text-sm font-medium">Work days *</p>
+            <div role="group" aria-labelledby="shift-work-days" className="grid grid-cols-4 gap-2 sm:grid-cols-7">
               {WORK_DAYS.map((day) => (
                 <Button
                   key={day.value}
+                  type="button"
+                  aria-pressed={formData.workDays.includes(day.value)}
                   variant={formData.workDays.includes(day.value) ? "default" : "outline"}
                   size="sm"
                   className="text-xs p-2"

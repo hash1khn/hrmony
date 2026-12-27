@@ -3,9 +3,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,14 +27,14 @@ import {
   Building2,
   Download,
   FileText,
-  CheckCircle2,
-  XCircle,
-  Clock3,
+  
+  
+  
   Loader2,
   Save,
   X,
   Camera,
-  TrendingUp,
+  
   ShieldCheck,
   CreditCard,
   ChevronRight,
@@ -54,6 +53,8 @@ import { NotificationPreferencesCard } from '@/components/settings/NotificationP
 import { NOTIFICATION_CATEGORIES } from '@/types/notification.types';
 import { buildProfileUpdate, type ProfileEditErrors, type ProfileEditForm } from '@/lib/profileEditForm';
 import { localToday } from '@/components/employees/employeeEditForm';
+import { StatusBadge } from '@/components/StatusBadge';
+import { formatPKR } from '@/lib/format-pkr';
 
 // ─── types ───────────────────────────────────────────────────────────────────
 
@@ -170,41 +171,29 @@ function exportProfileText(emp: Employee, balances: any[], latest: any) {
 function LeaveBalanceBar({ name, used, allocated }: { name: string; used: number; allocated: number }) {
   const pct = allocated > 0 ? Math.min(100, Math.round((used / allocated) * 100)) : 0;
   const remaining = Math.max(0, allocated - used);
-  const color = pct >= 90 ? 'bg-red-500' : pct >= 60 ? 'bg-amber-500' : 'bg-[hsl(var(--theme-primary))]';
+  const color = pct >= 90 ? 'bg-red-500' : pct >= 60 ? 'bg-amber-500' : 'bg-primary';
   return (
     <div className="space-y-2">
       <div className="flex justify-between text-sm">
         <span className="font-semibold text-foreground">{name}</span>
         <span className="text-muted-foreground text-xs font-medium">{remaining} remaining / {allocated} total</span>
       </div>
-      <div className="h-2.5 rounded-full bg-white/40 border border-white/20 overflow-hidden">
-        <motion.div
-          className={`h-full rounded-full ${color}`}
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.8, ease: 'easeOut' }}
-        />
+      <div className="h-2.5 rounded-full bg-muted/40 border overflow-hidden">
+        <div
+          className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
       </div>
       <p className="text-xs text-muted-foreground">{used} days used ({pct}%)</p>
     </div>
   );
 }
 
-// ─── leave status badge ───────────────────────────────────────────────────────
-
-function LeaveStatusBadge({ status }: { status: string }) {
-  if (status === 'approved') return <Badge variant="outline" className="text-xs border-green-500 text-green-700 bg-green-50"><CheckCircle2 className="h-3 w-3 mr-1" />Approved</Badge>;
-  if (status === 'rejected') return <Badge variant="outline" className="text-xs border-red-400 text-red-700 bg-red-50"><XCircle className="h-3 w-3 mr-1" />Rejected</Badge>;
-  return <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-700 bg-yellow-50"><Clock3 className="h-3 w-3 mr-1" />Pending</Badge>;
-}
-
 // ─── info row ────────────────────────────────────────────────────────────────
 
 function InfoRow({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/30 border border-white/20 hover:bg-white/50 transition-colors">
-      <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-[hsl(var(--theme-primary))]/20 to-[hsl(var(--theme-accent))]/10">
-        <Icon className="w-4 h-4 text-[hsl(var(--theme-primary))]" />
+    <div className="flex items-center gap-3 p-3 rounded-2xl bg-muted/40 border hover:bg-muted transition-colors">
+      <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl bg-primary/10">
+        <Icon className="w-4 h-4 text-primary" />
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground font-medium">{label}</p>
@@ -222,27 +211,23 @@ function SectionHeader({
   icon: Icon,
   title,
   href,
-  gradient = "from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))]",
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   href?: string;
-  gradient?: string;
 }) {
   return (
     <div className="flex items-center justify-between mb-5">
       <div className="flex items-center gap-3">
-        <div className={`p-2 bg-gradient-to-br ${gradient} rounded-xl`}>
-          <Icon className="w-5 h-5 text-white" />
-        </div>
+        <Icon className="h-5 w-5 text-primary" />
         <h2 className="text-lg font-bold text-gray-900">{title}</h2>
       </div>
       {href && (
-        <Link href={href}>
-          <Button variant="ghost" size="sm" className="gap-1 text-xs text-[hsl(var(--theme-primary))] hover:text-[hsl(var(--theme-primary))]">
-            View all <ChevronRight className="h-3 w-3" />
-          </Button>
-        </Link>
+        <Button asChild variant="ghost" size="sm" className="gap-1">
+          <Link href={href} aria-label={`View all: ${title}`}>
+            View all <ChevronRight className="h-3 w-3" aria-hidden="true" />
+          </Link>
+        </Button>
       )}
     </div>
   );
@@ -250,11 +235,11 @@ function SectionHeader({
 
 // ─── glass panel ─────────────────────────────────────────────────────────────
 
-const GLASS_SURFACE = "bg-white/60 backdrop-blur-sm shadow-xl border border-white/20";
+const GLASS_SURFACE = "bg-card shadow-sm border";
 
 function GlassPanel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`${GLASS_SURFACE} rounded-3xl p-6 ${className}`}>
+    <div className={`${GLASS_SURFACE} rounded-xl p-6 ${className}`}>
       {children}
     </div>
   );
@@ -305,8 +290,6 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
 
   const latestPayroll = myPayrolls[0] ?? null;
 
-  const fmtPKR = (v: number | null | undefined) =>
-    v == null ? '—' : `PKR ${Number(v).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`;
 
   const recentLeaves = useMemo(() => [...myLeaves].slice(0, 4), [myLeaves]);
 
@@ -367,9 +350,9 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
   if (myEmployeeLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-48 rounded-3xl bg-white/40 animate-pulse" />
+        <div className="h-48 rounded-xl bg-muted/40 animate-pulse" />
         <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
-          {[1, 2, 3].map(i => <div key={i} className="h-64 rounded-3xl bg-white/40 animate-pulse lg:col-span-2" />)}
+          {[1, 2, 3].map(i => <div key={i} className="h-64 rounded-xl bg-muted/40 animate-pulse lg:col-span-2" />)}
         </div>
       </div>
     );
@@ -379,7 +362,7 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
     return (
       <div className="mx-auto max-w-lg space-y-6">
         <GlassPanel>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-semibold text-foreground">
             {`${user.first_name ?? ''} ${user.last_name ?? ''}`.trim() || user.email}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">{user.email}</p>
@@ -396,30 +379,22 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
     );
   }
 
-  const isActive = employee.status === 'Active';
-  const statusBadgeClass = isActive
-    ? 'border-green-400 text-green-700 bg-green-50'
-    : employee.status === 'On Leave'
-    ? 'border-yellow-400 text-yellow-700 bg-yellow-50'
-    : 'border-gray-300 text-muted-foreground bg-muted';
-
   // ── render ────────────────────────────────────────────────────────────────
 
   return (
     <div className="space-y-6">
 
       {/* ── Hero card ─────────────────────────────────────────────────────── */}
-      <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-        <div className="relative bg-white/60 backdrop-blur-sm rounded-3xl shadow-xl border border-white/20 overflow-hidden">
+      <div>
+        <div className="relative bg-card rounded-xl shadow-sm border overflow-hidden">
           {/* Gradient banner */}
-          <div className="h-36 bg-gradient-to-br from-[hsl(var(--theme-primary))] via-[hsl(var(--theme-accent))]/80 to-[hsl(var(--theme-secondary))]/60 relative">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.15),transparent_60%)]" />
+          <div className="h-36 bg-primary relative">
             {/* action buttons top-right */}
             <div className="absolute top-4 right-4 flex gap-2">
               <Button
                 size="sm"
                 variant="secondary"
-                className="bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 gap-1.5"
+                className="gap-1.5 bg-background text-foreground hover:bg-muted"
                 onClick={openEdit}
               >
                 <Edit className="w-3.5 h-3.5" /> Edit Profile
@@ -427,7 +402,7 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
               <Button
                 size="sm"
                 variant="secondary"
-                className="bg-white/20 backdrop-blur-sm border border-white/30 text-white hover:bg-white/30 gap-1.5"
+                className="gap-1.5 bg-background text-foreground hover:bg-muted"
                 onClick={() => exportProfileText(employee, myLeaveBalances, latestPayroll)}
               >
                 <Download className="w-3.5 h-3.5" /> Export
@@ -442,14 +417,14 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
               <div className="relative flex-shrink-0">
                 <Avatar className="w-24 h-24 border-4 border-white shadow-xl">
                   <AvatarImage src={employee.avatar} alt={employee.name} />
-                  <AvatarFallback className="text-3xl font-bold bg-gradient-to-br from-[hsl(var(--theme-primary))]/30 to-[hsl(var(--theme-accent))]/20 text-[hsl(var(--theme-primary))]">
+                  <AvatarFallback className="text-3xl font-bold bg-muted text-primary">
                     {employee.name.split(' ').map(n => n[0]).join('')}
                   </AvatarFallback>
                 </Avatar>
                 <button
                   onClick={openEdit}
-                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] text-white flex items-center justify-center shadow-lg hover:opacity-90 border-2 border-white"
-                  title="Update photo"
+                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:opacity-90 border-2 border-white"
+                  aria-label="Change photo link"
                 >
                   <Camera className="w-3.5 h-3.5" />
                 </button>
@@ -458,10 +433,8 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
               {/* Name + meta */}
               <div className="flex-1 sm:pb-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-bold text-gray-900">{employee.name}</h1>
-                  <Badge variant="outline" className={`text-xs font-semibold ${statusBadgeClass}`}>
-                    {employee.status}
-                  </Badge>
+                  <h1 className="text-2xl font-semibold text-foreground">{employee.name}</h1>
+                  <StatusBadge status={employee.status} />
                 </div>
                 <p className="text-muted-foreground text-sm mt-0.5">{employee.position || '—'}</p>
                 <div className="flex flex-wrap gap-3 mt-2 text-xs text-muted-foreground">
@@ -483,16 +456,13 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* ── 3-column body ─────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-7 gap-6 items-start">
 
         {/* ── Column 1: Personal Information ──────────────────────────────── */}
-        <motion.div
-          initial={{ opacity: 0, x: -16 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1, duration: 0.4 }}
+        <div
           className="lg:col-span-2"
         >
           <GlassPanel>
@@ -509,13 +479,10 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
               )}
             </div>
           </GlassPanel>
-        </motion.div>
+        </div>
 
         {/* ── Column 2: Leave Balances + Recent Requests ───────────────────── */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15, duration: 0.4 }}
+        <div
           className="lg:col-span-3 space-y-6"
         >
           {/* Leave balance bars */}
@@ -545,7 +512,6 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
               icon={Calendar}
               title="Recent Leave Requests"
               href={leaveHref}
-              gradient="from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))]"
             />
             {recentLeaves.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-6">No leave requests yet.</p>
@@ -554,7 +520,7 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
                 {recentLeaves.map((leave: any) => (
                   <div
                     key={leave.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-white/40 bg-white/40 p-3.5 hover:bg-white/60 transition-colors"
+                    className="flex items-center justify-between gap-3 rounded-2xl border bg-muted/40 p-3.5 hover:bg-muted transition-colors"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-foreground truncate">
@@ -564,19 +530,16 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
                         {leave.start_date?.slice(0, 10) ?? ''} → {leave.end_date?.slice(0, 10) ?? ''}
                       </p>
                     </div>
-                    <LeaveStatusBadge status={leave.status} />
+                    <StatusBadge status={leave.status} />
                   </div>
                 ))}
               </div>
             )}
           </GlassPanel>
-        </motion.div>
+        </div>
 
         {/* ── Column 3: Payroll + Security + Documents ─────────────────────── */}
-        <motion.div
-          initial={{ opacity: 0, x: 16 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.2, duration: 0.4 }}
+        <div
           className="lg:col-span-2 space-y-6"
         >
           {/* Payroll summary */}
@@ -585,11 +548,10 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
               icon={CreditCard}
               title="Payroll Summary"
               href={payrollHref}
-              gradient="from-[hsl(var(--theme-accent))] to-[hsl(var(--theme-primary))]"
             />
             {payrollLoading ? (
               <div className="space-y-3">
-                {[1, 2, 3].map(i => <div key={i} className="h-5 rounded-xl bg-white/40 animate-pulse" />)}
+                {[1, 2, 3].map(i => <div key={i} className="h-5 rounded-xl bg-muted/40 animate-pulse" />)}
               </div>
             ) : !latestPayroll ? (
               <p className="text-sm text-muted-foreground text-center py-6">No payslip available yet.</p>
@@ -599,19 +561,19 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
                   Latest: {payrollPeriod(latestPayroll).label}
                 </p>
                 <div className="space-y-3">
-                  <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
+                  <div className="flex justify-between items-center p-3 rounded-2xl bg-muted/40 border">
                     <span className="text-sm text-muted-foreground">Gross Salary</span>
-                    <span className="text-sm font-semibold text-foreground">{fmtPKR(payrollGross(latestPayroll))}</span>
+                    <span className="text-sm font-semibold text-foreground">{formatPKR(payrollGross(latestPayroll))}</span>
                   </div>
                   <div className="flex justify-between items-center p-3 rounded-2xl bg-red-50/60 border border-red-100">
                     <span className="text-sm text-muted-foreground">Deductions</span>
-                    <span className="text-sm font-semibold text-red-600">− {fmtPKR(latestPayroll.total_deductions ?? latestPayroll.deductions)}</span>
+                    <span className="text-sm font-semibold text-red-600">− {formatPKR(latestPayroll.total_deductions ?? latestPayroll.deductions)}</span>
                   </div>
                 </div>
-                <div className="mt-4 p-4 rounded-2xl bg-gradient-to-br from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/10 border border-[hsl(var(--theme-primary))]/20">
+                <div className="mt-4 p-4 rounded-2xl bg-primary/5 border border-primary/20">
                   <div className="flex justify-between items-center">
                     <span className="font-semibold text-sm text-foreground">Net Salary</span>
-                    <span className="font-bold text-lg text-[hsl(var(--theme-primary))]">{fmtPKR(latestPayroll.net_salary)}</span>
+                    <span className="font-bold text-lg text-primary">{formatPKR(latestPayroll.net_salary)}</span>
                   </div>
                 </div>
               </>
@@ -622,21 +584,14 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
           <GlassPanel>
             <SectionHeader
               icon={ShieldCheck}
-              title="Account & Security"
-              gradient="from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-secondary))]"
+              title="Account"
             />
             <div className="space-y-3">
-              <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
-                <span className="text-sm text-muted-foreground">Email verified</span>
-                <Badge variant="outline" className="text-xs border-green-500 text-green-700 bg-green-50">
-                  <CheckCircle2 className="w-3 h-3 mr-1" /> Verified
-                </Badge>
-              </div>
-              <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
+              <div className="flex justify-between items-center p-3 rounded-2xl bg-muted/40 border">
                 <span className="text-sm text-muted-foreground">Account status</span>
-                <Badge variant="outline" className={`text-xs ${statusBadgeClass}`}>{employee.status}</Badge>
+                <StatusBadge status={employee.status} />
               </div>
-              <div className="flex justify-between items-center p-3 rounded-2xl bg-white/30 border border-white/20">
+              <div className="flex justify-between items-center p-3 rounded-2xl bg-muted/40 border">
                 <span className="text-sm text-muted-foreground">Employee since</span>
                 <span className="text-xs font-medium text-foreground">{fmtDate(employee.hireDate)}</span>
               </div>
@@ -653,11 +608,10 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
             <SectionHeader
               icon={FileText}
               title="Documents"
-              gradient="from-[hsl(var(--theme-secondary))] to-[hsl(var(--theme-primary))]"
             />
             <EmployeeDocuments employeeId={Number(employee.id)} hrView={false} />
           </GlassPanel>}
-        </motion.div>
+        </div>
       </div>
 
       <NotificationPreferencesCard
@@ -672,12 +626,12 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
           <DialogHeader>
             <DialogTitle>Edit Profile</DialogTitle>
             <DialogDescription>
-              Update your personal information. Changes are saved immediately.
+              Update your personal information, then choose Save changes.
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-2">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="ep-fname">First name</Label>
                 <Input

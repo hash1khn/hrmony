@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Calendar,
+  
   CheckCircle,
   XCircle,
   Search,
@@ -15,12 +15,11 @@ import {
   CalendarDays,
   Clock3,
   CheckCircle2,
-  X,
+  
   Loader2,
   ChevronLeft,
   ChevronRight,
-  Trash2,
-} from 'lucide-react';
+  Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,20 +32,17 @@ import {
   TableCell,
   TableHead,
   TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  TableRow } from "@/components/ui/table";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   Tabs,
   TabsContent,
   TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+  TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -54,16 +50,14 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  DialogTitle } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useTheme } from '@/hooks/useTheme';
+  SelectValue } from '@/components/ui/select';
+import { useAuth } from '@/hooks/useAuth';
 import { useHrLeaves } from '@/hooks/useHrLeaves';
 import { halfDayEndDate, leaveRowDays, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
@@ -81,8 +75,9 @@ import { MyLeaveSelfService } from '@/components/leave/MyLeaveSelfService';
 import { EmployeeLeaveOverridesCard } from '@/components/leave/EmployeeLeaveOverridesCard';
 import { downloadLeaveRequestRowCsv } from '@/lib/leaveCsvExport';
 import { mergeLeaveTypesWithBalanceRecords } from '@/lib/leaveBalanceApi';
-import KPICard from '@/components/KPICard';
+import { StatTile } from "@/components/StatTile";
 import { cn } from '@/lib/utils';
+import { StatusBadge } from "@/components/StatusBadge";
 
 function leaveBalanceRemainingDays(bal: {
   total_allocated?: number | null;
@@ -97,7 +92,7 @@ function leaveBalanceRemainingDays(bal: {
 const REPORT_PAGE_SIZE = 25;
 
 export default function HRManagerLeaveRequests() {
-  const { themeClasses, cssVariables, role } = useTheme();
+  const role = useAuth().user?.role;
   const searchParams = useSearchParams();
   const isAdminConsole = role === "admin";
   const confirm = useConfirm();
@@ -315,19 +310,6 @@ export default function HRManagerLeaveRequests() {
   const showPageScopedStats = Boolean(
     pagination && (pagination.hasNext || pagination.hasPrev)
   );
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "Pending":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent"><Clock3 className="w-3 h-3 mr-1" />Pending</Badge>;
-      case "Approved":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent"><CheckCircle2 className="w-3 h-3 mr-1" />Approved</Badge>;
-      case "Rejected":
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent"><X className="w-3 h-3 mr-1" />Rejected</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
 
   const handleApprove = (request: HrLeaveRequestRow) => {
     setSelectedRequest(request);
@@ -566,12 +548,12 @@ export default function HRManagerLeaveRequests() {
   };
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-white/20 bg-white/60 p-6 shadow-xl backdrop-blur-sm sm:p-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border bg-card p-6 shadow-sm sm:p-8">
         <div className="min-w-0">
-          <h1 className={cn('text-2xl font-bold sm:text-3xl', themeClasses.primaryText)}>
-            {role === "admin" ? "Leave management (Admin)" : "Leave request management (HR)"}
+          <h1 className="text-2xl font-semibold text-foreground">
+            Leave requests
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-foreground/70 sm:text-base">
             {role === "admin"
@@ -579,47 +561,29 @@ export default function HRManagerLeaveRequests() {
               : "Review employee leave requests, balances, and reports for your organization."}
           </p>
         </div>
-        <div className="flex shrink-0 gap-3">
-          <Button variant="outline" className={cn(themeClasses.secondaryButton, 'rounded-xl border-white/40 bg-white/50 shadow-sm backdrop-blur-sm')} disabled title="Coming soon">
-            <Download className="mr-2 h-4 w-4" />
-            Export Report
-          </Button>
-        </div>
       </div>
 
       {/* Statistics — same KPI pattern as HR dashboard */}
       <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
-        <KPICard
-          title="Total Requests"
+        <StatTile
+          label="Total Requests"
           value={totalRequests}
-          description="All matching records"
-          trend="Organization leave"
-          interactiveImage="requests"
-          animationDelay={0}
+          hint="All matching records"
         />
-        <KPICard
-          title="Pending"
+        <StatTile
+          label="Pending"
           value={pendingRequests}
-          description="Awaiting decision"
-          trend="Current page"
-          interactiveImage="late"
-          animationDelay={200}
+          hint="On this page"
         />
-        <KPICard
-          title="Approved"
+        <StatTile
+          label="Approved"
           value={approvedRequests}
-          description="Signed off"
-          trend="Current page"
-          interactiveImage="present"
-          animationDelay={400}
+          hint="On this page"
         />
-        <KPICard
-          title="Rejected"
+        <StatTile
+          label="Rejected"
           value={rejectedRequests}
-          description="Declined"
-          trend="Current page"
-          interactiveImage="escalations"
-          animationDelay={600}
+          hint="On this page"
         />
       </div>
 
@@ -639,33 +603,27 @@ export default function HRManagerLeaveRequests() {
       <Tabs defaultValue={searchParams.get("tab") === "team-requests" || isAdminConsole ? "team-requests" : "my-leave"} className="space-y-6">
         <TabsList
           className={cn(
-            "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
-            isAdminConsole ? "grid grid-cols-3" : "grid grid-cols-2 sm:grid-cols-4",
+            "bg-card border h-auto w-full gap-1.5 rounded-2xl p-1.5 shadow-sm",
+            isAdminConsole ? "grid grid-cols-2" : "grid grid-cols-3",
           )}
         >
           {!isAdminConsole ? (
             <TabsTrigger
               value="my-leave"
-              className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+              className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
             >
               My leave
             </TabsTrigger>
           ) : null}
           <TabsTrigger
             value="team-requests"
-            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
           >
             Team requests
           </TabsTrigger>
           <TabsTrigger
-            value="calendar"
-            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
-          >
-            Calendar
-          </TabsTrigger>
-          <TabsTrigger
             value="reports"
-            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
           >
             Reports
           </TabsTrigger>
@@ -695,21 +653,21 @@ export default function HRManagerLeaveRequests() {
         {/* Team leave requests */}
         <TabsContent value="team-requests" className="space-y-6">
           {/* Filters */}
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap gap-3">
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
-                    <Input
+                    <Input aria-label="Search employees or requests"
                       placeholder="Search employees or requests..."
-                      className="border-white/30 bg-white/60 pl-10 shadow-inner backdrop-blur-sm placeholder:text-foreground/50 focus-visible:ring-[hsl(var(--primary))]/25"
+                      className="bg-card pl-10 shadow-sm placeholder:text-foreground/50 focus-visible:ring-primary/25"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
-                  <select
-                    className="min-w-[150px] rounded-xl border border-white/30 bg-white/50 px-3 py-2 text-sm shadow-sm backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]/25 disabled:opacity-60"
+                  <select aria-label="Filter by department"
+                    className="min-w-[150px] rounded-xl border bg-card px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60"
                     value={selectedDepartment}
                     onChange={(e) => setSelectedDepartment(e.target.value)}
                     disabled={departmentsLoading}
@@ -721,8 +679,8 @@ export default function HRManagerLeaveRequests() {
                       </option>
                     ))}
                   </select>
-                  <select
-                    className="min-w-[120px] rounded-xl border border-white/30 bg-white/50 px-3 py-2 text-sm shadow-sm backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]/25"
+                  <select aria-label="Filter by status"
+                    className="min-w-[120px] rounded-xl border bg-card px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25"
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
                   >
@@ -730,8 +688,8 @@ export default function HRManagerLeaveRequests() {
                       <option key={status} value={status}>{status}</option>
                     ))}
                   </select>
-                  <select
-                    className="min-w-[150px] rounded-xl border border-white/30 bg-white/50 px-3 py-2 text-sm shadow-sm backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]/25 disabled:opacity-60"
+                  <select aria-label="Filter by leave type"
+                    className="min-w-[150px] rounded-xl border bg-card px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60"
                     value={selectedType}
                     onChange={(e) => setSelectedType(e.target.value)}
                     disabled={leaveTypesLoading}
@@ -762,7 +720,7 @@ export default function HRManagerLeaveRequests() {
             </CardContent>
           </Card>
 
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-dashed border-white/30 bg-white/30 shadow-xl backdrop-blur-md">
+          <Card className="overflow-hidden rounded-2xl border-dashed bg-muted/40">
             <CardHeader>
               <CardTitle className="text-lg">Apply leave on behalf</CardTitle>
               <CardDescription>
@@ -771,12 +729,12 @@ export default function HRManagerLeaveRequests() {
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="space-y-2 md:col-span-2">
-                <Label>Employee</Label>
+                <Label htmlFor="leave-requests-employee">Employee</Label>
                 <Select
                   value={delegatedApply.employee_id || 'none'}
                   onValueChange={(v) => setDelegatedApply((p) => ({ ...p, employee_id: v === 'none' ? '' : v }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="leave-requests-employee">
                     <SelectValue placeholder="Select employee" />
                   </SelectTrigger>
                   <SelectContent>
@@ -790,12 +748,12 @@ export default function HRManagerLeaveRequests() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Leave type</Label>
+                <Label htmlFor="leave-requests-leave-type">Leave type</Label>
                 <Select
                   value={delegatedApply.leave_type_id || 'none'}
                   onValueChange={(v) => setDelegatedApply((p) => ({ ...p, leave_type_id: v === 'none' ? '' : v }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="leave-requests-leave-type">
                     <SelectValue placeholder="Type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -818,8 +776,8 @@ export default function HRManagerLeaveRequests() {
                 }
               />
               <div className="space-y-2">
-                <Label>Start date</Label>
-                <Input
+                <Label htmlFor="leave-requests-start-date">Start date</Label>
+                <Input id="leave-requests-start-date"
                   type="date"
                   value={delegatedApply.start_date}
                   onChange={(e) =>
@@ -832,8 +790,8 @@ export default function HRManagerLeaveRequests() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>End date</Label>
-                <Input
+                <Label htmlFor="leave-requests-end-date">End date</Label>
+                <Input id="leave-requests-end-date"
                   type="date"
                   disabled={Boolean(delegatedApply.half_day_session)}
                   aria-describedby={delegatedApply.half_day_session ? 'delegatedLeaveDuration-hint' : undefined}
@@ -842,15 +800,15 @@ export default function HRManagerLeaveRequests() {
                 />
               </div>
               <div className="space-y-2 md:col-span-2 lg:col-span-3">
-                <Label>Reason</Label>
-                <Input
+                <Label htmlFor="leave-requests-reason">Reason</Label>
+                <Input id="leave-requests-reason"
                   placeholder="Optional"
                   value={delegatedApply.reason}
                   onChange={(e) => setDelegatedApply((p) => ({ ...p, reason: e.target.value }))}
                 />
               </div>
               <div className="md:col-span-2 lg:col-span-3 flex justify-end">
-                <Button type="button" className={themeClasses.primaryButton} disabled={delegatedSubmitting} onClick={() => void handleDelegatedApplySubmit()}>
+                <Button type="button" disabled={delegatedSubmitting} onClick={() => void handleDelegatedApplySubmit()}>
                   {delegatedSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                   Submit application
                 </Button>
@@ -859,18 +817,18 @@ export default function HRManagerLeaveRequests() {
           </Card>
 
           {/* Leave Requests Table */}
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow className="border-b border-border/60 bg-[hsl(var(--primary))]/5 hover:bg-muted/40">
-                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Employee</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Leave Type</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Dates</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Duration</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Manager</TableHead>
-                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
+                  <TableRow className="border-b border-border/60 bg-primary/5 hover:bg-muted/40">
+                    <TableHead className="text-primary font-semibold rounded-tl-lg">Employee</TableHead>
+                    <TableHead className="text-primary font-semibold">Leave Type</TableHead>
+                    <TableHead className="text-primary font-semibold">Dates</TableHead>
+                    <TableHead className="text-primary font-semibold">Duration</TableHead>
+                    <TableHead className="text-primary font-semibold">Status</TableHead>
+                    <TableHead className="text-primary font-semibold">Manager</TableHead>
+                    <TableHead className="text-right text-primary font-semibold rounded-tr-lg">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -894,7 +852,7 @@ export default function HRManagerLeaveRequests() {
                   {filteredRequests.map((request) => (
                     <TableRow
                       key={request.id}
-                      className="border-b border-border/40 transition-colors hover:bg-white/40"
+                      className="border-b border-border/40 transition-colors hover:bg-muted"
                     >
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -930,7 +888,7 @@ export default function HRManagerLeaveRequests() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col gap-1">
-                          {getStatusBadge(request.status)}
+                          <StatusBadge status={request.status} />
                           {/* Show approval chain for pending requests */}
                           {request.statusRaw === "pending" && (
                             <div className="flex gap-1 flex-wrap mt-0.5">
@@ -986,7 +944,7 @@ export default function HRManagerLeaveRequests() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                title="Cancel this pending leave request"
+                                title="Cancel this pending leave request" aria-label="Cancel leave request"
                                 disabled={actionLoading}
                                 onClick={() => void handleCancelLeaveForUser(request)}
                               >
@@ -996,7 +954,7 @@ export default function HRManagerLeaveRequests() {
                           )}
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
+                              <Button aria-label="Leave request actions" variant="ghost" size="sm">
                                 <MoreHorizontal className="w-4 h-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -1033,7 +991,7 @@ export default function HRManagerLeaveRequests() {
                 </TableBody>
               </Table>
               {pagination && pagination.pages > 1 ? (
-                <div className="flex items-center justify-end gap-2 border-t border-white/20 bg-white/30 p-4 backdrop-blur-sm">
+                <div className="flex items-center justify-end gap-2 border-t bg-muted/40 p-4">
                   <Button
                     type="button"
                     variant="outline"
@@ -1063,49 +1021,10 @@ export default function HRManagerLeaveRequests() {
           </Card>
         </TabsContent>
 
-        {/* Calendar Tab */}
-        <TabsContent value="calendar" className="space-y-6">
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
-            <CardHeader>
-              <CardTitle>Leave Calendar</CardTitle>
-              <CardDescription>
-                Leave requests for the current period — calendar view coming soon
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {leaveRequests.length === 0 ? (
-                <div className="text-center py-12 text-foreground/50">
-                  <Calendar className="w-12 h-12 mx-auto mb-4" />
-                  <p className="font-medium">No leave requests found</p>
-                  <p className="text-sm">Adjust filters on the Leave Requests tab to load data</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {leaveRequests.map((req) => (
-                    <div
-                      key={req.id}
-                      className="flex items-center justify-between p-3 bg-muted/20 rounded-lg border"
-                    >
-                      <div>
-                        <p className="font-medium text-sm">{req.name}</p>
-                        <p className="text-xs text-muted-foreground">{req.leaveType} · {req.department}</p>
-                      </div>
-                      <div className="text-right text-xs text-muted-foreground">
-                        <p>{req.startDate} — {req.endDate}</p>
-                        <p>{req.durationLabel} · {req.status}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
         {/* Reports Tab */}
         <TabsContent value="reports" className="space-y-6">
           {/* Leave Report Section */}
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -1117,8 +1036,8 @@ export default function HRManagerLeaveRequests() {
             <CardContent className="space-y-4">
               <div className="flex flex-wrap gap-3 items-end">
                 <div className="space-y-1">
-                  <Label>Year</Label>
-                  <Input
+                  <Label htmlFor="leave-requests-year">Year</Label>
+                  <Input id="leave-requests-year"
                     type="number"
                     className="w-28"
                     value={reportYear}
@@ -1126,12 +1045,12 @@ export default function HRManagerLeaveRequests() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Month (optional)</Label>
+                  <Label htmlFor="leave-requests-month-optional">Month (optional)</Label>
                   <Select
                     value={reportMonth ? String(reportMonth) : 'all'}
                     onValueChange={(v) => setReportMonth(v === 'all' ? undefined : Number(v))}
                   >
-                    <SelectTrigger className="w-36">
+                    <SelectTrigger id="leave-requests-month-optional" className="w-36">
                       <SelectValue placeholder="All months" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1143,12 +1062,12 @@ export default function HRManagerLeaveRequests() {
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Department (optional)</Label>
+                  <Label htmlFor="leave-requests-department-optional">Department (optional)</Label>
                   <Select
                     value={reportDeptId || 'all'}
                     onValueChange={(v) => setReportDeptId(v === 'all' ? '' : v)}
                   >
-                    <SelectTrigger className="w-44">
+                    <SelectTrigger id="leave-requests-department-optional" className="w-44">
                       <SelectValue placeholder="All departments" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1160,12 +1079,12 @@ export default function HRManagerLeaveRequests() {
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Employee (optional)</Label>
+                  <Label htmlFor="leave-requests-employee-optional">Employee (optional)</Label>
                   <Select
                     value={reportEmployeeId || 'all'}
                     onValueChange={(v) => setReportEmployeeId(v === 'all' ? '' : v)}
                   >
-                    <SelectTrigger className="w-48">
+                    <SelectTrigger id="leave-requests-employee-optional" className="w-48">
                       <SelectValue placeholder="All" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1179,12 +1098,12 @@ export default function HRManagerLeaveRequests() {
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Leave type (optional)</Label>
+                  <Label htmlFor="leave-requests-leave-type-optional">Leave type (optional)</Label>
                   <Select
                     value={reportLeaveTypeId || 'all'}
                     onValueChange={(v) => setReportLeaveTypeId(v === 'all' ? '' : v)}
                   >
-                    <SelectTrigger className="w-44">
+                    <SelectTrigger id="leave-requests-leave-type-optional" className="w-44">
                       <SelectValue placeholder="All types" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1196,12 +1115,12 @@ export default function HRManagerLeaveRequests() {
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>From (optional)</Label>
-                  <Input type="date" className="w-40" value={reportFrom} onChange={(e) => setReportFrom(e.target.value)} />
+                  <Label htmlFor="leave-requests-from-optional">From (optional)</Label>
+                  <Input id="leave-requests-from-optional" type="date" className="w-40" value={reportFrom} onChange={(e) => setReportFrom(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <Label>To (optional)</Label>
-                  <Input type="date" className="w-40" value={reportTo} onChange={(e) => setReportTo(e.target.value)} />
+                  <Label htmlFor="leave-requests-to-optional">To (optional)</Label>
+                  <Input id="leave-requests-to-optional" type="date" className="w-40" value={reportTo} onChange={(e) => setReportTo(e.target.value)} />
                 </div>
                 <Button onClick={handleFetchReport} disabled={leaveReportLoading}>
                   {leaveReportLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
@@ -1234,7 +1153,7 @@ export default function HRManagerLeaveRequests() {
                 </div>
               )}
               {leaveReport && (
-                <div className="mt-4 space-y-3 rounded-xl border border-white/25 bg-white/35 p-3 backdrop-blur-sm">
+                <div className="mt-4 space-y-3 rounded-xl border bg-muted/40 p-3">
                   {(() => {
                     const summary =
                       typeof leaveReport === 'object' && leaveReport !== null && 'summary' in leaveReport
@@ -1331,7 +1250,7 @@ export default function HRManagerLeaveRequests() {
           </Card>
 
           {/* Employee Leave Balances Section */}
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -1356,12 +1275,12 @@ export default function HRManagerLeaveRequests() {
             <CardContent>
               <div className="flex flex-wrap gap-4 items-end mb-4">
                 <div className="space-y-1 min-w-[220px]">
-                  <Label>Employee</Label>
+                  <Label htmlFor="leave-requests-employee-2">Employee</Label>
                   <Select
                     value={balanceEmployeeId || 'none'}
                     onValueChange={(v) => setBalanceEmployeeId(v === 'none' ? '' : v)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="leave-requests-employee-2">
                       <SelectValue placeholder="Select employee" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1375,8 +1294,8 @@ export default function HRManagerLeaveRequests() {
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label>Year</Label>
-                  <Input
+                  <Label htmlFor="leave-requests-year-2">Year</Label>
+                  <Input id="leave-requests-year-2"
                     type="number"
                     className="w-28"
                     value={balanceYear}
@@ -1393,7 +1312,7 @@ export default function HRManagerLeaveRequests() {
                   Select an employee to see their leave balances.
                 </p>
               )}
-              <div className="overflow-hidden rounded-xl border border-white/25 bg-white/35 backdrop-blur-sm">
+              <div className="overflow-hidden rounded-xl border bg-muted/40">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1491,14 +1410,14 @@ export default function HRManagerLeaveRequests() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Employee <span className="text-red-500">*</span></Label>
+              <Label htmlFor="leave-requests-employee-3">Employee <span className="text-red-500">*</span></Label>
               <Select
                 value={adjustBalanceForm.employee_id || 'none'}
                 onValueChange={(v) =>
                   setAdjustBalanceForm({ ...adjustBalanceForm, employee_id: v === 'none' ? '' : v })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="leave-requests-employee-3">
                   <SelectValue placeholder="Select employee" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1512,14 +1431,14 @@ export default function HRManagerLeaveRequests() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Leave Type <span className="text-red-500">*</span></Label>
+              <Label htmlFor="leave-requests-leave-type-2">Leave Type <span className="text-red-500">*</span></Label>
               <Select
                 value={adjustBalanceForm.leave_type_id || 'none'}
                 onValueChange={(v) =>
                   setAdjustBalanceForm({ ...adjustBalanceForm, leave_type_id: v === 'none' ? '' : v })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="leave-requests-leave-type-2">
                   <SelectValue placeholder="Select leave type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1531,16 +1450,16 @@ export default function HRManagerLeaveRequests() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Year <span className="text-red-500">*</span></Label>
-              <Input
+              <Label htmlFor="leave-requests-year-3">Year <span className="text-red-500">*</span></Label>
+              <Input id="leave-requests-year-3"
                 type="number"
                 value={adjustBalanceForm.year}
                 onChange={(e) => setAdjustBalanceForm({ ...adjustBalanceForm, year: Number(e.target.value) })}
               />
             </div>
             <div className="space-y-2">
-              <Label>Total allocated (days)</Label>
-              <Input
+              <Label htmlFor="leave-requests-total-allocated-days">Total allocated (days)</Label>
+              <Input id="leave-requests-total-allocated-days"
                 type="number"
                 min={0}
                 placeholder="e.g. 20"
@@ -1555,8 +1474,8 @@ export default function HRManagerLeaveRequests() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Carried forward (days)</Label>
-              <Input
+              <Label htmlFor="leave-requests-carried-forward-days">Carried forward (days)</Label>
+              <Input id="leave-requests-carried-forward-days"
                 type="number"
                 min={0}
                 placeholder="Optional"
@@ -1603,7 +1522,7 @@ export default function HRManagerLeaveRequests() {
                 <span className="text-muted-foreground">Dates:</span>{" "}
                 {detailRequest.startDate} → {detailRequest.endDate} ({detailRequest.durationLabel})
               </p>
-              <p><span className="text-muted-foreground">Status:</span> {detailRequest.status}</p>
+              <p><span className="text-muted-foreground">Status:</span> <StatusBadge status={detailRequest.status} /></p>
               <p><span className="text-muted-foreground">Submitted:</span> {detailRequest.submittedDate}</p>
               <p><span className="text-muted-foreground">Reason:</span> {detailRequest.reason}</p>
             </div>
@@ -1625,7 +1544,7 @@ export default function HRManagerLeaveRequests() {
           {editLeaveState ? (
             <div className="grid gap-3 py-2">
               <div className="grid gap-2">
-                <Label>Leave type</Label>
+                <Label htmlFor="leave-requests-leave-type-3">Leave type</Label>
                 <Select
                   value={editLeaveState.leave_type_id || "none"}
                   onValueChange={(v) =>
@@ -1635,7 +1554,7 @@ export default function HRManagerLeaveRequests() {
                   }
                   disabled={leaveTypesLoading}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="leave-requests-leave-type-3">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1648,8 +1567,8 @@ export default function HRManagerLeaveRequests() {
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="grid gap-2">
-                  <Label>Start</Label>
-                  <Input
+                  <Label htmlFor="leave-requests-start">Start</Label>
+                  <Input id="leave-requests-start"
                     type="date"
                     value={editLeaveState.start_date}
                     onChange={(e) =>
@@ -1658,8 +1577,8 @@ export default function HRManagerLeaveRequests() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label>End</Label>
-                  <Input
+                  <Label htmlFor="leave-requests-end">End</Label>
+                  <Input id="leave-requests-end"
                     type="date"
                     value={editLeaveState.end_date}
                     onChange={(e) =>
@@ -1669,8 +1588,8 @@ export default function HRManagerLeaveRequests() {
                 </div>
               </div>
               <div className="grid gap-2">
-                <Label>Reason</Label>
-                <Textarea
+                <Label htmlFor="leave-requests-reason-2">Reason</Label>
+                <Textarea id="leave-requests-reason-2"
                   rows={3}
                   value={editLeaveState.reason}
                   onChange={(e) =>
@@ -1724,7 +1643,7 @@ export default function HRManagerLeaveRequests() {
                       <CheckCircle2 className="w-3 h-3 mr-1" /> Approved
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-gray-400 border-gray-300">
+                    <Badge variant="outline" className="text-muted-foreground border-gray-300">
                       <Clock3 className="w-3 h-3 mr-1" /> Pending
                     </Badge>
                   )}

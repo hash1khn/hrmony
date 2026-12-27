@@ -1,25 +1,24 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion } from "framer-motion";
 import { 
   Clock, 
-  CheckCircle, 
-  XCircle, 
+   
+   
   AlertTriangle, 
-  Calendar,
+  
   Download,
   Search,
   Edit,
   MoreHorizontal,
-  TrendingUp,
+  
   UserCheck,
   UserX,
   Timer,
   MapPin,
   ChevronLeft,
   ChevronRight,
-  Info,
+  
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,7 +46,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { useTheme } from '@/hooks/useTheme';
 import { useShifts } from '@/hooks/useShifts';
 import { Attendance, AttendanceQueryDto, AttendanceStatus, UpdateAttendanceDto } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
@@ -55,7 +53,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchAttendances, updateAttendance as updateAttendanceThunk } from '@/store/slices/attendanceSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { formatAttendanceUserRole, isEmployeeUserRole } from '@/lib/attendanceScope';
 import { formatClock, formatHours, matchesSearch } from '@/lib/attendanceCsvExport';
 import { useAttendanceExport } from '@/hooks/useAttendanceExport';
@@ -70,12 +68,12 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { MyAttendanceSelfService } from '@/components/attendance/MyAttendanceSelfService';
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
-import KPICard from '@/components/KPICard';
+import { StatTile } from "@/components/StatTile";
 import { cn } from '@/lib/utils';
 import { localDateString, localDateStringDaysAgo, toDateTimeLocalValue } from '@/lib/dateUtils';
+import { StatusBadge } from "@/components/StatusBadge";
 
 export default function HRManagerAttendance() {
-  const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
 
@@ -227,33 +225,12 @@ export default function HRManagerAttendance() {
     }
   };
 
-  const getStatusBadge = (status: AttendanceStatus) => {
-    switch (status) {
-      case AttendanceStatus.PRESENT:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><CheckCircle className="w-3 h-3 mr-1" />Present</Badge>;
-      case AttendanceStatus.LATE:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Clock className="w-3 h-3 mr-1" />Late</Badge>;
-      case AttendanceStatus.ABSENT:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-secondary))] shadow-none hover:bg-transparent"><XCircle className="w-3 h-3 mr-1" />Absent</Badge>;
-      case AttendanceStatus.HALF_DAY:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Clock className="w-3 h-3 mr-1" />Half Day</Badge>;
-      case AttendanceStatus.ON_LEAVE:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Calendar className="w-3 h-3 mr-1" />On Leave</Badge>;
-      case AttendanceStatus.HOLIDAY:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-[hsl(var(--theme-primary))] shadow-none hover:bg-transparent"><Calendar className="w-3 h-3 mr-1" />Holiday</Badge>;
-      case AttendanceStatus.WEEKEND:
-        return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-800 shadow-none hover:bg-transparent"><Calendar className="w-3 h-3 mr-1" />Weekend</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
-
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-white/20 bg-white/60 p-6 shadow-xl backdrop-blur-sm sm:p-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border bg-card p-6 shadow-sm sm:p-8">
         <div className="min-w-0">
-          <h1 className={cn('text-2xl font-bold sm:text-3xl', themeClasses.primaryText)}>Attendance Management</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Attendance Management</h1>
           <p className="mt-2 max-w-2xl text-sm text-foreground/70 sm:text-base">
             Monitor and manage employee attendance, track hours, and identify patterns
           </p>
@@ -261,7 +238,7 @@ export default function HRManagerAttendance() {
         <div className="flex shrink-0 gap-3">
           <Button
             variant="outline"
-            className={cn(themeClasses.secondaryButton, 'rounded-xl border-white/40 bg-white/50 shadow-sm backdrop-blur-sm')}
+            className={cn('rounded-xl bg-card shadow-sm')}
             onClick={exportCsv}
             disabled={exporting}
           >
@@ -273,56 +250,44 @@ export default function HRManagerAttendance() {
 
       {/* Statistics — dashboard-style KPIs */}
       <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
-        <KPICard
-          title="Rows on this page"
+        <StatTile
+          label="Records"
           value={totalEmployees}
-          description="Loaded attendance rows"
-          trend="Current filter"
-          interactiveImage="users"
-          animationDelay={0}
+          hint="On this page"
         />
-        <KPICard
-          title="Present"
+        <StatTile
+          label="Present"
           value={presentEmployees}
-          description="Present in this view"
-          trend="Status count"
-          interactiveImage="present"
-          animationDelay={200}
+          hint="On this page"
         />
-        <KPICard
-          title="Late arrivals"
+        <StatTile
+          label="Late arrivals"
           value={lateEmployees}
-          description="Late in this view"
-          trend="Punctuality"
-          interactiveImage="late"
-          animationDelay={400}
+          hint="On this page"
         />
-        <KPICard
-          title="Attendance rate"
-          value={Number(attendanceRate)}
-          description="Present + late vs rows"
-          trend="Percentage"
-          interactiveImage="managers"
-          animationDelay={600}
+        <StatTile
+          label="Attendance rate"
+          value={`${attendanceRate}%`}
+          hint="Present or late, on this page"
         />
       </div>
 
       {/* Main Content Tabs */}
       <Tabs defaultValue="self" className="space-y-6">
         <TabsList className={cn(
-          "frosted-glass h-auto w-full gap-1.5 rounded-2xl border border-white/20 p-1.5 shadow-lg",
+          "bg-card border h-auto w-full gap-1.5 rounded-2xl p-1.5 shadow-sm",
           "grid grid-cols-2 lg:grid-cols-4 min-h-10",
         )}>
-          <TabsTrigger value="self" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
+          <TabsTrigger value="self" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
             My attendance
           </TabsTrigger>
-          <TabsTrigger value="overview" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
+          <TabsTrigger value="overview" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
             Overview
           </TabsTrigger>
-          <TabsTrigger value="records" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
+          <TabsTrigger value="records" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
             Team records
           </TabsTrigger>
-          <TabsTrigger value="reports" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
+          <TabsTrigger value="reports" className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4">
             Reports
           </TabsTrigger>
         </TabsList>
@@ -335,16 +300,13 @@ export default function HRManagerAttendance() {
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Today's Summary */}
-            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+            <Card className="overflow-hidden rounded-2xl">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-2 text-xl">
-                  <div className="w-8 h-8 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
-                    <Calendar className="w-4 h-4 text-white" />
-                  </div>
-                  Today&apos;s Summary
+                                    Summary of this page
                 </CardTitle>
                 <CardDescription className="text-sm text-foreground/60">
-                  Real-time attendance overview for {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                  Counts for the rows loaded with the current filters.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -352,85 +314,54 @@ export default function HRManagerAttendance() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-foreground/80">Overall Attendance Rate</span>
-                    <span className="text-2xl font-bold bg-gradient-to-r from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] bg-clip-text text-transparent">
+                    <span className="text-2xl font-bold text-primary">
                       {attendanceRate}%
                     </span>
                   </div>
-                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
-                    <motion.div 
-                      className="h-full bg-gradient-to-r from-[hsl(var(--theme-primary))] via-[hsl(var(--theme-accent))] to-[hsl(var(--theme-secondary))] rounded-full"
-                      initial={{ width: 0 }}
-                      animate={{ width: `${attendanceRate}%` }}
-                      transition={{ duration: 1, ease: "easeOut" }}
-                    />
+                  <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                    <div 
+                      className="h-full bg-primary rounded-full" style={{ width: `${attendanceRate}%` }} />
                   </div>
                 </div>
 
                 {/* Status Breakdown */}
                 <div className="grid grid-cols-3 gap-4">
-                  <motion.div 
-                    className="text-center p-4 bg-[hsl(var(--theme-primary))]/10 rounded-xl border border-[hsl(var(--theme-primary))]/20"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.2 }}
+                  <div 
+                    className="text-center p-4 bg-primary/10 rounded-xl border border-primary/20"
                   >
-                    <div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center mx-auto mb-2">
-                      <UserCheck className="w-6 h-6 text-[hsl(var(--theme-primary))]" />
+                    <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                      <UserCheck className="w-6 h-6 text-primary" />
                     </div>
-                    <div className="text-2xl font-bold text-[hsl(var(--theme-primary))]">{presentEmployees}</div>
-                    <div className="text-xs text-[hsl(var(--theme-primary))] font-medium">Present</div>
-                  </motion.div>
+                    <div className="text-2xl font-bold text-primary">{presentEmployees}</div>
+                    <div className="text-xs text-primary font-medium">Present</div>
+                  </div>
 
-                  <motion.div 
-                    className="text-center p-4 bg-[hsl(var(--theme-accent))]/10 rounded-xl border border-[hsl(var(--theme-accent))]/20"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.3 }}
+                  <div 
+                    className="text-center p-4 bg-accent/10 rounded-xl border border-accent/20"
                   >
-                    <div className="w-12 h-12 bg-[hsl(var(--theme-accent))]/10 rounded-full flex items-center justify-center mx-auto mb-2">
-                      <Clock className="w-6 h-6 text-[hsl(var(--theme-primary))]" />
+                    <div className="w-12 h-12 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                      <Clock className="w-6 h-6 text-primary" />
                     </div>
-                    <div className="text-2xl font-bold text-[hsl(var(--theme-primary))]">{lateEmployees}</div>
-                    <div className="text-xs text-[hsl(var(--theme-primary))] font-medium">Late</div>
-                  </motion.div>
+                    <div className="text-2xl font-bold text-primary">{lateEmployees}</div>
+                    <div className="text-xs text-primary font-medium">Late</div>
+                  </div>
 
-                  <motion.div 
+                  <div 
                     className="text-center p-4 bg-[hsl(var(--theme-secondary))]/10 rounded-xl border border-[hsl(var(--theme-secondary))]/20"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.4 }}
                   >
                     <div className="w-12 h-12 bg-[hsl(var(--theme-secondary))]/10 rounded-full flex items-center justify-center mx-auto mb-2">
                       <UserX className="w-6 h-6 text-[hsl(var(--theme-secondary))]" />
                     </div>
                     <div className="text-2xl font-bold text-[hsl(var(--theme-secondary))]">{absentEmployees}</div>
                     <div className="text-xs text-[hsl(var(--theme-secondary))] font-medium">Absent</div>
-                  </motion.div>
-                </div>
-
-                {/* Quick Stats */}
-                <div className="bg-gradient-to-r from-[hsl(var(--theme-primary))]/10 to-[hsl(var(--theme-accent))]/10 rounded-xl p-4 border border-[hsl(var(--theme-primary))]/20">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center">
-                        <TrendingUp className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <div className="text-sm font-medium text-foreground/80">People in view</div>
-                        <div className="text-xs text-foreground/60">Active workforce</div>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-2xl font-bold text-foreground">{totalEmployees}</div>
-                      <div className="text-xs text-foreground/60">100% coverage</div>
-                    </div>
                   </div>
                 </div>
+
               </CardContent>
             </Card>
 
             {/* Quick Actions */}
-            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+            <Card className="overflow-hidden rounded-2xl">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Timer className="w-5 h-5" />
@@ -440,7 +371,7 @@ export default function HRManagerAttendance() {
               <CardContent>
                 <div className="space-y-3">
                   <Button
-                    className={`w-full ${themeClasses.primaryButton}`}
+                    className="w-full"
                     onClick={() => setShowMarkForUser(true)}
                   >
                     <Clock className="w-4 h-4 mr-2" />
@@ -448,30 +379,12 @@ export default function HRManagerAttendance() {
                   </Button>
                   <Button
                     variant="outline"
-                    className={`w-full ${themeClasses.secondaryButton}`}
+                    className="w-full"
                     onClick={exportCsv}
                     disabled={exporting}
                   >
                     <Download className="w-4 h-4 mr-2" />
                     {exporting ? "Exporting..." : "Export Data"}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className={`w-full ${themeClasses.secondaryButton}`}
-                    disabled
-                    title="Coming soon"
-                  >
-                    <AlertTriangle className="w-4 h-4 mr-2" />
-                    Send Reminders
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className={`w-full ${themeClasses.secondaryButton}`}
-                    disabled
-                    title="Coming soon"
-                  >
-                    <CheckCircle className="w-4 h-4 mr-2" />
-                    Approve Manual Corrections
                   </Button>
                 </div>
               </CardContent>
@@ -482,15 +395,15 @@ export default function HRManagerAttendance() {
         {/* Attendance Records Tab */}
         <TabsContent value="records" className="space-y-6">
           {/* Filters */}
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-6">
               <div className="flex flex-col gap-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
                   <div className="space-y-1.5 lg:col-span-2 xl:col-span-1">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Search</Label>
+                    <Label htmlFor="attendance-search" className="text-sm">Search</Label>
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-foreground/40" />
-                      <Input
+                      <Input id="attendance-search"
                         placeholder="Name or email..."
                         className="pl-9 h-10 bg-background/50 border-foreground/10 focus:border-primary/50 transition-all font-medium"
                         value={searchTerm}
@@ -500,8 +413,8 @@ export default function HRManagerAttendance() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Department</Label>
-                    <select
+                    <Label htmlFor="attendance-department" className="text-sm">Department</Label>
+                    <select id="attendance-department"
                       className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
                       value={selectedDepartment || ""}
                       onChange={(e) => { setSelectedDepartment(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
@@ -514,8 +427,8 @@ export default function HRManagerAttendance() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Status</Label>
-                    <select
+                    <Label htmlFor="attendance-status" className="text-sm">Status</Label>
+                    <select id="attendance-status"
                       className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
                       value={selectedStatus || ""}
                       onChange={(e) => { setSelectedStatus(e.target.value ? e.target.value as AttendanceStatus : undefined); setCurrentPage(1); }}
@@ -528,8 +441,8 @@ export default function HRManagerAttendance() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Shift</Label>
-                    <select
+                    <Label htmlFor="attendance-shift" className="text-sm">Shift</Label>
+                    <select id="attendance-shift"
                       className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
                       value={selectedShiftId || ""}
                       onChange={(e) => { setSelectedShiftId(e.target.value ? parseInt(e.target.value) : undefined); setCurrentPage(1); }}
@@ -542,8 +455,8 @@ export default function HRManagerAttendance() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">From</Label>
-                    <Input
+                    <Label htmlFor="attendance-from" className="text-sm">From</Label>
+                    <Input id="attendance-from"
                       type="date"
                       className="h-10 bg-background/50 border-foreground/10 focus:border-primary/50 transition-all font-medium"
                       value={dateFrom}
@@ -552,8 +465,8 @@ export default function HRManagerAttendance() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">To</Label>
-                    <Input
+                    <Label htmlFor="attendance-to" className="text-sm">To</Label>
+                    <Input id="attendance-to"
                       type="date"
                       className="h-10 bg-background/50 border-foreground/10 focus:border-primary/50 transition-all font-medium"
                       value={dateTo}
@@ -564,8 +477,8 @@ export default function HRManagerAttendance() {
 
                 <div className="flex flex-col md:flex-row gap-4 items-start md:items-end justify-between border-t border-foreground/5 pt-6">
                   <div className="space-y-1.5 flex-1 w-full max-w-md">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-foreground/50 ml-1">Filter Specific Employee</Label>
-                    <select
+                    <Label htmlFor="attendance-filter-specific-employee" className="text-sm">Filter Specific Employee</Label>
+                    <select id="attendance-filter-specific-employee"
                       className="w-full h-10 px-3 py-2 text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
                       value={selectedEmployeeId ?? ""}
                       onChange={(e) => {
@@ -586,7 +499,7 @@ export default function HRManagerAttendance() {
                   <div className="flex gap-3 w-full md:w-auto">
                     <Button 
                       type="button" 
-                      className={`flex-1 md:flex-none ${themeClasses.primaryButton} shadow-lg shadow-primary/20 font-bold`}
+                      className="flex-1 md:flex-none"
                       onClick={() => setShowMarkForUser(true)}
                     >
                       <Clock className="w-4 h-4 mr-2" />
@@ -602,13 +515,13 @@ export default function HRManagerAttendance() {
                   </Alert>
                 )}
 
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-foreground/40 bg-foreground/5 px-4 py-3 rounded-xl border border-white/50">
+                <div className="flex items-center justify-between rounded-md border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
-                    <div className={`w-2 h-2 rounded-full ${listLoading ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+                    <div className={`w-2 h-2 rounded-full ${listLoading ? 'bg-amber-500' : 'bg-emerald-500'}`} />
                     <span>{listLoading ? "Updating…" : "Up to date"}</span>
                   </div>
                   <span>
-                    Logs: <strong>{filteredAttendance.length}</strong> / <strong>{pagination.total}</strong>
+                    Showing <strong>{filteredAttendance.length}</strong> of <strong>{pagination.total}</strong>
                   </span>
                 </div>
               </div>
@@ -616,20 +529,20 @@ export default function HRManagerAttendance() {
           </Card>
 
           {/* Attendance Table */}
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow className="border-b border-border/60 bg-[hsl(var(--theme-primary))]/5 hover:bg-muted/40">
-                    <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>Employee</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Account role</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Department</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Total Hours</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                    <TableHead className={`${themeClasses.primaryText} font-semibold`}>Location</TableHead>
-                    <TableHead className={`text-right ${themeClasses.primaryText} font-semibold rounded-tr-lg`}>Actions</TableHead>
+                  <TableRow className="border-b border-border/60 bg-primary/5 hover:bg-muted/40">
+                    <TableHead className="text-primary font-semibold rounded-tl-lg">Employee</TableHead>
+                    <TableHead className="text-primary font-semibold">Account role</TableHead>
+                    <TableHead className="text-primary font-semibold">Department</TableHead>
+                    <TableHead className="text-primary font-semibold">Check In</TableHead>
+                    <TableHead className="text-primary font-semibold">Check Out</TableHead>
+                    <TableHead className="text-primary font-semibold">Total Hours</TableHead>
+                    <TableHead className="text-primary font-semibold">Status</TableHead>
+                    <TableHead className="text-primary font-semibold">Location</TableHead>
+                    <TableHead className="text-right text-primary font-semibold rounded-tr-lg">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -661,7 +574,7 @@ export default function HRManagerAttendance() {
                       return (
                         <TableRow
                           key={record.id}
-                          className="border-b border-border/40 transition-colors hover:bg-white/40"
+                          className="border-b border-border/40 transition-colors hover:bg-muted"
                         >
                           <TableCell>
                             <div className="flex items-center gap-3">
@@ -700,17 +613,17 @@ export default function HRManagerAttendance() {
                           <TableCell>
                             <span className="font-mono text-sm">{hours}</span>
                           </TableCell>
-                          <TableCell>{getStatusBadge(record.status)}</TableCell>
+                          <TableCell><StatusBadge status={record.status} /></TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
                               <MapPin className="w-3 h-3 text-foreground/50" />
-                              <span className="text-sm">{record.notes || "Office"}</span>
+                              <span className="text-sm">{record.notes || "—"}</span>
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
+                                <Button variant="ghost" size="sm" aria-label="Record actions">
                                   <MoreHorizontal className="w-4 h-4" />
                                 </Button>
                               </DropdownMenuTrigger>
@@ -793,45 +706,19 @@ export default function HRManagerAttendance() {
         {/* Reports Tab */}
         <TabsContent value="reports" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+            <Card className="overflow-hidden rounded-2xl">
               <CardHeader>
                 <CardTitle>Export Filtered Data</CardTitle>
                 <CardDescription>Download all attendance records matching the filters as CSV</CardDescription>
               </CardHeader>
               <CardContent>
                 <Button
-                  className={`w-full ${themeClasses.primaryButton}`}
+                  className="w-full"
                   onClick={exportCsv}
                   disabled={exporting}
                 >
                   <Download className="w-4 h-4 mr-2" />
                   {exporting ? "Exporting..." : "Export CSV (all matching rows)"}
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
-              <CardHeader>
-                <CardTitle>Monthly Summary</CardTitle>
-                <CardDescription>Use the History tab with the Monthly view filter</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="outline" className="w-full" disabled title="Coming soon">
-                  <Info className="w-4 h-4 mr-2" />
-                  Coming Soon
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
-              <CardHeader>
-                <CardTitle>Department Analysis</CardTitle>
-                <CardDescription>Department-wise attendance analysis</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="outline" className="w-full" disabled title="Coming soon">
-                  <Info className="w-4 h-4 mr-2" />
-                  Coming Soon
                 </Button>
               </CardContent>
             </Card>
@@ -884,14 +771,14 @@ export default function HRManagerAttendance() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="shiftUpdate" className="text-xs font-bold uppercase tracking-widest text-foreground/40 italic">Phase Loop</Label>
+              <Label htmlFor="shiftUpdate" >Shift</Label>
               <select
                 id="shiftUpdate"
-                className="w-full h-12 px-4 border-none rounded-2xl bg-foreground/5 font-black appearance-none outline-none focus:ring-2 ring-primary/20 transition-all cursor-pointer"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={updateShiftId}
                 onChange={(e) => setUpdateShiftId(e.target.value)}
               >
-                <option value="">Auto Resolve</option>
+                <option value="">Keep the assigned shift</option>
                 {shifts.map((s) => (
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
@@ -925,7 +812,6 @@ export default function HRManagerAttendance() {
             <Button
               onClick={handleUpdateAttendance}
               disabled={!updateReason || mutationLoading}
-              className={themeClasses.primaryButton}
             >
               {mutationLoading ? "Updating..." : "Update Record"}
             </Button>

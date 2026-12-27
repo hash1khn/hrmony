@@ -84,7 +84,7 @@ export default function ProbationCard({ employee, onChanged }: { employee: Emplo
   };
 
   return (
-    <Card className="shadow-lg rounded-2xl overflow-hidden" data-testid="probation-card">
+    <Card className="rounded-xl overflow-hidden" data-testid="probation-card">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-lg">Probation</CardTitle>
         <Badge variant="secondary">{probationStatusLabel(status)}</Badge>

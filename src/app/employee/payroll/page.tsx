@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   FileText,
@@ -12,9 +13,9 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { ErrorState } from '@/components/ui/data-states';
+import { StatusBadge } from '@/components/StatusBadge';
 import { useAuth } from '@/contexts/AuthContext';
-import { useTheme } from '@/hooks/useTheme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchMyPayrolls, fetchMyPayrollById } from '@/store/slices/payrollSlice';
 import { PayrollWithDetails, PayslipViewModel } from '@/types/payroll.types';
@@ -23,16 +24,7 @@ import { apiClient } from '@/lib/api';
 import { AttendanceViewType } from '@/types/attendance.types';
 import PrintPayslipButton from '@/components/payroll/PrintPayslipButton';
 import PakistanPayslip from '@/components/PakistanPayslip';
-
-// ── Helpers ────────────────────────────────────────────────────────────────
-
-function fmtPKR(amount: number | null | undefined): string {
-  if (amount == null) return '—';
-  return `PKR ${Number(amount).toLocaleString('en-PK', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+import { formatPKR } from '@/lib/format-pkr';
 
 // ── Loading skeleton ───────────────────────────────────────────────────────
 
@@ -42,7 +34,7 @@ function ListSkeleton() {
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          className="h-24 rounded-2xl bg-white/40 backdrop-blur-sm border border-white/20 animate-pulse"
+          className="h-24 rounded-2xl bg-muted/40 border animate-pulse"
         />
       ))}
     </div>
@@ -52,8 +44,16 @@ function ListSkeleton() {
 // ── Main page ──────────────────────────────────────────────────────────────
 
 export default function EmployeePayrollPage() {
+  // useSearchParams needs a Suspense boundary for static rendering
+  return (
+    <Suspense fallback={<ListSkeleton />}>
+      <EmployeePayroll />
+    </Suspense>
+  );
+}
+
+function EmployeePayroll() {
   const { user } = useAuth();
-  const { themeClasses, cssVariables } = useTheme();
   const dispatch = useAppDispatch();
   const myPayrolls = useAppSelector((state) => state.payroll.myPayrolls) ?? [];
   const isLoading = useAppSelector((state) => state.payroll.isLoading);
@@ -62,27 +62,30 @@ export default function EmployeePayrollPage() {
     dispatch(fetchMyPayrolls(undefined));
   }, [dispatch]);
 
-  const [selectedPayrollId, setSelectedPayrollId] = useState<number | null>(null);
-  const [selectedPayroll, setSelectedPayroll] = useState<PayrollWithDetails | null>(null);
+  // The open payslip lives in the URL, so it can be linked to and Back returns to the list.
+  const payslipParam = Number(useSearchParams().get('payslip'));
+  const selectedPayrollId = Number.isInteger(payslipParam) && payslipParam > 0 ? payslipParam : null;
   const [payslipVM, setPayslipVM] = useState<PayslipViewModel | null>(null);
   const payslipRef = useRef<HTMLDivElement>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const latestRequest = useRef(0);
+  const firstName = user?.first_name ?? '';
+  const lastName = user?.last_name ?? '';
 
-  const handleViewPayslip = async (id: number) => {
-    setSelectedPayrollId(id);
-    setDetailLoading(true);
+  const loadPayslip = useCallback(async (id: number) => {
+    const request = ++latestRequest.current;
+    setLoadFailed(false);
     setPayslipVM(null);
 
     try {
       const result = await dispatch(fetchMyPayrollById(id));
+      if (request !== latestRequest.current) return;
       if (!fetchMyPayrollById.fulfilled.match(result)) {
-        setSelectedPayroll(null);
+        setLoadFailed(true);
         return;
       }
 
       const payroll = result.payload as PayrollWithDetails;
-      setSelectedPayroll(payroll);
-
       const { year, month } = payrollPeriod(payroll);
       const monthlyDate = `${year}-${String(month).padStart(2, '0')}-01`;
 
@@ -91,71 +94,56 @@ export default function EmployeePayrollPage() {
         apiClient.getLeaveBalances({ year }),
         apiClient.getMyAttendance({ view: AttendanceViewType.MONTHLY, date: monthlyDate }),
       ]);
+      if (request !== latestRequest.current) return;
 
       const leaveBalances = lbRes.status === 'fulfilled' ? (lbRes.value?.data ?? []) : [];
       const attSummary = attRes.status === 'fulfilled' ? attRes.value?.data?.summary : null;
 
-      const employeeDetails = {
-        firstName: user?.first_name ?? '',
-        lastName: user?.last_name ?? '',
-        designation: payroll.position ?? '',
-        department: payroll.department ?? '',
-      };
-
-      const vm = mapToPayslipViewModel(payroll, employeeDetails, {
-        attendanceSummary: attSummary ?? undefined,
-        leaveBalances,
-      });
-      setPayslipVM(vm);
-    } finally {
-      setDetailLoading(false);
+      setPayslipVM(
+        mapToPayslipViewModel(
+          payroll,
+          { firstName, lastName, designation: payroll.position ?? '', department: payroll.department ?? '' },
+          { attendanceSummary: attSummary ?? undefined, leaveBalances },
+        ),
+      );
+    } catch {
+      if (request === latestRequest.current) setLoadFailed(true);
     }
-  };
+  }, [dispatch, firstName, lastName]);
 
-  const handleBack = () => {
-    setSelectedPayrollId(null);
-    setSelectedPayroll(null);
-    setPayslipVM(null);
-  };
+  useEffect(() => {
+    if (selectedPayrollId !== null) void loadPayslip(selectedPayrollId);
+  }, [selectedPayrollId, loadPayslip]);
 
   // ── Detail view ──────────────────────────────────────────────────────────
   if (selectedPayrollId !== null) {
     return (
-      <div className="max-w-3xl mx-auto space-y-6" style={cssVariables as React.CSSProperties}>
+      <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleBack}
-            className={`gap-1 ${themeClasses.primaryText}`}
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Payslips
+          <Button asChild variant="ghost" size="sm" className="gap-1 text-primary">
+            <Link href="/employee/payroll">
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              Back to payslips
+            </Link>
           </Button>
-          {payslipVM && !detailLoading && (
-            <PrintPayslipButton target={payslipRef} payslip={payslipVM} className={`ml-auto ${themeClasses.secondaryButton}`} />
+          {payslipVM && (
+            <PrintPayslipButton target={payslipRef} payslip={payslipVM} className="ml-auto" />
           )}
         </div>
 
-        {detailLoading ? (
+        {!payslipVM && !loadFailed ? (
           <div className="space-y-3">
-            <div className="h-48 rounded-2xl bg-white/40 backdrop-blur-sm border border-white/20 animate-pulse" />
-            <div className="h-64 rounded-2xl bg-white/40 backdrop-blur-sm border border-white/20 animate-pulse" />
+            <div className="h-48 rounded-2xl bg-muted/40 border animate-pulse" />
+            <div className="h-64 rounded-2xl bg-muted/40 border animate-pulse" />
           </div>
         ) : payslipVM ? (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <div ref={payslipRef}>
-              <PakistanPayslip data={payslipVM} />
-            </div>
-          </motion.div>
+          <div ref={payslipRef}>
+            <PakistanPayslip data={payslipVM} />
+          </div>
         ) : (
-          <Card className={`frosted-glass ${themeClasses.gradientCard} rounded-2xl border border-white/20 shadow-xl`}>
-            <CardContent className="py-12 text-center text-muted-foreground">
-              Failed to load payslip. Please try again.
+          <Card className="rounded-2xl">
+            <CardContent>
+              <ErrorState title="This payslip could not be loaded." onRetry={() => void loadPayslip(selectedPayrollId)} />
             </CardContent>
           </Card>
         )}
@@ -165,25 +153,21 @@ export default function EmployeePayrollPage() {
 
   // ── List view ────────────────────────────────────────────────────────────
   return (
-    <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8" style={cssVariables as React.CSSProperties}>
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-      >
+    <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8">
+      <div>
         <div className="mb-2">
-          <h1 className={`text-2xl sm:text-3xl font-bold ${themeClasses.primaryText}`}>My Payslips</h1>
+          <h1 className="text-2xl font-semibold text-foreground">My Payslips</h1>
           <p className="text-foreground/70 mt-2 text-sm">
-            View and download your released salary slips
+            View and print your released salary slips
           </p>
         </div>
 
         {isLoading ? (
           <ListSkeleton />
         ) : myPayrolls.length === 0 ? (
-          <Card className={`frosted-glass ${themeClasses.gradientCard} rounded-2xl border border-white/20 shadow-xl`}>
+          <Card className="rounded-2xl">
             <CardContent className="py-16 flex flex-col items-center gap-3 text-center">
-              <FileText className={`w-12 h-12 ${themeClasses.primaryIcon} opacity-35`} />
+              <FileText className="w-12 h-12 text-primary opacity-35" />
               <p className="text-foreground font-medium">No payslips available yet</p>
               <p className="text-muted-foreground text-sm max-w-md">
                 Your payslips will appear here once payroll has been processed and released.
@@ -193,18 +177,10 @@ export default function EmployeePayrollPage() {
         ) : (
           <div className="space-y-4">
             {myPayrolls.map((payroll) => (
-              <motion.div
-                key={payroll.id}
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.25 }}
-              >
-                <Card
-                  className={`frosted-glass ${themeClasses.gradientCard} rounded-2xl border border-white/20 shadow-lg hover:shadow-xl transition-all duration-300`}
-                >
+              <Card key={payroll.id}>
                   <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-[hsl(var(--theme-primary))]/10 flex items-center justify-center shrink-0 border border-white/30">
-                      <Calendar className={`w-6 h-6 ${themeClasses.primaryIcon}`} />
+                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 border">
+                      <Calendar className="w-6 h-6 text-primary" />
                     </div>
 
                     <div className="flex-1 min-w-0">
@@ -212,54 +188,42 @@ export default function EmployeePayrollPage() {
                         <span className="font-semibold text-foreground text-sm sm:text-base">
                           {payrollPeriod(payroll).label}
                         </span>
-                        <Badge
-                          variant={
-                            payroll.status === 'paid'
-                              ? 'default'
-                              : payroll.status === 'processed'
-                                ? 'secondary'
-                                : 'outline'
-                          }
-                          className="capitalize text-xs"
-                        >
-                          {payroll.status}
-                        </Badge>
+                        <StatusBadge status={payroll.status} />
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
-                          <Wallet className={`w-3.5 h-3.5 shrink-0 ${themeClasses.primaryIcon}`} />
+                          <Wallet className="w-3.5 h-3.5 shrink-0 text-primary" />
                           Gross:{' '}
-                          <strong className="text-foreground">{fmtPKR(payrollGross(payroll))}</strong>
+                          <strong className="text-foreground">{formatPKR(payrollGross(payroll))}</strong>
                         </span>
                         <span className="flex items-center gap-1">
                           <TrendingDown className="w-3.5 h-3.5 shrink-0 opacity-80" />
                           Deductions:{' '}
                           <strong className="text-foreground">
-                            {fmtPKR(payroll.total_deductions ?? payroll.deductions)}
+                            {formatPKR(payroll.total_deductions ?? payroll.deductions)}
                           </strong>
                         </span>
-                        <span className={`flex items-center gap-1 font-semibold ${themeClasses.primaryText}`}>
-                          Net: <strong>{fmtPKR(payroll.net_salary)}</strong>
+                        <span className="flex items-center gap-1 font-semibold text-primary">
+                          Net: <strong>{formatPKR(payroll.net_salary)}</strong>
                         </span>
                       </div>
                     </div>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className={`shrink-0 gap-1 text-sm rounded-xl ${themeClasses.secondaryButton}`}
-                      onClick={() => handleViewPayslip(payroll.id)}
-                    >
-                      View Payslip
-                      <ChevronRight className="w-4 h-4" />
+                    <Button asChild variant="outline" size="sm" className="shrink-0 gap-1">
+                      <Link
+                        href={`/employee/payroll?payslip=${payroll.id}`}
+                        aria-label={`View payslip for ${payrollPeriod(payroll).label}`}
+                      >
+                        View payslip
+                        <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                      </Link>
                     </Button>
                   </CardContent>
                 </Card>
-              </motion.div>
             ))}
           </div>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

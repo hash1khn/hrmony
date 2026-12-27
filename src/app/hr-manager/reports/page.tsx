@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import {
   Download,
   Calendar,
@@ -12,10 +11,10 @@ import {
   UserCheck,
   Filter,
   Search,
-  Award,
-  Activity,
-  Briefcase,
-  DollarSign,
+  
+  
+  
+  
   RefreshCw,
   X,
 } from "lucide-react";
@@ -23,13 +22,13 @@ import { Button } from "@/components/ui/button";
 import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { StatTile } from '@/components/StatTile';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useTheme } from "@/hooks/useTheme";
 import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
@@ -42,6 +41,7 @@ import { REPORT_JOB_STATUSES, REPORT_LEAVE_STATUSES, type ReportSummaries, type 
 import type { PayrollRun } from "@/types/payroll.types";
 import PayrollDepartmentCharts from "@/components/payroll/PayrollDepartmentCharts";
 import { getRange, type DatePreset } from "@/lib/report-range";
+import { formatPKR } from "@/lib/format-pkr";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TAB_REPORTS: ReportType[] = ["attendance", "leave", "payroll", "recruitment"];
@@ -52,7 +52,6 @@ function num(v: unknown, fallback = 0) { const n = Number(v); return Number.isFi
 type EmployeeOption = { id: number; name: string };
 
 export default function HRManagerReports() {
-  const { themeClasses, cssVariables } = useTheme();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
 
@@ -237,7 +236,7 @@ export default function HRManagerReports() {
   const jobsByStatus = recruit?.jobs_by_status ?? {};
   const totalJobs = Object.values(jobsByStatus).reduce((sum, n) => sum + num(n), 0);
   const applicationsByStatus = recruit?.applications_by_status ?? {};
-  const money = (v: string | undefined) => num(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const money = (v: string | undefined) => formatPKR(num(v));
 
   const selectedEmployeeLabel = employeeId === "all"
     ? null
@@ -247,72 +246,40 @@ export default function HRManagerReports() {
   const reportError = (type: ReportType) => buckets[type].error;
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-8">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>Reports & Analytics</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Reports & Analytics</h1>
           <p className="text-foreground/70 mt-2">Insights into your organization&apos;s HR metrics</p>
           <p className="text-xs text-muted-foreground mt-1">Period: {from} to {to}</p>
         </div>
         <div className="flex gap-3 flex-wrap">
-          <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => openExport(activeTab)}>
+          <Button variant="outline" onClick={() => openExport(activeTab)}>
             <Download className="w-4 h-4 mr-2" />Export {activeTab}
           </Button>
-          <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(activeTab)}>
+          <Button onClick={loadReports} disabled={reportLoading(activeTab)}>
             <RefreshCw className={`w-4 h-4 mr-2 ${reportLoading(activeTab) ? "animate-spin" : ""}`} />Refresh
           </Button>
         </div>
       </div>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.5 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
-            <CardContent className="p-6"><div className="flex items-center justify-between"><div>
-              <p className="text-2xl font-bold text-foreground">{attendanceRate ? `${attendanceRate}%` : "—"}</p>
-              <p className="text-sm text-foreground/70">Attendance Rate</p>
-              <p className="text-xs text-muted-foreground mt-1">{totalAttendance} records</p>
-            </div><div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center"><Clock className="w-6 h-6 text-[hsl(var(--theme-primary))]" /></div></div></CardContent>
-          </Card>
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
-            <CardContent className="p-6"><div className="flex items-center justify-between"><div>
-              <p className="text-2xl font-bold text-foreground">{leaveDays}</p>
-              <p className="text-sm text-foreground/70">Leave Days</p>
-              <p className="text-xs text-muted-foreground mt-1">{leaveTotal} {leaveStatusLabel} leaves</p>
-            </div><div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center"><Calendar className="w-6 h-6 text-[hsl(var(--theme-primary))]" /></div></div></CardContent>
-          </Card>
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
-            <CardContent className="p-6"><div className="flex items-center justify-between"><div>
-              <p className="text-2xl font-bold text-foreground">{money(payroll?.total_net_salary)}</p>
-              <p className="text-sm text-foreground/70">Net Payroll</p>
-              <p className="text-xs text-muted-foreground mt-1">selected period</p>
-            </div><div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center"><DollarSign className="w-6 h-6 text-[hsl(var(--theme-primary))]" /></div></div></CardContent>
-          </Card>
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.5 }}>
-          <Card className={`frosted-glass ${themeClasses.gradientCard} border-l-4 border-l-[hsl(var(--theme-primary))]`}>
-            <CardContent className="p-6"><div className="flex items-center justify-between"><div>
-              <p className="text-2xl font-bold text-foreground">{num(recruit?.applications_received_in_range)}</p>
-              <p className="text-sm text-foreground/70">Applications</p>
-              <p className="text-xs text-muted-foreground mt-1">recruitment in period</p>
-            </div><div className="w-12 h-12 bg-[hsl(var(--theme-primary))]/10 rounded-full flex items-center justify-center"><Briefcase className="w-6 h-6 text-[hsl(var(--theme-primary))]" /></div></div></CardContent>
-          </Card>
-        </motion.div>
+      {/* Quick stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <StatTile label="Attendance rate" value={attendanceRate ? `${attendanceRate}%` : "—"} hint={`${totalAttendance} records`} />
+        <StatTile label="Leave days" value={leaveDays} hint={`${leaveTotal} ${leaveStatusLabel} leaves`} />
+        <StatTile label="Net payroll" value={money(payroll?.total_net_salary)} hint="Selected period" />
+        <StatTile label="Applications" value={num(recruit?.applications_received_in_range)} hint="Selected period" />
       </div>
 
       {/* Filters */}
-      <Card className="frosted-glass">
+      <Card>
         <CardContent className="p-6 space-y-4">
           <div className="flex flex-col lg:flex-row gap-4">
             <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="space-y-2">
-                <Label>Period</Label>
+                <Label htmlFor="reports-period">Period</Label>
                 <Select value={datePreset} onValueChange={(v) => onPresetChange(v as DatePreset)}>
-                  <SelectTrigger><SelectValue placeholder="Select period" /></SelectTrigger>
+                  <SelectTrigger id="reports-period"><SelectValue placeholder="Select period" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="this-week">This Week</SelectItem>
                     <SelectItem value="this-month">This Month</SelectItem>
@@ -324,17 +291,17 @@ export default function HRManagerReports() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>From</Label>
-                <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setDatePreset("custom"); }} />
+                <Label htmlFor="reports-from">From</Label>
+                <Input id="reports-from" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setDatePreset("custom"); }} />
               </div>
               <div className="space-y-2">
-                <Label>To</Label>
-                <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setDatePreset("custom"); }} />
+                <Label htmlFor="reports-to">To</Label>
+                <Input id="reports-to" type="date" value={to} onChange={(e) => { setTo(e.target.value); setDatePreset("custom"); }} />
               </div>
               <div className="space-y-2">
-                <Label>Department</Label>
+                <Label htmlFor="reports-department">Department</Label>
                 <Select value={departmentId} onValueChange={setDepartmentId}>
-                  <SelectTrigger><SelectValue placeholder="All departments" /></SelectTrigger>
+                  <SelectTrigger id="reports-department"><SelectValue placeholder="All departments" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Departments</SelectItem>
                     {departments.map((dept: any) => (<SelectItem key={dept.id} value={String(dept.id)}>{dept.name}</SelectItem>))}
@@ -343,11 +310,11 @@ export default function HRManagerReports() {
               </div>
             </div>
             <div className="flex gap-2 items-end">
-              <Button variant="outline" className={themeClasses.secondaryButton} onClick={() => setShowFilters((v) => !v)}>
+              <Button variant="outline" onClick={() => setShowFilters((v) => !v)}>
                 <Filter className="w-4 h-4 mr-2" />{showFilters ? "Hide Filters" : "Advanced Filters"}
               </Button>
               <Button variant="outline" onClick={resetFilters}><X className="w-4 h-4 mr-2" />Reset</Button>
-              <Button className={themeClasses.primaryButton} onClick={loadReports} disabled={reportLoading(activeTab)}>
+              <Button onClick={loadReports} disabled={reportLoading(activeTab)}>
                 <Search className="w-4 h-4 mr-2" />Apply
               </Button>
             </div>
@@ -356,8 +323,8 @@ export default function HRManagerReports() {
           {showFilters && (
             <div className="border-t pt-4 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
               <div className="space-y-2">
-                <Label>Employee (search)</Label>
-                <Input placeholder="Search employee name..." value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} />
+                <Label htmlFor="reports-employee-search">Employee (search)</Label>
+                <Input id="reports-employee-search" placeholder="Search employee name..." value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} />
                 {employeeSearchLoading && <p className="text-xs text-muted-foreground">Searching...</p>}
                 {employeeOptions.length > 0 && (
                   <ScrollRegion label="Employee search results" className="max-h-40 border rounded-md bg-background">
@@ -378,9 +345,9 @@ export default function HRManagerReports() {
 
               {/* Leave-specific */}
               <div className="space-y-2">
-                <Label>Leave type (leave tab)</Label>
+                <Label htmlFor="reports-leave-type-leave-tab">Leave type (leave tab)</Label>
                 <Select value={leaveTypeId} onValueChange={setLeaveTypeId}>
-                  <SelectTrigger><SelectValue placeholder="All types" /></SelectTrigger>
+                  <SelectTrigger id="reports-leave-type-leave-tab"><SelectValue placeholder="All types" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All types</SelectItem>
                     {leaveTypes.map((lt: any) => (<SelectItem key={lt.id} value={String(lt.id)}>{lt.name}</SelectItem>))}
@@ -388,9 +355,9 @@ export default function HRManagerReports() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Leave status (leave tab)</Label>
+                <Label htmlFor="reports-leave-status-leave-tab">Leave status (leave tab)</Label>
                 <Select value={leaveStatus} onValueChange={setLeaveStatus}>
-                  <SelectTrigger><SelectValue placeholder="Default (approved)" /></SelectTrigger>
+                  <SelectTrigger id="reports-leave-status-leave-tab"><SelectValue placeholder="Default (approved)" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Default (approved)</SelectItem>
                     {REPORT_LEAVE_STATUSES.map((status) => (<SelectItem key={status} value={status}>{capitalize(status)}</SelectItem>))}
@@ -400,9 +367,9 @@ export default function HRManagerReports() {
 
               {/* Attendance-specific */}
               <div className="space-y-2">
-                <Label>Attendance status (attendance tab)</Label>
+                <Label htmlFor="reports-attendance-status-attendance-tab">Attendance status (attendance tab)</Label>
                 <Select value={attendanceStatus} onValueChange={setAttendanceStatus}>
-                  <SelectTrigger><SelectValue placeholder="All statuses" /></SelectTrigger>
+                  <SelectTrigger id="reports-attendance-status-attendance-tab"><SelectValue placeholder="All statuses" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All statuses</SelectItem>
                     <SelectItem value="present">Present</SelectItem>
@@ -416,9 +383,9 @@ export default function HRManagerReports() {
 
               {/* Payroll-specific */}
               <div className="space-y-2">
-                <Label>Payroll status (payroll tab)</Label>
+                <Label htmlFor="reports-payroll-status-payroll-tab">Payroll status (payroll tab)</Label>
                 <Select value={payrollStatus} onValueChange={setPayrollStatus}>
-                  <SelectTrigger><SelectValue placeholder="All statuses" /></SelectTrigger>
+                  <SelectTrigger id="reports-payroll-status-payroll-tab"><SelectValue placeholder="All statuses" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All statuses</SelectItem>
                     <SelectItem value="pending">Pending</SelectItem>
@@ -428,9 +395,9 @@ export default function HRManagerReports() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Payroll run (payroll tab)</Label>
+                <Label htmlFor="reports-payroll-run-payroll-tab">Payroll run (payroll tab)</Label>
                 <Select value={payrollRunId} onValueChange={setPayrollRunId}>
-                  <SelectTrigger><SelectValue placeholder="All runs" /></SelectTrigger>
+                  <SelectTrigger id="reports-payroll-run-payroll-tab"><SelectValue placeholder="All runs" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All runs</SelectItem>
                     {payrollRuns.map((r) => (<SelectItem key={r.id} value={String(r.id)}>{MONTHS[r.month - 1] ? `${MONTHS[r.month - 1]} ${r.year}` : `Run #${r.id}`}</SelectItem>))}
@@ -440,9 +407,9 @@ export default function HRManagerReports() {
 
               {/* Recruitment-specific */}
               <div className="space-y-2">
-                <Label>Job (recruitment tab)</Label>
+                <Label htmlFor="reports-job-recruitment-tab">Job (recruitment tab)</Label>
                 <Select value={recruitmentJobId} onValueChange={setRecruitmentJobId}>
-                  <SelectTrigger><SelectValue placeholder="All jobs" /></SelectTrigger>
+                  <SelectTrigger id="reports-job-recruitment-tab"><SelectValue placeholder="All jobs" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All jobs</SelectItem>
                     {jobs.map((j: any) => (<SelectItem key={j.id} value={String(j.id)}>{j.title || j.name || `Job #${j.id}`}</SelectItem>))}
@@ -450,9 +417,9 @@ export default function HRManagerReports() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Job status (recruitment tab)</Label>
+                <Label htmlFor="reports-job-status-recruitment-tab">Job status (recruitment tab)</Label>
                 <Select value={recruitmentStatus} onValueChange={setRecruitmentStatus}>
-                  <SelectTrigger><SelectValue placeholder="All job statuses" /></SelectTrigger>
+                  <SelectTrigger id="reports-job-status-recruitment-tab"><SelectValue placeholder="All job statuses" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All job statuses</SelectItem>
                     {REPORT_JOB_STATUSES.map((status) => (<SelectItem key={status} value={status}>{capitalize(status)}</SelectItem>))}
@@ -475,8 +442,8 @@ export default function HRManagerReports() {
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("attendance")}><Download className="w-4 h-4 mr-2" />Export attendance</Button></div>
           {reportError("attendance") && <p className="text-sm text-destructive">{reportError("attendance")}</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="frosted-glass hover:shadow-lg transition-all duration-300">
-              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center"><Clock className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">Attendance Summary</CardTitle><CardDescription>Selected period</CardDescription></div></div></CardHeader>
+            <Card className="transition-all">
+              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center"><Clock className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">Attendance Summary</CardTitle><CardDescription>Selected period</CardDescription></div></div></CardHeader>
               <CardContent className="space-y-2">
                 <div className="flex justify-between items-center"><span className="text-sm text-foreground/70">Present</span><span className="font-semibold">{num(attByStatus.present)}</span></div>
                 <div className="flex justify-between items-center"><span className="text-sm text-foreground/70">Late</span><span className="font-semibold">{num(attByStatus.late)}</span></div>
@@ -484,8 +451,8 @@ export default function HRManagerReports() {
                 <div className="flex justify-between items-center"><span className="text-sm text-foreground/70">On leave</span><span className="font-semibold">{num(attByStatus.on_leave)}</span></div>
               </CardContent>
             </Card>
-            <Card className="frosted-glass hover:shadow-lg transition-all duration-300">
-              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center"><BarChart3 className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">Overall Rate</CardTitle><CardDescription>Full filtered dataset</CardDescription></div></div></CardHeader>
+            <Card className="transition-all">
+              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center"><BarChart3 className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">Overall Rate</CardTitle><CardDescription>Full filtered dataset</CardDescription></div></div></CardHeader>
               <CardContent className="space-y-2">
                 <div className="flex justify-between items-center"><span className="text-sm text-foreground/70">Attendance Rate</span><span className="font-semibold">{attendanceRate ? `${attendanceRate}%` : "—"}</span></div>
                 <div className="flex justify-between items-center"><span className="text-sm text-foreground/70">Total Records</span><span className="font-semibold">{totalAttendance}</span></div>
@@ -493,8 +460,8 @@ export default function HRManagerReports() {
                 <div className="flex justify-between items-center"><span className="text-sm text-foreground/70">Total late minutes</span><span className="font-semibold">{num(att?.total_late_minutes)}</span></div>
               </CardContent>
             </Card>
-            <Card className="frosted-glass hover:shadow-lg transition-all duration-300">
-              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center"><Users className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">By status</CardTitle><CardDescription>Record counts</CardDescription></div></div></CardHeader>
+            <Card className="transition-all">
+              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center"><Users className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">By status</CardTitle><CardDescription>Record counts</CardDescription></div></div></CardHeader>
               <CardContent className="space-y-2">
                 {["present","late","absent","on_leave","half_day","holiday","weekend"].map((k) => (
                   <div key={k} className="flex justify-between items-center"><span className="text-sm text-foreground/70 capitalize">{k.replace("_"," ")}</span><span className="font-semibold">{num(attByStatus[k])}</span></div>
@@ -508,24 +475,24 @@ export default function HRManagerReports() {
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("leave")}><Download className="w-4 h-4 mr-2" />Export leave</Button></div>
           {reportError("leave") && <p className="text-sm text-destructive">{reportError("leave")}</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="frosted-glass hover:shadow-lg transition-all duration-300">
-              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center"><Calendar className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">Leave Summary</CardTitle><CardDescription>Selected period</CardDescription></div></div></CardHeader>
+            <Card className="transition-all">
+              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center"><Calendar className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">Leave Summary</CardTitle><CardDescription>Selected period</CardDescription></div></div></CardHeader>
               <CardContent className="space-y-2">
-                <div className="flex justify-between items-center"><span className="text-sm text-foreground/70 capitalize">{leaveStatusLabel} leaves</span><span className="font-semibold text-[hsl(var(--theme-primary))]">{leaveTotal}</span></div>
+                <div className="flex justify-between items-center"><span className="text-sm text-foreground/70 capitalize">{leaveStatusLabel} leaves</span><span className="font-semibold text-primary">{leaveTotal}</span></div>
                 <div className="flex justify-between items-center"><span className="text-sm text-foreground/70">Leave days in period</span><span className="font-semibold">{leaveDays}</span></div>
                 <div className="flex justify-between items-center"><span className="text-sm text-foreground/70">Employees</span><span className="font-semibold">{leave?.by_employee.length ?? 0}</span></div>
               </CardContent>
             </Card>
-            <Card className="frosted-glass hover:shadow-lg transition-all duration-300">
-              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center"><UserCheck className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">By leave type</CardTitle><CardDescription>Leaves and days in period</CardDescription></div></div></CardHeader>
+            <Card className="transition-all">
+              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center"><UserCheck className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">By leave type</CardTitle><CardDescription>Leaves and days in period</CardDescription></div></div></CardHeader>
               <CardContent className="space-y-2">
                 {leaveByType.length === 0 ? <p className="text-sm text-muted-foreground">No leave in this period.</p> : leaveByType.map(([name, totals]) => (
                   <div key={name} className="flex justify-between items-center"><span className="text-sm text-foreground/70">{name}</span><span className="font-semibold">{totals.count} · {totals.days} days</span></div>
                 ))}
               </CardContent>
             </Card>
-            <Card className="frosted-glass hover:shadow-lg transition-all duration-300">
-              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-gradient-to-br from-[hsl(var(--theme-primary))] to-[hsl(var(--theme-accent))] rounded-lg flex items-center justify-center"><FileText className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">Report scope</CardTitle><CardDescription>Filters applied</CardDescription></div></div></CardHeader>
+            <Card className="transition-all">
+              <CardHeader className="pb-4"><div className="flex items-center gap-3"><div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center"><FileText className="w-5 h-5 text-white" /></div><div><CardTitle className="text-lg">Report scope</CardTitle><CardDescription>Filters applied</CardDescription></div></div></CardHeader>
               <CardContent className="space-y-2 text-sm">
                 <div className="flex justify-between"><span className="text-foreground/70">Department</span><span className="font-medium">{departmentId === "all" ? "All" : (departments.find((d:any)=>String(d.id)===departmentId)?.name || departmentId)}</span></div>
                 <div className="flex justify-between"><span className="text-foreground/70">Employee</span><span className="font-medium">{employeeId === "all" ? "All" : selectedEmployeeLabel}</span></div>
@@ -540,12 +507,12 @@ export default function HRManagerReports() {
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("payroll")}><Download className="w-4 h-4 mr-2" />Export payroll</Button></div>
           {reportError("payroll") && <p className="text-sm text-destructive">{reportError("payroll")}</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="frosted-glass"><CardHeader className="pb-2"><CardTitle className="text-base">Gross Salary</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_gross_salary)}</p></CardContent></Card>
-            <Card className="frosted-glass"><CardHeader className="pb-2"><CardTitle className="text-base">Deductions</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_deductions)}</p></CardContent></Card>
-            <Card className="frosted-glass"><CardHeader className="pb-2"><CardTitle className="text-base">Tax</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_tax_amount)}</p></CardContent></Card>
-            <Card className="frosted-glass"><CardHeader className="pb-2"><CardTitle className="text-base">Net Salary</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_net_salary)}</p></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Gross Salary</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_gross_salary)}</p></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Deductions</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_deductions)}</p></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Tax</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_tax_amount)}</p></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Net Salary</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{money(payroll?.total_net_salary)}</p></CardContent></Card>
           </div>
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader><CardTitle className="text-lg">Payroll status counts</CardTitle><CardDescription>Payrolls for pay periods in the selected range</CardDescription></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 bg-muted/20 rounded-lg"><p className="text-xl font-bold">{num(payrollByStatus.pending)}</p><p className="text-sm text-muted-foreground">Pending</p></div>
@@ -554,7 +521,7 @@ export default function HRManagerReports() {
             </CardContent>
           </Card>
           {!reportError("payroll") && (
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader><CardTitle className="text-lg">By department</CardTitle><CardDescription>Net pay and employees paid for the filters above</CardDescription></CardHeader>
               <CardContent><PayrollDepartmentCharts rows={payroll?.by_department} loading={reportLoading("payroll")} /></CardContent>
             </Card>
@@ -565,12 +532,12 @@ export default function HRManagerReports() {
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("recruitment")}><Download className="w-4 h-4 mr-2" />Export recruitment</Button></div>
           {reportError("recruitment") && <p className="text-sm text-destructive">{reportError("recruitment")}</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="frosted-glass"><CardHeader className="pb-2"><CardTitle className="text-base">Jobs</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{totalJobs}</p><p className="text-xs text-muted-foreground">Open: {num(jobsByStatus.open)} / Closed: {num(jobsByStatus.closed)} / Filled: {num(jobsByStatus.filled)}</p></CardContent></Card>
-            <Card className="frosted-glass"><CardHeader className="pb-2"><CardTitle className="text-base">Applications</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{num(recruit?.applications_received_in_range)}</p></CardContent></Card>
-            <Card className="frosted-glass"><CardHeader className="pb-2"><CardTitle className="text-base">Shortlisted or further</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{num(recruit?.conversion.shortlisted)}</p></CardContent></Card>
-            <Card className="frosted-glass"><CardHeader className="pb-2"><CardTitle className="text-base">Interviews scheduled</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{num(recruit?.interviews_scheduled_in_range)}</p></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Jobs</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{totalJobs}</p><p className="text-xs text-muted-foreground">Open: {num(jobsByStatus.open)} / Closed: {num(jobsByStatus.closed)} / Filled: {num(jobsByStatus.filled)}</p></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Applications</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{num(recruit?.applications_received_in_range)}</p></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Shortlisted or further</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{num(recruit?.conversion.shortlisted)}</p></CardContent></Card>
+            <Card><CardHeader className="pb-2"><CardTitle className="text-base">Interviews scheduled</CardTitle></CardHeader><CardContent><p className="text-2xl font-bold">{num(recruit?.interviews_scheduled_in_range)}</p></CardContent></Card>
           </div>
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader><CardTitle className="text-lg">Pipeline</CardTitle><CardDescription>Application outcomes in range</CardDescription></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 bg-muted/20 rounded-lg"><p className="text-xl font-bold">{num(applicationsByStatus.queued)}</p><p className="text-sm text-muted-foreground">Queued</p></div>
@@ -589,9 +556,9 @@ export default function HRManagerReports() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Report type</Label>
+              <Label htmlFor="reports-report-type">Report type</Label>
               <Select value={exportType} onValueChange={(v) => setExportType(v as ReportType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="reports-report-type"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="employees">Employees</SelectItem>
                   <SelectItem value="attendance">Attendance</SelectItem>
@@ -602,9 +569,9 @@ export default function HRManagerReports() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Format</Label>
+              <Label htmlFor="reports-format">Format</Label>
               <Select value={exportFormat} onValueChange={(v) => setExportFormat(v as "csv" | "xlsx")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="reports-format"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="xlsx">XLSX (Excel)</SelectItem>
                   <SelectItem value="csv">CSV</SelectItem>

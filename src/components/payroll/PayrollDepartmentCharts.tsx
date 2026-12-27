@@ -42,7 +42,7 @@ function DepartmentTooltip({ active, payload }: { active?: boolean; payload?: Ar
   if (!active || !payload || payload.length === 0) return null;
   const d = payload[0].payload;
   return (
-    <div className="bg-background/95 backdrop-blur-sm border border-border rounded-lg p-3 shadow-lg">
+    <div className="bg-background/95 border border-border rounded-lg p-3 shadow-lg">
       <p className="font-semibold text-foreground mb-2">{d.name}</p>
       <div className="space-y-1 text-sm">
         <p>Net {formatMoney(d.net_salary)}</p>

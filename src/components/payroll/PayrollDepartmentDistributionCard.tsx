@@ -48,7 +48,7 @@ export default function PayrollDepartmentDistributionCard({ className }: { class
   }, [from, to]);
 
   return (
-    <Card className={`frosted-glass hover:shadow-xl transition-all duration-300 ${className ?? ""}`}>
+    <Card className={`bg-card border transition-all ${className ?? ""}`}>
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>

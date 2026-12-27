@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
-import { Reveal } from "./Reveal";
 import type { PublicPlan } from "@/types/plan.types";
 
 type Billing = "monthly" | "yearly";
@@ -68,18 +67,18 @@ export function PricingCards({ plans, contactEmail }: { plans: PublicPlan[]; con
       )}
 
       <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {plans.map((plan, i) => {
+        {plans.map((plan) => {
           const featured = plan.is_featured;
           const amount = billing === "monthly" ? plan.price_monthly : plan.price_yearly;
           const savings = savingsPercent(plan);
-          const customPrice = plan.is_custom_pricing || amount === null;
+          const customPrice = plan.is_custom_pricing || plan.price_monthly === null;
           const ctaHref = customPrice
             ? `mailto:${contactEmail}?subject=${encodeURIComponent(`${plan.name} plan enquiry`)}`
             : `/signup${plan.slug ? `?plan=${encodeURIComponent(plan.slug)}` : ""}`;
           const ctaLabel = plan.cta_label || (customPrice ? "Contact sales" : "Get started");
 
           return (
-            <Reveal key={plan.id} delay={i * 0.06} className="h-full">
+            <div key={plan.id} className="h-full">
               <article
                 className={`flex h-full flex-col rounded-2xl border p-8 ${
                   featured
@@ -104,6 +103,8 @@ export function PricingCards({ plans, contactEmail }: { plans: PublicPlan[]; con
                 <div className="mt-6 min-h-[72px]">
                   {customPrice ? (
                     <p className="text-[34px] font-extrabold leading-none tracking-[-0.04em]">Custom</p>
+                  ) : amount === null ? (
+                    <p className="pt-3 text-base font-semibold">Monthly billing only</p>
                   ) : (
                     <>
                       <p className="flex items-baseline gap-1">
@@ -114,9 +115,13 @@ export function PricingCards({ plans, contactEmail }: { plans: PublicPlan[]; con
                           / {billing === "monthly" ? "month" : "year"}
                         </span>
                       </p>
-                      <p className={`mt-2 h-5 text-sm font-semibold ${featured ? "text-[#bfe3f0]" : "text-[#1f5f7a]"}`}>
-                        {billing === "yearly" && savings ? `Save ${savings}% vs monthly` : ""}
-                        {billing === "monthly" && plan.trial_days > 0 ? `${plan.trial_days}-day free trial` : ""}
+                      <p className={`mt-2 min-h-5 text-sm font-semibold ${featured ? "text-[#bfe3f0]" : "text-[#1f5f7a]"}`}>
+                        {[
+                          billing === "yearly" && savings ? `Save ${savings}% vs monthly` : "",
+                          plan.trial_days > 0 ? `${plan.trial_days}-day free trial` : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                     </>
                   )}
@@ -146,7 +151,7 @@ export function PricingCards({ plans, contactEmail }: { plans: PublicPlan[]; con
                   ))}
                 </ul>
               </article>
-            </Reveal>
+            </div>
           );
         })}
       </div>
