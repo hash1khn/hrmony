@@ -16,7 +16,6 @@ function stubStorage(initial: Record<string, string> = {}) {
     },
   };
   vi.stubGlobal("window", { localStorage });
-  vi.stubGlobal("localStorage", localStorage);
   return store;
 }
 
@@ -26,7 +25,6 @@ function stubThrowingStorage() {
   };
   const localStorage = { getItem: fail, setItem: fail, removeItem: fail };
   vi.stubGlobal("window", { localStorage });
-  vi.stubGlobal("localStorage", localStorage);
 }
 
 afterEach(() => {
@@ -90,5 +88,6 @@ describe("rememberSession", () => {
 
   it("never throws when window is undefined", () => {
     expect(() => rememberSession(true)).not.toThrow();
+    expect(() => rememberSession(false)).not.toThrow();
   });
 });
