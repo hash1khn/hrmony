@@ -13,6 +13,7 @@ import {
   truncationNote,
   type CalendarLeave,
 } from "./leaveCalendar";
+import { TONES } from "../components/StatusBadge";
 
 const flat = (weeks: string[][]) => weeks.flat();
 
@@ -197,12 +198,16 @@ describe("holidaysByDay", () => {
 });
 
 describe("statusTone", () => {
-  it("maps statuses to the badge tones", () => {
-    expect(statusTone("pending").tone).toBe("warning");
-    expect(statusTone("approved").tone).toBe("success");
-    expect(statusTone("rejected").tone).toBe("danger");
-    expect(statusTone("cancelled").tone).toBe("neutral");
-    expect(statusTone("weird").tone).toBe("neutral");
+  it("maps statuses to the badge tone classes", () => {
+    expect(statusTone("pending").className).toBe(TONES.warning.className);
+    expect(statusTone("approved").className).toBe(TONES.success.className);
+    expect(statusTone("rejected").className).toBe(TONES.danger.className);
+    expect(statusTone("cancelled").className).toBe(TONES.neutral.className);
+    expect(statusTone("weird").className).toBe(TONES.neutral.className);
+  });
+
+  it("returns only the class and icon", () => {
+    expect(Object.keys(statusTone("pending")).sort()).toEqual(["className", "icon"]);
   });
 
   it("gives each tone a distinct class", () => {

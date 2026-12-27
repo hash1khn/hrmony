@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -84,7 +84,8 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
   const [departments, setDepartments] = useState<Department[]>([]);
   const [leaves, setLeaves] = useState<CalendarLeave[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [ownLeaveError, setOwnLeaveError] = useState(false);
   const [truncated, setTruncated] = useState(false);
   const [holidays, setHolidays] = useState<CalendarFeedItem[]>([]);
   const [holidayError, setHolidayError] = useState(false);
@@ -123,7 +124,8 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
     const requestId = ++leaveRequestId.current;
     const { from, to } = gridRange(year, month);
     setLoading(true);
-    setError(null);
+    setError(false);
+    setOwnLeaveError(false);
     setTruncated(false);
     const isStale = () => requestId !== leaveRequestId.current;
     const load = (fetcher: (page: number) => Promise<unknown>) =>
@@ -158,18 +160,21 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
                 page,
                 ...(status !== ALL ? { status } : {}),
               })
-            )
+            ).catch(() => {
+              if (!isStale()) setOwnLeaveError(true);
+              return { items: [] as CalendarLeave[], truncated: false };
+            })
           : Promise.resolve({ items: [] as CalendarLeave[], truncated: false }),
       ]);
       if (isStale()) return;
       setLeaves(mergeCalendarLeaves(team.items, own.items, leaveTypeId !== ALL ? Number(leaveTypeId) : null));
       setTruncated(team.truncated || own.truncated);
       setLoading(false);
-    })().catch((err: unknown) => {
+    })().catch(() => {
       if (isStale()) return;
       setLeaves([]);
       setTruncated(false);
-      setError(err instanceof Error ? err.message : "Failed to load leave calendar");
+      setError(true);
       setLoading(false);
     });
     return () => {
@@ -209,12 +214,12 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
   const holidayMap = useMemo(() => holidaysByDay(holidays, gridDays), [holidays, gridDays]);
   const hasLeaves = Object.keys(leaveMap).length > 0;
 
-  const goTo = useCallback((delta: number) => {
+  const goTo = (delta: number) => {
     const next = shiftMonth(year, month, delta);
     setYear(next.year);
     setMonth(next.month);
     setExpandedDay(null);
-  }, [year, month]);
+  };
 
   const goToday = () => {
     setYear(Number(todayKey.slice(0, 4)));
@@ -337,6 +342,11 @@ export function LeaveCalendar({ showDepartmentFilter = true, includeOwnLeave = f
         {holidayError && showHolidays ? (
           <p role="status" className="text-sm text-muted-foreground" data-testid="calendar-holiday-error">
             Holidays could not be loaded. Leave is still shown.
+          </p>
+        ) : null}
+        {ownLeaveError && includeOwnLeave && !error ? (
+          <p role="status" className="text-sm text-muted-foreground" data-testid="calendar-own-leave-error">
+            Your own leave could not be loaded.
           </p>
         ) : null}
         {truncated ? (

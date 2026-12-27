@@ -1018,7 +1018,7 @@ export default function HRManagerLeaveRequests() {
         </TabsContent>
 
         <TabsContent value="calendar" className="space-y-6">
-          <LeaveCalendar />
+          <LeaveCalendar includeOwnLeave={!isAdminConsole} />
         </TabsContent>
 
         {/* Reports Tab */}
