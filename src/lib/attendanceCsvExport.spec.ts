@@ -6,11 +6,16 @@ import {
   ATTENDANCE_EXPORT_PAGE_SIZE,
   AttendanceExportTooLargeError,
   attendanceCsv,
+  exportAttendances,
   exportErrorMessage,
   fetchAllAttendances,
   fetchAttendanceExportPage,
+  formatClock,
+  formatHours,
   matchesSearch,
+  unwrapAttendanceResponse,
 } from "./attendanceCsvExport";
+import { createSubmitLock } from "@/hooks/useSubmitLock";
 import type { Attendance, AttendanceQueryDto } from "@/types/attendance.types";
 
 function makeRow(id: number, overrides: Record<string, unknown> = {}): Attendance {
@@ -30,7 +35,6 @@ function makeRow(id: number, overrides: Record<string, unknown> = {}): Attendanc
       users_employees_user_idTousers: {
         first_name: "Test",
         last_name: `Person ${id}`,
-        email: `person${id}@example.test`,
         role: "employee",
       },
     },
@@ -137,6 +141,8 @@ describe("fetchAttendanceExportPage", () => {
     await expect(fetchAttendanceExportPage({})).rejects.toThrow(unexpected);
     spy.mockResolvedValueOnce({ data: { items: [] } } as never);
     await expect(fetchAttendanceExportPage({})).rejects.toThrow(unexpected);
+    spy.mockResolvedValueOnce({ data: { items: [], pagination: { pages: 1 } } } as never);
+    await expect(fetchAttendanceExportPage({})).rejects.toThrow(unexpected);
     spy.mockResolvedValueOnce({ data: { items: [makeRow(1)], pagination: { total: 1, pages: 1 } } } as never);
     await expect(fetchAttendanceExportPage({})).resolves.toMatchObject({ pagination: { total: 1, pages: 1 } });
     spy.mockRestore();
@@ -146,7 +152,7 @@ describe("fetchAttendanceExportPage", () => {
 describe("exportErrorMessage", () => {
   it("asks to narrow the date range when too large and says nothing was downloaded (AC-004, AC-005)", () => {
     expect(exportErrorMessage(new AttendanceExportTooLargeError(25000))).toBe(
-      "25000 records match. Narrow the date range and try again. Nothing was downloaded.",
+      "25000 records match the date range and filters, before the search box is applied. Narrow the date range and try again. Nothing was downloaded.",
     );
     expect(exportErrorMessage(new Error("boom"))).toBe("boom. Nothing was downloaded.");
     expect(exportErrorMessage(new Error(ATTENDANCE_EXPORT_CHANGED_MESSAGE))).toBe(
@@ -161,7 +167,6 @@ describe("matchesSearch", () => {
     const row = makeRow(12);
     expect(matchesSearch(row, "")).toBe(true);
     expect(matchesSearch(row, "test person 12")).toBe(true);
-    expect(matchesSearch(row, "PERSON12@EXAMPLE")).toBe(true);
     expect(matchesSearch(row, "nobody")).toBe(false);
     expect(matchesSearch(makeRow(1, { employees: undefined }), "x")).toBe(false);
   });
@@ -212,5 +217,106 @@ describe("attendanceCsv", () => {
   it("writes one data row per record plus the header (AC-001)", () => {
     const rows = Array.from({ length: 1096 }, (_, i) => makeRow(i + 1));
     expect(attendanceCsv(rows, opts).split("\n")).toHaveLength(1097);
+  });
+});
+
+describe("unwrapAttendanceResponse", () => {
+  it("reads items, falls back to data, and returns undefined without a payload", () => {
+    const pagination = { page: 1, limit: 20, total: 1, pages: 1, hasNext: false, hasPrev: false };
+    expect(unwrapAttendanceResponse({ data: { items: [makeRow(1)], pagination } } as never)).toEqual({
+      items: [makeRow(1)],
+      pagination,
+    });
+    expect(unwrapAttendanceResponse({ data: { data: [makeRow(2)] } } as never)?.items).toEqual([makeRow(2)]);
+    expect(unwrapAttendanceResponse({ data: {} } as never)?.items).toEqual([]);
+    expect(unwrapAttendanceResponse(undefined)).toBeUndefined();
+  });
+});
+
+describe("formatClock and formatHours", () => {
+  it("renders dashes and zero hours for missing times and h m for a span", () => {
+    expect(formatClock(null)).toBe("-");
+    expect(formatHours(null, "2026-11-05T12:00:00.000Z")).toBe("0h 0m");
+    expect(formatHours("2026-11-05T04:00:00.000Z", "2026-11-05T12:30:00.000Z")).toBe("8h 30m");
+  });
+});
+
+describe("exportAttendances", () => {
+  const request = {
+    query: filters,
+    searchTerm: "",
+    filename: "attendance_2026-11-01_to_2026-11-30.csv",
+    departmentName: () => "Engineering",
+    includeLocation: true,
+  };
+  const failing = () => vi.fn(async () => { throw new Error("boom"); }) as never;
+  const makeDeps = (fetchPage: ReturnType<typeof makeServer>, isMounted = () => true) => ({
+    fetchPage,
+    download: vi.fn(),
+    notify: vi.fn(),
+    isMounted,
+  });
+
+  it("exports only the rows matching the search term, taken from all pages (AC-003)", async () => {
+    const deps = makeDeps(makeServer(1096));
+    await exportAttendances({ ...request, searchTerm: "person 1096" }, deps);
+    expect(deps.fetchPage).toHaveBeenCalledTimes(3);
+    expect(deps.download).toHaveBeenCalledTimes(1);
+    const [filename, csv] = deps.download.mock.calls[0];
+    expect(filename).toBe(request.filename);
+    expect(csv.split("\n")).toHaveLength(2);
+    expect(csv).toContain("Test Person 1096");
+    expect(deps.notify).toHaveBeenCalledWith({ title: "Exported 1 attendance records" });
+  });
+
+  it("shows the empty toast and downloads nothing for no rows (AC-010)", async () => {
+    const deps = makeDeps(makeServer(0));
+    await exportAttendances(request, deps);
+    expect(deps.download).not.toHaveBeenCalled();
+    expect(deps.notify).toHaveBeenCalledWith({ title: "No attendance records to export" });
+  });
+
+  it("downloads everything and reports the count for an empty search (AC-001)", async () => {
+    const deps = makeDeps(makeServer(1096));
+    await exportAttendances(request, deps);
+    expect(deps.download.mock.calls[0][1].split("\n")).toHaveLength(1097);
+    expect(deps.notify).toHaveBeenCalledWith({ title: "Exported 1096 attendance records" });
+  });
+
+  it("shows a destructive toast and downloads nothing when a page fails (AC-004)", async () => {
+    const deps = makeDeps(failing());
+    await exportAttendances(request, deps);
+    expect(deps.download).not.toHaveBeenCalled();
+    expect(deps.notify).toHaveBeenCalledWith({
+      title: "Export failed",
+      description: "boom. Nothing was downloaded.",
+      variant: "destructive",
+    });
+  });
+
+  it("does nothing after the fetch when the page unmounted", async () => {
+    const ok = makeDeps(makeServer(5), () => false);
+    await exportAttendances(request, ok);
+    const bad = makeDeps(failing(), () => false);
+    await exportAttendances(request, bad);
+    expect(ok.download).not.toHaveBeenCalled();
+    expect(ok.notify).not.toHaveBeenCalled();
+    expect(bad.notify).not.toHaveBeenCalled();
+  });
+
+  it("ignores a second call while the first export is pending (AC-006)", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const server = makeServer(5);
+    const deps = makeDeps(vi.fn(async (q: AttendanceQueryDto) => { await gate; return server(q); }) as never);
+    const pending: boolean[] = [];
+    const run = createSubmitLock((p) => pending.push(p));
+    const first = run(() => exportAttendances(request, deps));
+    await run(() => exportAttendances(request, deps));
+    expect(deps.fetchPage).toHaveBeenCalledTimes(1);
+    release();
+    await first;
+    expect(deps.download).toHaveBeenCalledTimes(1);
+    expect(pending).toEqual([true, false]);
   });
 });

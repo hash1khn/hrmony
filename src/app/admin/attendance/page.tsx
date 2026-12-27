@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from "framer-motion";
 import { 
   Clock, 
@@ -72,14 +72,8 @@ import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { fetchHRManagers } from '@/store/slices/hrManagersSlice';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { formatAttendanceUserRole } from '@/lib/attendanceScope';
-import {
-  attendanceCsv,
-  downloadCsv,
-  exportErrorMessage,
-  fetchAllAttendances,
-  fetchAttendanceExportPage,
-  matchesSearch,
-} from '@/lib/attendanceCsvExport';
+import { formatClock, formatHours, matchesSearch } from '@/lib/attendanceCsvExport';
+import { useAttendanceExport } from '@/hooks/useAttendanceExport';
 import { MarkAttendanceForUserDialog } from '@/components/attendance/MarkAttendanceForUserDialog';
 import { OvertimeSettingsCard } from '@/components/attendance/OvertimeSettingsCard';
 import { OvertimeCell, OVERTIME_STATUSES, OVERTIME_STATUS_LABELS } from '@/components/attendance/OvertimeCell';
@@ -120,8 +114,6 @@ export default function AdminAttendance() {
   const [updateShiftId, setUpdateShiftId] = useState("");
   const [mainTab, setMainTab] = useState("overview");
   const [showMarkForUser, setShowMarkForUser] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const exportingRef = useRef(false);
 
   // Fetch departments from Redux & shifts from hook
   const departments = useAppSelector((state) => state.organization.departments) ?? [];
@@ -201,49 +193,18 @@ export default function AdminAttendance() {
     : "0";
 
   // Helper functions
-  const formatTime = (timeString: string | null) => {
-    if (!timeString) return "-";
-    return new Date(timeString).toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
-      minute: '2-digit',
-      hour12: true 
-    });
-  };
-
-  const calculateHours = (checkIn: string | null, checkOut: string | null) => {
-    if (!checkIn || !checkOut) return "0h 0m";
-    const checkInTime = new Date(checkIn);
-    const checkOutTime = new Date(checkOut);
-    const diffMs = checkOutTime.getTime() - checkInTime.getTime();
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-    return `${diffHours}h ${diffMinutes}m`;
-  };
-
   const getDeptName = (deptId: number | null | undefined) => {
     if (!deptId) return "N/A";
     return departments.find(d => d.id === deptId)?.name || `Dept #${deptId}`;
   };
 
-  const exportToCSV = async () => {
-    if (exportingRef.current) return;
-    exportingRef.current = true;
-    setExporting(true);
-    try {
-      const rows = (await fetchAllAttendances(attendanceQuery, fetchAttendanceExportPage)).filter((r) => matchesSearch(r, searchTerm));
-      if (rows.length === 0) {
-        toast({ title: "No attendance records to export" });
-        return;
-      }
-      downloadCsv(`attendance_${dateFrom}_to_${dateTo}.csv`, attendanceCsv(rows, { departmentName: getDeptName, includeLocation: true }));
-      toast({ title: `Exported ${rows.length} attendance records` });
-    } catch (err) {
-      toast({ title: "Export failed", description: exportErrorMessage(err), variant: "destructive" });
-    } finally {
-      exportingRef.current = false;
-      setExporting(false);
-    }
-  };
+  const { pending: exporting, exportCsv } = useAttendanceExport({
+    query: attendanceQuery,
+    searchTerm,
+    filename: `attendance_${dateFrom}_to_${dateTo}.csv`,
+    departmentName: getDeptName,
+    includeLocation: true,
+  });
 
   const handleUpdateAttendance = async () => {
     if (!selectedAttendance || !updateReason) {
@@ -328,7 +289,7 @@ export default function AdminAttendance() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className={themeClasses.secondaryButton} onClick={exportToCSV} disabled={exporting}>
+          <Button variant="outline" className={themeClasses.secondaryButton} onClick={exportCsv} disabled={exporting}>
             <Download className="w-4 h-4 mr-2" />
             {exporting ? "Exporting..." : "Export CSV"}
           </Button>
@@ -539,7 +500,7 @@ export default function AdminAttendance() {
                     <Clock className="w-4 h-4 mr-2" />
                     Record attendance for user
                   </Button>
-                  <Button type="button" variant="outline" className={`w-full ${themeClasses.secondaryButton}`} onClick={exportToCSV} disabled={exporting}>
+                  <Button type="button" variant="outline" className={`w-full ${themeClasses.secondaryButton}`} onClick={exportCsv} disabled={exporting}>
                     <Download className="w-4 h-4 mr-2" />
                     {exporting ? "Exporting..." : "Export CSV (current filters)"}
                   </Button>
@@ -700,7 +661,7 @@ export default function AdminAttendance() {
                   const initials = employee 
                     ? `${employee.first_name?.[0] || ''}${employee.last_name?.[0] || ''}`.toUpperCase()
                     : "??";
-                  const hours = calculateHours(record.check_in_time, record.check_out_time);
+                  const hours = formatHours(record.check_in_time, record.check_out_time);
                   const accountRole = employee?.role;
                   
                   return (
@@ -739,7 +700,7 @@ export default function AdminAttendance() {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
+                          <span className="font-mono text-sm">{formatClock(record.check_in_time)}</span>
                           {record.late_minutes > 0 && (
                             <Badge variant="destructive" className="text-xs">
                               +{record.late_minutes}m
@@ -748,7 +709,7 @@ export default function AdminAttendance() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
+                        <span className="font-mono text-sm">{formatClock(record.check_out_time)}</span>
                       </TableCell>
                       <TableCell>
                         <span className="font-mono text-sm">{hours}</span>

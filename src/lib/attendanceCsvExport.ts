@@ -8,29 +8,44 @@ export const ATTENDANCE_EXPORT_CHANGED_MESSAGE = "The attendance list changed du
 
 export class AttendanceExportTooLargeError extends Error {
   constructor(public readonly total: number) {
-    super(`Too many attendance records to export (${total}). Narrow the date range.`);
+    super(`${total} records match the date range and filters, before the search box is applied. Narrow the date range and try again`);
     this.name = "AttendanceExportTooLargeError";
   }
 }
 
-export interface AttendanceExportPage {
+interface AttendanceExportPage {
   items: Attendance[];
   pagination: { total: number; pages: number };
 }
 
-export type AttendancePageFetcher = (query: AttendanceQueryDto) => Promise<AttendanceExportPage>;
+type AttendancePageFetcher = (query: AttendanceQueryDto) => Promise<AttendanceExportPage>;
+
+interface AttendanceListPagination {
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
+export function unwrapAttendanceResponse(
+  response: { data?: unknown } | undefined,
+): { items: Attendance[]; pagination?: AttendanceListPagination } | undefined {
+  const payload = response?.data as
+    | { items?: Attendance[]; data?: Attendance[]; pagination?: AttendanceListPagination }
+    | undefined;
+  if (!payload) return undefined;
+  const items = (Array.isArray(payload.items) && payload.items) || (Array.isArray(payload.data) && payload.data) || [];
+  return { items, pagination: payload.pagination };
+}
 
 export async function fetchAttendanceExportPage(query: AttendanceQueryDto): Promise<AttendanceExportPage> {
-  const response = await apiClient.getAttendances(query);
-  const payload = response?.data as
-    | { items?: Attendance[]; data?: Attendance[]; pagination?: { total?: number; pages?: number } }
-    | undefined;
-  if (!payload || !payload.pagination) throw new Error("The attendance service returned an unexpected response.");
-  const items = (Array.isArray(payload?.items) && payload.items) || (Array.isArray(payload?.data) && payload.data) || [];
-  return {
-    items,
-    pagination: { total: payload.pagination.total ?? 0, pages: payload.pagination.pages ?? 0 },
-  };
+  const payload = unwrapAttendanceResponse(await apiClient.getAttendances(query));
+  if (!payload?.pagination || typeof payload.pagination.total !== "number") {
+    throw new Error("The attendance service returned an unexpected response.");
+  }
+  return { items: payload.items, pagination: { total: payload.pagination.total, pages: payload.pagination.pages ?? 0 } };
 }
 
 export async function fetchAllAttendances(
@@ -52,9 +67,6 @@ export async function fetchAllAttendances(
 }
 
 export function exportErrorMessage(err: unknown): string {
-  if (err instanceof AttendanceExportTooLargeError) {
-    return `${err.total} records match. Narrow the date range and try again. Nothing was downloaded.`;
-  }
   return `${(err instanceof Error ? err.message : "Unknown error").replace(/\.$/, "")}. Nothing was downloaded.`;
 }
 
@@ -68,10 +80,10 @@ export function matchesSearch(record: Attendance, term: string): boolean {
   return name.includes(needle) || email.includes(needle);
 }
 
-const formatClock = (value: string | null) =>
+export const formatClock = (value: string | null) =>
   value ? new Date(value).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }) : "-";
 
-const formatHours = (checkIn: string | null, checkOut: string | null) => {
+export const formatHours = (checkIn: string | null, checkOut: string | null) => {
   if (!checkIn || !checkOut) return "0h 0m";
   const diffMs = new Date(checkOut).getTime() - new Date(checkIn).getTime();
   const hours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -113,4 +125,39 @@ export function downloadCsv(filename: string, csv: string) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+interface AttendanceExportRequest {
+  query: AttendanceQueryDto;
+  searchTerm: string;
+  filename: string;
+  departmentName: (departmentId: number | null | undefined) => string;
+  includeLocation: boolean;
+}
+
+interface AttendanceExportDeps {
+  fetchPage: AttendancePageFetcher;
+  download: (filename: string, csv: string) => void;
+  notify: (toast: { title: string; description?: string; variant?: "destructive" }) => void;
+  isMounted: () => boolean;
+}
+
+export async function exportAttendances(request: AttendanceExportRequest, deps: AttendanceExportDeps): Promise<void> {
+  try {
+    const all = await fetchAllAttendances(request.query, deps.fetchPage);
+    if (!deps.isMounted()) return;
+    const rows = all.filter((r) => matchesSearch(r, request.searchTerm));
+    if (rows.length === 0) {
+      deps.notify({ title: "No attendance records to export" });
+      return;
+    }
+    deps.download(
+      request.filename,
+      attendanceCsv(rows, { departmentName: request.departmentName, includeLocation: request.includeLocation }),
+    );
+    deps.notify({ title: `Exported ${rows.length} attendance records` });
+  } catch (err) {
+    if (!deps.isMounted()) return;
+    deps.notify({ title: "Export failed", description: exportErrorMessage(err), variant: "destructive" });
+  }
 }
