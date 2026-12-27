@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
 import { useSubmitLock } from "@/hooks/useSubmitLock";
 import { halfDayEndDate } from "@/lib/leaveHalfDay";
+import { approvalRequiredLeaveTypes } from "@/lib/leave/leaveTypeFilter";
 import {
   EMPTY_ON_BEHALF_FORM,
   ON_BEHALF_REASON_MAX,
@@ -35,6 +36,7 @@ interface ApplyLeaveOnBehalfDialogProps {
   employeesLoading?: boolean;
   employeesError?: string | null;
   employeesTruncated?: boolean;
+  hideNoApprovalTypes?: boolean;
   emptyMessage?: string;
   onRetry?: () => void;
   onSubmitted: () => void | Promise<void>;
@@ -47,21 +49,25 @@ export function ApplyLeaveOnBehalfDialog({
   employeesLoading = false,
   employeesError = null,
   employeesTruncated = false,
+  hideNoApprovalTypes = false,
   emptyMessage = "No employees available to apply for.",
   onRetry,
   onSubmitted,
 }: ApplyLeaveOnBehalfDialogProps) {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
-  const leaveTypes = useAppSelector((s) => s.leave.leaveTypes) ?? [];
+  const allLeaveTypes = useAppSelector((s) => s.leave.leaveTypes) ?? [];
+  const leaveTypesLoading = useAppSelector((s) => s.leave.isLoading);
+  const leaveTypesError = useAppSelector((s) => s.leave.error);
+  const leaveTypes = hideNoApprovalTypes ? approvalRequiredLeaveTypes(allLeaveTypes) : allLeaveTypes;
   const [form, setForm] = useState<OnBehalfForm>(EMPTY_ON_BEHALF_FORM);
   const lock = useSubmitLock();
   const busy = lock.pending;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open && leaveTypes.length === 0) void dispatch(fetchLeaveTypes());
-  }, [open, leaveTypes.length, dispatch]);
+    if (open && allLeaveTypes.length === 0) void dispatch(fetchLeaveTypes());
+  }, [open, allLeaveTypes.length, dispatch]);
 
   const patch = (changes: Partial<OnBehalfForm>) => setForm((f) => ({ ...f, ...changes }));
 
@@ -74,11 +80,11 @@ export function ApplyLeaveOnBehalfDialog({
     onOpenChange(next);
   };
 
-  const submit = async () => {
+  const submit = async (): Promise<boolean> => {
     const problem = validateOnBehalfForm(form);
     if (problem) {
       setError(problem);
-      return;
+      return false;
     }
     setError(null);
     const result = await dispatch(
@@ -93,12 +99,20 @@ export function ApplyLeaveOnBehalfDialog({
     );
     if (submitLeaveRequest.rejected.match(result)) {
       setError((result.payload as string) || "Could not apply leave.");
-      return;
+      return false;
     }
     toast({ title: "Leave submitted", description: "Leave was submitted for the selected employee." });
     setForm(EMPTY_ON_BEHALF_FORM);
     onOpenChange(false);
-    await onSubmitted();
+    return true;
+  };
+
+  const handleSubmit = async () => {
+    let submitted = false;
+    await lock.run(async () => {
+      submitted = await submit();
+    });
+    if (submitted) await onSubmitted();
   };
 
   const noEmployees = !employeesLoading && !employeesError && employees.length === 0;
@@ -125,7 +139,7 @@ export function ApplyLeaveOnBehalfDialog({
           </div>
         ) : null}
         {employeesTruncated ? (
-          <p className="text-sm text-muted-foreground">Showing the first {employees.length} reports</p>
+          <p className="text-sm text-muted-foreground">Showing the first {employees.length} employees</p>
         ) : null}
         {noEmployees ? (
           <p className="text-sm text-muted-foreground">{emptyMessage}</p>
@@ -134,14 +148,19 @@ export function ApplyLeaveOnBehalfDialog({
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="on-behalf-employee">Employee</Label>
               <Select
-                value={form.employee_id || "none"}
-                onValueChange={(v) => patch({ employee_id: v === "none" ? "" : v })}
+                value={form.employee_id || (employeesLoading ? "loading" : "none")}
+                onValueChange={(v) => patch({ employee_id: v === "none" || v === "loading" ? "" : v })}
                 disabled={employeesLoading}
               >
                 <SelectTrigger id="on-behalf-employee">
-                  <SelectValue placeholder={employeesLoading ? "Loading…" : "Select employee"} />
+                  <SelectValue placeholder="Select employee" />
                 </SelectTrigger>
                 <SelectContent>
+                  {employeesLoading ? (
+                    <SelectItem value="loading" disabled>
+                      Loading employees…
+                    </SelectItem>
+                  ) : null}
                   <SelectItem value="none">Select…</SelectItem>
                   {employees.map((emp) => (
                     <SelectItem key={emp.id} value={String(emp.id)}>
@@ -171,6 +190,13 @@ export function ApplyLeaveOnBehalfDialog({
                   ))}
                 </SelectContent>
               </Select>
+              {leaveTypesLoading ? (
+                <p className="text-sm text-muted-foreground">Loading leave types…</p>
+              ) : leaveTypesError && allLeaveTypes.length === 0 ? (
+                <p className="text-sm text-destructive" role="alert">
+                  Could not load leave types.
+                </p>
+              ) : null}
             </div>
             <LeaveDurationSelect
               id="on-behalf-duration"
@@ -229,7 +255,7 @@ export function ApplyLeaveOnBehalfDialog({
           <Button variant="outline" disabled={busy} onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
-          <Button disabled={busy || employeesLoading || noEmployees} onClick={() => void lock.run(submit)}>
+          <Button disabled={busy || employeesLoading || noEmployees} onClick={() => void handleSubmit()}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Submit application
           </Button>

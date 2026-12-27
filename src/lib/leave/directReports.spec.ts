@@ -3,7 +3,7 @@ import { loadDirectReports } from "./directReports";
 
 const row = (id: number, first: string | null, last: string | null) => ({
   user_id: id,
-  users_employees_user_idTousers: { first_name: first, last_name: last },
+  users_employees_user_idTousers: { first_name: first, last_name: last, role: "employee" },
 });
 
 const page = (items: ReturnType<typeof row>[], pages: number) => ({ data: { items, pagination: { pages } } });
@@ -35,6 +35,27 @@ describe("loadDirectReports", () => {
     const fetchPage = vi.fn().mockResolvedValue(page([row(3, null, null)], 1));
     const { employees } = await loadDirectReports(fetchPage);
     expect(employees).toEqual([{ id: 3, name: "Unnamed user" }]);
+  });
+
+  it("keeps only employee-role rows", async () => {
+    const withRole = (id: number, role: string) => ({
+      user_id: id,
+      users_employees_user_idTousers: { first_name: "A", last_name: String(id), role },
+    });
+    const fetchPage = vi
+      .fn()
+      .mockResolvedValue({ data: { items: [withRole(1, "employee"), withRole(2, "hr_manager"), withRole(3, "admin")], pagination: { pages: 1 } } });
+    const { employees } = await loadDirectReports(fetchPage);
+    expect(employees.map((e) => e.id)).toEqual([1]);
+  });
+
+  it("de-duplicates reports by id", async () => {
+    const fetchPage = vi
+      .fn()
+      .mockResolvedValueOnce(page([row(1, "Ada", "One"), row(2, "Bo", "Two")], 2))
+      .mockResolvedValueOnce(page([row(2, "Bo", "Two"), row(3, "Cy", "Three")], 2));
+    const { employees } = await loadDirectReports(fetchPage);
+    expect(employees.map((e) => e.id)).toEqual([1, 2, 3]);
   });
 
   it("propagates a fetch error", async () => {

@@ -284,6 +284,7 @@ export function TeamLeaveApprovalsPanel() {
         employeesLoading={reportsLoading}
         employeesError={reportsError}
         employeesTruncated={reportsTruncated}
+        hideNoApprovalTypes
         emptyMessage="You have no direct reports to apply for."
         onRetry={() => void loadReports()}
         onSubmitted={refetch}

@@ -109,6 +109,7 @@ export default function HRManagerLeaveRequests() {
   const leaveReportLoading = useAppSelector((state) => state.leave.leaveReportLoading);
   const rosterEmployees = useAppSelector((state) => state.employees.employees) ?? [];
   const employeesLoading = useAppSelector((state) => state.employees.isLoading);
+  const employeesTotalCount = useAppSelector((state) => state.employees.totalCount);
   const employeesError = useAppSelector((state) => state.employees.error);
   const hrManagers = useAppSelector((state) => state.hrManagers.hrManagers) ?? [];
 
@@ -528,7 +529,8 @@ export default function HRManagerLeaveRequests() {
         employees={balanceFilterOptions}
         employeesLoading={employeesLoading}
         employeesError={employeesError}
-        emptyMessage="No employees available to apply for."
+        employeesTruncated={employeesTotalCount > rosterEmployees.length}
+        onRetry={() => void dispatch(fetchEmployees({ page: 1, pageSize: 500, filters: {} }))}
         onSubmitted={refetch}
       />
 

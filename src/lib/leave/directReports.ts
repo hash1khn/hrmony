@@ -5,7 +5,11 @@ export const REPORT_PAGE_LIMIT = 100;
 
 export interface DirectReportRow {
   user_id: number;
-  users_employees_user_idTousers?: { first_name?: string | null; last_name?: string | null } | null;
+  users_employees_user_idTousers?: {
+    first_name?: string | null;
+    last_name?: string | null;
+    role?: string | null;
+  } | null;
 }
 
 export interface DirectReportsPage {
@@ -25,7 +29,13 @@ export async function loadDirectReports(
     if (page >= pages) break;
     if (page === maxPages) truncated = true;
   }
-  const employees = items.map((e) => ({
+  const seen = new Set<number>();
+  const reports = items.filter((e) => {
+    if (e.users_employees_user_idTousers?.role !== "employee" || seen.has(e.user_id)) return false;
+    seen.add(e.user_id);
+    return true;
+  });
+  const employees = reports.map((e) => ({
     id: e.user_id,
     name: personName({
       id: e.user_id,
