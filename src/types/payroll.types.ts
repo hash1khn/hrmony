@@ -24,6 +24,7 @@ export interface PayrollRun {
   created_at: string;
   payrolls?: PayrollRunSummaryItem[];
   _count?: { payrolls: number };
+  total_net?: number;
   /** True when some employees have no payroll because their calculation failed. */
   incomplete?: boolean;
   failed_count?: number;
