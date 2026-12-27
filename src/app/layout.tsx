@@ -21,7 +21,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HRMony: HR management with AI hiring",
+  title: { default: "HRMony: HR management with AI hiring", template: "%s - HRMony" },
   description: "Attendance, leave, shifts, payroll, tickets and AI-assisted hiring in one place.",
   manifest: "/manifest.webmanifest",
   metadataBase: new URL(SITE_URL),

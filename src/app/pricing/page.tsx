@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Pricing - HRMony",
+  title: "Pricing",
   description:
     "Simple, scalable pricing for HRMony. Compare plans for attendance, leave, payroll and AI-assisted hiring.",
   alternates: { canonical: `${SITE_URL}/pricing` },
