@@ -50,6 +50,7 @@ import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
 import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
 import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
 import AddPolicyModal from '@/components/AddPolicyModal';
+import { SandwichSettingCard } from '@/components/SandwichSettingCard';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
 import { TaxSlabsCard } from '@/components/payroll/TaxSlabsCard';
@@ -871,6 +872,7 @@ export default function OrganizationSetup() {
 
         {/* Leave Policies Tab */}
         <TabsContent value="leave-policies" className="space-y-6">
+          <SandwichSettingCard />
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
