@@ -58,6 +58,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { useSubmitLock } from '@/hooks/useSubmitLock';
+import { useCanCreateTicket } from '@/hooks/useCanCreateTicket';
 import { ticketFormError } from '@/lib/ticketForm';
 import {
   fetchTickets,
@@ -112,7 +113,9 @@ export default function AdminTickets() {
   // UI state
   const submitLock = useSubmitLock();
   const [activeTab, setActiveTab] = useState<'all' | 'assigned'>('all');
+  const canCreate = useCanCreateTicket();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
@@ -189,7 +192,18 @@ export default function AdminTickets() {
   };
 
   // Handlers
+  const updateCreateForm = (patch: Partial<CreateTicketDto>) => {
+    setCreateError(null);
+    setCreateForm({ ...createForm, ...patch });
+  };
+
+  const updateAnswer = (...args: Parameters<typeof questionAnswers.setValue>) => {
+    setCreateError(null);
+    questionAnswers.setValue(...args);
+  };
+
   const handleCreateTicket = async () => {
+    setCreateError(null);
     const formError = ticketFormError(createForm);
     if (formError) {
       toast({ title: "Validation Error", description: formError, variant: "destructive" });
@@ -201,7 +215,9 @@ export default function AdminTickets() {
     }
     const result = await dispatch(createTicket({ ...createForm, answers: questionAnswers.answers }));
     if (createTicket.rejected.match(result)) {
-      toast({ title: "Error", description: result.error.message || "Failed to create ticket.", variant: "destructive" });
+      const message = result.error.message || "Failed to create ticket.";
+      setCreateError(message);
+      toast({ title: "Error", description: message, variant: "destructive" });
       questionAnswers.reload();
       return;
     }
@@ -210,6 +226,11 @@ export default function AdminTickets() {
     questionAnswers.reset();
     setCreateForm({ title: '', description: '', category: TICKET_CATEGORY.OTHER, priority: TICKET_PRIORITY.MEDIUM });
     dispatch(fetchTickets(filters));
+  };
+
+  const openCreate = () => {
+    setCreateError(null);
+    setShowCreateModal(true);
   };
 
   const handleViewTicket = async (ticket: TicketType) => {
@@ -330,11 +351,16 @@ export default function AdminTickets() {
         <div>
           <h1 className="text-2xl font-semibold text-foreground">Ticket Management</h1>
           <p className="text-foreground/70 mt-2">Manage and resolve all organization tickets</p>
+          {canCreate === 'no-record' && (
+            <p className="text-sm text-muted-foreground mt-2">Your account has no employee record, so you cannot raise tickets.</p>
+          )}
         </div>
-        <Button onClick={() => setShowCreateModal(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          Create New Ticket
-        </Button>
+        {canCreate !== 'no-record' && (
+          <Button disabled={canCreate === 'checking'} onClick={openCreate}>
+            <Plus className="w-4 h-4 mr-2" />
+            Create New Ticket
+          </Button>
+        )}
       </div>
 
       {/* Statistics */}
@@ -433,9 +459,11 @@ export default function AdminTickets() {
                   ) : (
                     <>
                       <p className="mb-4 text-muted-foreground">No tickets yet</p>
-                      <Button onClick={() => setShowCreateModal(true)}>
-                        <Plus className="w-4 h-4 mr-2" />Create ticket
-                      </Button>
+                      {canCreate !== 'no-record' && (
+                        <Button disabled={canCreate === 'checking'} onClick={openCreate}>
+                          <Plus className="w-4 h-4 mr-2" />Create ticket
+                        </Button>
+                      )}
                     </>
                   )}
                 </div>
@@ -588,7 +616,7 @@ export default function AdminTickets() {
                 id="title"
                 placeholder="Enter ticket title"
                 value={createForm.title}
-                onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })}
+                onChange={(e) => updateCreateForm({ title: e.target.value })}
                 maxLength={255}
               />
               <p className="text-xs text-muted-foreground">{createForm.title.length}/255 characters</p>
@@ -596,7 +624,7 @@ export default function AdminTickets() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="category">Category *</Label>
-                <Select value={createForm.category} onValueChange={(v) => setCreateForm({ ...createForm, category: v as TICKET_CATEGORY })}>
+                <Select value={createForm.category} onValueChange={(v) => updateCreateForm({ category: v as TICKET_CATEGORY })}>
                   <SelectTrigger id="category"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -607,7 +635,7 @@ export default function AdminTickets() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="priority">Priority</Label>
-                <Select value={createForm.priority} onValueChange={(v) => setCreateForm({ ...createForm, priority: v as TICKET_PRIORITY })}>
+                <Select value={createForm.priority} onValueChange={(v) => updateCreateForm({ priority: v as TICKET_PRIORITY })}>
                   <SelectTrigger id="priority"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
@@ -617,18 +645,19 @@ export default function AdminTickets() {
                 </Select>
               </div>
             </div>
-            <TicketQuestionFields questions={questionAnswers.questions} values={questionAnswers.values} onChange={questionAnswers.setValue} status={questionAnswers.status} onRetry={questionAnswers.reload} />
+            <TicketQuestionFields questions={questionAnswers.questions} values={questionAnswers.values} onChange={updateAnswer} status={questionAnswers.status} onRetry={questionAnswers.reload} />
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
                 placeholder="Describe your issue or request..."
                 value={createForm.description}
-                onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
+                onChange={(e) => updateCreateForm({ description: e.target.value })}
                 rows={4}
               />
             </div>
           </div>
+          {createError && <p role="alert" className="text-sm text-destructive">{createError}</p>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateModal(false)}>Cancel</Button>
             <Button disabled={submitLock.pending || questionAnswers.status === 'loading'} onClick={() => submitLock.run(handleCreateTicket)}>
