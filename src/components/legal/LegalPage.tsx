@@ -1,3 +1,4 @@
+import { SkipLink } from "@/components/SkipLink";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { MotionProvider } from "@/components/landing/MotionProvider";
@@ -10,6 +11,7 @@ export function LegalPage({ title, intro, sections }: { title: string; intro: st
   return (
     <MotionProvider>
       <div data-landing-page className="min-h-screen overflow-x-hidden bg-[#f5f6f2] text-[#0e1a20]">
+        <SkipLink />
         <LandingNav />
         <main id="main" className="mx-auto w-full max-w-[760px] px-6 pb-20 pt-32">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
