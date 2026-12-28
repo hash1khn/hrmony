@@ -14,6 +14,8 @@ const isSharedPage = (src: string) =>
   src.includes("Total tickets") &&
   src.includes("handleViewTicket(ticket)") &&
   !src.includes("useAuth") &&
+  src.includes("bg-primary/5") &&
+  !src.includes("bg-green-50") &&
   !src.includes("rounded-full px-5");
 
 describe("tickets page unification", () => {
@@ -30,5 +32,15 @@ describe("tickets page unification", () => {
   it("control: predicates reject content without the markers", () => {
     expect(isReExport("export default function X() {}")).toBe(false);
     expect(isSharedPage("export default function X() {}")).toBe(false);
+  });
+
+  it("control: each negative condition can fail on its own", () => {
+    const good =
+      "function TicketsPage Total tickets handleViewTicket(ticket) bg-primary/5";
+    expect(isSharedPage(good)).toBe(true);
+    expect(isSharedPage(`${good} useAuth`)).toBe(false);
+    expect(isSharedPage(`${good} rounded-full px-5`)).toBe(false);
+    expect(isSharedPage(`${good} bg-green-50`)).toBe(false);
+    expect(isSharedPage(good.replace("bg-primary/5", ""))).toBe(false);
   });
 });

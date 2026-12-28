@@ -6,8 +6,6 @@ import {
   Search,
   Plus,
   Clock,
-  
-  
   Edit,
   Eye,
   
@@ -319,7 +317,6 @@ export default function TicketsPage() {
     setFilters({ page: 1, limit: 10 });
     setSearchTerm('');
   };
-
 
   return (
     <div className="space-y-8">
@@ -682,7 +679,7 @@ export default function TicketsPage() {
                   </div>
                 )}
                 {selectedTicket.resolution && (
-                  <div className="p-4 bg-green-50 rounded-lg">
+                  <div className="p-4 bg-primary/5 rounded-lg">
                     <p className="text-sm text-foreground/70 font-medium">Resolution</p>
                     <p className="mt-1 whitespace-pre-wrap">{selectedTicket.resolution}</p>
                     {selectedTicket.resolved_at && (
