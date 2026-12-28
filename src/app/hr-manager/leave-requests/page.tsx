@@ -496,7 +496,7 @@ export default function HRManagerLeaveRequests() {
         end_date: editLeaveState.end_date,
         leave_type_id: ltid,
         reason: editLeaveState.reason.trim() || undefined,
-        ...changedHalfDaySession(editLeaveState.half_day_session, editLeaveState.request.halfDaySession ?? null),
+        ...changedHalfDaySession(editLeaveState.half_day_session, editLeaveState.request.halfDaySession),
       });
       toast({ title: "Updated", description: "Pending leave was updated." });
       setEditLeaveState(null);

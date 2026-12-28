@@ -227,7 +227,7 @@ export function TeamLeaveApprovalsPanel() {
         end_date: editState.end_date,
         leave_type_id: ltid,
         reason: editState.reason.trim() || undefined,
-        ...changedHalfDaySession(editState.half_day_session, editState.request.halfDaySession ?? null),
+        ...changedHalfDaySession(editState.half_day_session, editState.request.halfDaySession),
       });
       toast({ title: "Updated", description: "Pending leave was updated." });
       setEditState(null);
