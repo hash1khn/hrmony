@@ -451,8 +451,8 @@ export default function EmployeeManagement({
               <div className="flex gap-4">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground/50" />
-                  <Input aria-label="Search by first name, last name or position"
-                    placeholder="Search by first name, last name or position..."
+                  <Input aria-label="Search by name, email, department or position"
+                    placeholder="Search by name, email, department or position..."
                     className="pl-10"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
