@@ -89,19 +89,19 @@ export default function OrganizationSetup() {
           <CompanyProfileCard />
         </TabsContent>
 
-        <TabsContent value="departments" className="space-y-6">
+        <TabsContent value="departments" forceMount hidden={currentStep !== 'departments'} className="space-y-6">
           <DepartmentsTab />
         </TabsContent>
 
-        <TabsContent value="leave-types" className="space-y-6">
+        <TabsContent value="leave-types" forceMount hidden={currentStep !== 'leave-types'} className="space-y-6">
           <LeaveTypesTab />
         </TabsContent>
 
-        <TabsContent value="leave-policies" className="space-y-6">
+        <TabsContent value="leave-policies" forceMount hidden={currentStep !== 'leave-policies'} className="space-y-6">
           <LeavePoliciesTab />
         </TabsContent>
 
-        <TabsContent value="penalties" className="space-y-6">
+        <TabsContent value="penalties" forceMount hidden={currentStep !== 'penalties'} className="space-y-6">
           <PenaltiesTab />
         </TabsContent>
 
@@ -109,15 +109,15 @@ export default function OrganizationSetup() {
           <TaxSlabsCard />
         </TabsContent>
 
-        <TabsContent value="shifts" className="space-y-6">
+        <TabsContent value="shifts" forceMount hidden={currentStep !== 'shifts'} className="space-y-6">
           <ShiftsTab />
         </TabsContent>
 
-        <TabsContent value="holidays" className="space-y-6">
+        <TabsContent value="holidays" forceMount hidden={currentStep !== 'holidays'} className="space-y-6">
           <HolidaysTab />
         </TabsContent>
 
-        <TabsContent value="calendar" className="space-y-6">
+        <TabsContent value="calendar" forceMount hidden={currentStep !== 'calendar'} className="space-y-6">
           <CalendarEventsTab />
         </TabsContent>
 
