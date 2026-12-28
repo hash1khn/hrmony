@@ -53,7 +53,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
-import { halfDayEndDate, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
+import { changedHalfDaySession, halfDayEndDate, type LeaveHalfDaySession } from "@/lib/leaveHalfDay";
 import { LeaveDurationSelect } from "@/components/leave/LeaveDurationSelect";
 import type { HrLeaveRequestRow } from "@/types/leave.types";
 import { useToast } from "@/components/ui/use-toast";
@@ -227,9 +227,7 @@ export function TeamLeaveApprovalsPanel() {
         end_date: editState.end_date,
         leave_type_id: ltid,
         reason: editState.reason.trim() || undefined,
-        ...(editState.half_day_session !== (editState.request.halfDaySession ?? "")
-          ? { half_day_session: editState.half_day_session || null }
-          : {}),
+        ...changedHalfDaySession(editState.half_day_session, editState.request.halfDaySession ?? null),
       });
       toast({ title: "Updated", description: "Pending leave was updated." });
       setEditState(null);

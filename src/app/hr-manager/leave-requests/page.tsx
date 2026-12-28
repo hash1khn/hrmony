@@ -59,7 +59,7 @@ import {
   SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { useHrLeaves } from '@/hooks/useHrLeaves';
-import { halfDayEndDate, leaveRowDays, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
+import { changedHalfDaySession, halfDayEndDate, leaveRowDays, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import type { HrLeaveRequestRow, LeaveReportQuery } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
@@ -496,9 +496,7 @@ export default function HRManagerLeaveRequests() {
         end_date: editLeaveState.end_date,
         leave_type_id: ltid,
         reason: editLeaveState.reason.trim() || undefined,
-        ...(editLeaveState.half_day_session !== (editLeaveState.request.halfDaySession ?? "")
-          ? { half_day_session: editLeaveState.half_day_session || null }
-          : {}),
+        ...changedHalfDaySession(editLeaveState.half_day_session, editLeaveState.request.halfDaySession ?? null),
       });
       toast({ title: "Updated", description: "Pending leave was updated." });
       setEditLeaveState(null);
