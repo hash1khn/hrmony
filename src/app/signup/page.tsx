@@ -10,6 +10,7 @@ import { Mail, ArrowRight, User, Building, Phone } from "lucide-react";
 import { useSignup } from "@/hooks/useAuth";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { PASSWORD_MIN_LENGTH } from "@/lib/passwordChange";
+import { LEGAL_LINKS } from "@/lib/legal";
 import { AuthShell, authButtonClass, authInputClass, authLabelClass, authLinkClass } from "@/components/auth/AuthShell";
 
 const iconClass = "absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5f7079]";
@@ -256,12 +257,14 @@ export default function SignUpPage() {
           />
           <label htmlFor="terms" className="cursor-pointer text-sm leading-snug text-[#2c3d46]">
             I agree to the{" "}
-            <Link href="/terms" className={authLinkClass}>
-              Terms of Service
+            <Link href={LEGAL_LINKS[0].href} target="_blank" rel="noopener noreferrer" className={authLinkClass}>
+              {LEGAL_LINKS[0].label}
+              <span className="sr-only"> (opens in a new tab)</span>
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className={authLinkClass}>
-              Privacy Policy
+            <Link href={LEGAL_LINKS[1].href} target="_blank" rel="noopener noreferrer" className={authLinkClass}>
+              {LEGAL_LINKS[1].label}
+              <span className="sr-only"> (opens in a new tab)</span>
             </Link>
           </label>
         </div>
