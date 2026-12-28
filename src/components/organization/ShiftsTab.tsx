@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Users, Clock, Plus, Edit, Trash2, AlertTriangle, Settings, MoreHorizontal, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,8 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/components/ui/use-toast';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { useShifts } from '@/hooks/useShifts';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { fetchDepartments } from '@/store/slices/organizationSlice';
+import { useAppSelector } from '@/store/hooks';
 import { plural } from '@/lib/utils';
 import { formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
@@ -22,18 +21,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 export function ShiftsTab() {
   const confirm = useConfirm();
   const { toast } = useToast();
-  const dispatch = useAppDispatch();
 
-  const {
-    departments = [],
-  } = useAppSelector((state) => ({
-    ...state.organization,
-    departments: state.organization.departments ?? [],
-  }));
-
-  useEffect(() => {
-    dispatch(fetchDepartments({ page: 1, limit: 50 }));
-  }, [dispatch]);
+  const departments = useAppSelector((state) => state.organization.departments) ?? [];
 
   // Memoize query objects to prevent unnecessary re-renders
   const shiftsQuery = useMemo(() => ({ page: 1, limit: 100 }), []);
