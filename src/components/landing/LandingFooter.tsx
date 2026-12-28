@@ -6,7 +6,7 @@ const cols = [
   { title: "Product", links: [{ label: "Features", href: "/#features" }, { label: "Hiring", href: "/#ai" }, { label: "Roles", href: "/#roles" }] },
   { title: "More", links: [{ label: "Security", href: "/#security" }, { label: "FAQ", href: "/#faq" }] },
   { title: "Account", links: [{ label: "Log in", href: "/login" }, { label: "Create account", href: "/signup" }] },
-  { title: "Legal", links: LEGAL_LINKS.map(({ label, href }) => ({ label, href })) },
+  { title: "Legal", links: [...LEGAL_LINKS] },
 ];
 
 export function LandingFooter() {

@@ -34,7 +34,7 @@ describe.each(documents)("%s sections", (_name, sections) => {
 
   it("has no em dash, retention period or jurisdiction claim", () => {
     const text = textOf(sections);
-    expect(text).not.toContain("—");
+    expect(text).not.toContain(String.fromCharCode(8212));
     expect(text).not.toMatch(/\b\d+ (days|months|years)\b/);
     expect(text).not.toMatch(/GDPR|HIPAA/);
   });
