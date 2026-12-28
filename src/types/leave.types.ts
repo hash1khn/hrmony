@@ -39,6 +39,10 @@ export interface UpdateLeaveTypeDto {
 // Leave Policy Types
 export type SandwichMode = 'company_default' | 'always' | 'never';
 
+export interface SandwichSettings {
+  sandwich_enabled: boolean;
+}
+
 export interface LeavePolicy {
   id: number;
   leave_type_id: number;

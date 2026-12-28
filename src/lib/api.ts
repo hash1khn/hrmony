@@ -48,6 +48,7 @@ import {
   LeaveListQueryParams,
   LeaveListPaginationMeta,
   LeaveReportQuery,
+  SandwichSettings,
 } from "@/types/leave.types";
 import {
   Employee,
@@ -634,6 +635,21 @@ export class ApiClient {
   async deleteLeaveType(id: number): Promise<ApiResponse<null>> {
     return this.request<null>(`/organization/leave-type/delete/${id}`, {
       method: "DELETE",
+    });
+  }
+
+  async getSandwichSettings(): Promise<ApiResponse<SandwichSettings>> {
+    return this.request<SandwichSettings>("/leave/sandwich-settings", {
+      method: "GET",
+    });
+  }
+
+  async updateSandwichSettings(
+    data: SandwichSettings
+  ): Promise<ApiResponse<SandwichSettings>> {
+    return this.request<SandwichSettings>("/leave/sandwich-settings", {
+      method: "PUT",
+      body: JSON.stringify(data),
     });
   }
 
