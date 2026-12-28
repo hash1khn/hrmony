@@ -1,10 +1,12 @@
 import Image from "next/image";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { LEGAL_LINKS } from "@/lib/legal";
 
 const cols = [
   { title: "Product", links: [{ label: "Features", href: "/#features" }, { label: "Hiring", href: "/#ai" }, { label: "Roles", href: "/#roles" }] },
   { title: "More", links: [{ label: "Security", href: "/#security" }, { label: "FAQ", href: "/#faq" }] },
   { title: "Account", links: [{ label: "Log in", href: "/login" }, { label: "Create account", href: "/signup" }] },
+  { title: "Legal", links: LEGAL_LINKS.map(({ label, href }) => ({ label, href })) },
 ];
 
 export function LandingFooter() {
