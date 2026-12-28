@@ -13,6 +13,13 @@ export function halfDayEndDate(session: unknown, startDate: string, endDate: str
   return parseHalfDaySession(session) ? startDate : endDate;
 }
 
+export function changedHalfDaySession(
+  picked: LeaveHalfDaySession | "",
+  original: LeaveHalfDaySession | null
+): { half_day_session?: LeaveHalfDaySession | null } {
+  return picked === (original ?? "") ? {} : { half_day_session: picked || null };
+}
+
 export const HALF_DAY_LEAVE_DAYS = 0.5;
 
 export function leaveDurationLabel(session: unknown, days: number): string {

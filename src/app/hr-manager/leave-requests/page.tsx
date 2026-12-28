@@ -59,7 +59,7 @@ import {
   SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { useHrLeaves } from '@/hooks/useHrLeaves';
-import { halfDayEndDate, leaveRowDays, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
+import { changedHalfDaySession, halfDayEndDate, leaveRowDays, parseHalfDaySession, type LeaveHalfDaySession } from '@/lib/leaveHalfDay';
 import { LeaveDurationSelect } from '@/components/leave/LeaveDurationSelect';
 import type { HrLeaveRequestRow, LeaveReportQuery } from '@/types/leave.types';
 import { useToast } from '@/components/ui/use-toast';
@@ -168,6 +168,7 @@ export default function HRManagerLeaveRequests() {
     end_date: string;
     leave_type_id: string;
     reason: string;
+    half_day_session: LeaveHalfDaySession | "";
   } | null>(null);
   const [editLeaveSaving, setEditLeaveSaving] = useState(false);
 
@@ -495,6 +496,7 @@ export default function HRManagerLeaveRequests() {
         end_date: editLeaveState.end_date,
         leave_type_id: ltid,
         reason: editLeaveState.reason.trim() || undefined,
+        ...changedHalfDaySession(editLeaveState.half_day_session, editLeaveState.request.halfDaySession),
       });
       toast({ title: "Updated", description: "Pending leave was updated." });
       setEditLeaveState(null);
@@ -961,6 +963,7 @@ export default function HRManagerLeaveRequests() {
                                     end_date: request.endDate,
                                     leave_type_id: String(request.leaveTypeId),
                                     reason: request.reason === "—" ? "" : request.reason,
+                                    half_day_session: request.halfDaySession ?? "",
                                   })
                                 }
                               >
@@ -1554,6 +1557,21 @@ export default function HRManagerLeaveRequests() {
                   </SelectContent>
                 </Select>
               </div>
+              <LeaveDurationSelect
+                id="editLeaveDuration"
+                value={editLeaveState.half_day_session}
+                onChange={(half_day_session) =>
+                  setEditLeaveState((s) =>
+                    s
+                      ? {
+                          ...s,
+                          half_day_session,
+                          end_date: halfDayEndDate(half_day_session, s.start_date, s.end_date),
+                        }
+                      : s,
+                  )
+                }
+              />
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="grid gap-2">
                   <Label htmlFor="leave-requests-start">Start</Label>
@@ -1561,7 +1579,15 @@ export default function HRManagerLeaveRequests() {
                     type="date"
                     value={editLeaveState.start_date}
                     onChange={(e) =>
-                      setEditLeaveState((s) => (s ? { ...s, start_date: e.target.value } : s))
+                      setEditLeaveState((s) =>
+                        s
+                          ? {
+                              ...s,
+                              start_date: e.target.value,
+                              end_date: halfDayEndDate(s.half_day_session, e.target.value, s.end_date),
+                            }
+                          : s,
+                      )
                     }
                   />
                 </div>
@@ -1569,6 +1595,8 @@ export default function HRManagerLeaveRequests() {
                   <Label htmlFor="leave-requests-end">End</Label>
                   <Input id="leave-requests-end"
                     type="date"
+                    disabled={Boolean(editLeaveState.half_day_session)}
+                    aria-describedby={editLeaveState.half_day_session ? "editLeaveDuration-hint" : undefined}
                     value={editLeaveState.end_date}
                     onChange={(e) =>
                       setEditLeaveState((s) => (s ? { ...s, end_date: e.target.value } : s))
