@@ -177,7 +177,6 @@ export default function Reports() {
   ].filter((tab) => tab.on);
   const currentTab = tabs.some((tab) => tab.value === activeTab) ? activeTab : "workforce";
 
-  const reportLabel = (t: ReportType) => ({ employees: "Employees", attendance: "Attendance", leave: "Leave", payroll: "Payroll", recruitment: "Recruitment" }[t]);
   return (
     <div className="space-y-6">
       <div>
