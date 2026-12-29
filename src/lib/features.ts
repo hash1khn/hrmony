@@ -28,6 +28,7 @@ const PATH_FEATURES: Record<string, FeatureKey | readonly FeatureKey[]> = {
   recruitment: "recruitment",
   "my-team": "attendance",
   approvals: ["leave", "payroll"],
+  "organization?tab=leave-policies": "leave",
 };
 
 function isFeatureEnabled(user: User | null | undefined, key: FeatureKey): boolean {

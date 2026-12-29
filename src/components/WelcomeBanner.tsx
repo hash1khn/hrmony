@@ -2,16 +2,13 @@
 
 import { useEffect } from "react";
 import { Users, UserPlus, Briefcase, Clock, CheckCircle, Calendar } from "lucide-react";
-import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
-import { useTheme } from "@/hooks/useTheme";
 import { useFeature } from "@/lib/features";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { fetchWelcomeBannerData } from "@/store/slices/dashboardSlice";
+import { fetchWelcomeBannerData, unavailable } from "@/store/slices/dashboardSlice";
 
 const WelcomeBanner = () => {
   const { user } = useAuth();
-  const { theme, cssVariables } = useTheme();
   const dispatch = useAppDispatch();
   const { bannerMetrics, bannerStats, bannerLoading } = useAppSelector((s) => s.dashboard);
 
@@ -40,42 +37,34 @@ const WelcomeBanner = () => {
       ];
 
   return (
-    <div className="py-6" style={cssVariables}>
+    <div className="py-6">
       <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-6">
         {/* Left Section - Welcome Text and Metrics */}
         <div className="min-w-0">
-          <motion.h1 
-            className="text-2xl sm:text-3xl lg:text-5xl font-extralight text-gray-800 mb-4 sm:mb-6 break-words"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            Hello, <span className="font-bold">{user?.first_name && user?.last_name ? `${user.first_name} ${user.last_name}` : user?.first_name || user?.email || 'User'}</span>
-          </motion.h1>
+          <h1 className="mb-4 break-words text-2xl font-semibold text-foreground">
+            Hello, {user?.first_name && user?.last_name ? `${user.first_name} ${user.last_name}` : user?.first_name || user?.email || "there"}
+          </h1>
           
           {/* Pill Metrics */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {metrics.map((metric, index) => (
-              <motion.div
+          <div className="stagger-in flex flex-wrap items-center gap-2 sm:gap-3">
+            {metrics.filter((metric) => metric.value !== unavailable).map((metric, index) => (
+              <div
                 key={index}
                 className={`px-3 sm:px-5 py-2 rounded-full text-xs sm:text-sm ${
                   metric.active 
-                    ? `${theme.primary} text-white` 
+                    ? `bg-primary text-white` 
                     : 'bg-gray-100 text-gray-600'
                 }`}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.4, delay: index * 0.1 }}
               >
                 <span className="font-semibold">{metric.value}</span>
                 <span className="ml-2 font-normal">{metric.label}</span>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
 
         {/* Right Section - Stats */}
-        <div className="flex flex-row flex-wrap items-center gap-6 sm:gap-8 lg:gap-10 w-full xl:w-auto xl:flex-nowrap xl:shrink-0">
+        <div className="stagger-in flex flex-row flex-wrap items-center gap-6 sm:gap-8 lg:gap-10 w-full xl:w-auto xl:flex-nowrap xl:shrink-0">
           {stats.map((stat, index) => {
             // Map string icon names to actual components
             const getIconComponent = (iconName: string) => {
@@ -93,19 +82,16 @@ const WelcomeBanner = () => {
             const IconComponent = getIconComponent(stat.icon);
 
             return (
-              <motion.div
+              <div
                 key={index}
                 className="flex items-center gap-3 sm:gap-4"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 + index * 0.1 }}
               >
-                <IconComponent className={`w-6 h-6 sm:w-7 sm:h-7 ${theme.primaryText}`} />
+                <IconComponent className="w-6 h-6 sm:w-7 sm:h-7 text-primary" />
                 <div>
                   <div className="text-2xl sm:text-3xl lg:text-5xl font-light text-gray-800 leading-none">{stat.value}</div>
                   <div className="text-sm sm:text-base lg:text-lg text-gray-500">{stat.label}</div>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>

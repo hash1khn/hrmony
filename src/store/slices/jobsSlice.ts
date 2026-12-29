@@ -18,7 +18,12 @@ export interface JobsState {
   pagination: JobPagination;
   candidates: Candidate[];
   candidatePagination: JobPagination;
+  /** True while the job or candidate list loads. Saves do not set it. */
   isLoading: boolean;
+  jobsError: string | null;
+  candidatesError: string | null;
+  /** requestId of the latest jobs fetch; older responses are ignored. */
+  jobsRequestId: string | null;
   isUploadingResumes: boolean;
   error: string | null;
 }
@@ -32,6 +37,9 @@ const initialState: JobsState = {
   candidates: [],
   candidatePagination: { ...EMPTY_PAGINATION },
   isLoading: false,
+  jobsError: null,
+  candidatesError: null,
+  jobsRequestId: null,
   isUploadingResumes: false,
   error: null,
 };
@@ -169,8 +177,13 @@ const jobsSlice = createSlice({
   extraReducers: (builder) => {
     // fetchJobs
     builder
-      .addCase(fetchJobs.pending, (state) => { state.isLoading = true; state.error = null; })
+      .addCase(fetchJobs.pending, (state, action) => {
+        state.jobsRequestId = action.meta.requestId;
+        state.isLoading = true;
+        state.jobsError = null;
+      })
       .addCase(fetchJobs.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.jobsRequestId) return;
         state.isLoading = false;
         const res = action.payload as any;
         const inner = res?.data ?? res;
@@ -181,8 +194,9 @@ const jobsSlice = createSlice({
           : { ...EMPTY_PAGINATION };
       })
       .addCase(fetchJobs.rejected, (state, action) => {
+        if (action.meta.requestId !== state.jobsRequestId) return;
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.jobsError = (action.payload as string) ?? 'Failed to load';
       });
 
     // fetchJobById
@@ -199,21 +213,18 @@ const jobsSlice = createSlice({
 
     // createJob
     builder
-      .addCase(createJob.pending, (state) => { state.isLoading = true; state.error = null; })
+      .addCase(createJob.pending, (state) => { state.error = null; })
       .addCase(createJob.fulfilled, (state, action) => {
-        state.isLoading = false;
         if (action.payload) state.jobs.unshift(action.payload);
       })
       .addCase(createJob.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.payload as string;
       });
 
     // updateJob
     builder
-      .addCase(updateJob.pending, (state) => { state.isLoading = true; state.error = null; })
+      .addCase(updateJob.pending, (state) => { state.error = null; })
       .addCase(updateJob.fulfilled, (state, action) => {
-        state.isLoading = false;
         if (action.payload) {
           const idx = state.jobs.findIndex((j) => j.id === action.payload!.id);
           if (idx !== -1) state.jobs[idx] = action.payload;
@@ -221,20 +232,20 @@ const jobsSlice = createSlice({
         }
       })
       .addCase(updateJob.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.payload as string;
       });
 
     // deleteJob
     builder
-      .addCase(deleteJob.pending, (state) => { state.isLoading = true; })
       .addCase(deleteJob.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.jobs = state.jobs.filter((j) => j.id !== action.payload);
-        if (state.selectedJob?.id === action.payload) state.selectedJob = null;
+        if (state.selectedJob?.id === action.payload) {
+          state.selectedJob = null;
+          state.candidates = [];
+          state.candidatePagination = { ...EMPTY_PAGINATION };
+        }
       })
       .addCase(deleteJob.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.payload as string;
       });
 
@@ -249,7 +260,7 @@ const jobsSlice = createSlice({
 
     // fetchCandidates
     builder
-      .addCase(fetchCandidates.pending, (state) => { state.isLoading = true; state.error = null; })
+      .addCase(fetchCandidates.pending, (state) => { state.isLoading = true; state.candidatesError = null; })
       .addCase(fetchCandidates.fulfilled, (state, action) => {
         state.isLoading = false;
         const res = action.payload as any;
@@ -262,7 +273,7 @@ const jobsSlice = createSlice({
       })
       .addCase(fetchCandidates.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.candidatesError = (action.payload as string) ?? 'Failed to load';
       });
 
     // updateCandidateStatus

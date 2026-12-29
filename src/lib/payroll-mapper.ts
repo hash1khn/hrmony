@@ -1,4 +1,5 @@
-import { Payroll, PayrollRun, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
+import { FailedRunEmployee, Payroll, PayrollRun, PayrollRunResult, PayrollRunStatus, PayrollWithDetails, PayslipViewModel, RevertibleRunStatus } from '@/types/payroll.types';
+import { formatDateOnly } from '@/lib/dateUtils';
 
 export const RUN_STATUS_LABELS: Record<PayrollRunStatus, string> = {
   draft: 'Draft',
@@ -11,18 +12,42 @@ export const RUN_STATUS_LABELS: Record<PayrollRunStatus, string> = {
 export const canCancelRun = (run: PayrollRun) =>
   (run.status === 'draft' || run.status === 'in_review') && !run.loans_deducted_at;
 
+export const isRunIncomplete = (run: Pick<PayrollRun, 'status' | 'incomplete'>) =>
+  (run.status === 'draft' || run.status === 'in_review') && !!run.incomplete;
+
+const employeeCount = (n: number) => `${n} ${n === 1 ? 'employee' : 'employees'}`;
+
+export const missingEmployeesText = (n: number) =>
+  `${employeeCount(n)} ${n === 1 ? 'is' : 'are'} missing from this run`;
+
+export const failedEmployeeLabel = (failure: FailedRunEmployee) =>
+  failure.employeeName ?? `Employee #${failure.employeeId}`;
+
+/** Toast for creating or retrying a run: only a complete run counts as a success. */
+export const runResultToast = ({ processed, failed }: PayrollRunResult, successTitle: string) =>
+  failed.length === 0
+    ? { title: successTitle, description: `${employeeCount(processed)} calculated.` }
+    : {
+        title: 'Payroll run is incomplete',
+        description: `${employeeCount(processed)} calculated. ${missingEmployeesText(failed.length)}.`,
+        variant: 'destructive' as const,
+      };
+
 export const isRevertibleStatus = (status: PayrollRunStatus | undefined): status is RevertibleRunStatus =>
   status === 'in_review' || status === 'released';
 
 export const revertLabel = (status: RevertibleRunStatus) =>
   status === 'released' ? 'Revert to Review' : 'Revert to Draft';
 
-/** Confirmation text for the run actions that need one. Submit has none: it can be reverted and pays nobody. */
-export const runConfirmation = (action: 'release' | 'paid' | 'cancel', period: string) =>
+/**
+ * Confirmation text for the run actions that need one. Submit has none: it can be reverted and pays nobody.
+ * `note` is added to the release text, for someone releasing their own run.
+ */
+export const runConfirmation = (action: 'release' | 'paid' | 'cancel', period: string, note?: string) =>
   ({
     release: {
       title: `Release payroll for ${period}?`,
-      description: 'Payslips become visible to all employees in this run.',
+      description: ['Payslips become visible to all employees in this run.', note].filter(Boolean).join(' '),
       confirmLabel: 'Release payroll',
       destructive: false,
     },
@@ -128,12 +153,6 @@ interface MapperOptions {
     carried_forward?: number | string | null;
     used?: number | string | null;
   }[];
-  employeePackage?: {
-    medical_insurance_amount?: number;
-    medical_insurance_limit?: number;
-    opd_amount?: number;
-    opd_balance?: number;
-  } | null;
 }
 
 export function mapToPayslipViewModel(
@@ -177,6 +196,12 @@ export function mapToPayslipViewModel(
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((d) => ({ name: d.name, amount: Number(d.amount) }));
 
+  // ── Employer contributions: shown for information, never part of the deductions
+  const employerContributions = details
+    .filter((d) => d.type === 'employer_contribution')
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((d) => ({ name: d.name, amount: Number(d.amount) }));
+
   // ── Attendance Summary (from a separate API; null when it was not loaded, never zeros)
   const att = options.attendanceSummary;
   const attendanceSummary = att
@@ -197,17 +222,12 @@ export function mapToPayslipViewModel(
     return { leaveType: lb.leave_types?.name ?? 'Leave', entitled, used, remaining: entitled - used };
   });
 
-  // ── Employee Package
-  const pkg = options.employeePackage;
-  const employeePackage = {
-    medicalInsuranceAmount: pkg?.medical_insurance_amount ?? 0,
-    medicalInsuranceLimit: pkg?.medical_insurance_limit ?? 0,
-    opdAmount: pkg?.opd_amount ?? 0,
-    opdBalance: pkg?.opd_balance ?? 0,
-  };
+  const info = payroll.payslipInfo;
 
   return {
-    companyName: 'HRMony',
+    companyName: info?.companyName ?? '',
+    companyAddress: info?.companyAddress ?? undefined,
+    companyLogoUrl: info?.companyLogoUrl ?? undefined,
     period: period.label,
     periodStart: period.start,
     periodEnd: period.end,
@@ -215,18 +235,63 @@ export function mapToPayslipViewModel(
     employeeId: employee.employeeCode ?? String(payroll.employee_id),
     designation: employee.designation ?? '',
     department: employee.department ?? '',
-    cnic: employee.cnic,
+    cnic: info?.cnic ?? employee.cnic,
+    joiningDate: info?.joiningDate ? formatDateOnly(info.joiningDate) : undefined,
+    bankName: info?.bankName ?? undefined,
+    accountMasked: info?.accountMasked ?? undefined,
+    eobiNumber: info?.eobiNumber ?? undefined,
+    socialSecurityNumber: info?.socialSecurityNumber ?? undefined,
     basicSalary: payroll.basic_salary ?? getAmount(details, 'BASIC'),
     attendanceSummary,
     leaveBalances,
-    employeePackage,
     allowances: allowanceLines,
     totalAllowances,
     earnings: earningLines,
     totalEarnings: payrollGross(payroll),
     deductions: deductionLines,
+    employerContributions,
     totalDeductions: Number(payroll.total_deductions ?? payroll.deductions ?? 0),
     grossSalary: payrollGross(payroll),
     netSalary: Number(payroll.net_salary ?? 0),
   };
+}
+
+export type PayPeriodFilter = 'all' | 'current' | 'last' | 'quarter' | 'custom';
+
+export interface CustomPayPeriod {
+  from: string;
+  to: string;
+}
+
+/** Why a custom range cannot be used yet; null when it can. */
+export function customPayPeriodError({ from, to }: CustomPayPeriod): string | null {
+  if (!from || !to) return 'Choose a start and an end date.';
+  return from > to ? 'The end date must be on or after the start date.' : null;
+}
+
+/**
+ * Date bounds for the payroll search. The start is one day before the month, because runs can be stored one day
+ * early (see payrollPeriod). The end bound keeps the previous month out.
+ */
+export function payPeriodRange(
+  filter: PayPeriodFilter,
+  today = new Date(),
+  custom?: CustomPayPeriod,
+): { period_start?: string; period_end?: string } {
+  if (filter === 'all') return {};
+  if (filter === 'custom') {
+    if (!custom || customPayPeriodError(custom)) return {};
+    const start = new Date(`${custom.from}T00:00:00.000Z`);
+    start.setUTCDate(start.getUTCDate() - 1);
+    return { period_start: start.toISOString().slice(0, 10), period_end: custom.to };
+  }
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const [first, last] = {
+    current: [month, month],
+    last: [month - 1, month - 1],
+    quarter: [month - (month % 3), month - (month % 3) + 2],
+  }[filter];
+  const day = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
+  return { period_start: day(year, first, 0), period_end: day(year, last + 1, 0) };
 }

@@ -4,8 +4,8 @@ import React, { useMemo, useState } from "react";
 import {
   CalendarDays,
   CheckCircle,
-  CheckCircle2,
-  Clock3,
+  
+  
   Download,
   Eye,
   Edit,
@@ -13,7 +13,7 @@ import {
   MoreHorizontal,
   Search,
   Trash2,
-  X,
+  
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,6 +60,7 @@ import { apiClient } from "@/lib/api";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchLeaveTypes } from "@/store/slices/leaveSlice";
 import { downloadLeaveRequestRowCsv } from "@/lib/leaveCsvExport";
+import { StatusBadge } from "@/components/StatusBadge";
 
 export function TeamLeaveApprovalsPanel() {
   const confirm = useConfirm();
@@ -109,7 +110,7 @@ export function TeamLeaveApprovalsPanel() {
     return q;
   }, [page, selectedStatus]);
 
-  const { rows, pagination, isLoading, error, refetch } = useHrLeaves(leaveQuery);
+  const { rows, pagination, isLoading, error, refetch, applyDecision } = useHrLeaves(leaveQuery);
 
   React.useEffect(() => {
     setPage(1);
@@ -128,46 +129,29 @@ export function TeamLeaveApprovalsPanel() {
     });
   }, [rows, searchTerm]);
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "Pending":
-        return (
-          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent">
-            <Clock3 className="w-3 h-3 mr-1" />
-            Pending
-          </Badge>
-        );
-      case "Approved":
-        return (
-          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">
-            <CheckCircle2 className="w-3 h-3 mr-1" />
-            Approved
-          </Badge>
-        );
-      case "Rejected":
-        return (
-          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">
-            <X className="w-3 h-3 mr-1" />
-            Rejected
-          </Badge>
-        );
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
+  const closeApproval = () => {
+    setShowApprovalModal(false);
+    setSelectedRequest(null);
+    setApprovalComment("");
+  };
+
+  const closeRejection = () => {
+    setShowRejectionModal(false);
+    setSelectedRequest(null);
+    setRejectionReason("");
   };
 
   const submitApprove = async () => {
     if (!selectedRequest) return;
     try {
       setActionLoading(true);
-      await apiClient.approveLeave(selectedRequest.id, {
+      const res = await apiClient.approveLeave(selectedRequest.id, {
         status: "approved",
         comments: approvalComment.trim() || undefined,
       });
-      toast({ title: "Leave updated", description: "The request was approved." });
-      setShowApprovalModal(false);
-      setSelectedRequest(null);
-      setApprovalComment("");
+      applyDecision(res.data);
+      toast({ title: "Leave updated", description: res.message || "The request was approved." });
+      closeApproval();
       await refetch();
     } catch (e) {
       toast({
@@ -184,14 +168,13 @@ export function TeamLeaveApprovalsPanel() {
     if (!selectedRequest) return;
     try {
       setActionLoading(true);
-      await apiClient.approveLeave(selectedRequest.id, {
+      const res = await apiClient.approveLeave(selectedRequest.id, {
         status: "rejected",
         comments: rejectionReason.trim() || undefined,
       });
-      toast({ title: "Leave updated", description: "The request was rejected." });
-      setShowRejectionModal(false);
-      setRejectionReason("");
-      setSelectedRequest(null);
+      applyDecision(res.data);
+      toast({ title: "Leave updated", description: res.message || "The request was rejected." });
+      closeRejection();
       await refetch();
     } catch (e) {
       toast({
@@ -276,15 +259,15 @@ export function TeamLeaveApprovalsPanel() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
+              <Input aria-label="Search by name, type, or employee ref"
                 className="pl-9"
                 placeholder="Search by name, type, or employee ref…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <select
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm min-w-[140px]"
+            <select aria-label="Filter by status"
+              className="rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm min-w-[140px]"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
             >
@@ -367,28 +350,28 @@ export function TeamLeaveApprovalsPanel() {
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1">
-                      {getStatusBadge(request.status)}
+                      <StatusBadge status={request.status} />
                       {request.statusRaw === "pending" && (
                         <div className="flex gap-1 flex-wrap">
                           <Badge
                             variant="outline"
-                            className={`text-[12px] px-1.5 py-0 ${
+                            className={`whitespace-nowrap text-[12px] px-1.5 py-0 ${
                               request.approvedByManager
                                 ? "border-green-500 text-green-700 bg-green-50"
                                 : "border-yellow-400 text-yellow-700 bg-yellow-50"
                             }`}
                           >
-                            {request.approvedByManager ? "Mgr ✓ You approved" : "Mgr … Awaiting you"}
+                            {request.approvedByManager ? "Manager: you approved" : "Manager: awaiting you"}
                           </Badge>
                           <Badge
                             variant="outline"
-                            className={`text-[12px] px-1.5 py-0 ${
+                            className={`whitespace-nowrap text-[12px] px-1.5 py-0 ${
                               request.approvedByHr
                                 ? "border-green-500 text-green-700 bg-green-50"
-                                : "border-gray-300 text-gray-500 bg-gray-50"
+                                : "border-gray-300 text-gray-700 bg-gray-50"
                             }`}
                           >
-                            {request.approvedByHr ? "HR ✓" : "HR …"}
+                            {request.approvedByHr ? "HR: approved" : "HR: pending"}
                           </Badge>
                         </div>
                       )}
@@ -403,7 +386,7 @@ export function TeamLeaveApprovalsPanel() {
                               size="sm"
                               className="bg-primary text-primary-foreground"
                               disabled={actionLoading}
-                              title="Approve this request"
+                              title="Approve this request" aria-label="Approve this request"
                               onClick={() => {
                                 setSelectedRequest(request);
                                 setShowApprovalModal(true);
@@ -416,7 +399,7 @@ export function TeamLeaveApprovalsPanel() {
                               size="sm"
                               variant="outline"
                               disabled
-                              title="You have already approved — waiting for HR final approval"
+                              title="You have already approved — waiting for HR final approval" aria-label="You have already approved — waiting for HR final approval"
                               className="opacity-50 cursor-not-allowed"
                             >
                               <CheckCircle className="h-4 w-4 text-green-600" />
@@ -426,7 +409,7 @@ export function TeamLeaveApprovalsPanel() {
                             size="sm"
                             variant="destructive"
                             disabled={actionLoading}
-                            title="Reject this request"
+                            title="Reject this request" aria-label="Reject this request"
                             onClick={() => {
                               setSelectedRequest(request);
                               setShowRejectionModal(true);
@@ -439,7 +422,7 @@ export function TeamLeaveApprovalsPanel() {
                             variant="outline"
                             disabled={actionLoading}
                             onClick={() => void handleCancel(request)}
-                            title="Cancel pending request"
+                            title="Cancel pending request" aria-label="Cancel pending request"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -447,7 +430,7 @@ export function TeamLeaveApprovalsPanel() {
                       ) : null}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
+                          <Button aria-label="Leave request actions" variant="ghost" size="sm">
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -541,7 +524,7 @@ export function TeamLeaveApprovalsPanel() {
                 {detailRequest.endDate} ({detailRequest.durationLabel})
               </p>
               <p>
-                <span className="text-muted-foreground">Status:</span> {detailRequest.status}
+                <span className="text-muted-foreground">Status:</span> <StatusBadge status={detailRequest.status} />
               </p>
               <p>
                 <span className="text-muted-foreground">Submitted:</span> {detailRequest.submittedDate}
@@ -563,7 +546,7 @@ export function TeamLeaveApprovalsPanel() {
                             : "border-yellow-400 text-yellow-700 bg-yellow-50"
                         }`}
                       >
-                        {detailRequest.approvedByManager ? "✓ Approved (you)" : "… Pending your approval"}
+                        {detailRequest.approvedByManager ? "Approved (you)" : "Pending your approval"}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
@@ -576,7 +559,7 @@ export function TeamLeaveApprovalsPanel() {
                             : "border-gray-300 text-gray-500 bg-gray-50"
                         }`}
                       >
-                        {detailRequest.approvedByHr ? "✓ Approved" : "… Awaiting"}
+                        {detailRequest.approvedByHr ? "Approved" : "Awaiting"}
                       </Badge>
                     </div>
                   </div>
@@ -603,7 +586,7 @@ export function TeamLeaveApprovalsPanel() {
           {editState ? (
             <div className="grid gap-3 py-2">
               <div className="grid gap-2">
-                <Label>Leave type</Label>
+                <Label htmlFor="team-leave-approvals-panel-leave-type">Leave type</Label>
                 <Select
                   value={editState.leave_type_id || "none"}
                   onValueChange={(v) =>
@@ -611,7 +594,7 @@ export function TeamLeaveApprovalsPanel() {
                   }
                   disabled={leaveTypesLoading}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="team-leave-approvals-panel-leave-type">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -626,8 +609,8 @@ export function TeamLeaveApprovalsPanel() {
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="grid gap-2">
-                  <Label>Start</Label>
-                  <Input
+                  <Label htmlFor="team-leave-approvals-panel-start">Start</Label>
+                  <Input id="team-leave-approvals-panel-start"
                     type="date"
                     value={editState.start_date}
                     onChange={(e) =>
@@ -636,8 +619,8 @@ export function TeamLeaveApprovalsPanel() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label>End</Label>
-                  <Input
+                  <Label htmlFor="team-leave-approvals-panel-end">End</Label>
+                  <Input id="team-leave-approvals-panel-end"
                     type="date"
                     value={editState.end_date}
                     onChange={(e) =>
@@ -647,8 +630,8 @@ export function TeamLeaveApprovalsPanel() {
                 </div>
               </div>
               <div className="grid gap-2">
-                <Label>Reason</Label>
-                <Textarea
+                <Label htmlFor="team-leave-approvals-panel-reason">Reason</Label>
+                <Textarea id="team-leave-approvals-panel-reason"
                   rows={3}
                   value={editState.reason}
                   onChange={(e) =>
@@ -670,93 +653,75 @@ export function TeamLeaveApprovalsPanel() {
         </DialogContent>
       </Dialog>
 
-      {showApprovalModal && selectedRequest ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="mx-4 w-full max-w-md">
-            <CardHeader>
-              <CardTitle>Approve leave</CardTitle>
-              <CardDescription>For {selectedRequest.name}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="rounded-md border p-3 bg-muted/40 text-sm space-y-1.5">
-                <p className="font-medium">Approval chain</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Manager (you)</span>
-                  <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-700 bg-yellow-50">
-                    … Pending — approving now
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">HR / Admin</span>
-                  <Badge variant="outline" className="text-xs border-gray-300 text-gray-500 bg-gray-50">
-                    … Awaiting after you
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted-foreground pt-1">
-                  After you approve, HR/Admin must give final approval before the leave is confirmed.
-                </p>
-              </div>
-              <Textarea
-                placeholder="Optional comment…"
-                value={approvalComment}
-                onChange={(e) => setApprovalComment(e.target.value)}
-                rows={2}
-              />
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  disabled={actionLoading}
-                  onClick={() => {
-                    setShowApprovalModal(false);
-                    setSelectedRequest(null);
-                    setApprovalComment("");
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button disabled={actionLoading} onClick={() => void submitApprove()}>
-                  {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Approve"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
+      <Dialog open={showApprovalModal && !!selectedRequest} onOpenChange={(o) => !o && !actionLoading && closeApproval()}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Approve leave</DialogTitle>
+            <DialogDescription>For {selectedRequest?.name}</DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border p-3 bg-muted/40 text-sm space-y-1.5">
+            <p className="font-medium">Approval chain</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-muted-foreground">Manager (you)</span>
+              <Badge variant="outline" className="text-xs border-yellow-400 text-yellow-700 bg-yellow-50">
+                Approving now
+              </Badge>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-muted-foreground">HR / Admin</span>
+              <Badge variant="outline" className="text-xs border-gray-300 text-gray-700 bg-gray-50">
+                {selectedRequest?.approvedByHr ? "Approved" : "Awaiting after you"}
+              </Badge>
+            </div>
+            {!selectedRequest?.approvedByHr && (
+              <p className="text-xs text-muted-foreground pt-1">
+                After you approve, HR/Admin must give final approval before the leave is confirmed.
+              </p>
+            )}
+          </div>
+          <Textarea
+            aria-label="Comment (optional)"
+            placeholder="Optional comment…"
+            value={approvalComment}
+            onChange={(e) => setApprovalComment(e.target.value)}
+            rows={2}
+          />
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" disabled={actionLoading} onClick={closeApproval}>
+              Cancel
+            </Button>
+            <Button disabled={actionLoading} onClick={() => void submitApprove()}>
+              {actionLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {actionLoading ? "Approving…" : "Approve"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {showRejectionModal && selectedRequest ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="mx-4 w-full max-w-md">
-            <CardHeader>
-              <CardTitle>Reject leave</CardTitle>
-              <CardDescription>For {selectedRequest.name}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Textarea
-                placeholder="Reason for rejection…"
-                value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
-                rows={3}
-              />
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  disabled={actionLoading}
-                  onClick={() => {
-                    setShowRejectionModal(false);
-                    setSelectedRequest(null);
-                    setRejectionReason("");
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button variant="destructive" disabled={actionLoading} onClick={() => void submitReject()}>
-                  {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Reject"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
+      <Dialog open={showRejectionModal && !!selectedRequest} onOpenChange={(o) => !o && !actionLoading && closeRejection()}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reject leave</DialogTitle>
+            <DialogDescription>For {selectedRequest?.name}</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            aria-label="Reason for rejection"
+            placeholder="Reason for rejection…"
+            value={rejectionReason}
+            onChange={(e) => setRejectionReason(e.target.value)}
+            rows={3}
+          />
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" disabled={actionLoading} onClick={closeRejection}>
+              Cancel
+            </Button>
+            <Button variant="destructive" disabled={actionLoading} onClick={() => void submitReject()}>
+              {actionLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {actionLoading ? "Rejecting…" : "Reject"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

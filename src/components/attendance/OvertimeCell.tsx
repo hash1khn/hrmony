@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/components/ui/use-toast";
 import { ApiError, apiClient } from "@/lib/api";
-import { useTheme } from "@/hooks/useTheme";
 import type { Attendance, DecideOvertimeDto, OvertimeStatus } from "@/types/attendance.types";
 
 export const OVERTIME_STATUSES = ["pending", "approved", "rejected"] as const satisfies readonly OvertimeStatus[];
@@ -32,7 +31,6 @@ interface Props {
 
 export function OvertimeCell({ record, canDecide, onDecided }: Props) {
   const { toast } = useToast();
-  const { themeClasses } = useTheme();
   const [busy, setBusy] = useState(false);
   const minutes = record.overtime_minutes ?? 0;
   if (minutes <= 0) return <span className="text-sm">-</span>;
@@ -78,10 +76,10 @@ export function OvertimeCell({ record, canDecide, onDecided }: Props) {
       </div>
       {status === "pending" && canDecide && (
         <div className="flex gap-1">
-          <Button type="button" size="sm" className={`h-6 px-2 text-xs ${themeClasses.primaryButton}`} disabled={busy} onClick={() => decide("approved")}>
+          <Button type="button" size="sm" className="h-6 px-2 text-xs" disabled={busy} onClick={() => decide("approved")}>
             Approve
           </Button>
-          <Button type="button" size="sm" variant="outline" className={`h-6 px-2 text-xs ${themeClasses.secondaryButton}`} disabled={busy} onClick={() => decide("rejected")}>
+          <Button type="button" size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={busy} onClick={() => decide("rejected")}>
             Reject
           </Button>
         </div>

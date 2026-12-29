@@ -1,5 +1,4 @@
 import { CandidateList } from "./CandidateList";
-import { DrawLine } from "./DrawLine";
 import { Reveal } from "./Reveal";
 
 const steps = [
@@ -14,15 +13,14 @@ export function AiHiring() {
     <section id="ai" className="scroll-mt-24 bg-[#1f5f7a] text-white">
       <div className="mx-auto max-w-[1240px] px-6 py-24">
         <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
-          <Reveal className="flex flex-col gap-6">
-            <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#bfe3f0]">02 / Hiring</p>
+          <div className="flex flex-col gap-6">
             <h2 className="text-[38px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-[56px]">
-              Shortlist in minutes, not days.
+              See who fits the job, and why.
             </h2>
             <p className="max-w-[500px] text-[17px] leading-relaxed text-white/90">
               Screening resumes by hand is slow and inconsistent. HRMony reads each one against the job description and shows you how well it fits and why, so you decide who to interview with the evidence in front of you.
             </p>
-          </Reveal>
+          </div>
 
           <Reveal delay={0.1}>
             <div className="overflow-hidden rounded-xl bg-white text-[#0e1a20] shadow-[0_28px_60px_-30px_rgba(0,0,0,0.5)]">
@@ -41,8 +39,7 @@ export function AiHiring() {
         <ol className="mt-20 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
             <li key={s.title}>
-              <DrawLine className="bg-white/30" delay={i * 0.12} />
-              <div className="pt-5">
+              <div className="border-t border-white/30 pt-5">
                 <div className="font-mono text-sm font-semibold text-[#bfe3f0]">0{i + 1}</div>
                 <h3 className="mt-3 text-xl font-extrabold">{s.title}</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-white/85">{s.body}</p>

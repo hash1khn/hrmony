@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { motion } from "framer-motion";
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import {
+  Download,
   Plus,
   ArrowLeft,
   Eye,
@@ -58,15 +58,29 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   fetchPayrollRuns,
   fetchPayrollRunById,
+  retryFailedEmployees,
   submitRunForReview,
   releaseRun,
   cancelRun,
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { apiClient } from '@/lib/api';
-import { RUN_STATUS_LABELS, canCancelRun, mapToPayslipViewModel, runConfirmation } from '@/lib/payroll-mapper';
+import { useAuth } from '@/contexts/AuthContext';
+import RejectRunDialog from '@/components/payroll/RejectRunDialog';
+import {
+  SELF_RELEASE_NOTE,
+  canRejectRun,
+  canReleaseRun,
+  isSelfRelease,
+  lastReleaseSelfApproved,
+  releaseBlockedLabel,
+} from '@/lib/payroll-approval';
+import { canCancelRun, isRunIncomplete, mapToPayslipViewModel, runConfirmation, runResultToast } from '@/lib/payroll-mapper';
 import { toErrorMessage } from '@/lib/utils';
+import PrintPayslipButton from '@/components/payroll/PrintPayslipButton';
+import RunExportMenuItems from '@/components/payroll/RunExportMenuItems';
 import PakistanPayslip from '@/components/PakistanPayslip';
+import { IncompleteRunBadge, RunFailuresAlert } from '@/components/payroll/RunFailures';
 import {
   PayrollRunsFilters,
   PayrollRunsListMessage,
@@ -78,37 +92,19 @@ import {
 import type {
   PayrollRun,
   PayrollRunSummaryItem,
-  PayrollRunStatus,
   CreateRunDto,
   UpdateRunEmployeeDto,
   PayrollDetail,
+  PayrollLineType,
 } from '@/types/payroll.types';
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatPKR } from "@/lib/format-pkr";
+import { ErrorState } from "@/components/ui/data-states";
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat('en-PK', { minimumFractionDigits: 0 }).format(n);
-
-// ─── Status badge ─────────────────────────────────────────────────────────────
-function RunStatusBadge({ status }: { status: PayrollRunStatus }) {
-  switch (status) {
-    case 'draft':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-gray-700 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    case 'in_review':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-amber-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    case 'released':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    case 'paid':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    case 'cancelled':
-      return <Badge variant="outline" className="border-transparent bg-transparent font-bold text-red-800 shadow-none hover:bg-transparent">{RUN_STATUS_LABELS[status]}</Badge>;
-    default:
-      return <Badge variant="outline">{status}</Badge>;
-  }
-}
 
 function periodLabel(run: PayrollRun) {
   return `${MONTHS[run.month - 1]} ${run.year}`;
@@ -116,10 +112,12 @@ function periodLabel(run: PayrollRun) {
 
 // ─── Edit Lines Modal ─────────────────────────────────────────────────────────
 interface EditLine {
-  type: 'earning' | 'deduction';
+  type: PayrollLineType;
   code: string;
   name: string;
   amount: number;
+  /** How the amount was worked out; dropped once someone changes the line. */
+  meta?: Record<string, any>;
 }
 
 interface EditLinesModalProps {
@@ -136,12 +134,17 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
   const [notes, setNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [loadingLines, setLoadingLines] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
+  // A late answer for another employee must never fill this form: Save would write it to the wrong person.
+  const latestRequest = useRef(0);
+  const loadLines = useCallback(() => {
+    const request = ++latestRequest.current;
     setLoadingLines(true);
+    setLoadFailed(false);
     apiClient.getRunEmployee(runId, employee.employee_id)
       .then((res) => {
+        if (request !== latestRequest.current) return;
         const details: PayrollDetail[] = res?.data?.details ?? [];
         setLines(
           details.map((d) => ({
@@ -149,20 +152,29 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
             code: d.code,
             name: d.name,
             amount: d.amount,
+            meta: d.meta ?? undefined,
           })),
         );
         setNotes(res?.data?.notes ?? '');
       })
-      .catch(() => setLines([]))
-      .finally(() => setLoadingLines(false));
-  }, [open, runId, employee.employee_id]);
+      .catch(() => {
+        if (request === latestRequest.current) setLoadFailed(true);
+      })
+      .finally(() => {
+        if (request === latestRequest.current) setLoadingLines(false);
+      });
+  }, [runId, employee.employee_id]);
+
+  useEffect(() => {
+    if (open) loadLines();
+  }, [open, loadLines]);
 
   const totalEarnings = lines.filter((l) => l.type === 'earning').reduce((s, l) => s + Number(l.amount), 0);
   const totalDeductions = lines.filter((l) => l.type === 'deduction').reduce((s, l) => s + Number(l.amount), 0);
   const net = totalEarnings - totalDeductions;
 
   const updateLine = (idx: number, field: keyof EditLine, value: string | number) => {
-    setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, [field]: value } : l)));
+    setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, [field]: value, meta: undefined } : l)));
   };
 
   const handleSave = async () => {
@@ -170,7 +182,7 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
       setIsSaving(true);
       const payload: UpdateRunEmployeeDto = { lines, notes: notes || undefined };
       await apiClient.updateRunEmployee(runId, employee.employee_id, payload);
-      toast({ title: 'Payroll updated successfully.' });
+      toast({ title: 'Payroll updated.' });
       onSaved();
       onClose();
     } catch (err: any) {
@@ -189,6 +201,8 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
         </DialogHeader>
         {loadingLines ? (
           <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        ) : loadFailed ? (
+          <ErrorState title="Could not load the payroll lines." onRetry={loadLines} />
         ) : (
           <div className="space-y-4">
             <Table>
@@ -201,11 +215,11 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {lines.map((line, idx) => (
+                {lines.map((line, idx) => line.type !== 'employer_contribution' && (
                   <TableRow key={idx}>
                     <TableCell>
                       <Select value={line.type} onValueChange={(v) => updateLine(idx, 'type', v)}>
-                        <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
+                        <SelectTrigger aria-label="Line type" className="h-8 w-28"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="earning">Earning</SelectItem>
                           <SelectItem value="deduction">Deduction</SelectItem>
@@ -213,14 +227,14 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
                       </Select>
                     </TableCell>
                     <TableCell>
-                      <Input className="h-8" value={line.name} onChange={(e) => updateLine(idx, 'name', e.target.value)} />
+                      <Input aria-label="Line name" className="h-8" value={line.name} onChange={(e) => updateLine(idx, 'name', e.target.value)} />
                     </TableCell>
                     <TableCell>
-                      <Input className="h-8 text-right" type="number" min={0} value={line.amount}
+                      <Input aria-label="Line amount" className="h-8 text-right" type="number" min={0} value={line.amount}
                         onChange={(e) => updateLine(idx, 'amount', parseFloat(e.target.value) || 0)} />
                     </TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive"
+                      <Button aria-label={`Remove ${line.name || "line"}`} variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive"
                         onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -236,26 +250,33 @@ function EditLinesModal({ open, runId, employee, onClose, onSaved }: EditLinesMo
             <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Earnings</span>
-                <span className="font-medium text-green-700">PKR {fmt(totalEarnings)}</span>
+                <span className="font-medium text-green-700">{formatPKR(totalEarnings)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Deductions</span>
-                <span className="font-medium text-red-600">PKR {fmt(totalDeductions)}</span>
+                <span className="font-medium text-red-600">{formatPKR(totalDeductions)}</span>
               </div>
               <div className="flex justify-between border-t pt-1">
                 <span className="font-semibold">Net Salary</span>
-                <span className="font-bold">PKR {fmt(net)}</span>
+                <span className="font-bold">{formatPKR(net)}</span>
               </div>
+              {lines.filter((l) => l.type === 'employer_contribution').map((l) => (
+                <div key={l.code} className="flex justify-between text-muted-foreground">
+                  <span>{l.name} (paid by the company)</span>
+                  <span>{formatPKR(l.amount)}</span>
+                </div>
+              ))}
             </div>
             <div className="space-y-1">
-              <Label>Notes (optional)</Label>
-              <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Any remarks…" />
+              <Label htmlFor="payroll-notes-optional">Notes (optional)</Label>
+              <Textarea id="payroll-notes-optional" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Any remarks…" />
             </div>
           </div>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isSaving}>Cancel</Button>
-          <Button onClick={handleSave} disabled={isSaving || loadingLines}>
+          {/* Saving replaces every line, so it must stay off when the current lines are unknown. */}
+          <Button onClick={handleSave} disabled={isSaving || loadingLines || loadFailed}>
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Save Changes
           </Button>
         </DialogFooter>
@@ -273,6 +294,7 @@ interface PayslipModalProps {
 }
 
 function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
+  const payslipRef = useRef<HTMLDivElement>(null);
   const [payslipData, setPayslipData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
@@ -303,7 +325,12 @@ function PayslipModal({ open, runId, employee, onClose }: PayslipModalProps) {
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
         ) : payslip ? (
-          <PakistanPayslip data={payslip} />
+          <>
+            <div ref={payslipRef}>
+              <PakistanPayslip data={payslip} />
+            </div>
+            <PrintPayslipButton target={payslipRef} payslip={payslip} className="ml-auto" />
+          </>
         ) : (
           <p className="text-center text-muted-foreground py-8">Could not load payslip data.</p>
         )}
@@ -317,7 +344,7 @@ interface RunDetailProps {
   run: PayrollRun;
   isLoading: boolean;
   onBack: () => void;
-  onAction: (action: 'submit' | 'release' | 'cancel' | 'paid') => void;
+  onAction: (action: 'submit' | 'release' | 'cancel' | 'paid' | 'retry') => void;
   actionLoading: string | null;
   onRefresh: () => void;
 }
@@ -335,10 +362,15 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
   const [payslipModalOpen, setPayslipModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<PayrollRunSummaryItem | null>(null);
   const [payslipEmployee, setPayslipEmployee] = useState<PayrollRunSummaryItem | null>(null);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const { user } = useAuth();
 
   const payrolls: PayrollRunSummaryItem[] = run.payrolls ?? [];
   const totalNet = payrolls.reduce((s, p) => s + Number(p.net_salary), 0);
-  const canEdit = run.status === 'draft' || run.status === 'in_review';
+  // Only draft runs can be edited; reject an in-review run back to draft to change it
+  const canEdit = run.status === 'draft';
+  const canRelease = canReleaseRun(run, user);
+  const canReject = canRejectRun(run, user);
 
   return (
     <div className="space-y-6">
@@ -346,16 +378,23 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
         <BackToRunsButton onBack={onBack} />
         <div className="flex items-center gap-2 flex-wrap">
           {run.status === 'draft' && (
-            <Button size="sm" variant="outline" onClick={() => onAction('submit')} disabled={!!actionLoading}>
+            <Button size="sm" variant="outline" onClick={() => onAction('submit')} disabled={!!actionLoading || isRunIncomplete(run)}>
               {actionLoading === 'submit' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Submit for Review
             </Button>
           )}
+          {canReject && (
+            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive"
+              onClick={() => setRejectOpen(true)} disabled={!!actionLoading}>
+              Reject
+            </Button>
+          )}
           {run.status === 'in_review' && (
             <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              onClick={() => onAction('release')} disabled={!!actionLoading}>
+              onClick={() => onAction('release')} disabled={!!actionLoading || !canRelease || isRunIncomplete(run)}
+              title={canRelease ? undefined : 'You submitted this run, so another admin or HR manager must release it.'}>
               {actionLoading === 'release' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Release Payroll
+              {canRelease ? 'Release Payroll' : releaseBlockedLabel}
             </Button>
           )}
           {run.status === 'released' && (
@@ -364,6 +403,14 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
               Mark as Paid
             </Button>
           )}
+          {(run.status === 'released' || run.status === 'paid') && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline"><Download className="mr-2 h-4 w-4" /> Download</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end"><RunExportMenuItems run={run} /></DropdownMenuContent>
+            </DropdownMenu>
+          )}
           {canCancelRun(run) && (
             <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive"
               onClick={() => onAction('cancel')} disabled={!!actionLoading}>
@@ -371,7 +418,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
               Cancel Run
             </Button>
           )}
-          <Button variant="ghost" size="icon" onClick={onRefresh} disabled={isLoading}>
+          <Button aria-label="Refresh" variant="ghost" size="icon" onClick={onRefresh} disabled={isLoading}>
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           </Button>
         </div>
@@ -387,7 +434,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
                 {run.notes && ` · ${run.notes}`}
               </p>
             </div>
-            <RunStatusBadge status={run.status} />
+            <StatusBadge status={run.status} />
           </div>
         </CardHeader>
         <CardContent>
@@ -398,7 +445,7 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
             </div>
             <div>
               <p className="text-muted-foreground">Total Net</p>
-              <p className="font-semibold">PKR {fmt(totalNet)}</p>
+              <p className="font-semibold">{formatPKR(totalNet)}</p>
             </div>
             {run.submitted_at && (
               <div>
@@ -409,12 +456,18 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
             {run.released_at && (
               <div>
                 <p className="text-muted-foreground">Released</p>
-                <p className="font-semibold">{new Date(run.released_at).toLocaleDateString()}</p>
+                <p className="font-semibold">
+                  {new Date(run.released_at).toLocaleDateString()}
+                  {lastReleaseSelfApproved(run) && <Badge variant="outline" className="ml-2">Self-approved</Badge>}
+                </p>
               </div>
             )}
           </div>
         </CardContent>
       </Card>
+
+      <RunFailuresAlert run={run} retrying={actionLoading === 'retry'} disabled={!!actionLoading || isLoading}
+        onRetry={() => onAction('retry')} />
 
       {isLoading ? (
         <RunSpinner />
@@ -445,18 +498,18 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
                       {p.position && <span className="block text-xs text-muted-foreground">{p.position}</span>}
                     </TableCell>
                     <TableCell>{p.department ?? '—'}</TableCell>
-                    <TableCell className="text-right">PKR {fmt(Number(p.gross_salary))}</TableCell>
-                    <TableCell className="text-right text-red-600">PKR {fmt(Number(p.total_deductions ?? 0))}</TableCell>
-                    <TableCell className="text-right font-semibold">PKR {fmt(Number(p.net_salary))}</TableCell>
+                    <TableCell className="text-right">{formatPKR(Number(p.gross_salary))}</TableCell>
+                    <TableCell className="text-right text-red-600">{formatPKR(Number(p.total_deductions ?? 0))}</TableCell>
+                    <TableCell className="text-right font-semibold">{formatPKR(Number(p.net_salary))}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         {canEdit && (
-                          <Button variant="ghost" size="icon" className="h-8 w-8"
+                          <Button aria-label="Edit pay lines" variant="ghost" size="icon" className="h-8 w-8"
                             onClick={() => { setEditingEmployee(p); setEditModalOpen(true); }}>
                             <Pencil className="h-4 w-4" />
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-8 w-8"
+                        <Button aria-label="View payslip" variant="ghost" size="icon" className="h-8 w-8"
                           onClick={() => { setPayslipEmployee(p); setPayslipModalOpen(true); }}>
                           <Eye className="h-4 w-4" />
                         </Button>
@@ -478,6 +531,12 @@ function RunDetail({ run, isLoading, onBack, onAction, actionLoading, onRefresh 
         <PayslipModal open={payslipModalOpen} runId={run.id} employee={payslipEmployee}
           onClose={() => setPayslipModalOpen(false)} />
       )}
+
+      <RejectRunDialog
+        run={rejectOpen ? { id: run.id, label: periodLabel(run) } : null}
+        onClose={() => setRejectOpen(false)}
+        onRejected={onRefresh}
+      />
     </div>
   );
 }
@@ -496,11 +555,12 @@ interface RunsListProps {
 
 function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, actionLoading, onGenerate }: RunsListProps) {
   const { runs, loading: isLoading } = list;
+  const { user } = useAuth();
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold text-foreground">Payroll Management</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Payroll Management</h1>
           <p className="text-muted-foreground mt-1">Generate, review, and release monthly payroll runs.</p>
         </div>
         <Button onClick={onGenerate}><Plus className="mr-2 h-4 w-4" /> Generate Payroll</Button>
@@ -538,20 +598,19 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                 {runs.map((run) => {
                   const payrolls = run.payrolls ?? [];
                   const count = run._count?.payrolls ?? payrolls.length;
-                  const totalNet = payrolls.reduce((s, p) => s + Number(p.net_salary), 0);
                   return (
                     <TableRow key={run.id}>
                       <TableCell className="font-medium">{periodLabel(run)}</TableCell>
                       <TableCell className="text-right">{count}</TableCell>
-                      <TableCell className="text-right">{totalNet > 0 ? `PKR ${fmt(totalNet)}` : '—'}</TableCell>
-                      <TableCell><RunStatusBadge status={run.status} /></TableCell>
+                      <TableCell className="text-right">{run.total_net != null ? formatPKR(run.total_net) : '—'}</TableCell>
+                      <TableCell><StatusBadge status={run.status} /><IncompleteRunBadge run={run} /></TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {new Date(run.created_at).toLocaleDateString()}
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Button aria-label="Payroll run actions" variant="ghost" size="icon" className="h-8 w-8">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -560,13 +619,14 @@ function RunsList({ list, onViewRun, onSubmit, onRelease, onCancel, onMarkPaid, 
                               <Eye className="mr-2 h-4 w-4" /> View
                             </DropdownMenuItem>
                             {run.status === 'draft' && (
-                              <DropdownMenuItem onClick={() => onSubmit(run.id)}>
+                              <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={() => onSubmit(run.id)}>
                                 <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
                               </DropdownMenuItem>
                             )}
                             {run.status === 'in_review' && (
-                              <DropdownMenuItem onClick={() => onRelease(run.id)}>
-                                <CheckCircle2 className="mr-2 h-4 w-4 text-primary" /> Release Payroll
+                              <DropdownMenuItem disabled={!canReleaseRun(run, user) || isRunIncomplete(run)} onClick={() => onRelease(run.id)}>
+                                <CheckCircle2 className="mr-2 h-4 w-4 text-primary" />
+                                {canReleaseRun(run, user) ? 'Release Payroll' : releaseBlockedLabel}
                               </DropdownMenuItem>
                             )}
                             {run.status === 'released' && (
@@ -621,11 +681,9 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
       const data: CreateRunDto = { year, month, notes: notes || undefined };
       const response = await apiClient.createPayrollRun(data);
       if (response?.data) {
-        // Backend returns { run, processed, failed, warnings } — extract the run object
-        const run = (response.data as any).run ?? response.data;
-        toast({ title: `Payroll run for ${MONTHS[month - 1]} ${year} created.` });
+        toast(runResultToast(response.data, `Payroll run for ${MONTHS[month - 1]} ${year} created.`));
         setNotes('');
-        onGenerated(run);
+        onGenerated(response.data.run);
       }
     } catch (err: any) {
       setError(err?.message ?? 'Failed to generate payroll run.');
@@ -668,11 +726,11 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
           </div>
         ) : (
           <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Month</Label>
+                <Label htmlFor="payroll-month">Month</Label>
                 <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="payroll-month"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {MONTHS.map((m, i) => (
                       <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
@@ -681,13 +739,13 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Year</Label>
-                <Input type="number" value={year} onChange={handleYearChange} min={2020} max={2100} />
+                <Label htmlFor="payroll-year">Year</Label>
+                <Input id="payroll-year" type="number" value={year} onChange={handleYearChange} min={2020} max={2100} />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Notes (optional)</Label>
-              <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Q1 bonus included" />
+              <Label htmlFor="payroll-notes-optional-2">Notes (optional)</Label>
+              <Textarea id="payroll-notes-optional-2" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Q1 bonus included" />
             </div>
             {error && (
               <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
@@ -711,6 +769,7 @@ function GenerateModal({ open, onClose, onGenerated }: GenerateModalProps) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function HRManagerPayroll() {
+  const { user } = useAuth();
   const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
@@ -742,18 +801,20 @@ export default function HRManagerPayroll() {
     setView('detail');
   };
 
-  const handleAction = async (action: 'submit' | 'release' | 'cancel' | 'paid', id?: number) => {
+  const handleAction = async (action: 'submit' | 'release' | 'cancel' | 'paid' | 'retry', id?: number) => {
     const runId = id ?? selectedRunId;
     if (!runId) return;
-    if (action !== 'submit') {
+    if (action !== 'submit' && action !== 'retry') {
       const run = runsList.runs.find((r) => r.id === runId) ?? (selectedRun?.id === runId ? selectedRun : null);
-      if (!(await confirm(runConfirmation(action, run ? periodLabel(run) : 'this period')))) return;
+      const note = action === 'release' && run && isSelfRelease(run, user) ? SELF_RELEASE_NOTE : undefined;
+      if (!(await confirm(runConfirmation(action, run ? periodLabel(run) : 'this period', note)))) return;
     }
     try {
       setActionLoading(action);
       switch (action) {
+        case 'retry': toast(runResultToast(await dispatch(retryFailedEmployees(runId)).unwrap(), 'Payroll run is complete.')); break;
         case 'submit': await dispatch(submitRunForReview(runId)).unwrap(); toast({ title: 'Run submitted for review.' }); break;
-        case 'release': await dispatch(releaseRun(runId)).unwrap(); toast({ title: 'Payroll released successfully.' }); break;
+        case 'release': await dispatch(releaseRun(runId)).unwrap(); toast({ title: 'Payroll released.' }); break;
         case 'cancel': await dispatch(cancelRun(runId)).unwrap(); toast({ title: 'Payroll run cancelled.' }); break;
         case 'paid': await dispatch(markRunPaid(runId)).unwrap(); toast({ title: 'Run marked as paid.' }); break;
       }
@@ -770,10 +831,7 @@ export default function HRManagerPayroll() {
   const runFailed = selectedRunError?.runId === selectedRunId;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+    <div
       className="space-y-6"
     >
       {view === 'list' && (
@@ -809,6 +867,6 @@ export default function HRManagerPayroll() {
         onClose={() => setIsGenerateModalOpen(false)}
         onGenerated={(run) => { setIsGenerateModalOpen(false); navigateToRun(run.id); }}
       />
-    </motion.div>
+    </div>
   );
 }

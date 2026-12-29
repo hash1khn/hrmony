@@ -28,7 +28,15 @@ export interface TicketsState {
   /** requestId of the latest "My Assigned" fetch; older responses are ignored. */
   assignedRequestId: string | null;
   myPagination: TicketPagination;
+  /** Same as assignedRequestId, for the organization list and the viewer's own list. */
+  listRequestId: string | null;
+  myRequestId: string | null;
+  /** True while a list loads. Saves do not set it, so a save never blanks the list behind it. */
   isLoading: boolean;
+  /** Set only when a list failed to load. */
+  listError: string | null;
+  /** Goes up after every saved change, so counts know when to reload. */
+  changes: number;
   error: string | null;
   totalCount: number;
   currentPage: number;
@@ -54,7 +62,11 @@ const initialState: TicketsState = {
   assignedPagination: { ...EMPTY_PAGINATION },
   assignedRequestId: null,
   myPagination: { ...EMPTY_PAGINATION },
+  listRequestId: null,
+  myRequestId: null,
   isLoading: false,
+  listError: null,
+  changes: 0,
   error: null,
   totalCount: 0,
   currentPage: 1,
@@ -229,36 +241,46 @@ const ticketsSlice = createSlice({
   extraReducers: (builder) => {
     // fetchTickets
     builder
-      .addCase(fetchTickets.pending, (state) => {
+      .addCase(fetchTickets.pending, (state, action) => {
+        state.listRequestId = action.meta.requestId;
         state.isLoading = true;
         state.error = null;
+        state.listError = null;
       })
       .addCase(fetchTickets.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.listRequestId) return;
         state.isLoading = false;
         state.tickets = action.payload.items;
         state.pagination = action.payload.pagination;
         state.totalCount = action.payload.pagination.total;
       })
       .addCase(fetchTickets.rejected, (state, action) => {
+        if (action.meta.requestId !== state.listRequestId) return;
         state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to fetch tickets';
+        state.listError = action.error.message ?? 'Failed to fetch tickets';
+        state.error = state.listError;
       });
 
     // fetchMyTickets
     builder
-      .addCase(fetchMyTickets.pending, (state) => {
+      .addCase(fetchMyTickets.pending, (state, action) => {
+        state.myRequestId = action.meta.requestId;
         state.isLoading = true;
         state.error = null;
+        state.listError = null;
       })
       .addCase(fetchMyTickets.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.myRequestId) return;
         state.isLoading = false;
         state.myTickets = action.payload.items;
         state.myPagination = action.payload.pagination;
         state.totalCount = action.payload.pagination.total;
       })
       .addCase(fetchMyTickets.rejected, (state, action) => {
+        if (action.meta.requestId !== state.myRequestId) return;
         state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to fetch your tickets';
+        state.listError = action.error.message ?? 'Failed to fetch your tickets';
+        state.error = state.listError;
       });
 
     // fetchMyAssignedTickets
@@ -266,6 +288,7 @@ const ticketsSlice = createSlice({
       .addCase(fetchMyAssignedTickets.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.listError = null;
         state.assignedRequestId = action.meta.requestId;
       })
       .addCase(fetchMyAssignedTickets.fulfilled, (state, action) => {
@@ -278,7 +301,8 @@ const ticketsSlice = createSlice({
       .addCase(fetchMyAssignedTickets.rejected, (state, action) => {
         if (action.meta.requestId !== state.assignedRequestId) return;
         state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to fetch assigned tickets';
+        state.listError = action.error.message ?? 'Failed to fetch assigned tickets';
+        state.error = state.listError;
       });
 
     // fetchTicketById
@@ -296,11 +320,10 @@ const ticketsSlice = createSlice({
     // createTicket
     builder
       .addCase(createTicket.pending, (state) => {
-        state.isLoading = true;
         state.error = null;
       })
       .addCase(createTicket.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.changes += 1;
         if (action.payload) {
           state.tickets.unshift(action.payload);
           state.myTickets.unshift(action.payload);
@@ -308,18 +331,16 @@ const ticketsSlice = createSlice({
         }
       })
       .addCase(createTicket.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.error.message ?? 'Failed to create ticket';
       });
 
     // updateTicket
     builder
       .addCase(updateTicket.pending, (state) => {
-        state.isLoading = true;
         state.error = null;
       })
       .addCase(updateTicket.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.changes += 1;
         if (action.payload) {
           const t = action.payload;
           const idx = state.tickets.findIndex(x => x.id === t.id);
@@ -330,18 +351,16 @@ const ticketsSlice = createSlice({
         }
       })
       .addCase(updateTicket.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.error.message ?? 'Failed to update ticket';
       });
 
     // assignTicket
     builder
       .addCase(assignTicket.pending, (state) => {
-        state.isLoading = true;
         state.error = null;
       })
       .addCase(assignTicket.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.changes += 1;
         if (action.payload) {
           const t = action.payload;
           const idx = state.tickets.findIndex(x => x.id === t.id);
@@ -350,18 +369,16 @@ const ticketsSlice = createSlice({
         }
       })
       .addCase(assignTicket.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.error.message ?? 'Failed to assign ticket';
       });
 
     // updateTicketStatus
     builder
       .addCase(updateTicketStatus.pending, (state) => {
-        state.isLoading = true;
         state.error = null;
       })
       .addCase(updateTicketStatus.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.changes += 1;
         if (action.payload) {
           const t = action.payload;
           const idx = state.tickets.findIndex(x => x.id === t.id);
@@ -372,18 +389,16 @@ const ticketsSlice = createSlice({
         }
       })
       .addCase(updateTicketStatus.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.error.message ?? 'Failed to update ticket status';
       });
 
     // resolveTicket
     builder
       .addCase(resolveTicket.pending, (state) => {
-        state.isLoading = true;
         state.error = null;
       })
       .addCase(resolveTicket.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.changes += 1;
         if (action.payload) {
           const t = action.payload;
           const idx = state.tickets.findIndex(x => x.id === t.id);
@@ -394,18 +409,16 @@ const ticketsSlice = createSlice({
         }
       })
       .addCase(resolveTicket.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.error.message ?? 'Failed to resolve ticket';
       });
 
     // deleteTicket
     builder
       .addCase(deleteTicket.pending, (state) => {
-        state.isLoading = true;
         state.error = null;
       })
       .addCase(deleteTicket.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.changes += 1;
         state.tickets = state.tickets.filter(t => t.id !== action.payload);
         state.myTickets = state.myTickets.filter(t => t.id !== action.payload);
         state.totalCount = Math.max(0, state.totalCount - 1);
@@ -414,7 +427,6 @@ const ticketsSlice = createSlice({
         }
       })
       .addCase(deleteTicket.rejected, (state, action) => {
-        state.isLoading = false;
         state.error = action.error.message ?? 'Failed to delete ticket';
       });
   },

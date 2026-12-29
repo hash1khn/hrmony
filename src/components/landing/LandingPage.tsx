@@ -1,6 +1,6 @@
+import { SkipLink } from "../SkipLink";
 import { AuthRedirect } from "./AuthRedirect";
 import { MotionProvider } from "./MotionProvider";
-import { ScrollProgress } from "./ScrollProgress";
 import { LandingNav } from "./LandingNav";
 import { Hero } from "./Hero";
 import { Features } from "./Features";
@@ -16,13 +16,7 @@ export function LandingPage() {
   return (
     <MotionProvider>
     <div data-landing-page className="min-h-screen overflow-x-hidden bg-[#f5f6f2] text-[#0e1a20]">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#0e1a20] focus:px-5 focus:py-3 focus:font-bold focus:text-white focus:shadow-lg"
-      >
-        Skip to content
-      </a>
-      <ScrollProgress />
+      <SkipLink />
       <AuthRedirect />
       <LandingNav />
       <main id="main">

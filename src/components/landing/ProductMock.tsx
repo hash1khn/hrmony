@@ -1,7 +1,3 @@
-"use client";
-
-import { motion } from "framer-motion";
-
 const rows = [
   { name: "Ayesha Khan", dept: "Finance", shift: "09:00 - 17:00", in: "08:52", status: "On time", tone: "text-emerald-700", dot: "bg-emerald-600" },
   { name: "Bilal Ahmed", dept: "Engineering", shift: "10:00 - 18:00", in: "10:21", status: "Late", tone: "text-amber-700", dot: "bg-amber-500" },
@@ -36,13 +32,9 @@ export function ProductMock({ limit = rows.length, className = "" }: { limit?: n
         <span>Status</span>
       </div>
 
-      {rows.slice(0, limit).map((r, i) => (
-        <motion.div
+      {rows.slice(0, limit).map((r) => (
+        <div
           key={r.name}
-          initial={{ opacity: 0, x: -14 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.45, delay: 0.25 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
           className="grid grid-cols-[1.6fr_1fr_0.8fr_0.9fr] items-center gap-3 border-b border-[#eef0ea] px-5 py-3.5 text-sm max-sm:grid-cols-[1.6fr_0.9fr]"
         >
           <div className="min-w-0">
@@ -55,7 +47,7 @@ export function ProductMock({ limit = rows.length, className = "" }: { limit?: n
             <span className={`h-2 w-2 rounded-full ${r.dot}`} />
             {r.status}
           </span>
-        </motion.div>
+        </div>
       ))}
     </div>
   );

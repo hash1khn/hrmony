@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { User, LogOut, Settings, UserCircle } from "lucide-react";
+import { User, LogOut, UserCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,26 +12,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
-import { useTheme } from "@/hooks/useTheme";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 
 interface UserDropdownProps {
   className?: string;
-  style?: React.CSSProperties;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
-const UserDropdown: React.FC<UserDropdownProps> = ({ className, style, open, onOpenChange }) => {
+const UserDropdown: React.FC<UserDropdownProps> = ({ className, open, onOpenChange }) => {
   const { user, logout } = useAuth();
-  const { theme, cssVariables, role } = useTheme();
   const router = useRouter();
 
   const getProfileRoute = () => {
-    const r = user?.role ?? role;
+    const r = user?.role;
     if (r === 'admin') return '/admin/settings';
-    if (r === 'hr_manager') return '/hr-manager/settings';
+    if (r === 'hr_manager') return '/hr-manager/profile';
     return '/employee/profile';
   };
 
@@ -68,33 +64,31 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ className, style, open, onO
         <Button
           variant="ghost"
           size="icon"
-          className={className ?? "bg-white/60 backdrop-blur-md border border-white/30 hover:bg-white/80 text-gray-700 hover:text-gray-900 rounded-full w-10 h-10 lg:w-11 lg:h-11 transition-all duration-300 hover:scale-110"}
-          style={style}
+          className={className}
           aria-label="Account menu"
         >
-          <User className="h-5 w-5 font-bold stroke-[2.5]" aria-hidden="true" />
+          <User aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent 
-        className="w-64 bg-white/95 backdrop-blur-md border border-white/20 shadow-lg"
+        className="w-64"
         align="end"
         sideOffset={8}
-        style={cssVariables}
       >
         <DropdownMenuLabel className="flex items-center gap-3 p-3">
-          <div className={`flex items-center justify-center w-10 h-10 ${theme.primary}/10 rounded-full`}>
-            <span className={`text-sm font-semibold ${theme.primaryText}`}>
+          <div className="flex items-center justify-center w-10 h-10 bg-primary/10 rounded-full">
+            <span className="text-sm font-semibold text-primary">
               {getUserInitials()}
             </span>
           </div>
           <div className="flex flex-col">
-            <span className="text-sm font-semibold text-gray-900">
+            <span className="text-sm font-semibold text-foreground">
               {getUserDisplayName()}
             </span>
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-muted-foreground">
               {user?.email}
             </span>
-            <span className={`text-xs ${theme.primaryText} font-medium capitalize`}>
+            <span className="text-xs text-primary font-medium capitalize">
               {user?.role?.replace('_', ' ')}
             </span>
           </div>
@@ -103,21 +97,21 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ className, style, open, onO
         <DropdownMenuSeparator />
         
         <DropdownMenuItem
-          className="flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-50"
+          className="flex items-center gap-3 p-3 cursor-pointer"
           onClick={() => router.push(getProfileRoute())}
         >
-          <UserCircle className={`h-4 w-4 ${theme.primaryText}`} />
+          <UserCircle className="h-4 w-4" />
           <span className="text-sm">Profile</span>
         </DropdownMenuItem>
         
         <DropdownMenuSeparator />
         
         <DropdownMenuItem 
-          className={`flex items-center gap-3 p-3 cursor-pointer hover:bg-red-50 text-red-600 hover:text-red-700`}
+          className="flex items-center gap-3 p-3 cursor-pointer text-destructive"
           onClick={handleLogout}
         >
           <LogOut className="h-4 w-4" />
-          <span className="text-sm font-medium">Logout</span>
+          <span className="text-sm font-medium">Log out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

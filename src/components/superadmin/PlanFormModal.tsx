@@ -15,6 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FieldError, errorProps } from "@/components/ui/field-error";
+import { validatePlanForm, type PlanField, type PlanFormState as FormState } from "@/lib/plan-form";
 import type { CreatePlanDto, Plan } from "@/types/plan.types";
 
 interface PlanFormModalProps {
@@ -22,27 +24,6 @@ interface PlanFormModalProps {
   plan: Plan | null;
   onClose: () => void;
   onSubmit: (data: CreatePlanDto) => Promise<void>;
-}
-
-interface FormState {
-  name: string;
-  slug: string;
-  description: string;
-  currency: string;
-  price_monthly: string;
-  price_yearly: string;
-  is_custom_pricing: boolean;
-  trial_days: string;
-  cta_label: string;
-  max_users: string;
-  max_jobs: string;
-  max_resumes_per_month: string;
-  max_chatbot_messages_per_month: string;
-  highlights: string;
-  is_featured: boolean;
-  is_active: boolean;
-  is_public: boolean;
-  is_default: boolean;
 }
 
 const EMPTY: FormState = {
@@ -94,18 +75,26 @@ const fromPlan = (plan: Plan): FormState => ({
   is_default: plan.is_default,
 });
 
-/** Blank means unlimited (null); anything else must be a whole number >= 1. */
-const parseLimit = (value: string): number | null | "invalid" => {
-  const trimmed = value.trim();
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isInteger(n) && n >= 1 ? n : "invalid";
+const FIELD_ID: Record<PlanField, string> = {
+  name: "plan-name",
+  slug: "plan-slug",
+  price_monthly: "plan-monthly",
+  price_yearly: "plan-yearly",
+  max_users: "plan-max-users",
+  max_jobs: "plan-max-jobs",
+  max_resumes_per_month: "plan-max-resumes",
+  max_chatbot_messages_per_month: "plan-max-chatbot",
+  trial_days: "plan-trial",
+  is_default: "plan-is_default",
 };
+/** Top to bottom, as shown in the form. */
+const FIELD_ORDER = Object.keys(FIELD_ID) as PlanField[];
 
 export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanFormModalProps) {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [slugTouched, setSlugTouched] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<PlanField, string>>>({});
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -113,38 +102,27 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
     setForm(plan ? fromPlan(plan) : EMPTY);
     setSlugTouched(!!plan);
     setError("");
+    setErrors({});
   }, [isOpen, plan]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
+  /** Error wiring for one field: spread `props` on the control and render `message` under it. */
+  const fieldError = (field: PlanField) => {
+    const id = `${FIELD_ID[field]}-error`;
+    return { props: errorProps(id, errors[field]), message: <FieldError id={id} message={errors[field]} /> };
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    const maxUsers = parseLimit(form.max_users);
-    const maxJobs = parseLimit(form.max_jobs);
-    const maxResumes = parseLimit(form.max_resumes_per_month);
-    const maxChatbot = parseLimit(form.max_chatbot_messages_per_month);
-    if (maxUsers === "invalid" || maxJobs === "invalid" || maxResumes === "invalid" || maxChatbot === "invalid") {
-      setError("Limits must be whole numbers of 1 or more, or left blank for unlimited.");
-      return;
-    }
-
-    const monthly = form.price_monthly.trim() === "" ? undefined : Number(form.price_monthly);
-    const yearly = form.price_yearly.trim() === "" ? undefined : Number(form.price_yearly);
-    if (!form.is_custom_pricing) {
-      if (monthly === undefined || yearly === undefined || Number.isNaN(monthly) || Number.isNaN(yearly) || monthly < 0 || yearly < 0) {
-        setError("Enter monthly and yearly prices, or switch on custom pricing.");
-        return;
-      }
-    }
-    if (form.is_default && !form.is_active) {
-      setError("The default plan must be active.");
-      return;
-    }
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)) {
-      setError("Slug may only contain lowercase letters, numbers and hyphens.");
+    const { errors: found, limits, monthly, yearly } = validatePlanForm(form);
+    setErrors(found);
+    const firstInvalid = FIELD_ORDER.find((field) => found[field]);
+    if (firstInvalid) {
+      document.getElementById(FIELD_ID[firstInvalid])?.focus();
       return;
     }
 
@@ -157,10 +135,10 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
       ...(form.is_custom_pricing ? {} : { price_monthly: monthly, price_yearly: yearly }),
       trial_days: Number(form.trial_days) || 0,
       cta_label: form.cta_label.trim(),
-      max_users: maxUsers,
-      max_jobs: maxJobs,
-      max_resumes_per_month: maxResumes,
-      max_chatbot_messages_per_month: maxChatbot,
+      max_users: limits.max_users,
+      max_jobs: limits.max_jobs,
+      max_resumes_per_month: limits.max_resumes_per_month,
+      max_chatbot_messages_per_month: limits.max_chatbot_messages_per_month,
       highlights: form.highlights
         .split("\n")
         .map((l) => l.trim())
@@ -198,18 +176,13 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="plan-name">Name</Label>
               <Input
                 id="plan-name"
+                {...fieldError("name").props}
                 value={form.name}
                 maxLength={50}
                 required
@@ -218,11 +191,13 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
                   if (!slugTouched) set("slug", slugify(e.target.value));
                 }}
               />
+              {fieldError("name").message}
             </div>
             <div className="space-y-2">
               <Label htmlFor="plan-slug">Slug</Label>
               <Input
                 id="plan-slug"
+                {...fieldError("slug").props}
                 value={form.slug}
                 maxLength={60}
                 required
@@ -231,6 +206,7 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
                   set("slug", e.target.value);
                 }}
               />
+              {fieldError("slug").message}
             </div>
           </div>
 
@@ -260,11 +236,13 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="plan-monthly">Monthly price</Label>
-                  <Input id="plan-monthly" type="number" min={0} step="0.01" value={form.price_monthly} onChange={(e) => set("price_monthly", e.target.value)} />
+                  <Input id="plan-monthly" {...fieldError("price_monthly").props} type="number" min={0} step="0.01" value={form.price_monthly} onChange={(e) => set("price_monthly", e.target.value)} />
+                  {fieldError("price_monthly").message}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="plan-yearly">Yearly price</Label>
-                  <Input id="plan-yearly" type="number" min={0} step="0.01" value={form.price_yearly} onChange={(e) => set("price_yearly", e.target.value)} />
+                  <Input id="plan-yearly" {...fieldError("price_yearly").props} type="number" min={0} step="0.01" value={form.price_yearly} onChange={(e) => set("price_yearly", e.target.value)} />
+                  {fieldError("price_yearly").message}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="plan-currency">Currency</Label>
@@ -282,19 +260,23 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="plan-max-users">Max users</Label>
-                <Input id="plan-max-users" inputMode="numeric" placeholder="Unlimited" value={form.max_users} onChange={(e) => set("max_users", e.target.value)} />
+                <Input id="plan-max-users" {...fieldError("max_users").props} inputMode="numeric" placeholder="Unlimited" value={form.max_users} onChange={(e) => set("max_users", e.target.value)} />
+                {fieldError("max_users").message}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="plan-max-jobs">Max job postings</Label>
-                <Input id="plan-max-jobs" inputMode="numeric" placeholder="Unlimited" value={form.max_jobs} onChange={(e) => set("max_jobs", e.target.value)} />
+                <Input id="plan-max-jobs" {...fieldError("max_jobs").props} inputMode="numeric" placeholder="Unlimited" value={form.max_jobs} onChange={(e) => set("max_jobs", e.target.value)} />
+                {fieldError("max_jobs").message}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="plan-max-resumes">Resumes / month</Label>
-                <Input id="plan-max-resumes" inputMode="numeric" placeholder="Unlimited" value={form.max_resumes_per_month} onChange={(e) => set("max_resumes_per_month", e.target.value)} />
+                <Input id="plan-max-resumes" {...fieldError("max_resumes_per_month").props} inputMode="numeric" placeholder="Unlimited" value={form.max_resumes_per_month} onChange={(e) => set("max_resumes_per_month", e.target.value)} />
+                {fieldError("max_resumes_per_month").message}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="plan-max-chatbot">AI assistant messages / month</Label>
-                <Input id="plan-max-chatbot" inputMode="numeric" placeholder="Unlimited" value={form.max_chatbot_messages_per_month} onChange={(e) => set("max_chatbot_messages_per_month", e.target.value)} />
+                <Input id="plan-max-chatbot" {...fieldError("max_chatbot_messages_per_month").props} inputMode="numeric" placeholder="Unlimited" value={form.max_chatbot_messages_per_month} onChange={(e) => set("max_chatbot_messages_per_month", e.target.value)} />
+                {fieldError("max_chatbot_messages_per_month").message}
               </div>
             </div>
           </div>
@@ -316,7 +298,8 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
             </div>
             <div className="space-y-2">
               <Label htmlFor="plan-trial">Free trial days</Label>
-              <Input id="plan-trial" type="number" min={0} max={365} value={form.trial_days} onChange={(e) => set("trial_days", e.target.value)} />
+              <Input id="plan-trial" {...fieldError("trial_days").props} type="number" min={0} max={365} value={form.trial_days} onChange={(e) => set("trial_days", e.target.value)} />
+              {fieldError("trial_days").message}
             </div>
           </div>
 
@@ -326,11 +309,18 @@ export default function PlanFormModal({ isOpen, plan, onClose, onSubmit }: PlanF
                 <div>
                   <Label htmlFor={`plan-${t.key}`}>{t.label}</Label>
                   <p className="text-xs text-muted-foreground">{t.hint}</p>
+                  {t.key === "is_default" && fieldError("is_default").message}
                 </div>
-                <Switch id={`plan-${t.key}`} checked={form[t.key]} onCheckedChange={(v) => set(t.key, v)} />
+                <Switch id={`plan-${t.key}`} {...(t.key === "is_default" ? fieldError("is_default").props : {})} checked={form[t.key]} onCheckedChange={(v) => set(t.key, v)} />
               </div>
             ))}
           </div>
+
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>

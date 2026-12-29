@@ -106,7 +106,7 @@ export function HolidayFormDialog({ open, holiday, onOpenChange, scope = 'organi
               placeholder="e.g. Eid ul Fitr"
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="holiday-start-date">Start date <span className="text-red-500">*</span></Label>
               <Input

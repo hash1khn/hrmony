@@ -50,6 +50,7 @@ interface NotificationPreferencesCardProps {
 const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> = {
   tickets: "Ticket notifications",
   announcements: "Company announcements",
+  leaves: "Leave requests and decisions",
 };
 
 type Loaded = { enabled: PreferenceFlags; inherited: PreferenceFlags };
@@ -174,7 +175,7 @@ export function NotificationPreferencesCard({
   };
 
   return (
-    <Card className={cn("glass rounded-3xl p-8 border-0", className)}>
+    <Card className={cn("p-6", className)}>
       <h3 className="text-xl font-semibold mb-2">{title}</h3>
       <p className="text-sm text-muted-foreground mb-6">{description}</p>
 

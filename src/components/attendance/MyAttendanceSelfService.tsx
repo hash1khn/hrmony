@@ -1,21 +1,20 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { motion } from "framer-motion";
 import {
   Clock,
   CheckCircle,
-  XCircle,
-  Calendar,
+  
+  
   Download,
   LogIn,
   LogOut,
   MapPin,
   UserCheck,
-  CalendarDays,
+  
   Info,
 } from "lucide-react";
-import KPICard from "@/components/KPICard";
+import { StatTile } from "@/components/StatTile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,7 +35,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useTheme } from "@/hooks/useTheme";
 import { useShifts } from "@/hooks/useShifts";
 import { useFeature } from "@/lib/features";
 import { useToast } from "@/components/ui/use-toast";
@@ -46,14 +44,16 @@ import { fetchMyAttendance, markAttendance } from "@/store/slices/attendanceSlic
 import { fetchLeaveTypes, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
 import { mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
 import { localDateString } from "@/lib/dateUtils";
+import { parseLocation } from "@/lib/utils";
 import {
   AttendanceViewType,
-  AttendanceStatus,
+  
   AttendanceAction,
   type Attendance,
 } from "@/types/attendance.types";
 import { apiClient } from "@/lib/api";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { StatusBadge } from "@/components/StatusBadge";
 
 export type MyAttendanceSelfServiceProps = {
   /** When true, omit the top page title row (for HR embedded tab). */
@@ -69,7 +69,6 @@ export function MyAttendanceSelfService({
   embedded = false,
   markTabLeftSlot,
 }: MyAttendanceSelfServiceProps) {
-  const { themeClasses, cssVariables } = useTheme();
   const shiftsOn = useFeature("shifts");
   const leaveOn = useFeature("leave");
   const { shifts } = useShifts(undefined, shiftsOn);
@@ -88,7 +87,7 @@ export function MyAttendanceSelfService({
 
   const [viewType, setViewType] = useState<AttendanceViewType>(AttendanceViewType.MONTHLY);
   const [selectedDate, setSelectedDate] = useState<string>(localDateString);
-  const [location, setLocation] = useState<string>("Office");
+  const [chosenLocation, setChosenLocation] = useState<string | null>(null);
   const [shiftIdMark, setShiftIdMark] = useState<string>("");
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [todayRow, setTodayRow] = useState<Attendance | null>(null);
@@ -148,7 +147,7 @@ export function MyAttendanceSelfService({
       const match = orgToday
         ? (rows.find((a: Attendance) => dayKey(a.date) === orgToday) ?? null)
         : null;
-      setTodayRow(match);
+      setTodayRow(match ?? res?.data?.openOvernightAttendance ?? null);
     } catch {
       setTodayRow(null);
     }
@@ -159,6 +158,8 @@ export function MyAttendanceSelfService({
   }, [refreshTodayRow]);
 
   const slot = todayRow;
+  const recordedLocation = parseLocation(todayRow?.notes);
+  const location = chosenLocation ?? recordedLocation ?? "Office";
   const dayComplete =
     Boolean(slot?.check_in_time) && Boolean(slot?.check_out_time);
   const isCheckedIn =
@@ -178,15 +179,9 @@ export function MyAttendanceSelfService({
       })
     : null;
 
-  const presentDays = summary?.present || 0;
+  const presentDays = summary?.days_present ?? 0;
   const lateDays = summary?.late || 0;
-  const attendanceRate =
-    (summary?.total_days || 0) > 0
-      ? (
-          ((presentDays + (summary?.half_day || 0)) / (summary?.total_days || 1)) *
-          100
-        ).toFixed(1)
-      : "0";
+  const attendanceRate = summary?.attendance_rate ?? 0;
 
   const totalHoursWorked = Number(
     attendances
@@ -230,7 +225,8 @@ export function MyAttendanceSelfService({
       } = {
         action: AttendanceAction.CHECK_IN,
         attendanceDate: localDateString(),
-        notes: location !== "Office" ? `Location: ${location}` : undefined,
+        // Keep a note someone already left on today's record, unless a location was picked
+        notes: todayRow?.notes && !chosenLocation ? undefined : `Location: ${location}`,
       };
       const sid = shiftIdMark ? parseInt(shiftIdMark, 10) : NaN;
       if (shiftIdMark && !Number.isNaN(sid)) markPayload.shiftId = sid;
@@ -246,7 +242,7 @@ export function MyAttendanceSelfService({
       await refreshTodayRow();
       dispatch(fetchMyAttendance(attendanceQuery));
       toast({
-        title: "Checked In Successfully",
+        title: "Checked in",
         description: `You checked in at ${getCurrentTime()}`,
       });
     } catch (err) {
@@ -271,7 +267,8 @@ export function MyAttendanceSelfService({
       } = {
         action: AttendanceAction.CHECK_OUT,
         attendanceDate: localDateString(),
-        notes: location !== "Office" ? `Location: ${location}` : undefined,
+        // Only a changed location is sent, so checking out never overwrites what check-in recorded
+        notes: chosenLocation && chosenLocation !== recordedLocation ? `Location: ${chosenLocation}` : undefined,
       };
       const sidOut = shiftIdMark ? parseInt(shiftIdMark, 10) : NaN;
       if (shiftIdMark && !Number.isNaN(sidOut)) markPayload.shiftId = sidOut;
@@ -287,7 +284,7 @@ export function MyAttendanceSelfService({
       await refreshTodayRow();
       dispatch(fetchMyAttendance(attendanceQuery));
       toast({
-        title: "Checked Out Successfully",
+        title: "Checked out",
         description: `You checked out at ${getCurrentTime()}`,
       });
     } catch (err) {
@@ -332,62 +329,6 @@ export function MyAttendanceSelfService({
     URL.revokeObjectURL(url);
   };
 
-  const getStatusBadge = (status: AttendanceStatus) => {
-    switch (status) {
-      case AttendanceStatus.PRESENT:
-        return (
-          <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-            <CheckCircle className="w-3 h-3 mr-1" />
-            Present
-          </Badge>
-        );
-      case AttendanceStatus.LATE:
-        return (
-          <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">
-            <Clock className="w-3 h-3 mr-1" />
-            Late
-          </Badge>
-        );
-      case AttendanceStatus.ABSENT:
-        return (
-          <Badge className="bg-red-100 text-red-800 hover:bg-red-100">
-            <XCircle className="w-3 h-3 mr-1" />
-            Absent
-          </Badge>
-        );
-      case AttendanceStatus.HALF_DAY:
-        return (
-          <Badge className="bg-orange-100 text-orange-800 hover:bg-orange-100">
-            <Clock className="w-3 h-3 mr-1" />
-            Half Day
-          </Badge>
-        );
-      case AttendanceStatus.ON_LEAVE:
-        return (
-          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">
-            <Calendar className="w-3 h-3 mr-1" />
-            On Leave
-          </Badge>
-        );
-      case AttendanceStatus.HOLIDAY:
-        return (
-          <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100">
-            <Calendar className="w-3 h-3 mr-1" />
-            Holiday
-          </Badge>
-        );
-      case AttendanceStatus.WEEKEND:
-        return (
-          <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100">
-            <Calendar className="w-3 h-3 mr-1" />
-            Weekend
-          </Badge>
-        );
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
-
   const formatTime = (timeString: string | null) => {
     if (!timeString) return "-";
     return new Date(timeString).toLocaleTimeString("en-US", {
@@ -422,18 +363,18 @@ export function MyAttendanceSelfService({
   const actionBusy = isActionLoading || mutationLoading || historyBusy;
 
   return (
-    <div className="space-y-6 sm:space-y-8" style={cssVariables}>
+    <div className="space-y-6 sm:space-y-8">
       {!embedded && (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className={`text-2xl sm:text-3xl font-bold ${themeClasses.primaryText}`}>My Attendance</h1>
+            <h1 className="text-2xl font-semibold text-foreground">My Attendance</h1>
             <p className="text-foreground/70 mt-2">
               Mark your attendance and view your attendance history
             </p>
           </div>
           <Button
             variant="outline"
-            className={`w-full sm:w-auto ${themeClasses.secondaryButton}`}
+            className="w-full sm:w-auto"
             onClick={exportToCSV}
           >
             <Download className="w-4 h-4 mr-2" />
@@ -447,7 +388,7 @@ export function MyAttendanceSelfService({
           <Button
             variant="outline"
             size="sm"
-            className={`rounded-xl border-white/40 bg-white/50 shadow-sm backdrop-blur-sm ${themeClasses.secondaryButton}`}
+            className="rounded-xl bg-card shadow-sm"
             onClick={exportToCSV}
           >
             <Download className="w-4 h-4 mr-2" />
@@ -458,52 +399,40 @@ export function MyAttendanceSelfService({
 
       {!embedded && (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
-          <KPICard
-            title="Days Present"
+          <StatTile
+            label="Days Present"
             value={presentDays}
-            description="This period"
-            trend="Attendance"
-            interactiveImage="present"
-            animationDelay={0}
+            hint="This period"
           />
-          <KPICard
-            title="Late Arrivals"
+          <StatTile
+            label="Late Arrivals"
             value={lateDays}
-            description="This period"
-            trend="Punctuality"
-            interactiveImage="late"
-            animationDelay={200}
+            hint="This period"
           />
-          <KPICard
-            title="Total Hours"
+          <StatTile
+            label="Total Hours"
             value={totalHoursWorked}
-            description="Hours worked this period"
-            trend="Work hours"
-            interactiveImage="calendar"
-            animationDelay={400}
+            hint="Hours worked this period"
           />
-          <KPICard
-            title="Attendance Rate"
-            value={Number(attendanceRate)}
-            description="Presence percentage"
-            trend="Rate %"
-            interactiveImage="managers"
-            animationDelay={600}
+          <StatTile
+            label="Attendance Rate"
+            value={attendanceRate}
+            hint="Presence percentage"
           />
         </div>
       )}
 
       <Tabs defaultValue="mark" className="space-y-6">
-        <TabsList className="frosted-glass grid h-auto w-full grid-cols-2 gap-1 rounded-2xl border border-white/20 p-1.5 shadow-lg">
+        <TabsList className="bg-card border grid h-auto w-full grid-cols-2 gap-1 rounded-2xl p-1.5 shadow-sm">
           <TabsTrigger
             value="mark"
-            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
           >
             Mark Attendance
           </TabsTrigger>
           <TabsTrigger
             value="history"
-            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-white/90 data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
+            className="rounded-xl px-3 py-2.5 text-sm data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-md sm:px-4"
           >
             Attendance History
           </TabsTrigger>
@@ -513,10 +442,10 @@ export function MyAttendanceSelfService({
           <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
             <div className="min-w-0">
               {markTabLeftSlot ?? (
-            <Card className={`frosted-glass ${themeClasses.gradientCard} overflow-hidden rounded-2xl border border-white/20 shadow-xl`}>
+            <Card className="overflow-hidden rounded-2xl">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-2 text-xl">
-                  <div className="w-8 h-8 bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] rounded-lg flex items-center justify-center">
+                  <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                     <Clock className="w-4 h-4 text-white" />
                   </div>
                   Today&apos;s Attendance
@@ -532,8 +461,8 @@ export function MyAttendanceSelfService({
               </CardHeader>
               <CardContent className="space-y-6">
                 {dayComplete && (
-                  <Alert className="border-[hsl(var(--primary))]/20 bg-[hsl(var(--primary))]/5">
-                    <Info className={`h-4 w-4 ${themeClasses.primaryIcon}`} />
+                  <Alert className="border-primary/20 bg-primary/5">
+                    <Info className="h-4 w-4 text-primary" />
                     <AlertTitle>Day complete</AlertTitle>
                     <AlertDescription>
                       You have already checked in and out for today. Another check-in is not allowed for the same day.
@@ -541,23 +470,19 @@ export function MyAttendanceSelfService({
                     </AlertDescription>
                   </Alert>
                 )}
-                <div className="text-center p-6 bg-gradient-to-r from-[hsl(var(--primary))]/10 to-[hsl(var(--accent))]/10 rounded-xl border border-[hsl(var(--primary))]/20">
-                  <div className="text-4xl font-bold text-foreground mb-2">{getCurrentTime()}</div>
-                  <div className="text-sm text-foreground/60">Current Time</div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-200 dark:border-green-800">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="p-4 bg-green-50 rounded-xl border border-green-200">
                     <div className="flex items-center gap-2 mb-2">
-                      <LogIn className="w-4 h-4 text-green-600 dark:text-green-400" />
-                      <span className="text-sm font-medium text-green-600 dark:text-green-400">Check In</span>
+                      <LogIn className="w-4 h-4 text-green-600" />
+                      <span className="text-sm font-medium text-green-800">Check In</span>
                     </div>
                     <div className="text-xl font-bold text-foreground">{checkInTime || "-"}</div>
                   </div>
-                  <div className="p-4 bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-200 dark:border-red-800">
+                  <div className="p-4 bg-muted/40 rounded-xl border">
                     <div className="flex items-center gap-2 mb-2">
-                      <LogOut className="w-4 h-4 text-red-600 dark:text-red-400" />
-                      <span className="text-sm font-medium text-red-600 dark:text-red-400">Check Out</span>
+                      <LogOut className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm font-medium text-muted-foreground">Check Out</span>
                     </div>
                     <div className="text-xl font-bold text-foreground">{checkOutTime || "-"}</div>
                   </div>
@@ -569,7 +494,7 @@ export function MyAttendanceSelfService({
                     id="location-self"
                     className="w-full px-3 py-2 border border-input rounded-md bg-background"
                     value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    onChange={(e) => setChosenLocation(e.target.value)}
                   >
                     <option value="Office">Office</option>
                     <option value="Remote">Remote</option>
@@ -598,13 +523,13 @@ export function MyAttendanceSelfService({
 
                 <div className="space-y-3">
                   {dayComplete ? (
-                    <Button className={`w-full ${themeClasses.primaryButton}`} size="lg" disabled>
+                    <Button className="w-full" size="lg" disabled>
                       <LogIn className="w-5 h-5 mr-2" />
                       Check-in closed for today
                     </Button>
                   ) : !isCheckedIn ? (
                     <Button
-                      className={`w-full ${themeClasses.primaryButton}`}
+                      className="w-full"
                       onClick={handleCheckIn}
                       size="lg"
                       disabled={actionBusy}
@@ -614,13 +539,13 @@ export function MyAttendanceSelfService({
                     </Button>
                   ) : (
                     <Button
-                      className="w-full bg-red-600 hover:bg-red-700 text-white"
+                      className="w-full"
                       onClick={handleCheckOut}
                       size="lg"
                       disabled={actionBusy}
                     >
                       <LogOut className="w-5 h-5 mr-2" />
-                      {isActionLoading || mutationLoading ? "Checking Out..." : "Check Out"}
+                      {isActionLoading || mutationLoading ? "Checking out..." : "Check out"}
                     </Button>
                   )}
                 </div>
@@ -630,16 +555,16 @@ export function MyAttendanceSelfService({
             </div>
 
             <div className="min-w-0">
-            <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+            <Card className="overflow-hidden rounded-2xl">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <UserCheck className={`w-5 h-5 ${themeClasses.primaryIcon}`} />
+                  <UserCheck className="w-5 h-5 text-primary" />
                   Today&apos;s Summary
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
+                  <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-4">
                     <span className="text-sm font-medium text-foreground/80">Status</span>
                     {isCheckedIn ? (
                       <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
@@ -657,7 +582,7 @@ export function MyAttendanceSelfService({
                   </div>
 
                   {/* Role */}
-                  <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
+                  <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-4">
                     <span className="text-sm font-medium text-foreground/80">Role</span>
                     <span className="text-sm font-medium capitalize">
                       {user?.role?.replace('_', ' ') ?? '—'}
@@ -666,7 +591,7 @@ export function MyAttendanceSelfService({
 
                   {/* Leave balance summary */}
                   {leaveOn && (
-                  <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
+                  <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-4">
                     <span className="text-sm font-medium text-foreground/80">Leave Balance</span>
                     {mergedLeaveBalances.length === 0 ? (
                       <span className="text-sm text-muted-foreground">—</span>
@@ -691,21 +616,21 @@ export function MyAttendanceSelfService({
 
                   {checkInTime && (
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
+                      <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-4">
                         <span className="text-sm font-medium text-foreground/80">Check In Time</span>
                         <span className="font-mono text-sm font-bold">{checkInTime}</span>
                       </div>
                       {checkOutTime && (
-                        <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
+                        <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-4">
                           <span className="text-sm font-medium text-foreground/80">Check Out Time</span>
                           <span className="font-mono text-sm font-bold">{checkOutTime}</span>
                         </div>
                       )}
-                      <div className="flex items-center justify-between rounded-xl border border-white/20 bg-white/40 p-4 backdrop-blur-sm">
+                      <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-4">
                         <span className="text-sm font-medium text-foreground/80">Location</span>
                         <div className="flex items-center gap-1">
                           <MapPin className="w-3 h-3 text-foreground/50" />
-                          <span className="text-sm font-medium">{location}</span>
+                          <span className="text-sm font-medium">{todayRow ? recordedLocation ?? "—" : location}</span>
                         </div>
                       </div>
                     </div>
@@ -718,12 +643,12 @@ export function MyAttendanceSelfService({
         </TabsContent>
 
         <TabsContent value="history" className="space-y-6">
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-6">
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-3 sm:flex-row">
-                  <select
-                    className="w-full rounded-xl border border-white/30 bg-white/50 px-3 py-2 text-sm shadow-sm backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))]/25 sm:w-auto"
+                  <select aria-label="View"
+                    className="w-full rounded-xl border bg-card px-3 py-2 text-base md:text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/25 sm:w-auto"
                     value={viewType}
                     onChange={(e) => setViewType(e.target.value as AttendanceViewType)}
                   >
@@ -731,9 +656,9 @@ export function MyAttendanceSelfService({
                     <option value={AttendanceViewType.WEEKLY}>Weekly</option>
                     <option value={AttendanceViewType.MONTHLY}>Monthly</option>
                   </select>
-                  <Input
+                  <Input aria-label="Date"
                     type="date"
-                    className="w-full rounded-xl border border-white/30 bg-white/60 shadow-inner backdrop-blur-sm focus-visible:ring-[hsl(var(--primary))]/25 sm:w-auto"
+                    className="w-full rounded-xl border bg-card shadow-sm focus-visible:ring-primary/25 sm:w-auto"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
                   />
@@ -750,78 +675,79 @@ export function MyAttendanceSelfService({
             </CardContent>
           </Card>
 
-          <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+          <Card className="overflow-hidden rounded-2xl">
             <CardContent className="p-0">
-              <div className="w-full overflow-x-auto">
-                <Table className="min-w-[760px]">
-                  <TableHeader>
-                    <TableRow className="border-b border-border/60 bg-[hsl(var(--primary))]/5 hover:bg-muted/40">
-                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tl-lg`}>
-                        Date
-                      </TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check In</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Check Out</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Total Hours</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold`}>Status</TableHead>
-                      <TableHead className={`${themeClasses.primaryText} font-semibold rounded-tr-lg`}>
-                        Location
-                      </TableHead>
+              <Table containerLabel="My attendance records table" className="md:min-w-[760px]">
+                <TableHeader>
+                  <TableRow className="border-b border-border/60 bg-primary/5 hover:bg-muted/40">
+                    <TableHead className="text-primary font-semibold rounded-tl-lg">
+                      Date
+                    </TableHead>
+                    <TableHead className="text-primary font-semibold">Check In</TableHead>
+                    <TableHead className="text-primary font-semibold">Check Out</TableHead>
+                    <TableHead className="text-primary font-semibold">Total Hours</TableHead>
+                    <TableHead className="text-primary font-semibold">Status</TableHead>
+                    <TableHead className="hidden rounded-tr-lg font-semibold text-primary md:table-cell">
+                      Location
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {historyBusy ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8">
+                        Loading attendance records...
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {historyBusy ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8">
-                          Loading attendance records...
-                        </TableCell>
-                      </TableRow>
-                    ) : attendances.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                          No attendance records found
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      attendances.map((record) => {
-                        const hours = calculateHours(record.check_in_time, record.check_out_time);
-                        return (
-                          <TableRow
-                            key={record.id}
-                            className="border-b border-border/40 transition-colors hover:bg-white/40"
-                          >
-                            <TableCell>
-                              <div className="font-medium">{formatDate(record.date)}</div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
-                                {record.late_minutes > 0 && (
-                                  <Badge variant="destructive" className="text-xs">
-                                    +{record.late_minutes}m
-                                  </Badge>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
-                            </TableCell>
-                            <TableCell>
-                              <span className="font-mono text-sm">{hours}</span>
-                            </TableCell>
-                            <TableCell>{getStatusBadge(record.status)}</TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-foreground/50" />
-                                <span className="text-sm">{record.notes || "Office"}</span>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+                  ) : attendances.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        No attendance records found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    attendances.map((record) => {
+                      const hours = calculateHours(record.check_in_time, record.check_out_time);
+                      return (
+                        <TableRow
+                          key={record.id}
+                          className="border-b border-border/40 transition-colors hover:bg-muted"
+                        >
+                          <TableCell>
+                            <div className="font-medium">{formatDate(record.date)}</div>
+                            {parseLocation(record.notes) && (
+                              <p className="mt-1 text-sm text-muted-foreground md:hidden">{parseLocation(record.notes)}</p>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-sm">{formatTime(record.check_in_time)}</span>
+                              {record.late_minutes > 0 && (
+                                <Badge variant="destructive" className="text-xs">
+                                  +{record.late_minutes}m
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-mono text-sm">{formatTime(record.check_out_time)}</span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-mono text-sm">{hours}</span>
+                          </TableCell>
+                          <TableCell><StatusBadge status={record.status} /></TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            <div className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-foreground/50" />
+                              <span className="text-sm">{parseLocation(record.notes) ?? "—"}</span>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         </TabsContent>

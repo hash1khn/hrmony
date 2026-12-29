@@ -8,6 +8,7 @@ import {
   LeavePolicyWithType,
   CreateLeavePolicyDto,
   UpdateLeavePolicyDto,
+  LeaveReportQuery,
 } from '@/types/leave.types';
 import { normalizeLeaveBalancesFromApi } from '@/lib/leaveBalanceApi';
 import type { LeaveHalfDaySession } from '@/lib/leaveHalfDay';
@@ -23,6 +24,9 @@ export interface LeaveState {
   leaveBalancesLoading: boolean;
   leaveReport: any | null;
   leaveReportLoading: boolean;
+  leavePoliciesLoading: boolean;
+  leavePoliciesError: string | null;
+  /** Leave types list only. Saves report their own result to the caller. */
   isLoading: boolean;
   error: string | null;
   // Employee own leaves
@@ -46,6 +50,8 @@ const initialState: LeaveState = {
   leaveBalancesLoading: false,
   leaveReport: null,
   leaveReportLoading: false,
+  leavePoliciesLoading: false,
+  leavePoliciesError: null,
   isLoading: false,
   error: null,
   myLeaves: [],
@@ -232,17 +238,7 @@ export const updateLeaveBalance = createAsyncThunk(
 export const fetchLeaveReport = createAsyncThunk(
   'leave/fetchLeaveReport',
   async (
-    query:
-      | {
-          year?: number;
-          month?: number;
-          department_id?: number;
-          employee_id?: number;
-          leave_type_id?: number;
-          from?: string;
-          to?: string;
-        }
-      | undefined,
+    query: LeaveReportQuery | undefined,
     { rejectWithValue },
   ) => {
     try {
@@ -384,139 +380,67 @@ const leaveSlice = createSlice({
 
     // fetchLeaveTypeById
     builder
-      .addCase(fetchLeaveTypeById.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(fetchLeaveTypeById.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.selectedLeaveType = action.payload;
-      })
-      .addCase(fetchLeaveTypeById.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to fetch leave type';
       });
 
     // createLeaveType
     builder
-      .addCase(createLeaveType.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(createLeaveType.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.leaveTypes.unshift(action.payload);
-      })
-      .addCase(createLeaveType.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to create leave type';
       });
 
     // updateLeaveType
     builder
-      .addCase(updateLeaveType.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(updateLeaveType.fulfilled, (state, action) => {
-        state.isLoading = false;
         const index = state.leaveTypes.findIndex((lt) => lt.id === action.payload.id);
         if (index !== -1) state.leaveTypes[index] = action.payload;
-      })
-      .addCase(updateLeaveType.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to update leave type';
       });
 
     // deleteLeaveType
     builder
-      .addCase(deleteLeaveType.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(deleteLeaveType.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.leaveTypes = state.leaveTypes.filter((lt) => lt.id !== action.payload);
-      })
-      .addCase(deleteLeaveType.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to delete leave type';
       });
 
     // fetchLeavePolicies
     builder
       .addCase(fetchLeavePolicies.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
+        state.leavePoliciesLoading = true;
+        state.leavePoliciesError = null;
       })
       .addCase(fetchLeavePolicies.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.leavePoliciesLoading = false;
         state.leavePolicies = action.payload;
       })
       .addCase(fetchLeavePolicies.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to fetch leave policies';
+        state.leavePoliciesLoading = false;
+        state.leavePoliciesError = action.error.message ?? 'Failed to fetch leave policies';
       });
 
     // fetchLeavePolicyById
     builder
-      .addCase(fetchLeavePolicyById.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(fetchLeavePolicyById.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.selectedLeavePolicy = action.payload;
-      })
-      .addCase(fetchLeavePolicyById.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to fetch leave policy';
       });
 
     // createLeavePolicy
     builder
-      .addCase(createLeavePolicy.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(createLeavePolicy.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.leavePolicies.unshift(action.payload);
-      })
-      .addCase(createLeavePolicy.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to create leave policy';
       });
 
     // updateLeavePolicy
     builder
-      .addCase(updateLeavePolicy.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(updateLeavePolicy.fulfilled, (state, action) => {
-        state.isLoading = false;
         const index = state.leavePolicies.findIndex((lp) => lp.id === action.payload.id);
         if (index !== -1) state.leavePolicies[index] = action.payload;
-      })
-      .addCase(updateLeavePolicy.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to update leave policy';
       });
 
     // deleteLeavePolicy
     builder
-      .addCase(deleteLeavePolicy.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(deleteLeavePolicy.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.leavePolicies = state.leavePolicies.filter((lp) => lp.id !== action.payload);
-      })
-      .addCase(deleteLeavePolicy.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.error.message ?? 'Failed to delete leave policy';
       });
 
     // fetchLeaveBalances

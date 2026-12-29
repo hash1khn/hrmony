@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FieldError, errorProps } from "@/components/ui/field-error";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -76,6 +77,11 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
 
   const tooLarge = file !== null && file.size > MAX_BYTES;
   const wrongType = file !== null && !hasAllowedExtension(file.name);
+  const fileError = tooLarge
+    ? 'This file is larger than 5 MB.'
+    : wrongType
+      ? 'Use a PDF, DOCX, JPG or PNG file.'
+      : null;
   const canUpload = !uploading && docType !== '' && file !== null && !tooLarge && !wrongType;
   const typeOptions = hrView ? (Object.keys(TYPE_LABELS) as EmployeeDocumentType[]) : SELF_TYPES;
 
@@ -138,17 +144,17 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
       )}
 
       {loading ? (
-        <p className="text-sm text-gray-400">Loading documents...</p>
+        <p className="text-sm text-muted-foreground">Loading documents...</p>
       ) : loadError ? (
         <p className="text-sm text-red-500">Documents could not be loaded.</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-gray-400">No documents uploaded yet.</p>
+        <p className="text-sm text-muted-foreground">No documents uploaded yet.</p>
       ) : (
         <>
           <ul className="divide-y divide-gray-100">
             {items.map((doc) => (
               <li key={doc.id} className="flex items-center gap-3 py-2">
-                <FileText className="w-5 h-5 shrink-0 text-gray-400" />
+                <FileText className="w-5 h-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{doc.file_name}</p>
                   <p className="text-xs text-gray-500">
@@ -198,7 +204,7 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
                 id="document_type"
                 value={docType}
                 onChange={(e) => setDocType(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm"
               >
                 <option value="">Select a type</option>
                 {typeOptions.map((t) => (
@@ -212,14 +218,14 @@ export default function EmployeeDocuments({ employeeId, hrView }: { employeeId: 
               <Label htmlFor="document_file">File</Label>
               <input
                 id="document_file"
+                {...errorProps("document_file-error", fileError)}
                 type="file"
                 accept={ALLOWED_EXTENSIONS.join(',')}
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 className="block w-full text-sm"
               />
               <p className="text-xs text-gray-500">PDF, DOCX, JPG or PNG, up to 5 MB.</p>
-              {tooLarge && <p className="text-xs text-red-500">This file is larger than 5 MB.</p>}
-              {wrongType && <p className="text-xs text-red-500">Use a PDF, DOCX, JPG or PNG file.</p>}
+              <FieldError id="document_file-error" message={fileError} />
             </div>
           </div>
           <DialogFooter>

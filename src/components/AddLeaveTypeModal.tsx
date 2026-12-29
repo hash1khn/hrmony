@@ -5,15 +5,16 @@ import { Plus, AlertTriangle, Clock, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useAppDispatch } from '@/store/hooks';
 import { createLeaveType, fetchLeavePolicies, updateLeaveType } from '@/store/slices/leaveSlice';
 import { isWholeNumber } from '@/lib/utils';
 import { CreateLeaveTypeDto, LeaveType, UpdateLeaveTypeDto } from '@/types/leave.types';
+import { FieldError, errorProps } from "@/components/ui/field-error";
 
 interface AddLeaveTypeModalProps {
   isOpen: boolean;
@@ -32,7 +33,6 @@ export default function AddLeaveTypeModal({
 }: AddLeaveTypeModalProps) {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const isLoading = useAppSelector((state) => state.leave.isLoading);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -130,8 +130,8 @@ export default function AddLeaveTypeModal({
         }
         dispatch(fetchLeavePolicies());
         toast({
-          title: "Leave Type Updated Successfully",
-          description: `${formData.name.trim()} has been updated successfully.`,
+          title: "Leave type updated",
+          description: `${formData.name.trim()} has been updated.`,
         });
         handleClose();
         return;
@@ -143,8 +143,8 @@ export default function AddLeaveTypeModal({
       }
       
       toast({
-        title: "Leave Type Created Successfully",
-        description: `${formData.name.trim()} has been created successfully.`,
+        title: "Leave type created",
+        description: `${formData.name.trim()} has been created.`,
       });
 
       handleClose();
@@ -211,20 +211,20 @@ export default function AddLeaveTypeModal({
           <div className="space-y-2">
             <Label htmlFor="leave-type-name">Leave Type Name *</Label>
             <Input
-              id="leave-type-name"
+              id="leave-type-name" {...errorProps("leave-type-name-error", errors.name)}
               placeholder="e.g., Annual Leave, Sick Leave"
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               className={errors.name ? 'border-red-500' : ''}
             />
-            {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
+            <FieldError id="leave-type-name-error" message={errors.name} />
           </div>
 
           {/* Annual Allowance */}
           <div className="space-y-2">
             <Label htmlFor="annual-allowance">Annual Allowance (Days) - Optional</Label>
             <Input
-              id="annual-allowance"
+              id="annual-allowance" {...errorProps("annual-allowance-error", errors.annual_allowance)}
               type="number"
               min="0"
               placeholder="21"
@@ -232,7 +232,7 @@ export default function AddLeaveTypeModal({
               onChange={(e) => handleNumberChange('annual_allowance', e)}
               className={errors.annual_allowance ? 'border-red-500' : ''}
             />
-            {errors.annual_allowance && <p className="text-sm text-red-500">{errors.annual_allowance}</p>}
+            <FieldError id="annual-allowance-error" message={errors.annual_allowance} />
             <p className="text-xs text-muted-foreground">
               Number of days allocated per year for this leave type
             </p>
@@ -242,7 +242,7 @@ export default function AddLeaveTypeModal({
           <div className="space-y-2">
             <Label htmlFor="max-consecutive-days">Max Consecutive Days - Optional</Label>
             <Input
-              id="max-consecutive-days"
+              id="max-consecutive-days" {...errorProps("max-consecutive-days-error", errors.max_consecutive_days)}
               type="number"
               min="1"
               placeholder="10"
@@ -250,7 +250,7 @@ export default function AddLeaveTypeModal({
               onChange={(e) => handleNumberChange('max_consecutive_days', e)}
               className={errors.max_consecutive_days ? 'border-red-500' : ''}
             />
-            {errors.max_consecutive_days && <p className="text-sm text-red-500">{errors.max_consecutive_days}</p>}
+            <FieldError id="max-consecutive-days-error" message={errors.max_consecutive_days} />
             <p className="text-xs text-muted-foreground">
               Maximum number of consecutive days that can be taken for this leave type
             </p>
@@ -319,11 +319,11 @@ export default function AddLeaveTypeModal({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={handleClose} disabled={isSubmitting || isLoading}>
+          <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting || isLoading}>
-            {isSubmitting || isLoading ? (
+          <Button onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? (
               <>
                 <div className="w-4 h-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 {isEdit ? 'Saving...' : 'Creating...'}

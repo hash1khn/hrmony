@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle, Check, X, AlertCircle, MoreHorizontal, History } from 'lucide-react';
+import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,11 +13,14 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Textarea } from '@/components/ui/textarea';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/components/ui/use-toast';
-import KPICard from '@/components/KPICard';
+import { StatTile } from "@/components/StatTile";
 import { apiClient } from '@/lib/api';
 import { useFeature } from '@/lib/features';
+import { useAuth } from '@/contexts/AuthContext';
+import { SELF_RELEASE_NOTE, isOwnRun } from '@/lib/payroll-approval';
 import { formatMoney, periodLabel, personName, roleLabel, stageLabel } from '@/lib/approvals';
 import { formatDateOnly, toLocalDateKey } from '@/lib/dateUtils';
+import { REASON_HINT, REJECT_RUN_BLURB, isValidReason } from '@/lib/payroll-reason';
 import type { ApprovalHistoryEntry, ApprovalItem, ApprovalStage, ApprovalType, LeaveApprovalDetails, PayrollApprovalDetails } from '@/types/approval.types';
 import type { LeaveListPaginationMeta } from '@/types/leave.types';
 
@@ -32,7 +36,19 @@ const EVENT_LABELS: Record<ApprovalHistoryEntry['event'], string> = {
 
 type PayrollItem = ApprovalItem<PayrollApprovalDetails>;
 type LeaveItem = ApprovalItem<LeaveApprovalDetails>;
-type Decision = { kind: 'release'; item: PayrollItem } | { kind: 'approve' | 'reject'; item: LeaveItem };
+type Decision = { kind: 'release' | 'reject_run'; item: PayrollItem } | { kind: 'approve' | 'reject'; item: LeaveItem };
+
+const DECISION_TEXT: Record<Decision['kind'], { label: string; toast: string; title: string; blurb: string }> = {
+  release: { label: 'Release', toast: 'Payroll released', title: 'Approve and release payroll', blurb: 'Review the run before releasing it.' },
+  reject_run: {
+    label: 'Rejection',
+    toast: 'Payroll run rejected',
+    title: 'Reject payroll run',
+    blurb: REJECT_RUN_BLURB,
+  },
+  approve: { label: 'Approval', toast: 'Leave updated', title: 'Approve leave', blurb: 'Add an optional comment for the record.' },
+  reject: { label: 'Rejection', toast: 'Leave updated', title: 'Reject leave', blurb: 'Add an optional comment for the record.' },
+};
 
 function useApprovalList<D>(type: ApprovalType, enabled: boolean) {
   const [page, setPage] = useState(1);
@@ -83,9 +99,9 @@ function StageBadges({ stages }: { stages: ApprovalStage[] }) {
     <div className="flex flex-col gap-1">
       {stages.map((s) => (
         <div key={s.stage} className="flex flex-col">
-          <Badge variant="outline" className={`w-fit ${s.status === 'approved' ? 'text-chart-2' : 'text-chart-5'}`}>
-            {stageLabel(s.stage)}: {s.status}
-          </Badge>
+          <span className="flex items-center gap-2 text-sm">
+            {stageLabel(s.stage)} <StatusBadge status={s.status} />
+          </span>
           <span className="text-xs text-foreground/70">Approvers: {s.approver_roles.map(roleLabel).join(', ')}</span>
         </div>
       ))}
@@ -156,6 +172,7 @@ export default function OversightApprovals() {
   const { toast } = useToast();
   const payrollOn = useFeature('payroll');
   const leaveOn = useFeature('leave');
+  const { user } = useAuth();
   const [selectedTab, setSelectedTab] = useState('payroll');
   const payroll = useApprovalList<PayrollApprovalDetails>('payroll_run', payrollOn);
   const leave = useApprovalList<LeaveApprovalDetails>('leave', leaveOn);
@@ -181,25 +198,27 @@ export default function OversightApprovals() {
 
   const confirmDecision = async () => {
     if (!decision) return;
-    const label = decision.kind === 'release' ? 'Release' : decision.kind === 'approve' ? 'Approval' : 'Rejection';
+    const text = DECISION_TEXT[decision.kind];
     try {
       setSubmitting(true);
       const res =
         decision.kind === 'release'
-          ? await apiClient.releaseRun(decision.item.id)
+          ? await apiClient.releaseRun(decision.item.id, comment)
+          : decision.kind === 'reject_run'
+          ? await apiClient.rejectRun(decision.item.id, comment.trim())
           : await apiClient.approveLeave(decision.item.id, {
               status: decision.kind === 'approve' ? 'approved' : 'rejected',
               comments: comment.trim() || undefined,
             });
       toast({
-        title: decision.kind === 'release' ? 'Payroll released' : 'Leave updated',
+        title: text.toast,
         description: res.message || 'Done.',
       });
       setDecisionOpen(false);
     } catch (e) {
       toast({
         variant: 'destructive',
-        title: `${label} failed`,
+        title: `${text.label} failed`,
         description: e instanceof Error ? e.message : 'The action could not be completed.',
       });
     } finally {
@@ -208,32 +227,30 @@ export default function OversightApprovals() {
     await Promise.all([payroll.reload(), leave.reload()]);
   };
 
-  const payrollDetails = decision?.kind === 'release' ? decision.item.details : null;
-  const leaveDetails = decision && decision.kind !== 'release' ? decision.item.details : null;
+  const payrollDetails = decision?.kind === 'release' || decision?.kind === 'reject_run' ? decision.item.details : null;
+  const leaveDetails = decision?.kind === 'approve' || decision?.kind === 'reject' ? decision.item.details : null;
+  const isRejection = decision?.kind === 'reject' || decision?.kind === 'reject_run';
+  const reasonMissing = decision?.kind === 'reject_run' && !isValidReason(comment);
 
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Approvals</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Approvals</h1>
           <p className="text-foreground/70 mt-2">Pending approvals you can act on</p>
         </div>
       </div>
 
       <div className={`grid ${tabCount > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-3 sm:gap-6 items-start lg:items-stretch`}>
-        {payrollOn && <KPICard
-          title="Payroll awaiting release"
+        {payrollOn && <StatTile
+          label="Payroll awaiting release"
           value={payroll.pagination?.total ?? '-'}
-          description="Payroll runs in review"
-          interactiveImage="payroll"
-          animationDelay={0}
+          hint="Payroll runs in review"
         />}
-        {leaveOn && <KPICard
-          title="Leave awaiting you"
+        {leaveOn && <StatTile
+          label="Leave awaiting you"
           value={leave.pagination?.total ?? '-'}
-          description="Leave requests you can decide"
-          interactiveImage="escalations"
-          animationDelay={200}
+          hint="Leave requests you can decide"
         />}
       </div>
 
@@ -244,7 +261,7 @@ export default function OversightApprovals() {
         </TabsList>
 
         {payrollOn && <TabsContent value="payroll" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle>Payroll</CardTitle>
               <CardDescription>Payroll runs submitted for review and waiting for release</CardDescription>
@@ -264,10 +281,16 @@ export default function OversightApprovals() {
                           <History className="mr-2 h-4 w-4" />
                           View history
                         </DropdownMenuItem>
-                        {item.my_stages.length > 0 && (
+                        {(item.can_release ?? item.my_stages.length > 0) && (
                           <DropdownMenuItem onClick={() => openDecision({ kind: 'release', item })} className="text-chart-2">
                             <Check className="mr-2 h-4 w-4" />
                             Approve and release
+                          </DropdownMenuItem>
+                        )}
+                        {item.can_reject && item.my_stages.length > 0 && (
+                          <DropdownMenuItem onClick={() => openDecision({ kind: 'reject_run', item })} className="text-destructive">
+                            <X className="mr-2 h-4 w-4" />
+                            Reject
                           </DropdownMenuItem>
                         )}
                       </ActionsMenu>
@@ -280,7 +303,7 @@ export default function OversightApprovals() {
         </TabsContent>}
 
         {leaveOn && <TabsContent value="leaves" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle>Leave</CardTitle>
               <CardDescription>Leave requests waiting for your decision</CardDescription>
@@ -327,12 +350,10 @@ export default function OversightApprovals() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {decision?.kind === 'reject' ? <X className="w-5 h-5 text-destructive" /> : <CheckCircle className="w-5 h-5 text-chart-2" />}
-              {decision?.kind === 'release' ? 'Approve and release payroll' : decision?.kind === 'approve' ? 'Approve leave' : 'Reject leave'}
+              {isRejection ? <X className="w-5 h-5 text-destructive" /> : <CheckCircle className="w-5 h-5 text-chart-2" />}
+              {decision && DECISION_TEXT[decision.kind].title}
             </DialogTitle>
-            <DialogDescription>
-              {decision?.kind === 'release' ? 'Review the run before releasing it.' : 'Add an optional comment for the record.'}
-            </DialogDescription>
+            <DialogDescription>{decision && DECISION_TEXT[decision.kind].blurb}</DialogDescription>
           </DialogHeader>
           {payrollDetails && (
             <div className="space-y-4">
@@ -341,12 +362,15 @@ export default function OversightApprovals() {
                 <p><strong>Employees:</strong> {payrollDetails.employee_count}</p>
                 <p><strong>Total net:</strong> {formatMoney(payrollDetails.total_net)}</p>
               </div>
-              <Alert>
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  Release is final and cannot be undone.
-                </AlertDescription>
-              </Alert>
+              {decision?.kind === 'release' && (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    Release is final and cannot be undone.
+                    {isOwnRun({ submitted_by: decision.item.requested_by?.id ?? null }, user) && ` ${SELF_RELEASE_NOTE}`}
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           )}
           {leaveDetails && decision && (
@@ -356,25 +380,29 @@ export default function OversightApprovals() {
                 <p><strong>Leave type:</strong> {leaveDetails.leave_type ?? '-'}</p>
                 <p><strong>Dates:</strong> {formatDateOnly(leaveDetails.start_date)} - {formatDateOnly(leaveDetails.end_date)}</p>
               </div>
-              <div className="space-y-1">
-                <Textarea
-                  aria-label="Comment"
-                  placeholder="Comment (optional)"
-                  maxLength={COMMENT_MAX}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  disabled={submitting}
-                />
-                <p className="text-xs text-foreground/70 text-right">{comment.length}/{COMMENT_MAX}</p>
-              </div>
+            </div>
+          )}
+          {decision && (
+            <div className="space-y-1">
+              <Textarea
+                aria-label={decision.kind === 'reject_run' ? 'Reason' : 'Comment'}
+                placeholder={decision.kind === 'reject_run' ? 'Reason (required)' : 'Comment (optional)'}
+                aria-required={decision.kind === 'reject_run'}
+                maxLength={COMMENT_MAX}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                disabled={submitting}
+              />
+              <p className="text-xs text-foreground/70 text-right">{comment.length}/{COMMENT_MAX}</p>
+              {decision.kind === 'reject_run' && <p className="text-xs text-foreground/70">{REASON_HINT}</p>}
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDecisionOpen(false)} disabled={submitting}>
               Cancel
             </Button>
-            {decision?.kind === 'reject' ? (
-              <Button variant="destructive" onClick={confirmDecision} disabled={submitting}>
+            {isRejection ? (
+              <Button variant="destructive" onClick={confirmDecision} disabled={submitting || reasonMissing}>
                 <X className="w-4 h-4 mr-2" />
                 {submitting ? 'Rejecting...' : 'Confirm rejection'}
               </Button>
@@ -401,6 +429,7 @@ export default function OversightApprovals() {
                   <span className="font-medium">
                     {EVENT_LABELS[entry.event] ?? entry.event}
                     {entry.stage ? ` (${stageLabel(entry.stage)})` : ''}
+                    {entry.self_approved && <Badge variant="outline" className="ml-2">Self-approved</Badge>}
                   </span>
                   <span className="text-foreground/70">{entry.at ? new Date(entry.at).toLocaleString('en-US') : 'Not recorded'}</span>
                 </div>

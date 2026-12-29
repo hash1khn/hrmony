@@ -13,6 +13,7 @@ import { fetchAttendances } from "@/store/slices/attendanceSlice";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { AttendanceStatus, type Attendance } from "@/types/attendance.types";
 import { localDateString, localDateStringDaysAgo, toLocalDateKey } from "@/lib/dateUtils";
+import { plural } from "@/lib/utils";
 
 /** Normalize API / Prisma enum quirks (spacing, casing). */
 function normStatus(status: unknown): string {
@@ -113,7 +114,7 @@ const AttendanceOverview = ({ bottomLeftSlot }: { bottomLeftSlot?: React.ReactNo
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Department Attendance Chart */}
-        <Card className="frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl overflow-hidden">
+        <Card className="transition-all rounded-2xl overflow-hidden">
           <CardHeader className="px-6 pt-6 pb-2">
             <CardTitle className="flex items-center gap-2">
               <Users className="w-5 h-5" />
@@ -122,9 +123,9 @@ const AttendanceOverview = ({ bottomLeftSlot }: { bottomLeftSlot?: React.ReactNo
           </CardHeader>
           <CardContent className="px-2 pb-4">
             {isLoading ? (
-              <div className="flex items-center justify-center h-[300px] text-gray-400">Loading&hellip;</div>
+              <div className="flex items-center justify-center h-[300px] text-muted-foreground">Loading&hellip;</div>
             ) : departmentData.length === 0 ? (
-              <div className="flex items-center justify-center h-[300px] text-gray-400 text-sm">
+              <div className="flex items-center justify-center h-[300px] text-muted-foreground text-sm">
                 No attendance records for today
               </div>
             ) : (
@@ -135,7 +136,7 @@ const AttendanceOverview = ({ bottomLeftSlot }: { bottomLeftSlot?: React.ReactNo
                   <YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 12 }} width={40} />
                   <Tooltip
                     formatter={(value: number, _name: string, props: { payload?: { present?: number; total?: number } }) => [
-                      `${value}% (${props.payload?.present ?? 0}/${props.payload?.total ?? 0} employees)`,
+                      `${value}% (${props.payload?.present ?? 0}/${plural(props.payload?.total ?? 0, "employee")})`,
                       "Attendance",
                     ]}
                     labelFormatter={(label: string) => `Department: ${label}`}
@@ -148,7 +149,7 @@ const AttendanceOverview = ({ bottomLeftSlot }: { bottomLeftSlot?: React.ReactNo
         </Card>
 
         {/* 7-Day Trend Chart */}
-        <Card className="frosted-glass hover:shadow-xl transition-all duration-300 rounded-2xl overflow-hidden">
+        <Card className="transition-all rounded-2xl overflow-hidden">
           <CardHeader className="px-6 pt-6 pb-2">
             <CardTitle className="flex items-center gap-2">
               <Clock className="w-5 h-5" />
@@ -157,9 +158,9 @@ const AttendanceOverview = ({ bottomLeftSlot }: { bottomLeftSlot?: React.ReactNo
           </CardHeader>
           <CardContent className="px-2 pb-4">
             {isLoading ? (
-              <div className="flex items-center justify-center h-[300px] text-gray-400">Loading&hellip;</div>
+              <div className="flex items-center justify-center h-[300px] text-muted-foreground">Loading&hellip;</div>
             ) : !trendHasData ? (
-              <div className="flex items-center justify-center h-[300px] text-gray-400 text-sm">
+              <div className="flex items-center justify-center h-[300px] text-muted-foreground text-sm">
                 No attendance records in the last 7 days
               </div>
             ) : (

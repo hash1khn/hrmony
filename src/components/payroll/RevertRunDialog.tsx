@@ -18,15 +18,8 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchPayrollRuns, fetchPayrolls, revertRun } from '@/store/slices/payrollSlice';
 import { toErrorMessage } from '@/lib/utils';
 import { isRevertibleStatus, revertLabel } from '@/lib/payroll-mapper';
+import { isValidReason } from '@/lib/payroll-reason';
 import type { RevertibleRunStatus } from '@/types/payroll.types';
-
-const variationSelectors = new RegExp(`[${String.fromCharCode(0xfe0e, 0xfe0f)}]`, 'g');
-const reasonLength = (value: string) => [...value.trim().replace(variationSelectors, '')].length;
-
-const isValidReason = (value: string) => {
-  const length = reasonLength(value);
-  return length >= 3 && length <= 500 && (value.match(/[\p{L}\p{N}]/gu) ?? []).length >= 3;
-};
 
 interface RevertRunDialogProps {
   runId: number | null;
@@ -88,7 +81,7 @@ export default function RevertRunDialog({ runId, onClose }: RevertRunDialogProps
           <DialogDescription>
             {openedWith === 'in_review'
               ? 'The run goes back to draft so it can be edited and submitted again.'
-              : 'Employees will stop seeing these payslips until the run is released again. Loan deductions already applied stay applied and are not taken again.'}
+              : 'Employees will stop seeing these payslips until the run is released again. Loan deductions from this run are given back and taken again on release.'}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2 py-2">

@@ -1,6 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { mapToPayslipViewModel, payrollGross, payrollPeriod } from "./payroll-mapper";
-import type { PayrollWithDetails } from "@/types/payroll.types";
+import { failedEmployeeLabel, isRunIncomplete, mapToPayslipViewModel, payrollGross, payrollPeriod, runResultToast } from "./payroll-mapper";
+import type { PayrollRunResult, PayrollRunStatus, PayrollWithDetails } from "@/types/payroll.types";
+
+const result = (failedIds: number[]) =>
+  ({ run: { id: 1 }, processed: 20, failed: failedIds.map((employeeId) => ({ employeeId, reason: "No salary" })), warnings: [] }) as unknown as PayrollRunResult;
+
+describe("isRunIncomplete", () => {
+  it.each<[PayrollRunStatus, boolean | undefined, boolean]>([
+    ["draft", true, true],
+    ["in_review", true, true],
+    ["draft", false, false],
+    ["draft", undefined, false], // API that does not report completeness yet
+    ["cancelled", true, false],
+  ])("%s with incomplete=%s is %s", (status, incomplete, expected) => {
+    expect(isRunIncomplete({ status, incomplete })).toBe(expected);
+  });
+});
+
+describe("runResultToast", () => {
+  it("reports a complete run as a success", () => {
+    expect(runResultToast(result([]), "Run created.")).toEqual({ title: "Run created.", description: "20 employees calculated." });
+  });
+
+  it("does not report a run with missing employees as a success", () => {
+    expect(runResultToast(result([7, 8]), "Run created.")).toEqual({
+      title: "Payroll run is incomplete",
+      description: "20 employees calculated. 2 employees are missing from this run.",
+      variant: "destructive",
+    });
+    expect(runResultToast(result([7]), "Run created.").description).toContain("1 employee is missing");
+  });
+});
+
+it("falls back to the employee number when the name is unknown", () => {
+  expect(failedEmployeeLabel({ employeeId: 7, reason: "x", employeeName: "Sana Malik" })).toBe("Sana Malik");
+  expect(failedEmployeeLabel({ employeeId: 7, reason: "x", employeeName: null })).toBe("Employee #7");
+});
 
 // The payslip from issue #120.
 const payroll = {
@@ -62,6 +97,25 @@ describe("mapToPayslipViewModel", () => {
       leaveBalances: [{ leave_types: { name: "Annual" }, total_allocated: "14", carried_forward: 2, used: "3.5" }],
     });
     expect(vm.leaveBalances).toEqual([{ leaveType: "Annual", entitled: 16, used: 3.5, remaining: 12.5 }]);
+  });
+
+  it("shows the company the employee works for", () => {
+    const payslipInfo = {
+      companyName: "Acme Ltd", companyAddress: null, companyLogoUrl: null, cnic: "35202-1234567-1", joiningDate: "2025-01-15",
+      eobiNumber: null, socialSecurityNumber: null, bankName: "HBL", accountMasked: "****6702",
+    };
+    const vm = mapToPayslipViewModel({ ...payroll, payslipInfo }, employee);
+    expect(vm).toMatchObject({ companyName: "Acme Ltd", cnic: "35202-1234567-1", bankName: "HBL", accountMasked: "****6702" });
+    expect(vm.joiningDate).toContain("2025");
+    expect(vm.eobiNumber).toBeUndefined();
+  });
+
+  it("shows employer contributions apart from the deductions", () => {
+    const line = { id: 99, payroll_id: 1, type: "employer_contribution" as const, code: "EOBI_EMPLOYER", name: "EOBI (employer)", amount: 2000, sort_order: 99 };
+    const before = mapToPayslipViewModel(payroll, employee);
+    const after = mapToPayslipViewModel({ ...payroll, details: [...payroll.details, line] }, employee);
+    expect(after.employerContributions).toEqual([{ name: "EOBI (employer)", amount: 2000 }]);
+    expect({ ...after, employerContributions: [] }).toEqual(before);
   });
 
   it("has no attendance summary when none was loaded", () => {

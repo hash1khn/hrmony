@@ -9,6 +9,9 @@ import { useToast } from "@/components/ui/use-toast";
 import { apiClient } from "@/lib/api";
 import { formatDateOnly, toLocalDateKey } from "@/lib/dateUtils";
 import type { OrganizationDetails } from "@/types/organization.types";
+import { FieldError, errorProps } from "@/components/ui/field-error";
+
+const NAME_ERROR = "Name must be 2 to 255 characters";
 
 interface Props {
   organization: OrganizationDetails;
@@ -77,7 +80,7 @@ export function OrganizationProfileCard({ organization, onSaved }: Props) {
   };
 
   return (
-    <Card className="frosted-glass">
+    <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle>Profile</CardTitle>
         {!editing && (
@@ -91,8 +94,8 @@ export function OrganizationProfileCard({ organization, onSaved }: Props) {
           <div className="grid max-w-md gap-4">
             <div className="space-y-2">
               <Label htmlFor="profile-name">Name</Label>
-              <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} />
-              {nameError && <p className="text-sm text-destructive">Name must be 2 to 255 characters</p>}
+              <Input id="profile-name" {...errorProps("profile-name-error", nameError ? NAME_ERROR : null)} value={name} onChange={(e) => setName(e.target.value)} />
+              <FieldError id="profile-name-error" message={nameError ? NAME_ERROR : null} />
             </div>
             {FIELDS.map(({ key, label }) => (
               <div key={key} className="space-y-2">

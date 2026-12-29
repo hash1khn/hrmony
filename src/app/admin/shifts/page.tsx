@@ -40,7 +40,10 @@ import {
 import { fetchEmployees } from '@/store/slices/employeesSlice';
 import { fetchDepartments } from '@/store/slices/organizationSlice';
 import AddShiftModal from '@/components/AddShiftModal';
+import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
+import { plural } from '@/lib/utils';
+import { StatusBadge } from "@/components/StatusBadge";
 
 // Departments come from the organization, so a new org with no shifts can still create its first one (#70).
 // Departments referenced by loaded shifts are merged in, in case the org list is paged.
@@ -107,7 +110,6 @@ export default function ShiftManagement() {
 
   // ── Initial loads ──────────────────────────────────────────────────────────
   useEffect(() => {
-    dispatch(fetchShifts({ page: 1, limit: 100 }));
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
   }, [dispatch]);
@@ -122,13 +124,16 @@ export default function ShiftManagement() {
     }
   }, [activeTab, dispatch]);
 
-  // Debounced search re-fetch
+  // Loads shifts once on opening, then again only when a changed search settles
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   useEffect(() => {
-    const timer = setTimeout(() => {
-      dispatch(fetchShifts({ page: 1, limit: 100, search: searchTerm || undefined }));
-    }, 300);
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
     return () => clearTimeout(timer);
-  }, [searchTerm, dispatch]);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    dispatch(fetchShifts({ page: 1, limit: 100, search: debouncedSearch || undefined }));
+  }, [debouncedSearch, dispatch]);
 
   // ── Filtered shifts ────────────────────────────────────────────────────────
   const filteredShifts = useMemo(() => {
@@ -146,7 +151,6 @@ export default function ShiftManagement() {
   }) => {
     const department = departments.find((d) => d.name === shiftData.department);
     if (!department) {
-      toast({ title: 'Error', description: 'Department not found', variant: 'destructive' });
       throw new Error('Department not found');
     }
     const today = new Date().toISOString().split('T')[0];
@@ -163,10 +167,8 @@ export default function ShiftManagement() {
     };
     const result = await dispatch(createShift(dto));
     if (createShift.rejected.match(result)) {
-      toast({ title: 'Error', description: result.error.message ?? 'Failed to create shift', variant: 'destructive' });
-      throw new Error(result.error.message);
+      throw new Error(result.error.message ?? 'Failed to create shift');
     }
-    toast({ title: 'Shift Added', description: `${shiftData.shiftName} has been created successfully.` });
   };
 
   const handleEditShift = (shift: Shift) => {
@@ -180,11 +182,10 @@ export default function ShiftManagement() {
     breakMinutes?: number; graceTime?: number; effectiveFrom?: string; effectiveTo?: string;
   }) => {
     if (!editingShift) return;
-    const department = departments.find((d) => d.name === shiftData.department);
     const today = new Date().toISOString().split('T')[0];
     const dto: UpdateShiftDto = {
       name: shiftData.shiftName,
-      department_id: department?.id ?? null,
+      department_id: shiftDepartmentId(shiftData.department, departments),
       start_time: `${today}T${shiftData.startTime}:00Z`,
       end_time: `${today}T${shiftData.endTime}:00Z`,
       is_active: shiftData.isActive,
@@ -195,13 +196,11 @@ export default function ShiftManagement() {
     };
     const result = await dispatch(updateShift({ id: editingShift.id, data: dto }));
     if (updateShift.rejected.match(result)) {
-      toast({ title: 'Error', description: result.error.message ?? 'Failed to update shift', variant: 'destructive' });
       // AddShiftModal reports success and closes unless this rejects.
       throw new Error(result.error.message ?? 'Failed to update shift');
     }
     setShowEditShiftModal(false);
     setEditingShift(null);
-    toast({ title: 'Shift Updated', description: `${shiftData.shiftName} has been updated successfully.` });
   };
 
   const handleDeleteShift = async (shiftId: number) => {
@@ -211,7 +210,7 @@ export default function ShiftManagement() {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to delete shift', variant: 'destructive' });
       return;
     }
-    toast({ title: 'Shift Deleted', description: 'Shift has been removed successfully.' });
+    toast({ title: 'Shift Deleted', description: 'Shift has been removed.' });
   };
 
   // ── Assignment handlers ────────────────────────────────────────────────────
@@ -232,7 +231,7 @@ export default function ShiftManagement() {
     }
     setShowAssignModal(false);
     setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
-    toast({ title: 'Employee Assigned', description: 'Employee has been assigned to shift successfully.' });
+    toast({ title: 'Employee Assigned', description: 'Employee has been assigned to shift.' });
     dispatch(fetchShiftAssignments({ page: 1, limit: 100 }));
   };
 
@@ -270,7 +269,7 @@ export default function ShiftManagement() {
       return;
     }
 
-    toast({ title: 'Bulk assign successful', description: `${successCount} employees assigned successfully.` });
+    toast({ title: 'Shift assigned', description: `${plural(successCount, 'employee')} assigned.` });
   };
 
   const openEditAssignmentModal = (assignment: ShiftAssignment) => {
@@ -307,7 +306,7 @@ export default function ShiftManagement() {
     setShowEditAssignModal(false);
     setEditingAssignment(null);
     setAssignForm({ employee_id: '', shift_id: '', start_date: '', end_date: '' });
-    toast({ title: 'Assignment Updated', description: 'Employee assignment updated successfully.' });
+    toast({ title: 'Assignment Updated', description: 'Employee assignment updated.' });
   };
 
   const handleDeleteAssignment = async (assignmentId: number) => {
@@ -317,7 +316,7 @@ export default function ShiftManagement() {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to delete assignment', variant: 'destructive' });
       return;
     }
-    toast({ title: 'Assignment Deleted', description: 'Employee assignment removed successfully.' });
+    toast({ title: 'Assignment Deleted', description: 'Employee assignment removed.' });
   };
 
   // ── Schedule handlers ──────────────────────────────────────────────────────
@@ -337,7 +336,7 @@ export default function ShiftManagement() {
     }
     setShowScheduleModal(false);
     setScheduleForm({ employee_id: '', shift_id: '', date: '' });
-    toast({ title: 'Schedule Created', description: 'Shift schedule override has been created successfully.' });
+    toast({ title: 'Schedule Created', description: 'Shift schedule override has been created.' });
   };
 
   const handleUpdateSchedule = async () => {
@@ -353,7 +352,7 @@ export default function ShiftManagement() {
     setShowScheduleModal(false);
     setEditingSchedule(null);
     setScheduleForm({ employee_id: '', shift_id: '', date: '' });
-    toast({ title: 'Schedule Updated', description: 'Shift schedule has been updated successfully.' });
+    toast({ title: 'Schedule Updated', description: 'Shift schedule has been updated.' });
   };
 
   const handleDeleteSchedule = async (scheduleId: number) => {
@@ -363,7 +362,7 @@ export default function ShiftManagement() {
       toast({ title: 'Error', description: result.error.message ?? 'Failed to delete schedule', variant: 'destructive' });
       return;
     }
-    toast({ title: 'Schedule Deleted', description: 'Shift schedule has been removed successfully.' });
+    toast({ title: 'Schedule Deleted', description: 'Shift schedule has been removed.' });
   };
 
   // ── Helpers ────────────────────────────────────────────────────────────────
@@ -376,7 +375,7 @@ export default function ShiftManagement() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Shift Management</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Shift Management</h1>
           <p className="text-foreground/70 mt-2">Manage shifts, assignments, and schedule overrides</p>
         </div>
       </div>
@@ -402,7 +401,7 @@ export default function ShiftManagement() {
 
         {/* Shifts Tab */}
         <TabsContent value="shifts" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -414,7 +413,7 @@ export default function ShiftManagement() {
                 </div>
                 <div className="flex items-center gap-3">
                   <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-                    <SelectTrigger className="w-[180px]">
+                    <SelectTrigger aria-label="Filter by department" className="w-[180px]">
                       <SelectValue placeholder="Filter by department" />
                     </SelectTrigger>
                     <SelectContent>
@@ -435,7 +434,7 @@ export default function ShiftManagement() {
             <CardContent>
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
-                  <Input
+                  <Input aria-label="Search shifts"
                     placeholder="Search shifts..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -458,7 +457,7 @@ export default function ShiftManagement() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {shiftsLoading ? (
+                      {shiftsLoading && shifts.length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={8} className="text-center py-8">
                             <Loader2 className="w-4 h-4 animate-spin mx-auto" />
@@ -517,14 +516,12 @@ export default function ShiftManagement() {
                               )}
                             </TableCell>
                             <TableCell>
-                              <Badge variant={shift.is_active ? 'default' : 'secondary'}>
-                                {shift.is_active ? 'Active' : 'Inactive'}
-                              </Badge>
+                              <StatusBadge status={shift.is_active ? "active" : "inactive"} />
                             </TableCell>
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${shift.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -558,7 +555,7 @@ export default function ShiftManagement() {
 
         {/* Assignments Tab */}
         <TabsContent value="assignments" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -655,7 +652,7 @@ export default function ShiftManagement() {
                           <TableCell className="text-right">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                <Button aria-label="Assignment actions" variant="ghost" className="h-8 w-8 p-0">
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
@@ -688,7 +685,7 @@ export default function ShiftManagement() {
 
         {/* Schedules Tab */}
         <TabsContent value="schedules" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
@@ -760,7 +757,7 @@ export default function ShiftManagement() {
                           <TableCell className="text-right">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                <Button aria-label="Schedule actions" variant="ghost" className="h-8 w-8 p-0">
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
@@ -811,7 +808,7 @@ export default function ShiftManagement() {
         onAddShift={editingShift ? handleUpdateShift : handleAddShift}
         existingShifts={shifts.map((shift) => ({
           id: shift.id,
-          department: shift.departments?.name ?? 'Unknown',
+          department: shiftDepartmentName(shift, departments),
           shiftName: shift.name,
           startTime: shiftTimeInputValue(shift.start_time),
           endTime: shiftTimeInputValue(shift.end_time),
@@ -826,7 +823,7 @@ export default function ShiftManagement() {
         departments={departments}
         editingShift={editingShift ? {
           id: editingShift.id,
-          department: editingShift.departments?.name ?? 'Unknown',
+          department: shiftDepartmentName(editingShift, departments),
           shiftName: editingShift.name,
           startTime: shiftTimeInputValue(editingShift.start_time),
           endTime: shiftTimeInputValue(editingShift.end_time),
@@ -851,9 +848,9 @@ export default function ShiftManagement() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Employee *</Label>
+              <Label htmlFor="shifts-employee">Employee *</Label>
               <Select value={assignForm.employee_id} onValueChange={(value) => setAssignForm({ ...assignForm, employee_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+                <SelectTrigger id="shifts-employee"><SelectValue placeholder="Select employee" /></SelectTrigger>
                 <SelectContent>
                   {employeesLoading ? (
                     <SelectItem value="loading" disabled>Loading employees...</SelectItem>
@@ -870,9 +867,9 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Shift *</Label>
+              <Label htmlFor="shifts-shift">Shift *</Label>
               <Select value={assignForm.shift_id} onValueChange={(value) => setAssignForm({ ...assignForm, shift_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectTrigger id="shifts-shift"><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
@@ -883,12 +880,12 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Start Date *</Label>
-              <Input type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
+              <Label htmlFor="shifts-start-date">Start Date *</Label>
+              <Input id="shifts-start-date" type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>End Date (Optional)</Label>
-              <Input type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
+              <Label htmlFor="shifts-end-date-optional">End Date (Optional)</Label>
+              <Input id="shifts-end-date-optional" type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
@@ -909,8 +906,8 @@ export default function ShiftManagement() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Select Employees *</Label>
-              <div className="max-h-44 overflow-y-auto rounded-md border p-3 space-y-2">
+              <p id="bulk-assign-employees" className="text-sm font-medium">Employees *</p>
+              <div role="group" aria-labelledby="bulk-assign-employees" className="max-h-44 overflow-y-auto rounded-md border p-3 space-y-2">
                 {employeesLoading ? (
                   <p className="text-sm text-muted-foreground">Loading employees...</p>
                 ) : allEmployees.length === 0 ? (
@@ -936,9 +933,9 @@ export default function ShiftManagement() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Shift *</Label>
+              <Label htmlFor="shifts-shift-2">Shift *</Label>
               <Select value={bulkAssignForm.shift_id} onValueChange={(value) => setBulkAssignForm({ ...bulkAssignForm, shift_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectTrigger id="shifts-shift-2"><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
@@ -949,12 +946,12 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Start Date *</Label>
-              <Input type="date" value={bulkAssignForm.start_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, start_date: e.target.value })} />
+              <Label htmlFor="shifts-start-date-2">Start Date *</Label>
+              <Input id="shifts-start-date-2" type="date" value={bulkAssignForm.start_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, start_date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>End Date (Optional)</Label>
-              <Input type="date" value={bulkAssignForm.end_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, end_date: e.target.value })} />
+              <Label htmlFor="shifts-end-date-optional-2">End Date (Optional)</Label>
+              <Input id="shifts-end-date-optional-2" type="date" value={bulkAssignForm.end_date} onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, end_date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
@@ -975,16 +972,16 @@ export default function ShiftManagement() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Employee</Label>
-              <Input
+              <Label htmlFor="shifts-employee-2">Employee</Label>
+              <Input id="shifts-employee-2"
                 value={allEmployees.find((e) => e.id.toString() === assignForm.employee_id)?.name ?? `Employee #${assignForm.employee_id}`}
                 disabled
               />
             </div>
             <div className="space-y-2">
-              <Label>Shift *</Label>
+              <Label htmlFor="shifts-shift-3">Shift *</Label>
               <Select value={assignForm.shift_id} onValueChange={(value) => setAssignForm({ ...assignForm, shift_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectTrigger id="shifts-shift-3"><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
@@ -995,12 +992,12 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Start Date *</Label>
-              <Input type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
+              <Label htmlFor="shifts-start-date-3">Start Date *</Label>
+              <Input id="shifts-start-date-3" type="date" value={assignForm.start_date} onChange={(e) => setAssignForm({ ...assignForm, start_date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>End Date (Optional)</Label>
-              <Input type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
+              <Label htmlFor="shifts-end-date-optional-3">End Date (Optional)</Label>
+              <Input id="shifts-end-date-optional-3" type="date" value={assignForm.end_date} onChange={(e) => setAssignForm({ ...assignForm, end_date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
@@ -1026,9 +1023,9 @@ export default function ShiftManagement() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Employee *</Label>
+              <Label htmlFor="shifts-employee-3">Employee *</Label>
               <Select value={scheduleForm.employee_id} onValueChange={(value) => setScheduleForm({ ...scheduleForm, employee_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
+                <SelectTrigger id="shifts-employee-3"><SelectValue placeholder="Select employee" /></SelectTrigger>
                 <SelectContent>
                   {employeesLoading ? (
                     <SelectItem value="loading" disabled>Loading employees...</SelectItem>
@@ -1045,9 +1042,9 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Shift *</Label>
+              <Label htmlFor="shifts-shift-4">Shift *</Label>
               <Select value={scheduleForm.shift_id} onValueChange={(value) => setScheduleForm({ ...scheduleForm, shift_id: value })}>
-                <SelectTrigger><SelectValue placeholder="Select shift" /></SelectTrigger>
+                <SelectTrigger id="shifts-shift-4"><SelectValue placeholder="Select shift" /></SelectTrigger>
                 <SelectContent>
                   {shifts.map((shift) => (
                     <SelectItem key={shift.id} value={shift.id.toString()}>
@@ -1058,8 +1055,8 @@ export default function ShiftManagement() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Date *</Label>
-              <Input type="date" value={scheduleForm.date} onChange={(e) => setScheduleForm({ ...scheduleForm, date: e.target.value })} />
+              <Label htmlFor="shifts-date">Date *</Label>
+              <Input id="shifts-date" type="date" value={scheduleForm.date} onChange={(e) => setScheduleForm({ ...scheduleForm, date: e.target.value })} />
             </div>
           </div>
           <DialogFooter>

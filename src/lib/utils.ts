@@ -16,6 +16,15 @@ export const toErrorMessage = (err: unknown, fallback: string) =>
 
 export const isWholeNumber = (value: string) => /^\d+$/.test(value);
 
+export const plural = (n: number, singular: string, pluralForm = `${singular}s`) =>
+  `${n} ${n === 1 ? singular : pluralForm}`;
+
+/** The work location stored in an attendance note ("Location: Remote"), or null when none was recorded. */
+export const parseLocation = (notes?: string | null) => /^Location: (.+)/.exec(notes ?? "")?.[1] ?? null;
+
+/** An attendance note as shown in a Location column: the location by itself, or the note as written. */
+export const locationNote = (notes?: string | null) => notes?.replace(/^Location: /, "").trim() || null;
+
 export const formatDateTime = (value: string) =>
   new Date(value).toLocaleString(undefined, {
     year: "numeric",

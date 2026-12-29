@@ -53,8 +53,18 @@ export interface TaxSlab {
   max_income?: number | null;
   tax_rate: number;
   fixed_amount?: number;
+  /** First day of the first month this slab's table applies to. */
+  effective_from?: string;
   created_at?: string;
   organization_id?: number;
+}
+
+/** A published tax table that can be added in one step. */
+export interface TaxSlabTemplate {
+  key: string;
+  name: string;
+  source: string;
+  effective_from: string;
 }
 
 export interface CreateTaxSlabDto {
@@ -62,6 +72,7 @@ export interface CreateTaxSlabDto {
   max_income?: number;
   tax_rate: number;
   fixed_amount?: number;
+  effective_from?: string;
 }
 
 export interface UpdateTaxSlabDto {
@@ -87,6 +98,10 @@ export interface OrganizationState {
   calendarFeedLoading: boolean;
   orgEvents: OrgCalendarEvent[];
   orgEventsLoading: boolean;
+  orgEventsError: string | null;
+  penaltiesLoading: boolean;
+  penaltiesError: string | null;
+  /** Departments list only. Every other list has its own pair; failed saves are reported by the caller. */
   isLoading: boolean;
   error: string | null;
 }
@@ -105,6 +120,9 @@ const initialState: OrganizationState = {
   calendarFeedLoading: false,
   orgEvents: [],
   orgEventsLoading: false,
+  orgEventsError: null,
+  penaltiesLoading: false,
+  penaltiesError: null,
   isLoading: false,
   error: null,
 };
@@ -509,9 +527,6 @@ const organizationSlice = createSlice({
       .addCase(createDepartment.fulfilled, (state, action) => {
         if (action.payload) state.departments.unshift(action.payload);
       })
-      .addCase(createDepartment.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to create department';
-      })
 
       .addCase(updateDepartment.fulfilled, (state, action) => {
         if (action.payload) {
@@ -519,36 +534,27 @@ const organizationSlice = createSlice({
           if (idx !== -1) state.departments[idx] = action.payload;
         }
       })
-      .addCase(updateDepartment.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to update department';
-      })
 
       .addCase(deleteDepartment.fulfilled, (state, action) => {
         state.departments = state.departments.filter((d) => d.id !== action.payload);
       })
-      .addCase(deleteDepartment.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to delete department';
-      })
 
     // ── Penalties ─────────────────────────────────────────────────────────
       .addCase(fetchPenalties.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
+        state.penaltiesLoading = true;
+        state.penaltiesError = null;
       })
       .addCase(fetchPenalties.fulfilled, (state, action) => {
-        state.isLoading = false;
+        state.penaltiesLoading = false;
         state.penalties = action.payload;
       })
       .addCase(fetchPenalties.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = (action.payload as string) ?? 'Failed to fetch penalties';
+        state.penaltiesLoading = false;
+        state.penaltiesError = (action.payload as string) ?? 'Failed to fetch penalties';
       })
 
       .addCase(createPenalty.fulfilled, (state, action) => {
         if (action.payload) state.penalties.unshift(action.payload);
-      })
-      .addCase(createPenalty.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to create penalty';
       })
 
       .addCase(updatePenalty.fulfilled, (state, action) => {
@@ -557,36 +563,18 @@ const organizationSlice = createSlice({
           if (idx !== -1) state.penalties[idx] = action.payload;
         }
       })
-      .addCase(updatePenalty.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to update penalty';
-      })
 
       .addCase(deletePenalty.fulfilled, (state, action) => {
         state.penalties = state.penalties.filter((p) => p.id !== action.payload);
       })
-      .addCase(deletePenalty.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to delete penalty';
-      })
 
     // ── Tax Slabs ─────────────────────────────────────────────────────────
-      .addCase(fetchTaxSlabs.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
       .addCase(fetchTaxSlabs.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.taxSlabs = action.payload;
-      })
-      .addCase(fetchTaxSlabs.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = (action.payload as string) ?? 'Failed to fetch tax slabs';
       })
 
       .addCase(createTaxSlab.fulfilled, (state, action) => {
         if (action.payload) state.taxSlabs.unshift(action.payload);
-      })
-      .addCase(createTaxSlab.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to create tax slab';
       })
 
       .addCase(updateTaxSlab.fulfilled, (state, action) => {
@@ -595,15 +583,9 @@ const organizationSlice = createSlice({
           if (idx !== -1) state.taxSlabs[idx] = action.payload;
         }
       })
-      .addCase(updateTaxSlab.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to update tax slab';
-      })
 
       .addCase(deleteTaxSlab.fulfilled, (state, action) => {
         state.taxSlabs = state.taxSlabs.filter((s) => s.id !== action.payload);
-      })
-      .addCase(deleteTaxSlab.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to delete tax slab';
       })
 
     // ── Holidays ──────────────────────────────────────────────────────────────────
@@ -627,9 +609,6 @@ const organizationSlice = createSlice({
       .addCase(createHoliday.fulfilled, (state, action) => {
         if (action.payload) state.holidays.unshift(action.payload);
       })
-      .addCase(createHoliday.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to create holiday';
-      })
 
       .addCase(updateHoliday.fulfilled, (state, action) => {
         if (action.payload) {
@@ -637,15 +616,9 @@ const organizationSlice = createSlice({
           if (idx !== -1) state.holidays[idx] = action.payload;
         }
       })
-      .addCase(updateHoliday.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to update holiday';
-      })
 
       .addCase(deleteHoliday.fulfilled, (state, action) => {
         state.holidays = state.holidays.filter((h) => h.id !== action.payload);
-      })
-      .addCase(deleteHoliday.rejected, (state, action) => {
-        state.error = (action.payload as string) ?? 'Failed to delete holiday';
       })
 
       .addCase(excludeGlobalHoliday.fulfilled, (state, action) => {
@@ -670,12 +643,18 @@ const organizationSlice = createSlice({
       })
 
       // Org Events
-      .addCase(fetchOrgEvents.pending, (state) => { state.orgEventsLoading = true; })
+      .addCase(fetchOrgEvents.pending, (state) => {
+        state.orgEventsLoading = true;
+        state.orgEventsError = null;
+      })
       .addCase(fetchOrgEvents.fulfilled, (state, action) => {
         state.orgEventsLoading = false;
         state.orgEvents = action.payload;
       })
-      .addCase(fetchOrgEvents.rejected, (state) => { state.orgEventsLoading = false; })
+      .addCase(fetchOrgEvents.rejected, (state, action) => {
+        state.orgEventsLoading = false;
+        state.orgEventsError = (action.payload as string) ?? 'Failed to fetch events';
+      })
 
       .addCase(createOrgEvent.fulfilled, (state, action) => {
         if (action.payload) state.orgEvents.push(action.payload);

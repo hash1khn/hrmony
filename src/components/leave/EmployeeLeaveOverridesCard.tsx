@@ -160,7 +160,7 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
   };
 
   return (
-    <Card className="frosted-glass overflow-hidden rounded-2xl border border-white/20 shadow-xl">
+    <Card className="overflow-hidden rounded-2xl">
       <CardHeader>
         <CardTitle>Entitlement overrides</CardTitle>
         <CardDescription>
@@ -173,87 +173,85 @@ export function EmployeeLeaveOverridesCard({ employeeId, leaveTypes, onChanged }
             Select an employee above to manage overrides.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
+          <Table containerLabel="Employee leave overrides table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Leave type</TableHead>
+                <TableHead>Org default</TableHead>
+                <TableHead>Entitlement</TableHead>
+                <TableHead>Eligible</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
                 <TableRow>
-                  <TableHead>Leave type</TableHead>
-                  <TableHead>Org default</TableHead>
-                  <TableHead>Entitlement</TableHead>
-                  <TableHead>Eligible</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableCell colSpan={5} className="py-8 text-center">
+                    <div className="flex items-center justify-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Loading overrides...
+                    </div>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-8 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Loading overrides...
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : loadError ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                      Could not load overrides. Reload the page to try again.
-                    </TableCell>
-                  </TableRow>
-                ) : leaveTypes.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                      No leave types configured for this organization.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  leaveTypes.map((lt) => {
-                    const override = overrideFor(lt.id);
-                    const isEligible = isEligibleOverride(override);
-                    return (
-                      <TableRow key={lt.id}>
-                        <TableCell>{lt.name}</TableCell>
-                        <TableCell>{orgDefault(lt)}</TableCell>
-                        <TableCell>
-                          {override && override.annual_allowance != null
-                            ? override.annual_allowance
-                            : "Org default"}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={isEligible ? "secondary" : "outline"}>
-                            {isEligible ? "Eligible" : "Not eligible"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-2">
+              ) : loadError ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                    Could not load overrides. Reload the page to try again.
+                  </TableCell>
+                </TableRow>
+              ) : leaveTypes.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                    No leave types configured for this organization.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                leaveTypes.map((lt) => {
+                  const override = overrideFor(lt.id);
+                  const isEligible = isEligibleOverride(override);
+                  return (
+                    <TableRow key={lt.id}>
+                      <TableCell>{lt.name}</TableCell>
+                      <TableCell>{orgDefault(lt)}</TableCell>
+                      <TableCell>
+                        {override && override.annual_allowance != null
+                          ? override.annual_allowance
+                          : "Org default"}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={isEligible ? "secondary" : "outline"}>
+                          {isEligible ? "Eligible" : "Not eligible"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Edit override for ${lt.name}`}
+                            onClick={() => openEdit(lt)}
+                          >
+                            Edit
+                          </Button>
+                          {override ? (
                             <Button
                               variant="outline"
                               size="sm"
-                              aria-label={`Edit override for ${lt.name}`}
-                              onClick={() => openEdit(lt)}
+                              aria-label={`Remove override for ${lt.name}`}
+                              disabled={removingId !== null}
+                              onClick={() => void handleRemove(lt, override)}
                             >
-                              Edit
+                              Remove
                             </Button>
-                            {override ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                aria-label={`Remove override for ${lt.name}`}
-                                disabled={removingId !== null}
-                                onClick={() => void handleRemove(lt, override)}
-                              >
-                                Remove
-                              </Button>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
         )}
       </CardContent>
 

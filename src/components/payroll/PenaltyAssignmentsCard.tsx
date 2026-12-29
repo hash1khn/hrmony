@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/components/ui/use-toast";
 import { useConfirm } from "@/components/ui/confirm-provider";
 import { apiClient } from "@/lib/api";
-import { fmtPKR } from "@/lib/format-pkr";
+import { formatPKR } from "@/lib/format-pkr";
 import type { PenaltyAssignment } from "@/types/payroll.types";
 
 interface CatalogPenalty {
@@ -193,7 +193,7 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
                 {rows.map((row) => (
                   <TableRow key={row.id} data-testid="penalty-row">
                     <TableCell className="font-medium">{row.penalties.name}</TableCell>
-                    <TableCell className="text-right">{fmtPKR(Number(row.penalties.amount))}</TableCell>
+                    <TableCell className="text-right">{formatPKR(Number(row.penalties.amount))}</TableCell>
                     <TableCell>{dateOf(row)}</TableCell>
                     <TableCell>{row.remarks ?? ""}</TableCell>
                     <TableCell className="text-right">
@@ -240,7 +240,7 @@ export function PenaltyAssignmentsCard({ employees }: Props) {
                 <Select value={penaltyId} onValueChange={setPenaltyId}>
                   <SelectTrigger id="penalty-choice"><SelectValue placeholder="Select penalty" /></SelectTrigger>
                   <SelectContent>
-                    {catalog.map((p) => <SelectItem key={p.id} value={String(p.id)}>{`${p.name} (PKR ${fmtPKR(Number(p.amount))})`}</SelectItem>)}
+                    {catalog.map((p) => <SelectItem key={p.id} value={String(p.id)}>{`${p.name} (${formatPKR(Number(p.amount))})`}</SelectItem>)}
                   </SelectContent>
                 </Select>
               )}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { apiClient } from "@/lib/api";
 
 export interface Shift {
@@ -77,10 +77,6 @@ export function useShifts(query: ShiftQueryDto | undefined, enabled: boolean) {
       const response = await apiClient.getShifts(query);
 
       // Debug log to understand response structure
-      console.log("Shifts API Response:", response);
-      console.log("Response type:", typeof response);
-      console.log("Response.data:", response?.data);
-      console.log("Is response.data an array?", Array.isArray(response?.data));
 
       // Based on backend SerializePaginatedResponse structure
       let shiftsData: Shift[] = [];
@@ -115,8 +111,6 @@ export function useShifts(query: ShiftQueryDto | undefined, enabled: boolean) {
       // Ensure shiftsData is always an array
       const safeShiftsData = Array.isArray(shiftsData) ? shiftsData : [];
 
-      console.log("Safe shifts data:", safeShiftsData);
-      console.log("Shifts count:", safeShiftsData.length);
       setShifts(safeShiftsData);
       setPagination({
         ...paginationData,

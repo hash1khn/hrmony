@@ -1,12 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { motion } from "framer-motion";
 import { 
   DollarSign,
-  TrendingUp,
-  TrendingDown,
+  
   Clock,
   CheckCircle2,
   XCircle,
@@ -16,25 +14,25 @@ import {
   Search,
   Filter,
   Eye,
-  Edit,
+  
   MoreHorizontal,
-  User,
+  
   Building2,
   CreditCard,
   FileText,
-  ArrowRight,
-  Sparkles,
+  
+  
   Plus,
   RefreshCw,
   Printer,
-  Users,
   Loader2,
   Undo2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { StatTile } from '@/components/StatTile';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Table,
@@ -73,26 +71,33 @@ import { useConfirm } from "@/components/ui/confirm-provider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/auth.types';
-import { useTheme } from '@/hooks/useTheme';
+import { escapeHtml } from '@/lib/escape-html';
 import { format } from 'date-fns';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { useSubmitLock } from '@/hooks/useSubmitLock';
 import {
   fetchPayrolls,
+  setRecordsPeriod,
   createPayroll as createPayrollThunk,
   updatePayroll as updatePayrollThunk,
   deletePayroll as deletePayrollThunk,
   fetchPayrollRuns,
   createPayrollRun as createPayrollRunThunk,
   calculatePayroll as calculatePayrollThunk,
+  fetchPayrollRunById,
+  retryFailedEmployees,
   submitRunForReview,
   releaseRun,
   cancelRun,
   markRunPaid,
 } from '@/store/slices/payrollSlice';
 import { fetchEmployees } from '@/store/slices/employeesSlice';
-import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, CalculatePayrollDto } from '@/types/payroll.types';
+import type { Payroll, PayrollWithDetails, CreatePayrollDto, PayrollStatus, CreateRunDto, PayrollRunResult, CalculatePayrollDto } from '@/types/payroll.types';
+import PrintPayslipButton from '@/components/payroll/PrintPayslipButton';
+import RunExportMenuItems from '@/components/payroll/RunExportMenuItems';
 import RevertRunDialog from '@/components/payroll/RevertRunDialog';
+import PayrollDepartmentDistributionCard from '@/components/payroll/PayrollDepartmentDistributionCard';
+import { SELF_RELEASE_NOTE, canReleaseRun, isSelfRelease, releaseBlockedLabel } from '@/lib/payroll-approval';
 import {
   PayrollRunsFilters,
   PayrollRunsListMessage,
@@ -100,17 +105,27 @@ import {
   hasRunsListMessage,
   usePayrollRunsList,
 } from '@/components/payroll/PayrollRunsListControls';
-import { RUN_STATUS_LABELS, canCancelRun, isRevertibleStatus, mapToPayslipViewModel, revertLabel, runConfirmation } from '@/lib/payroll-mapper';
-import { toErrorMessage } from '@/lib/utils';
+import { canCancelRun, isRevertibleStatus, isRunIncomplete, mapToPayslipViewModel, customPayPeriodError, payPeriodRange, payrollGross, payrollPeriod, revertLabel, runConfirmation, runResultToast, type PayPeriodFilter } from '@/lib/payroll-mapper';
+import { IncompleteRunBadge, RunFailuresDialog } from '@/components/payroll/RunFailures';
+import { plural, toErrorMessage } from '@/lib/utils';
 import PakistanPayslip from '@/components/PakistanPayslip';
 import { apiClient } from '@/lib/api';
+import { StatusBadge } from "@/components/StatusBadge";
+import { formatPKR } from '@/lib/format-pkr';
+import { FieldError, errorProps } from "@/components/ui/field-error";
+import { ErrorState } from "@/components/ui/data-states";
+
+// Rows of a payroll run follow the run: release processes them and the run's Mark as Paid pays them
+const RUN_ROW_STATUS_HINT = 'Part of a payroll run: use Release and Mark as Paid on the Payroll Runs tab';
 
 export default function AdminPayroll() {
   const { user } = useAuth();
-  const { theme, themeClasses, cssVariables } = useTheme();
+  const payslipRef = useRef<HTMLDivElement>(null);
   const dispatch = useAppDispatch();
   const payrolls = useAppSelector((state) => state.payroll.payrolls) ?? [];
   const isLoading = useAppSelector((state) => state.payroll.isLoading);
+  const recordsError = useAppSelector((state) => state.payroll.recordsError);
+  const recordsPagination = useAppSelector((state) => state.payroll.pagination);
   const runsList = usePayrollRunsList();
   const { runs: payrollRuns, loading: runsLoading } = runsList;
 
@@ -121,10 +136,21 @@ export default function AdminPayroll() {
     dispatch(fetchPayrollRuns(undefined));
   }, [dispatch]);
 
+  const [selectedPeriod, setSelectedPeriod] = useState<PayPeriodFilter>("all");
+  const [customPeriod, setCustomPeriod] = useState({ from: "", to: "" });
+  const customPeriodError = selectedPeriod === "custom" ? customPayPeriodError(customPeriod) : null;
+
   useEffect(() => {
-    refreshPayroll();
+    // An unfinished range keeps the records on screen instead of loading every period.
+    if (customPeriodError) return;
+    dispatch(setRecordsPeriod(payPeriodRange(selectedPeriod, new Date(), customPeriod)));
+    dispatch(fetchPayrolls({ page: 1 }));
+  }, [dispatch, selectedPeriod, customPeriod, customPeriodError]);
+
+  useEffect(() => {
+    dispatch(fetchPayrollRuns(undefined));
     dispatch(fetchEmployees({ page: 1, pageSize: 100 }));
-  }, [dispatch, refreshPayroll]);
+  }, [dispatch]);
 
   const [pendingRunId, setPendingRunId] = useState<number | null>(null);
 
@@ -138,6 +164,23 @@ export default function AdminPayroll() {
       });
   };
 
+  const [failuresRunId, setFailuresRunId] = useState<number | null>(null);
+
+  const handleRetryFailed = async (runId: number) => {
+    setPendingRunId(runId);
+    try {
+      const result = await dispatch(retryFailedEmployees(runId)).unwrap();
+      toast(runResultToast(result, 'Payroll run is complete.'));
+      if (result.failed.length === 0) setFailuresRunId(null);
+    } catch (err) {
+      toast({ title: 'Cannot retry employees', description: toErrorMessage(err, 'Failed to retry employees.'), variant: 'destructive' });
+    } finally {
+      refreshPayroll();
+      await dispatch(fetchPayrollRunById(runId));
+      setPendingRunId(null);
+    }
+  };
+
   // Create Run modal state
   const [showRunModal, setShowRunModal] = useState(false);
   const [runForm, setRunForm] = useState({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
@@ -147,7 +190,6 @@ export default function AdminPayroll() {
   // State management
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("all");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [showPayrollModal, setShowPayrollModal] = useState(false);
   const [selectedPayroll, setSelectedPayroll] = useState<Payroll | null>(null);
@@ -187,7 +229,7 @@ export default function AdminPayroll() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Card className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Access Denied</h1>
+          <h1 className="mb-4 text-2xl font-semibold text-foreground">Access Denied</h1>
           <p className="text-gray-600">You don&apos;t have permission to access this page.</p>
         </Card>
       </div>
@@ -346,7 +388,7 @@ export default function AdminPayroll() {
       await dispatch(createPayrollThunk(dto)).unwrap();
       toast({
         title: "Payroll Processed",
-        description: `Payroll created successfully.`,
+        description: "Payroll created.",
       });
       setProcessPayrollForm({
         employee_id: "",
@@ -410,37 +452,7 @@ export default function AdminPayroll() {
     return matchesSearch && matchesStatus && matchesDepartment;
   });
 
-  const getStatusBadge = (status: PayrollStatus) => {
-    switch (status) {
-      case 'paid':
-        return (
-          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-green-800 shadow-none hover:bg-transparent dark:text-green-400">
-            <CheckCircle2 className="w-3 h-3 mr-1" />
-            Paid
-          </Badge>
-        );
-      case 'processed':
-        return (
-          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-blue-800 shadow-none hover:bg-transparent dark:text-blue-400">
-            <Clock className="w-3 h-3 mr-1" />
-            Processed
-          </Badge>
-        );
-      case 'pending':
-        return (
-          <Badge variant="outline" className="border-transparent bg-transparent font-bold text-yellow-800 shadow-none hover:bg-transparent dark:text-yellow-400">
-            <AlertCircle className="w-3 h-3 mr-1" />
-            Pending
-          </Badge>
-        );
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
-
-  const formatCurrency = (amount: number) => {
-    return `PKR ${new Intl.NumberFormat('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount ?? 0)}`;
-  };
+  const formatCurrency = (amount: number | string | null | undefined) => formatPKR(amount ?? 0);
 
   const handleCreateRun = async () => {
     try {
@@ -457,7 +469,9 @@ export default function AdminPayroll() {
             : msg,
         );
       }
-      toast({ title: 'Payroll run created.', description: `Run for ${['January','February','March','April','May','June','July','August','September','October','November','December'][runForm.month - 1]} ${runForm.year} is now in draft.` });
+      const created = result.payload as PayrollRunResult;
+      toast(runResultToast(created, 'Payroll run created.'));
+      if (created.failed.length > 0) setFailuresRunId(created.run.id);
       dispatch(fetchPayrollRuns(undefined));
       setShowRunModal(false);
       setRunForm({ year: new Date().getFullYear(), month: new Date().getMonth() + 1, notes: '' });
@@ -538,6 +552,20 @@ export default function AdminPayroll() {
     }
   };
 
+  // Table rows for the print and PDF reports. They are written as raw HTML, so text must be escaped.
+  const reportRows = () => filteredPayroll.map(p => `
+      <tr>
+        <td>${escapeHtml(p.employeeName)}</td>
+        <td>${escapeHtml(p.department)}</td>
+        <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
+        <td>${formatCurrency(payrollGross(p))}</td>
+        <td>${formatCurrency(p.deductions)}</td>
+        <td><strong>${formatCurrency(p.net_salary)}</strong></td>
+        <td>${escapeHtml(p.status.charAt(0).toUpperCase() + p.status.slice(1))}</td>
+        <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
+      </tr>
+    `).join('');
+
   // Handle Print - Navigate to print page
   const handlePrint = () => {
     const printWindow = window.open('', '_blank');
@@ -575,7 +603,7 @@ export default function AdminPayroll() {
             <div class="stat-card">
               <div>Total Payroll</div>
               <div class="stat-value">${formatCurrency(stats.totalPayroll)}</div>
-              <div>${stats.totalEmployees} employees</div>
+              <div>${plural(stats.totalEmployees, 'employee')}</div>
             </div>
             <div class="stat-card">
               <div>Pending</div>
@@ -608,18 +636,7 @@ export default function AdminPayroll() {
               </tr>
             </thead>
             <tbody>
-              ${filteredPayroll.map(p => `
-                <tr>
-                  <td>${p.employeeName ?? ''}</td>
-                  <td>${p.department ?? ''}</td>
-                  <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(p.gross_salary)}</td>
-                  <td>${formatCurrency(p.deductions)}</td>
-                  <td><strong>${formatCurrency(p.net_salary)}</strong></td>
-                  <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
-                  <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
-                </tr>
-              `).join('')}
+              ${reportRows()}
             </tbody>
           </table>
         </body>
@@ -665,7 +682,7 @@ export default function AdminPayroll() {
             <div class="stat-card">
               <div>Total Payroll</div>
               <div class="stat-value">${formatCurrency(stats.totalPayroll)}</div>
-              <div>${stats.totalEmployees} employees</div>
+              <div>${plural(stats.totalEmployees, 'employee')}</div>
             </div>
             <div class="stat-card">
               <div>Pending</div>
@@ -698,18 +715,7 @@ export default function AdminPayroll() {
               </tr>
             </thead>
             <tbody>
-              ${filteredPayroll.map(p => `
-                <tr>
-                  <td>${p.employeeName ?? ''}</td>
-                  <td>${p.department ?? ''}</td>
-                  <td>${format(new Date(p.period_start), 'MMM dd')} - ${format(new Date(p.period_end), 'MMM dd, yyyy')}</td>
-                  <td>${formatCurrency(p.gross_salary)}</td>
-                  <td>${formatCurrency(p.deductions)}</td>
-                  <td><strong>${formatCurrency(p.net_salary)}</strong></td>
-                  <td>${p.status.charAt(0).toUpperCase() + p.status.slice(1)}</td>
-                  <td>${p.paid_date ? format(new Date(p.paid_date), 'MMM dd, yyyy') : '-'}</td>
-                </tr>
-              `).join('')}
+              ${reportRows()}
             </tbody>
           </table>
         </body>
@@ -733,18 +739,15 @@ export default function AdminPayroll() {
   };
 
   return (
-    <div className="space-y-8" style={cssVariables}>
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+        <div
         >
           <div className="flex items-center gap-3 mb-2">
            
             <div>
-              <h1 className={`text-3xl font-bold ${themeClasses.primaryText}`}>
+              <h1 className="text-2xl font-semibold text-foreground">
                 Payroll Management
               </h1>
               <p className="text-foreground/70 mt-1">
@@ -752,12 +755,9 @@ export default function AdminPayroll() {
               </p>
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
+        <div
           className="flex items-center gap-2"
         >
           <Button variant="outline" size="sm" onClick={handleExportPDF}>
@@ -769,14 +769,14 @@ export default function AdminPayroll() {
             Print
           </Button>
           <Button 
-            className={theme.primary} 
+            className="bg-primary" 
             size="sm"
             onClick={() => setShowProcessPayrollModal(true)}
           >
             <Plus className="w-4 h-4 mr-2" />
             Process Payroll
           </Button>
-        </motion.div>
+        </div>
       </div>
 
       {/* ── Tab Navigation ─────────────────────────────────────────────── */}
@@ -790,192 +790,33 @@ export default function AdminPayroll() {
         {/* ── Tab: Payroll Records ──────────────────────────────────────── */}
         <TabsContent value="records" className="space-y-8">
 
-      {/* KPI Cards - Dashboard Style (Big Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
-        {/* Total Payroll Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
-        >
-          <div className="relative z-10 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
-                  <DollarSign className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Total Payroll</p>
-                  <h3 className={`text-lg sm:text-xl lg:text-2xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight truncate`}>
-                    {formatCurrency(stats.totalPayroll)}
-                  </h3>
-                </div>
-              </div>
-              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
-                {stats.totalEmployees} employees
-              </span>
-            </div>
-            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
-              <div 
-                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/80`}
-                style={{ width: '100%' }}
-              />
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Pending Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
-        >
-          <div className="relative z-10 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
-                  <AlertCircle className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Pending</p>
-                  <h3 className={`text-lg sm:text-xl lg:text-2xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight truncate`}>
-                    {formatCurrency(stats.pendingPayroll)}
-                  </h3>
-                </div>
-              </div>
-              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
-                {stats.pendingCount}
-              </span>
-            </div>
-            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
-              <div 
-                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/60`}
-                style={{ width: `${stats.pendingPercentage}%` }}
-              />
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Processed Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
-        >
-          <div className="relative z-10 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
-                  <Clock className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Processed</p>
-                  <h3 className={`text-lg sm:text-xl lg:text-2xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight truncate`}>
-                    {formatCurrency(stats.processedPayroll)}
-                  </h3>
-                </div>
-              </div>
-              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
-                {stats.processedCount}
-              </span>
-            </div>
-            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
-              <div 
-                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/70`}
-                style={{ width: `${stats.processedPercentage}%` }}
-              />
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Paid Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="group relative frosted-glass rounded-2xl sm:rounded-3xl p-6 sm:p-8 overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl min-h-[160px]"
-        >
-          <div className="relative z-10 h-full flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4 flex-1">
-              <div className="flex items-center gap-4">
-                <div className={`w-14 h-14 sm:w-16 sm:h-16 ${theme.primary} rounded-2xl flex items-center justify-center border border-white/40 shadow-inner flex-shrink-0`}>
-                  <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm sm:text-base font-medium text-foreground/80 tracking-wide mb-2">Paid</p>
-                  <h3 className={`text-lg sm:text-xl lg:text-2xl font-bold ${themeClasses.primaryText} tracking-tight leading-tight truncate`}>
-                    {formatCurrency(stats.paidPayroll)}
-                  </h3>
-                </div>
-              </div>
-              <span className={`text-sm px-3 sm:px-4 py-2 rounded-full font-semibold border backdrop-blur-sm ${theme.primary}/20 ${themeClasses.primaryText} border-current/30 group-hover:scale-110 self-start sm:self-auto whitespace-nowrap`}>
-                {stats.paidCount}
-              </span>
-            </div>
-            <div className="w-full bg-black/10 rounded-full h-2.5 overflow-hidden backdrop-blur-sm mt-auto">
-              <div 
-                className={`h-2.5 rounded-full transition-all duration-1000 ${theme.primary}/80`}
-                style={{ width: `${stats.paidPercentage}%` }}
-              />
-            </div>
-          </div>
-        </motion.div>
+      {recordsPagination && recordsPagination.pages > 1 && (
+        <p className="text-sm text-muted-foreground">
+          The totals below cover the {payrolls.length} records on page {recordsPagination.page} of {recordsPagination.pages}, not all {recordsPagination.total}.
+        </p>
+      )}
+      {/* Totals */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <StatTile label="Total payroll" value={formatCurrency(stats.totalPayroll)} hint={plural(stats.totalEmployees, 'employee')} />
+        <StatTile label="Pending" value={formatCurrency(stats.pendingPayroll)} hint={plural(stats.pendingCount, 'record')} />
+        <StatTile label="Processed" value={formatCurrency(stats.processedPayroll)} hint={plural(stats.processedCount, 'record')} />
+        <StatTile label="Paid" value={formatCurrency(stats.paidPayroll)} hint={plural(stats.paidCount, 'record')} />
       </div>
 
       {/* Additional Admin Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="frosted-glass hover:shadow-xl transition-all duration-300">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-5 h-5" />
-              Average Salary
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{formatCurrency(stats.avgSalary)}</div>
-            <p className="text-sm text-muted-foreground mt-2">
-              Per employee per month
-            </p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <StatTile label="Average salary" value={formatCurrency(stats.avgSalary)} hint="Per employee per month" />
 
-        <Card className="frosted-glass hover:shadow-xl transition-all duration-300">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="w-5 h-5" />
-              Department Distribution
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {departments.slice(0, 3).map(dept => {
-                const deptCount = payrolls.filter(p => p.department === dept).length;
-                const deptTotal = payrolls.filter(p => p.department === dept).reduce((sum, p) => sum + (p.net_salary ?? 0), 0);
-                return (
-                  <div key={dept} className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{dept}</span>
-                    <div className="text-right">
-                      <div className="text-sm font-bold">{formatCurrency(deptTotal)}</div>
-                      <div className="text-xs text-muted-foreground">{deptCount} employees</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+        <PayrollDepartmentDistributionCard className="lg:col-span-2" />
       </div>
 
       {/* Filters and Search */}
-      <Card className="frosted-glass">
+      <Card>
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
+              <Input aria-label="Search by employee name, ID, or department"
                 placeholder="Search by employee name, ID, or department..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -983,7 +824,7 @@ export default function AdminPayroll() {
               />
             </div>
             <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-              <SelectTrigger className="w-full md:w-[180px]">
+              <SelectTrigger aria-label="Filter by department" className="w-full md:w-[180px]">
                 <Building2 className="w-4 h-4 mr-2" />
                 <SelectValue placeholder="Department" />
               </SelectTrigger>
@@ -995,7 +836,7 @@ export default function AdminPayroll() {
               </SelectContent>
             </Select>
             <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-              <SelectTrigger className="w-full md:w-[180px]">
+              <SelectTrigger aria-label="Filter by status" className="w-full md:w-[180px]">
                 <Filter className="w-4 h-4 mr-2" />
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
@@ -1006,8 +847,8 @@ export default function AdminPayroll() {
                 <SelectItem value="paid">Paid</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-              <SelectTrigger className="w-full md:w-[180px]">
+            <Select value={selectedPeriod} onValueChange={(value) => setSelectedPeriod(value as PayPeriodFilter)}>
+              <SelectTrigger aria-label="Filter by period" className="w-full md:w-[180px]">
                 <Calendar className="w-4 h-4 mr-2" />
                 <SelectValue placeholder="Select period" />
               </SelectTrigger>
@@ -1016,20 +857,60 @@ export default function AdminPayroll() {
                 <SelectItem value="current">Current Month</SelectItem>
                 <SelectItem value="last">Last Month</SelectItem>
                 <SelectItem value="quarter">This Quarter</SelectItem>
+                <SelectItem value="custom">Custom Range</SelectItem>
               </SelectContent>
             </Select>
           </div>
+          {selectedPeriod === "custom" && (
+            <div className="mt-4 space-y-2">
+              <div className="flex flex-col gap-4 sm:flex-row">
+                <div className="space-y-2">
+                  <Label htmlFor="payroll-period-from">Period starts from</Label>
+                  <Input
+                    id="payroll-period-from"
+                    type="date"
+                    value={customPeriod.from}
+                    max={customPeriod.to || undefined}
+                    onChange={(e) => setCustomPeriod((prev) => ({ ...prev, from: e.target.value }))}
+                    aria-describedby="payroll-period-error"
+                    aria-invalid={Boolean(customPeriod.from && customPeriod.to && customPeriodError)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="payroll-period-to">Period ends by</Label>
+                  <Input
+                    id="payroll-period-to"
+                    type="date"
+                    value={customPeriod.to}
+                    min={customPeriod.from || undefined}
+                    onChange={(e) => setCustomPeriod((prev) => ({ ...prev, to: e.target.value }))}
+                    aria-describedby="payroll-period-error"
+                    aria-invalid={Boolean(customPeriod.from && customPeriod.to && customPeriodError)}
+                  />
+                </div>
+              </div>
+              {customPeriod.from && customPeriod.to ? (
+                <FieldError id="payroll-period-error" message={customPeriodError} />
+              ) : (
+                <p id="payroll-period-error" className="text-sm text-muted-foreground">
+                  Choose both dates. Pay periods that fall entirely inside the range are shown.
+                </p>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
       {/* Payroll Table */}
-      <Card className="frosted-glass overflow-hidden">
+      <Card className="overflow-hidden">
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
               <CardTitle>Payroll Records</CardTitle>
               <CardDescription>
-                {filteredPayroll.length} payroll record{filteredPayroll.length !== 1 ? 's' : ''} found
+                {recordsPagination && recordsPagination.pages > 1
+                  ? `${plural(filteredPayroll.length, 'payroll record')} on this page, ${recordsPagination.total} in total. Search, department and status apply to this page.`
+                  : `${plural(filteredPayroll.length, 'payroll record')} found`}
               </CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={refreshPayroll}>
@@ -1039,13 +920,14 @@ export default function AdminPayroll() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
-            <Table>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : recordsError ? (
+            <ErrorState title="Could not load payroll records." onRetry={() => dispatch(fetchPayrolls(undefined))} />
+          ) : (
+            <Table containerLabel="Payroll records table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Employee</TableHead>
@@ -1068,11 +950,8 @@ export default function AdminPayroll() {
                   </TableRow>
                 ) : (
                   filteredPayroll.map((payroll, index) => (
-                    <motion.tr
+                    <tr
                       key={payroll.id}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.05 }}
                       className="hover:bg-muted/50 transition-colors"
                     >
                       <TableCell>
@@ -1100,16 +979,16 @@ export default function AdminPayroll() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatCurrency(payroll.gross_salary)}
+                        {formatCurrency(payrollGross(payroll))}
                       </TableCell>
-                      <TableCell className="text-right text-red-600 dark:text-red-400">
+                      <TableCell className="text-right text-red-600">
                         -{formatCurrency(payroll.deductions)}
                       </TableCell>
                       <TableCell className="text-right font-bold text-lg">
                         {formatCurrency(payroll.net_salary)}
                       </TableCell>
                       <TableCell>
-                        {getStatusBadge(payroll.status)}
+                        <StatusBadge status={payroll.status} />
                       </TableCell>
                       <TableCell>
                         {payroll.paid_date ? (
@@ -1123,7 +1002,7 @@ export default function AdminPayroll() {
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm">
+                            <Button aria-label="Payroll actions" variant="ghost" size="sm">
                               <MoreHorizontal className="w-4 h-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -1133,13 +1012,19 @@ export default function AdminPayroll() {
                               View Details
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            {payroll.status === 'pending' && (
+                            {payroll.payroll_run_id != null && payroll.status !== 'paid' && (
+                              <DropdownMenuItem disabled>
+                                <Clock className="w-4 h-4 mr-2" />
+                                {RUN_ROW_STATUS_HINT}
+                              </DropdownMenuItem>
+                            )}
+                            {payroll.payroll_run_id == null && payroll.status === 'pending' && (
                               <DropdownMenuItem onClick={() => handleMarkProcessed(payroll)}>
                                 <Clock className="w-4 h-4 mr-2" />
                                 Mark as Processed
                               </DropdownMenuItem>
                             )}
-                            {payroll.status === 'processed' && (
+                            {payroll.payroll_run_id == null && payroll.status === 'processed' && (
                               <DropdownMenuItem onClick={() => handleMarkPaid(payroll)}>
                                 <CheckCircle2 className="w-4 h-4 mr-2" />
                                 Mark as Paid
@@ -1156,7 +1041,7 @@ export default function AdminPayroll() {
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              className="text-red-600 dark:text-red-400"
+                              className="text-red-600"
                               onClick={() => handleDeletePayroll(payroll)}
                             >
                               <XCircle className="w-4 h-4 mr-2" />
@@ -1165,13 +1050,35 @@ export default function AdminPayroll() {
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
-                    </motion.tr>
+                    </tr>
                   ))
                 )}
               </TableBody>
             </Table>
-            )}
-          </div>
+          )}
+          {recordsPagination && (recordsPagination.pages > 1 || recordsPagination.page > 1) && (
+            <div className="flex items-center justify-end gap-3 border-t p-4">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isLoading || recordsPagination.page <= 1}
+                onClick={() => dispatch(fetchPayrolls({ page: recordsPagination.page - 1 }))}
+              >
+                Previous
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Page {recordsPagination.page} of {recordsPagination.pages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isLoading || recordsPagination.page >= recordsPagination.pages}
+                onClick={() => dispatch(fetchPayrolls({ page: recordsPagination.page + 1 }))}
+              >
+                Next
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -1218,21 +1125,13 @@ export default function AdminPayroll() {
                     {payrollRuns.map((run) => {
                       const count = run._count?.payrolls ?? run.payrolls?.length ?? 0;
                       const month = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][run.month - 1];
-                      const statusColors: Record<string, string> = {
-                        draft: 'text-gray-700',
-                        in_review: 'text-amber-800',
-                        released: 'text-green-800',
-                        paid: 'text-blue-800',
-                        cancelled: 'text-red-700',
-                      };
                       return (
                         <TableRow key={run.id}>
                           <TableCell className="font-medium">{month} {run.year}</TableCell>
                           <TableCell className="text-right">{count}</TableCell>
                           <TableCell>
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${statusColors[run.status] ?? ''}`}>
-                              {RUN_STATUS_LABELS[run.status]}
-                            </span>
+                            <StatusBadge status={run.status} />
+                            <IncompleteRunBadge run={run} />
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {new Date(run.created_at).toLocaleDateString()}
@@ -1240,19 +1139,28 @@ export default function AdminPayroll() {
                           <TableCell className="text-right">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" disabled={pendingRunId === run.id}>
+                                <Button aria-label="Payroll run actions" variant="ghost" size="icon" className="h-8 w-8" disabled={pendingRunId === run.id}>
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
+                                {isRunIncomplete(run) && (
+                                  <DropdownMenuItem onClick={() => setFailuresRunId(run.id)}>
+                                    <Eye className="mr-2 h-4 w-4" /> View missing employees
+                                  </DropdownMenuItem>
+                                )}
                                 {run.status === 'draft' && (
-                                  <DropdownMenuItem onClick={() => runAction(run.id, dispatch(submitRunForReview(run.id)), 'Cannot submit run', 'Failed to submit run.')}>
+                                  <DropdownMenuItem disabled={isRunIncomplete(run)} onClick={() => runAction(run.id, dispatch(submitRunForReview(run.id)), 'Cannot submit run', 'Failed to submit run.')}>
                                     <CheckCircle2 className="mr-2 h-4 w-4" /> Submit for Review
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'in_review' && (
-                                  <DropdownMenuItem onClick={async () => { if (await confirm(runConfirmation('release', `${month} ${run.year}`))) runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.'); }}>
-                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" /> Release
+                                  <DropdownMenuItem
+                                    disabled={!canReleaseRun(run, user) || isRunIncomplete(run)}
+                                    onClick={async () => { if (await confirm(runConfirmation('release', `${month} ${run.year}`, isSelfRelease(run, user) ? SELF_RELEASE_NOTE : undefined))) runAction(run.id, dispatch(releaseRun(run.id)), 'Cannot release run', 'Failed to release run.'); }}
+                                  >
+                                    <CheckCircle2 className="mr-2 h-4 w-4 text-green-600" />
+                                    {!canReleaseRun(run, user) ? releaseBlockedLabel : isSelfRelease(run, user) ? 'Release (self-approved)' : 'Release'}
                                   </DropdownMenuItem>
                                 )}
                                 {run.status === 'released' && (
@@ -1265,6 +1173,7 @@ export default function AdminPayroll() {
                                     <Undo2 className="mr-2 h-4 w-4" /> {revertLabel(run.status)}
                                   </DropdownMenuItem>
                                 )}
+                                <RunExportMenuItems run={run} />
                                 {canCancelRun(run) && (
                                   <>
                                     <DropdownMenuSeparator />
@@ -1328,7 +1237,7 @@ export default function AdminPayroll() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Period</label>
                     <p className="text-base font-medium">
@@ -1337,13 +1246,13 @@ export default function AdminPayroll() {
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Status</label>
-                    <div className="mt-1">{getStatusBadge(selectedPayroll.status)}</div>
+                    <div className="mt-1"><StatusBadge status={selectedPayroll.status} /></div>
                   </div>
                 </div>
 
                 {/* Basic Salary + Tax */}
                 {(selectedPayroll.basic_salary != null || selectedPayroll.tax_amount != null) && (
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-4 border-t">
                     {selectedPayroll.basic_salary != null && (
                       <div>
                         <label className="text-sm font-medium text-muted-foreground">Basic Salary</label>
@@ -1353,7 +1262,7 @@ export default function AdminPayroll() {
                     {selectedPayroll.tax_amount != null && (
                       <div>
                         <label className="text-sm font-medium text-muted-foreground">Income Tax</label>
-                        <p className="text-base font-semibold text-orange-600 dark:text-orange-400 mt-0.5">{formatCurrency(selectedPayroll.tax_amount)}</p>
+                        <p className="text-base font-semibold text-orange-600 mt-0.5">{formatCurrency(selectedPayroll.tax_amount)}</p>
                       </div>
                     )}
                   </div>
@@ -1362,11 +1271,11 @@ export default function AdminPayroll() {
                 <div className="space-y-3 pt-4 border-t">
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Gross Salary</span>
-                    <span className="font-semibold text-lg">{formatCurrency(selectedPayroll.gross_salary)}</span>
+                    <span className="font-semibold text-lg">{formatCurrency(payrollGross(selectedPayroll))}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Total Deductions</span>
-                    <span className="font-semibold text-red-600 dark:text-red-400">−{formatCurrency(selectedPayroll.deductions)}</span>
+                    <span className="font-semibold text-red-600">−{formatCurrency(selectedPayroll.deductions)}</span>
                   </div>
                   <div className="flex justify-between items-center pt-3 border-t">
                     <span className="font-bold text-lg">Net Salary</span>
@@ -1381,6 +1290,10 @@ export default function AdminPayroll() {
                       {format(new Date(selectedPayroll.paid_date), 'MMMM dd, yyyy')}
                     </p>
                   </div>
+                )}
+
+                {selectedPayroll.payroll_run_id != null && selectedPayroll.status !== 'paid' && (
+                  <p className="pt-4 border-t text-sm text-muted-foreground">{RUN_ROW_STATUS_HINT}</p>
                 )}
 
                 {selectedPayroll.notes && (
@@ -1399,9 +1312,9 @@ export default function AdminPayroll() {
                     <Download className="w-4 h-4 mr-2" />
                     Download PDF
                   </Button>
-                  {selectedPayroll.status === 'processed' && (
+                  {selectedPayroll.payroll_run_id == null && selectedPayroll.status === 'processed' && (
                     <Button
-                      className={`flex-1 ${theme.primary}`}
+                      className="flex-1 bg-primary"
                       onClick={async () => {
                         if (await handleMarkPaid(selectedPayroll)) setShowPayrollModal(false);
                       }}
@@ -1419,6 +1332,9 @@ export default function AdminPayroll() {
 
       <RevertRunDialog runId={revertTargetId} onClose={() => setRevertTargetId(null)} />
 
+      <RunFailuresDialog runId={failuresRunId} retrying={failuresRunId !== null && pendingRunId === failuresRunId}
+        onRetry={handleRetryFailed} onClose={() => setFailuresRunId(null)} />
+
       {/* Create Payroll Run Modal */}
       <Dialog open={showRunModal} onOpenChange={(v) => !v && setShowRunModal(false)}>
         <DialogContent className="sm:max-w-md">
@@ -1427,19 +1343,19 @@ export default function AdminPayroll() {
             <DialogDescription>Generate a new monthly payroll batch for the organisation.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Year *</Label>
-                <Input
+                <Label htmlFor="payroll-year">Year *</Label>
+                <Input id="payroll-year"
                   type="number" min={2020} max={2100}
                   value={runForm.year}
                   onChange={(e) => setRunForm((p) => ({ ...p, year: Number(e.target.value) }))}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Month *</Label>
+                <Label htmlFor="payroll-month">Month *</Label>
                 <Select value={String(runForm.month)} onValueChange={(v) => setRunForm((p) => ({ ...p, month: Number(v) }))}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="payroll-month"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {['January','February','March','April','May','June','July','August','September','October','November','December'].map((m, i) => (
                       <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
@@ -1449,8 +1365,8 @@ export default function AdminPayroll() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Notes (optional)</Label>
-              <Textarea
+              <Label htmlFor="payroll-notes-optional">Notes (optional)</Label>
+              <Textarea id="payroll-notes-optional"
                 rows={2}
                 placeholder="e.g. March 2026 regular payroll"
                 value={runForm.notes}
@@ -1482,12 +1398,12 @@ export default function AdminPayroll() {
 
             {/* ── Employee ─────────────────────────────────────── */}
             <div className="space-y-2">
-              <Label>Employee <span className="text-red-500">*</span></Label>
+              <Label htmlFor="payroll-employee">Employee <span className="text-red-500">*</span></Label>
               <Select
                 value={processPayrollForm.employee_id}
                 onValueChange={(v) => handleProcessPayrollChange("employee_id", v)}
               >
-                <SelectTrigger className={formErrors.employee_id ? "border-red-500" : ""}>
+                <SelectTrigger id="payroll-employee" {...errorProps("payroll-employee-error", formErrors.employee_id)} className={formErrors.employee_id ? "border-red-500" : ""}>
                   <SelectValue placeholder="Select an employee" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1503,28 +1419,28 @@ export default function AdminPayroll() {
                   ))}
                 </SelectContent>
               </Select>
-              {formErrors.employee_id && <p className="text-sm text-red-500">{formErrors.employee_id}</p>}
+              <FieldError id="payroll-employee-error" message={formErrors.employee_id} />
             </div>
 
             {/* ── Period ───────────────────────────────────────── */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Year <span className="text-red-500">*</span></Label>
-                <Input
+                <Label htmlFor="payroll-year-2">Year <span className="text-red-500">*</span></Label>
+                <Input id="payroll-year-2" {...errorProps("payroll-year-2-error", formErrors.period_year)}
                   type="number" min={2020} max={2100}
                   value={processPayrollForm.period_year}
                   onChange={(e) => handleProcessPayrollChange("period_year", e.target.value)}
                   className={formErrors.period_year ? "border-red-500" : ""}
                 />
-                {formErrors.period_year && <p className="text-sm text-red-500">{formErrors.period_year}</p>}
+                <FieldError id="payroll-year-2-error" message={formErrors.period_year} />
               </div>
               <div className="space-y-2">
-                <Label>Month <span className="text-red-500">*</span></Label>
+                <Label htmlFor="payroll-month-2">Month <span className="text-red-500">*</span></Label>
                 <Select
                   value={processPayrollForm.period_month}
                   onValueChange={(v) => handleProcessPayrollChange("period_month", v)}
                 >
-                  <SelectTrigger className={formErrors.period_year ? "border-red-500" : ""}>
+                  <SelectTrigger id="payroll-month-2" className={formErrors.period_year ? "border-red-500" : ""}>
                     <SelectValue placeholder="Select month" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1546,10 +1462,10 @@ export default function AdminPayroll() {
 
             {/* ── Warnings ─────────────────────────────────────── */}
             {calcWarnings.length > 0 && !calcLoading && (
-              <div className="rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20 p-3 space-y-1">
-                <p className="text-xs font-semibold text-amber-800 dark:text-amber-200 uppercase tracking-wide">Calculation Notices</p>
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 space-y-1">
+                <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide">Calculation Notices</p>
                 {calcWarnings.map((w, i) => (
-                  <p key={i} className="text-xs text-amber-700 dark:text-amber-300">{w}</p>
+                  <p key={i} className="text-xs text-amber-700">{w}</p>
                 ))}
               </div>
             )}
@@ -1559,9 +1475,9 @@ export default function AdminPayroll() {
               <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payroll Breakdown</p>
                 <div className="max-h-44 overflow-y-auto space-y-1 pr-1">
-                  {(calcResult.lines ?? []).map((line: any, i: number) => (
+                  {(calcResult.lines ?? []).filter((line: any) => line.type !== 'employer_contribution').map((line: any, i: number) => (
                     <div key={i} className="flex justify-between items-center text-sm">
-                      <span className={line.type === 'earning' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+                      <span className={line.type === 'earning' ? 'text-green-700' : 'text-red-600'}>
                         {line.type === 'earning' ? '+' : '−'} {line.name}
                       </span>
                       <span className="font-medium tabular-nums">{formatCurrency(line.amount)}</span>
@@ -1571,34 +1487,45 @@ export default function AdminPayroll() {
                 <div className="pt-2 border-t space-y-1">
                   <div className="flex justify-between text-sm font-semibold">
                     <span>Total Earnings</span>
-                    <span className="text-green-700 dark:text-green-400 tabular-nums">{formatCurrency(calcResult.total_earnings)}</span>
+                    <span className="text-green-700 tabular-nums">{formatCurrency(calcResult.total_earnings)}</span>
                   </div>
                   <div className="flex justify-between text-sm font-semibold">
                     <span>Total Deductions</span>
-                    <span className="text-red-600 dark:text-red-400 tabular-nums">−{formatCurrency(calcResult.total_deductions)}</span>
+                    <span className="text-red-600 tabular-nums">−{formatCurrency(calcResult.total_deductions)}</span>
                   </div>
                   <div className="flex justify-between text-sm font-bold border-t pt-1">
                     <span>Net Salary</span>
                     <span className="text-primary tabular-nums">{formatCurrency(calcResult.net_salary)}</span>
                   </div>
                 </div>
+                {(calcResult.lines ?? []).some((line: any) => line.type === 'employer_contribution') && (
+                  <div className="pt-2 border-t space-y-1 text-sm text-muted-foreground">
+                    <p className="text-xs">Paid by the company on top of the salary</p>
+                    {(calcResult.lines ?? []).filter((line: any) => line.type === 'employer_contribution').map((line: any, i: number) => (
+                      <div key={i} className="flex justify-between">
+                        <span>{line.name}</span>
+                        <span className="tabular-nums">{formatCurrency(line.amount)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
             {/* ── Read-only computed fields ─────────────────────── */}
-            <div className="grid grid-cols-2 gap-4 pt-2 border-t">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t">
               <div className="space-y-2">
-                <Label>Basic Salary</Label>
+                <Label htmlFor="payroll-basic-salary">Basic Salary</Label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
-                  <Input type="number" readOnly value={processPayrollForm.basic_salary} placeholder="auto-filled" className="pl-12 bg-muted" />
+                  <Input id="payroll-basic-salary" type="number" readOnly value={processPayrollForm.basic_salary} placeholder="auto-filled" className="pl-12 bg-muted" />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Income Tax</Label>
+                <Label htmlFor="payroll-income-tax">Income Tax</Label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
-                  <Input type="number" readOnly value={processPayrollForm.tax_amount} placeholder="auto-filled" className="pl-12 bg-muted" />
+                  <Input id="payroll-income-tax" type="number" readOnly value={processPayrollForm.tax_amount} placeholder="auto-filled" className="pl-12 bg-muted" />
                 </div>
               </div>
             </div>
@@ -1610,13 +1537,13 @@ export default function AdminPayroll() {
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
                   <Input
-                    id="gross_salary" type="number" step="1" min="0" placeholder="e.g. 50000"
+                    id="gross_salary" {...errorProps("gross_salary-error", formErrors.gross_salary)} type="number" step="1" min="0" placeholder="e.g. 50000"
                     value={processPayrollForm.gross_salary}
                     onChange={(e) => handleProcessPayrollChange("gross_salary", e.target.value)}
                     className={`pl-12 ${formErrors.gross_salary ? "border-red-500" : ""}`}
                   />
                 </div>
-                {formErrors.gross_salary && <p className="text-sm text-red-500">{formErrors.gross_salary}</p>}
+                <FieldError id="gross_salary-error" message={formErrors.gross_salary} />
               </div>
 
               <div className="space-y-2">
@@ -1624,13 +1551,13 @@ export default function AdminPayroll() {
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
                   <Input
-                    id="deductions" type="number" step="1" min="0" placeholder="0"
+                    id="deductions" {...errorProps("deductions-error", formErrors.deductions)} type="number" step="1" min="0" placeholder="0"
                     value={processPayrollForm.deductions}
                     onChange={(e) => handleProcessPayrollChange("deductions", e.target.value)}
                     className={`pl-12 ${formErrors.deductions ? "border-red-500" : ""}`}
                   />
                 </div>
-                {formErrors.deductions && <p className="text-sm text-red-500">{formErrors.deductions}</p>}
+                <FieldError id="deductions-error" message={formErrors.deductions} />
               </div>
 
               <div className="space-y-2">
@@ -1638,28 +1565,28 @@ export default function AdminPayroll() {
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">PKR</span>
                   <Input
-                    id="net_salary" type="number" step="1" min="0"
+                    id="net_salary" {...errorProps("net_salary-error", formErrors.net_salary)} type="number" step="1" min="0"
                     value={processPayrollForm.net_salary}
                     readOnly
                     className="pl-12 bg-muted font-semibold"
                   />
                 </div>
-                {formErrors.net_salary && <p className="text-sm text-red-500">{formErrors.net_salary}</p>}
+                <FieldError id="net_salary-error" message={formErrors.net_salary} />
               </div>
             </div>
 
             {/* ── Additional Info ───────────────────────────────── */}
-            <div className="grid grid-cols-2 gap-4 pt-2 border-t">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t">
               <div className="space-y-2">
                 <Label htmlFor="paid_date">Paid Date</Label>
                 <Input
-                  id="paid_date" type="date"
+                  id="paid_date" {...errorProps("paid_date-error", formErrors.paid_date)} type="date"
                   value={processPayrollForm.paid_date}
                   onChange={(e) => handleProcessPayrollChange("paid_date", e.target.value)}
                   max={new Date().toISOString().split("T")[0]}
                   className={formErrors.paid_date ? "border-red-500" : ""}
                 />
-                {formErrors.paid_date && <p className="text-sm text-red-500">{formErrors.paid_date}</p>}
+                <FieldError id="paid_date-error" message={formErrors.paid_date} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="status">Status</Label>
@@ -1667,7 +1594,7 @@ export default function AdminPayroll() {
                   value={processPayrollForm.status}
                   onValueChange={(v) => handleProcessPayrollChange("status", v as PayrollStatus)}
                 >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="status"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="pending">Pending</SelectItem>
                     <SelectItem value="processed">Processed</SelectItem>
@@ -1694,7 +1621,7 @@ export default function AdminPayroll() {
               Cancel
             </Button>
             <Button 
-              className={theme.primary} 
+              className="bg-primary" 
               onClick={() => submitLock.run(handleProcessPayrollSubmit)}
               disabled={submitLock.pending}
             >
@@ -1726,7 +1653,7 @@ export default function AdminPayroll() {
             </div>
           ) : payslipRecord ? (
             <>
-              <div id="payslip-print-area">
+              <div ref={payslipRef}>
                 <PakistanPayslip
                   data={mapToPayslipViewModel(
                     payslipRecord,
@@ -1745,10 +1672,13 @@ export default function AdminPayroll() {
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <Button variant="outline" onClick={() => setShowPayslipModal(false)}>Close</Button>
-                <Button onClick={() => window.print()}>
-                  <Printer className="w-4 h-4 mr-2" />
-                  Print / Download PDF
-                </Button>
+                <PrintPayslipButton
+                  target={payslipRef}
+                  payslip={{
+                    employeeName: payslipSourcePayroll?.employeeName ?? 'Employee',
+                    period: payrollPeriod(payslipRecord).label,
+                  }}
+                />
               </div>
             </>
           ) : (

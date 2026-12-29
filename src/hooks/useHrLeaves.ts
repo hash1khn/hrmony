@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { apiClient } from "@/lib/api";
 import {
-  HALF_DAY_LEAVE_DAYS,
   leaveDurationLabel,
+  leaveRowDays,
   parseHalfDaySession,
-  type LeaveHalfDaySession,
 } from "@/lib/leaveHalfDay";
 import type {
   HrLeaveRequestRow,
@@ -12,21 +11,6 @@ import type {
   LeaveListQueryParams,
   LeaveListPaginationMeta,
 } from "@/types/leave.types";
-
-function inclusiveCalendarDays(startIso: string, endIso: string): number {
-  const s = new Date(`${startIso}T12:00:00`);
-  const e = new Date(`${endIso}T12:00:00`);
-  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 0;
-  return Math.floor((e.getTime() - s.getTime()) / 86400000) + 1;
-}
-
-export function leaveRowDays(
-  startIso: string,
-  endIso: string,
-  halfDaySession: LeaveHalfDaySession | null
-): number {
-  return halfDaySession ? HALF_DAY_LEAVE_DAYS : inclusiveCalendarDays(startIso, endIso);
-}
 
 function statusLabel(
   raw: string | undefined | null
@@ -116,9 +100,7 @@ function mapApiLeaveToRow(raw: unknown): HrLeaveRequestRow | null {
     status: statusLabel(leave.status as string),
     statusRaw: normalized,
     submittedDate: created ? created.slice(0, 10) : "—",
-    avatar:
-      imageUrl ||
-      `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`,
+    avatar: imageUrl || "",
     manager: managerName || "—",
     approvedByManager: Boolean(leave.approved_by_manager),
     approvedByHr: Boolean(leave.approved_by_hr),
@@ -154,6 +136,13 @@ function extractPaginatedLeaves(response: unknown): {
   }
   return { items: [], pagination: null };
 }
+
+/** Fetchers of every mounted useHrLeaves, so a decision made in one list also updates the others. */
+const mountedFetchers = new Set<() => Promise<void>>();
+
+const refetchAll = async () => {
+  await Promise.all([...mountedFetchers].map((fetchList) => fetchList()));
+};
 
 export function useHrLeaves(query: LeaveListQueryParams, enabled = true) {
   const [rows, setRows] = useState<HrLeaveRequestRow[]>([]);
@@ -192,11 +181,16 @@ export function useHrLeaves(query: LeaveListQueryParams, enabled = true) {
   const queryRef = useRef(query);
   queryRef.current = query;
 
+  // Only the newest request may write state; a slow older one would bring back stale rows.
+  const latestRequest = useRef(0);
+
   const fetchLeaves = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     try {
       setIsLoading(true);
       setError(null);
       const response = await apiClient.getLeaves(queryRef.current);
+      if (requestId !== latestRequest.current) return;
       const { items, pagination: meta } = extractPaginatedLeaves(response);
       const seen = new Set<number>();
       const mapped = items
@@ -210,6 +204,7 @@ export function useHrLeaves(query: LeaveListQueryParams, enabled = true) {
       setRows(mapped);
       setPagination(meta);
     } catch (err) {
+      if (requestId !== latestRequest.current) return;
       console.error("Error fetching leaves:", err);
       setError(
         err instanceof Error ? err.message : "Failed to load leave requests"
@@ -217,9 +212,31 @@ export function useHrLeaves(query: LeaveListQueryParams, enabled = true) {
       setRows([]);
       setPagination(null);
     } finally {
-      setIsLoading(false);
+      if (requestId === latestRequest.current) setIsLoading(false);
     }
   }, []);
+
+  /** Shows a decision at once from the approve/reject response, before the lists reload. */
+  const applyDecision = useCallback((updatedLeave: unknown) => {
+    const updated = mapApiLeaveToRow(updatedLeave);
+    if (!updated) return;
+    const { status, statusRaw, approvedByManager, approvedByHr } = updated;
+    setRows((prev) =>
+      prev.map((row) =>
+        row.id === updated.id
+          ? { ...row, status, statusRaw, approvedByManager, approvedByHr }
+          : row
+      )
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    mountedFetchers.add(fetchLeaves);
+    return () => {
+      mountedFetchers.delete(fetchLeaves);
+    };
+  }, [fetchLeaves, enabled]);
 
   useEffect(() => {
     if (enabled) void fetchLeaves();
@@ -230,6 +247,7 @@ export function useHrLeaves(query: LeaveListQueryParams, enabled = true) {
     pagination,
     isLoading,
     error,
-    refetch: fetchLeaves,
+    refetch: refetchAll,
+    applyDecision,
   };
 }

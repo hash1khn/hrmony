@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   ChevronRight,
@@ -10,7 +9,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import WelcomeBanner from "@/components/WelcomeBanner";
-import KPICard from "@/components/KPICard";
+import { StatTile } from "@/components/StatTile";
 import CalendarCard from "@/components/CalendarCard";
 import AnnouncementsCard from "@/components/AnnouncementsCard";
 import { useFeature } from "@/lib/features";
@@ -19,20 +18,10 @@ import { fetchMyAttendance } from "@/store/slices/attendanceSlice";
 import { fetchMyLeaves, fetchMyLeaveBalances } from "@/store/slices/leaveSlice";
 import { fetchMyTickets } from "@/store/slices/ticketsSlice";
 import { AttendanceViewType } from "@/types/attendance.types";
-import { TICKET_STATUS } from "@/types/ticket.types";
+import { CATEGORY_LABELS, TICKET_STATUS } from "@/types/ticket.types";
+import { leaveTotals, mergeLeaveTypesWithBalanceRecords } from "@/lib/leaveBalanceApi";
+import { PriorityBadge, StatusBadge } from "@/components/StatusBadge";
 import { XL_COLS } from "@/lib/grid";
-
-function priorityColor(p: string) {
-  if (p === "urgent" || p === "high") return "border-red-400 text-red-700 bg-red-50";
-  if (p === "medium") return "border-amber-400 text-amber-700 bg-amber-50";
-  return "border-gray-300 text-gray-600 bg-gray-50";
-}
-
-function statusColor(s: TICKET_STATUS) {
-  if (s === TICKET_STATUS.OPEN) return "border-blue-400 text-blue-700 bg-blue-50";
-  if (s === TICKET_STATUS.IN_PROGRESS) return "border-violet-400 text-violet-700 bg-violet-50";
-  return "border-green-400 text-green-700 bg-green-50";
-}
 
 const EmployeeDashboard = () => {
   const dispatch = useAppDispatch();
@@ -64,16 +53,11 @@ const EmployeeDashboard = () => {
     if (ticketsOn) dispatch(fetchMyTickets({ page: 1, limit: 20 }));
   }, [dispatch, ticketsOn]);
 
-  const daysPresent = mySummary?.present ?? null;
+  const daysPresent = mySummary?.days_present ?? null;
 
   const totalLeaveRemaining = useMemo(
-    () =>
-      myLeaveBalances.reduce((sum: number, b: any) => {
-        const allocated = (Number(b.total_allocated) || 0) + (Number(b.carried_forward) || 0);
-        const used = Number(b.used) || 0;
-        return sum + Math.max(0, allocated - used);
-      }, 0),
-    [myLeaveBalances]
+    () => leaveTotals(mergeLeaveTypesWithBalanceRecords([], myLeaveBalances, new Date().getFullYear())).totalRemaining,
+    [myLeaveBalances],
   );
 
   const pendingLeavesCount = useMemo(
@@ -99,45 +83,37 @@ const EmployeeDashboard = () => {
       </div>
 
       {/* KPI Cards */}
-      {(attendanceOn || leaveOn || ticketsOn) && <div className={`grid grid-cols-2 ${XL_COLS[Number(attendanceOn) + (leaveOn ? 2 : 0) + Number(ticketsOn)]} gap-3 sm:gap-6`}>
+      {(attendanceOn || leaveOn || ticketsOn) && <div className={`stagger-in grid grid-cols-2 ${XL_COLS[Number(attendanceOn) + (leaveOn ? 2 : 0) + Number(ticketsOn)]} gap-3 sm:gap-6`}>
         {attendanceOn && (
-          <KPICard
-            title="Days Present"
+          <StatTile
+            label="Days Present"
             value={myAttendanceLoading ? "—" : (daysPresent !== null ? daysPresent : 0)}
-            description="This week"
-            trend="Weekly attendance"
-            interactiveImage="present"
-            animationDelay={0}
+            hint="This week"
+            href="/employee/attendance"
           />
         )}
         {leaveOn && (
           <>
-            <KPICard
-              title="Leave Remaining"
+            <StatTile
+              label="Leave Remaining"
               value={myLeaveBalances.length === 0 && myLeaveBalancesLoading ? "—" : totalLeaveRemaining}
-              description="Days available this year"
-              trend="Balance"
-              interactiveImage="leave-requests"
-              animationDelay={200}
+              hint="Days available this year"
+              href="/employee/leave-requests"
             />
-            <KPICard
-              title="Pending Leaves"
+            <StatTile
+              label="Pending Leaves"
               value={myLeavesLoading && myLeaves.length === 0 ? "—" : pendingLeavesCount}
-              description="Awaiting approval"
-              trend="Approval queue"
-              interactiveImage="calendar"
-              animationDelay={400}
+              hint="Awaiting approval"
+              href="/employee/leave-requests"
             />
           </>
         )}
         {ticketsOn && (
-          <KPICard
-            title="Open Tickets"
+          <StatTile
+            label="Open Tickets"
             value={ticketsLoading && myTickets.length === 0 ? "—" : openTicketsCount}
-            description="Active support requests"
-            trend="Support queue"
-            interactiveImage="tickets"
-            animationDelay={600}
+            hint="Active support requests"
+            href="/employee/tickets"
           />
         )}
       </div>}
@@ -148,31 +124,24 @@ const EmployeeDashboard = () => {
         {announcementsOn && <AnnouncementsCard />}
       </div>
 
-      {/* Attendance check-in / Today's Summary live on /employee/attendance — was duplicated here */}
       {ticketsOn && <div className="grid grid-cols-1 gap-8">
-        {/*
-        <div className="bg-white/60 backdrop-blur-sm rounded-3xl shadow-xl border border-white/20 overflow-hidden">
-          <MyAttendanceSelfService embedded />
-        </div>
-        */}
-
         {/* My Active Tickets */}
-        <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20">
+        <div className="bg-card rounded-xl p-8 shadow-sm border">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-gradient-to-br from-[hsl(var(--theme-accent))] to-[hsl(var(--theme-primary))] rounded-xl">
+              <div className="p-2 bg-primary rounded-xl">
                 <TicketCheck className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-gray-900">My Active Tickets</h2>
+                <h2 className="text-lg font-semibold text-foreground">My Active Tickets</h2>
                 <p className="text-sm text-muted-foreground mt-0.5">Open and in-progress requests</p>
               </div>
             </div>
-            <Link href="/employee/tickets">
-              <Button variant="ghost" size="sm" className="gap-1 text-[hsl(var(--theme-primary))]">
-                View all <ChevronRight className="h-3 w-3" />
-              </Button>
-            </Link>
+            <Button asChild variant="ghost" size="sm" className="gap-1">
+              <Link href="/employee/tickets">
+                View all <ChevronRight className="h-3 w-3" aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
 
           {ticketsLoading && activeTickets.length === 0 ? (
@@ -189,27 +158,23 @@ const EmployeeDashboard = () => {
               {activeTickets.map((ticket) => (
                 <div
                   key={ticket.id}
-                  className="flex items-start justify-between gap-3 rounded-2xl border border-white/40 bg-white/40 p-4 hover:bg-white/60 transition-colors"
+                  className="flex items-start justify-between gap-3 rounded-2xl border bg-muted/40 p-4 hover:bg-muted transition-colors"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground truncate">{ticket.title}</p>
                     <p className="text-xs text-muted-foreground capitalize mt-1">
-                      {ticket.category.replace(/_/g, " ")}
+                      {CATEGORY_LABELS[ticket.category] ?? ticket.category.replace(/_/g, " ")}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                    <Badge variant="outline" className={`text-[12px] px-1.5 py-0 ${statusColor(ticket.status)}`}>
-                      {ticket.status.replace(/_/g, " ")}
-                    </Badge>
-                    <Badge variant="outline" className={`text-[12px] px-1.5 py-0 ${priorityColor(ticket.priority)}`}>
-                      {ticket.priority}
-                    </Badge>
+                    <StatusBadge status={ticket.status} />
+                    <PriorityBadge priority={ticket.priority} />
                   </div>
                 </div>
               ))}
               {myTickets.filter((t) => t.status !== TICKET_STATUS.CLOSED).length > 4 && (
                 <Link href="/employee/tickets">
-                  <p className="text-xs text-center text-[hsl(var(--theme-primary))] py-2 hover:underline font-medium">
+                  <p className="text-xs text-center text-primary py-2 hover:underline font-medium">
                     + {myTickets.filter((t) => t.status !== TICKET_STATUS.CLOSED).length - 4} more tickets
                   </p>
                 </Link>

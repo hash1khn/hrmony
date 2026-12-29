@@ -1,19 +1,18 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import {
   BarChart3,
   Download,
   Users,
   Calendar,
   AlertCircle,
-  Building2,
+  
   Clock,
   PieChart,
   MoreHorizontal,
   FileText,
-  Filter,
+  
   RefreshCw,
   DollarSign,
   Briefcase,
@@ -21,7 +20,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -31,46 +30,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchTickets } from "@/store/slices/ticketsSlice";
+import { useTicketCounts } from "@/hooks/useTicketCounts";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { fetchReport } from "@/store/slices/reportsSlice";
 import { apiClient } from "@/lib/api";
-import { TICKET_STATUS } from "@/types/ticket.types";
+import { plural } from "@/lib/utils";
+import { CATEGORY_LABELS, TICKET_CATEGORY } from "@/types/ticket.types";
 import type { ReportSummaries, ReportType } from "@/types/report.types";
-import KPICard from "@/components/KPICard";
+import { StatTile } from "@/components/StatTile";
+import PayrollDepartmentCharts from "@/components/payroll/PayrollDepartmentCharts";
+import { getRange, type DatePreset } from "@/lib/report-range";
+import { formatPKR } from "@/lib/format-pkr";
 import { useEnabledReportTypes, useFeature } from "@/lib/features";
 import { LG_COLS } from "@/lib/grid";
 
 const ALL_REPORT_TYPES: readonly ReportType[] = ["employees", "attendance", "leave", "payroll", "recruitment"];
-
-type DatePreset = "this-week" | "this-month" | "this-quarter" | "this-year" | "custom";
-
-function fmtDate(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function getRange(preset: DatePreset): { from: string; to: string } {
-  const now = new Date();
-  const to = fmtDate(now);
-  const start = new Date(now);
-  if (preset === "this-week") {
-    const day = start.getDay();
-    const diff = day === 0 ? 6 : day - 1; // Monday start
-    start.setDate(start.getDate() - diff);
-  } else if (preset === "this-month") {
-    start.setDate(1);
-  } else if (preset === "this-quarter") {
-    const qStartMonth = Math.floor(start.getMonth() / 3) * 3;
-    start.setMonth(qStartMonth, 1);
-  } else if (preset === "this-year") {
-    start.setMonth(0, 1);
-  } else {
-    start.setDate(1);
-  }
-  return { from: fmtDate(start), to };
-}
 
 function num(v: unknown, fallback = 0) {
   const n = Number(v);
@@ -135,9 +109,7 @@ export default function Reports() {
     }
   };
 
-  // Ticket stats (left as-is per issue)
-  const resolvedTickets = tickets.filter((t) => t.status === TICKET_STATUS.CLOSED).length;
-  const pendingTickets = tickets.filter((t) => t.status === TICKET_STATUS.OPEN).length;
+  const ticketCounts = useTicketCounts("org");
 
   const empSummary = employeesReport.data?.summary as ReportSummaries["employees"] | undefined;
   const attSummary = attendanceReport.data?.summary as ReportSummaries["attendance"] | undefined;
@@ -153,7 +125,7 @@ export default function Reports() {
   const totalJobs = Object.values(recruitSummary?.jobs_by_status ?? {}).reduce((sum, n) => sum + num(n), 0);
   const leaveTypeCount = Object.keys(leaveSummary?.by_leave_type ?? {}).length;
   const employeesOnLeave = leaveSummary?.by_employee.length ?? 0;
-  const money = (v: string | undefined) => num(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const money = (v: string | undefined) => formatPKR(num(v));
 
   const deptDistribution: Array<{ name: string; count: number }> = useMemo(
     () =>
@@ -207,25 +179,19 @@ export default function Reports() {
 
   const reportLabel = (t: ReportType) => ({ employees: "Employees", attendance: "Attendance", leave: "Leave", payroll: "Payroll", recruitment: "Recruitment" }[t]);
   return (
-    <div className="space-y-8 p-6 bg-gradient-to-br from-background via-background to-muted/20 min-h-screen">
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="relative">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 rounded-3xl blur-3xl"></div>
-        <div className="relative bg-background/60 backdrop-blur-xl border border-border/50 rounded-3xl p-8 shadow-2xl">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-lg">
-                <BarChart3 className="w-8 h-8 text-primary-foreground" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Analytics Dashboard</h1>
-                <p className="text-muted-foreground mt-2 text-lg">Comprehensive workforce insights and reports</p>
-              </div>
+    <div className="space-y-6">
+      <div>
+        <div>
+          <div className="flex items-end justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground">Reports</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Employees, attendance, leave, payroll and hiring for the period you choose</p>
             </div>
             <div className="flex gap-3 flex-wrap items-end">
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Period</Label>
+                <Label htmlFor="reports-period" className="text-xs text-muted-foreground">Period</Label>
                 <Select value={datePreset} onValueChange={(v) => onPresetChange(v as DatePreset)}>
-                  <SelectTrigger className="w-[160px] bg-background/50"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="reports-period" className="w-[160px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="this-week">This week</SelectItem>
                     <SelectItem value="this-month">This month</SelectItem>
@@ -236,19 +202,19 @@ export default function Reports() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">From</Label>
-                <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setDatePreset("custom"); }} className="w-[150px] bg-background/50" />
+                <Label htmlFor="reports-from" className="text-xs text-muted-foreground">From</Label>
+                <Input id="reports-from" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setDatePreset("custom"); }} className="w-[150px]" />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">To</Label>
-                <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setDatePreset("custom"); }} className="w-[150px] bg-background/50" />
+                <Label htmlFor="reports-to" className="text-xs text-muted-foreground">To</Label>
+                <Input id="reports-to" type="date" value={to} onChange={(e) => { setTo(e.target.value); setDatePreset("custom"); }} className="w-[150px]" />
               </div>
               <Button variant="outline" onClick={handleRefresh} className="hover:bg-muted/50">
                 <RefreshCw className="w-4 h-4 mr-2" />Refresh
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="bg-gradient-to-r from-primary to-accent hover:shadow-lg hover:shadow-primary/50 transition-all duration-300">
+                  <Button className="bg-primary transition-all">
                     <Download className="w-4 h-4 mr-2" />Export Report<MoreHorizontal className="w-4 h-4 ml-2" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -266,9 +232,9 @@ export default function Reports() {
           </div>
           <div className="mt-4 flex items-center gap-3 flex-wrap">
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Department filter</Label>
+              <Label htmlFor="reports-department-filter" className="text-xs text-muted-foreground">Department filter</Label>
               <Select value={departmentId} onValueChange={setDepartmentId}>
-                <SelectTrigger className="w-[220px] bg-background/50"><SelectValue placeholder="All departments" /></SelectTrigger>
+                <SelectTrigger id="reports-department-filter" className="w-[220px]"><SelectValue placeholder="All departments" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All departments</SelectItem>
                   {departments.map((d: any) => (
@@ -280,35 +246,35 @@ export default function Reports() {
             <p className="text-xs text-muted-foreground mt-5">Showing data for {from} to {to}. Summary totals are computed over the full filtered dataset.</p>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Summary Cards */}
       <div className={`grid grid-cols-2 ${LG_COLS[1 + Number(reportOn("attendance")) + 2 * Number(ticketsOn)]} gap-3 sm:gap-6 items-start lg:items-stretch`}>
-        <KPICard title="Total Employees" value={totalEmployees} description="In selected scope" interactiveImage="users" animationDelay={100} />
+        <StatTile label="Total Employees" value={totalEmployees} hint="In selected scope" />
         {reportOn("attendance") && (
-          <KPICard title="Present (period)" value={presentCount} description={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} interactiveImage="calendar" animationDelay={200} />
+          <StatTile label="Present (period)" value={presentCount} hint={attendanceRate ? `${attendanceRate}% attendance rate` : "Present or late records"} />
         )}
         {ticketsOn && (
           <>
-            <KPICard title="Open Tickets" value={pendingTickets} description="Awaiting resolution (tickets module)" interactiveImage="requests" animationDelay={300} />
-            <KPICard title="Resolved Tickets" value={resolvedTickets} description="Closed tickets (tickets module)" interactiveImage="leave-requests" animationDelay={400} />
+            <StatTile label="Open Tickets" value={ticketCounts?.open ?? "—"} hint="Not started yet, all dates" />
+            <StatTile label="Resolved Tickets" value={ticketCounts?.closed ?? "—"} hint="Closed tickets, all dates" />
           </>
         )}
       </div>
 
       <Tabs value={currentTab} onValueChange={setActiveTab} className="space-y-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }}>
-          <TabsList className={`grid h-auto min-h-11 w-full grid-cols-3 ${LG_COLS[tabs.length]} items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg backdrop-blur-sm sm:p-2`}>
+        <div>
+          <TabsList className={`grid h-auto min-h-11 w-full grid-cols-3 ${LG_COLS[tabs.length]} items-stretch gap-1 overflow-hidden rounded-2xl border border-border/50 bg-muted/50 p-1.5 shadow-lg sm:p-2`}>
             {tabs.map(({ value, label, icon: Icon }) => (
-              <TabsTrigger key={value} value={value} className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-accent data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all duration-300">
+              <TabsTrigger key={value} value={value} className="min-w-0 w-full gap-1.5 rounded-xl px-2 py-2 text-xs sm:px-3 sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
                 <Icon className="h-4 w-4 shrink-0" /><span className="truncate">{label}</span>
               </TabsTrigger>
             ))}
           </TabsList>
-        </motion.div>
+        </div>
 
         <TabsContent value="workforce" className="space-y-6">
-          <Card className="p-5 hover:shadow-xl transition-all duration-300 rounded-2xl frosted-glass">
+          <Card className="p-5 transition-all rounded-2xl">
             <CardHeader className="pb-4">
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -322,10 +288,10 @@ export default function Reports() {
               {employeesReport.loading ? <p className="text-sm text-muted-foreground">Loading employee report...</p> : employeesReport.error ? <p className="text-sm text-destructive">{employeesReport.error}</p> : (
                 <div className="space-y-6">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{totalEmployees}</p><p className="text-sm text-muted-foreground">Total employees</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(empSummary?.new_joiners_in_range)}</p><p className="text-sm text-muted-foreground">New joiners in range</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(empSummary?.employees_in_probation)}</p><p className="text-sm text-muted-foreground">On probation</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{deptDistribution.length}</p><p className="text-sm text-muted-foreground">Departments</p></div>
+                    <StatTile inset label="Total employees" value={totalEmployees} />
+                    <StatTile inset label="New joiners in range" value={num(empSummary?.new_joiners_in_range)} />
+                    <StatTile inset label="On probation" value={num(empSummary?.employees_in_probation)} />
+                    <StatTile inset label="Departments" value={deptDistribution.length} />
                   </div>
                   <div>
                     <h4 className="font-medium mb-3">By department</h4>
@@ -337,7 +303,7 @@ export default function Reports() {
                             <div key={dept.name} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg gap-4">
                               <span className="font-medium">{dept.name}</span>
                               <div className="flex items-center gap-4">
-                                <span className="text-sm text-foreground/70">{dept.count} employees</span>
+                                <span className="text-sm text-foreground/70">{plural(dept.count, "employee")}</span>
                                 <div className="w-20 bg-muted/30 rounded-full h-2"><div className="bg-primary h-2 rounded-full" style={{ width: `${pct}%` }} /></div>
                                 <span className="text-sm font-medium w-10 text-right">{pct}%</span>
                               </div>
@@ -356,7 +322,7 @@ export default function Reports() {
         {reportOn("attendance") && (
         <TabsContent value="attendance" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-4 flex-wrap">
                   <div>
@@ -392,7 +358,7 @@ export default function Reports() {
                 )}
               </CardContent>
             </Card>
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><PieChart className="w-5 h-5" />Attendance rate</CardTitle>
                 <CardDescription>Overall rate for selected period</CardDescription>
@@ -419,7 +385,7 @@ export default function Reports() {
 
         {reportOn("leave") && (
         <TabsContent value="leave" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -432,10 +398,10 @@ export default function Reports() {
             <CardContent>
               {leaveReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : leaveReport.error ? <p className="text-sm text-destructive">{leaveReport.error}</p> : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary?.total_leaves)}</p><p className="text-sm text-muted-foreground">Approved leaves</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(leaveSummary?.total_days)}</p><p className="text-sm text-muted-foreground">Leave days</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{employeesOnLeave}</p><p className="text-sm text-muted-foreground">Employees on leave</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{leaveTypeCount}</p><p className="text-sm text-muted-foreground">Leave types used</p></div>
+                  <StatTile inset label="Approved leaves" value={num(leaveSummary?.total_leaves)} />
+                  <StatTile inset label="Leave days" value={num(leaveSummary?.total_days)} />
+                  <StatTile inset label="Employees on leave" value={employeesOnLeave} />
+                  <StatTile inset label="Leave types used" value={leaveTypeCount} />
                 </div>
               )}
             </CardContent>
@@ -445,7 +411,7 @@ export default function Reports() {
 
         {reportOn("payroll") && (
         <TabsContent value="payroll" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -459,20 +425,15 @@ export default function Reports() {
               {payrollReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : payrollReport.error ? <p className="text-sm text-destructive">{payrollReport.error}</p> : (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_gross_salary)}</p><p className="text-sm text-muted-foreground">Gross salary</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_deductions)}</p><p className="text-sm text-muted-foreground">Deductions</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_tax_amount)}</p><p className="text-sm text-muted-foreground">Tax</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{money(payrollSummary?.total_net_salary)}</p><p className="text-sm text-muted-foreground">Net salary</p></div>
+                    <StatTile inset label="Gross salary" value={money(payrollSummary?.total_gross_salary)} />
+                    <StatTile inset label="Deductions" value={money(payrollSummary?.total_deductions)} />
+                    <StatTile inset label="Tax" value={money(payrollSummary?.total_tax_amount)} />
+                    <StatTile inset label="Net salary" value={money(payrollSummary?.total_net_salary)} />
                   </div>
-                  {(payrollSummary?.by_department.length ?? 0) > 0 && (
+                  {payrollSummary && (
                     <div className="space-y-2">
                       <h4 className="font-medium">By department</h4>
-                      {payrollSummary?.by_department.map((d) => (
-                        <div key={d.department_id ?? "none"} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg gap-4 text-sm">
-                          <span className="font-medium">{d.department_name}</span>
-                          <span className="text-foreground/70">{d.headcount} employees · net {money(d.net_salary)}</span>
-                        </div>
-                      ))}
+                      <PayrollDepartmentCharts rows={payrollSummary.by_department} />
                     </div>
                   )}
                 </div>
@@ -484,7 +445,7 @@ export default function Reports() {
 
         {reportOn("recruitment") && (
         <TabsContent value="recruitment" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -497,10 +458,10 @@ export default function Reports() {
             <CardContent>
               {recruitmentReport.loading ? <p className="text-sm text-muted-foreground">Loading...</p> : recruitmentReport.error ? <p className="text-sm text-destructive">{recruitmentReport.error}</p> : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{totalJobs}</p><p className="text-sm text-muted-foreground">Jobs</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary?.applications_received_in_range)}</p><p className="text-sm text-muted-foreground">Applications</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary?.conversion.shortlisted)}</p><p className="text-sm text-muted-foreground">Shortlisted or further</p></div>
-                  <div className="p-4 bg-muted/20 rounded-lg"><p className="text-2xl font-bold">{num(recruitSummary?.interviews_scheduled_in_range)}</p><p className="text-sm text-muted-foreground">Interviews scheduled</p></div>
+                  <StatTile inset label="Jobs" value={totalJobs} />
+                  <StatTile inset label="Applications" value={num(recruitSummary?.applications_received_in_range)} />
+                  <StatTile inset label="Shortlisted or further" value={num(recruitSummary?.conversion.shortlisted)} />
+                  <StatTile inset label="Interviews scheduled" value={num(recruitSummary?.interviews_scheduled_in_range)} />
                 </div>
               )}
             </CardContent>
@@ -512,25 +473,25 @@ export default function Reports() {
         {ticketsOn && (
         <TabsContent value="tickets" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><BarChart3 className="w-5 h-5" />Ticket Overview</CardTitle>
-                <CardDescription>Summary of support tickets (tickets module, not report API)</CardDescription>
+                <CardDescription>All support tickets, whatever dates are selected above</CardDescription>
               </CardHeader>
               <CardContent>
                 {tickets.length === 0 ? <p className="text-muted-foreground text-sm py-4 text-center">No ticket data available.</p> : (
-                  <div className="grid grid-cols-3 gap-4 mb-6">
-                    <div className="p-4 bg-muted/20 rounded-lg text-center"><p className="text-2xl font-bold">{ticketTotal}</p><p className="text-sm text-foreground/70">Total Tickets</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg text-center"><p className="text-2xl font-bold text-chart-2">{resolvedTickets}</p><p className="text-sm text-foreground/70">Resolved</p></div>
-                    <div className="p-4 bg-muted/20 rounded-lg text-center"><p className="text-2xl font-bold text-primary">{pendingTickets}</p><p className="text-sm text-foreground/70">Open</p></div>
+                  <div className="grid grid-cols-1 gap-4 mb-6 sm:grid-cols-3">
+                    <StatTile inset label="Total Tickets" value={ticketCounts?.total ?? "—"} />
+                    <StatTile inset label="Resolved" value={ticketCounts?.closed ?? "—"} />
+                    <StatTile inset label="Open" value={ticketCounts?.open ?? "—"} />
                   </div>
                 )}
               </CardContent>
             </Card>
-            <Card className="frosted-glass">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><PieChart className="w-5 h-5" />Tickets by Category</CardTitle>
-                <CardDescription>Distribution by ticket type</CardDescription>
+                <CardDescription>{ticketTotal > tickets.length ? `The latest ${tickets.length} tickets by type` : "All tickets by type"}</CardDescription>
               </CardHeader>
               <CardContent>
                 {tickets.length === 0 ? <p className="text-muted-foreground text-sm py-4 text-center">No ticket data available.</p> : (
@@ -539,9 +500,9 @@ export default function Reports() {
                       const pct = tickets.length > 0 ? Math.round((count / tickets.length) * 100) : 0;
                       return (
                         <div key={cat} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
-                          <span className="font-medium capitalize">{cat.replace(/_/g, " ")}</span>
+                          <span className="font-medium capitalize">{CATEGORY_LABELS[cat as TICKET_CATEGORY] ?? cat.replace(/_/g, " ")}</span>
                           <div className="flex items-center gap-4">
-                            <span className="text-sm text-foreground/70">{count} tickets</span>
+                            <span className="text-sm text-foreground/70">{plural(count, "ticket")}</span>
                             <div className="w-20 bg-muted/30 rounded-full h-2"><div className="bg-chart-2 h-2 rounded-full" style={{ width: `${pct}%` }} /></div>
                             <span className="text-sm font-medium">{pct}%</span>
                           </div>
@@ -566,9 +527,9 @@ export default function Reports() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Report type</Label>
+              <Label htmlFor="reports-report-type">Report type</Label>
               <Select value={exportType} onValueChange={(v) => setExportType(v as ReportType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="reports-report-type"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="employees">Employees</SelectItem>
                   {reportOn("attendance") && <SelectItem value="attendance">Attendance</SelectItem>}
@@ -579,9 +540,9 @@ export default function Reports() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Format</Label>
+              <Label htmlFor="reports-format">Format</Label>
               <Select value={exportFormat} onValueChange={(v) => setExportFormat(v as "csv" | "xlsx")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="reports-format"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="xlsx">XLSX (Excel)</SelectItem>
                   <SelectItem value="csv">CSV</SelectItem>

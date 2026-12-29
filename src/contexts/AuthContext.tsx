@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { AuthContextType, User, LoginCredentials, SignupCredentials } from '@/types/auth.types';
 import { apiClient } from '@/lib/api';
 import { getDashboardRoute } from '@/lib/dashboard-route';
+import { rememberSession, shouldRestoreSession } from '@/lib/session-hint';
 import { useAppDispatch } from '@/store/hooks';
-import { clearRunsList, resetRunsQuery } from '@/store/slices/payrollSlice';
+import { resetSession } from '@/store';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -22,9 +23,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const isAuthenticated = !!user;
 
-  const resetRunsState = useCallback(() => {
-    dispatch(resetRunsQuery());
-    dispatch(clearRunsList());
+  const clearSessionData = useCallback(() => {
+    dispatch(resetSession());
   }, [dispatch]);
 
   // Restore the session from the HttpOnly cookies. /auth/me renews an
@@ -34,9 +34,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     const initializeAuth = async () => {
       try {
+        if (!shouldRestoreSession(window.location.pathname)) return;
         const response = await apiClient.getCurrentUser();
         if (!cancelled && response.data) {
           setUser(response.data);
+          rememberSession(true);
         }
       } catch {
         // No session (or it could not be renewed): stay signed out
@@ -51,7 +53,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // sends protected pages to /login.
     const unsubscribe = apiClient.onSessionExpired(() => {
       setUser(null);
-      resetRunsState();
+      rememberSession(false);
+      clearSessionData();
     });
 
     let featuresReload: Promise<void> | null = null;
@@ -75,7 +78,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       unsubscribe();
       unsubscribeFeatures();
     };
-  }, [resetRunsState]);
+  }, [clearSessionData]);
 
   const login = async (credentials: LoginCredentials): Promise<void> => {
     try {
@@ -92,6 +95,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
         
         setUser(userData);
+        rememberSession(true);
         const dashboardRoute = getDashboardRoute(userData.role);
         router.push(dashboardRoute);
       } else {
@@ -117,8 +121,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // The API still sets session cookies on signup. They are useless until
       // approval and would make every later page load fail with a 401.
       await apiClient.logout();
+      rememberSession(false);
       setUser(null);
-      resetRunsState();
+      clearSessionData();
     } catch (error) {
       console.error('Signup error:', error);
       throw error;
@@ -148,8 +153,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Continue with logout even if backend call fails
     } finally {
       // Clear local state
+      rememberSession(false);
       setUser(null);
-      resetRunsState();
+      clearSessionData();
       clearCacheStorage();
       router.push('/login');
     }

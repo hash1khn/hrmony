@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
 import { ArrowDown, ArrowUp, Layers, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,15 +29,16 @@ type PickedComponent = SalaryStructureComponent["allowance"];
 const NO_STRUCTURE = "none";
 
 const CALCULATION_ORDER = [
-  "Basic salary (prorated for a mid-month joiner).",
-  "Medical and OPD from the employee package.",
+  "Basic salary (prorated for someone who joins or leaves mid-month).",
+  "Medical and OPD allowances from the employee package.",
   "Bonuses and other variable pay for the month.",
   "Attendance: overtime, absence, half-day and late.",
   "Unpaid leave.",
   "Penalties.",
   "Pay component earnings, structure order first, then individual ones; percentages use the basic from step 1.",
   "Loans and advances.",
-  "Income tax on basic plus taxable earnings; overtime and bonuses are taxed as irregular income.",
+  "Income tax on basic, taxable earnings and any medical and OPD allowance above 10% of basic; overtime and bonuses are taxed as irregular income.",
+  "EOBI and social security for enrolled employees, on the salary up to the wage limit.",
   "Pay component deductions, reduced so net pay never goes below zero.",
 ];
 
@@ -275,7 +275,7 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.07, duration: 0.4 }}>
+    <div>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <div className="flex items-center gap-3">
@@ -392,6 +392,6 @@ export function SalaryStructuresCard({ allowances, employees }: SalaryStructures
         </CardContent>
       </Card>
       <StructureDialog open={dialogOpen} editing={editing} allowances={allowances} onClose={() => setDialogOpen(false)} onSaved={load} />
-    </motion.div>
+    </div>
   );
 }

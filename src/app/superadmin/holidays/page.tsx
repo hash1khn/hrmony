@@ -87,7 +87,7 @@ export default function SuperAdminHolidaysPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Global Holidays</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Global Holidays</h1>
           <p className="text-sm text-muted-foreground">
             Global holidays apply to every organization unless an organization excludes them.
           </p>
@@ -103,12 +103,12 @@ export default function SuperAdminHolidaysPage() {
         </Button>
       </div>
 
-      <Card className="frosted-glass">
+      <Card>
         <CardHeader>
           <CardTitle>All global holidays</CardTitle>
           <CardDescription>Changes here reach every organization.</CardDescription>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <CardContent>
           {loading ? (
             <p className="py-8 text-center text-sm text-muted-foreground">Loading holidays...</p>
           ) : failed ? (
@@ -121,7 +121,7 @@ export default function SuperAdminHolidaysPage() {
           ) : holidays.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">No global holidays yet</p>
           ) : (
-            <Table>
+            <Table containerLabel="Holidays table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Holiday Name</TableHead>

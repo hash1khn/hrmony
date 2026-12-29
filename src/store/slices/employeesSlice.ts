@@ -59,6 +59,12 @@ export function buildCreateEmployeeApiPayload(employeeData: any): any {
   ) {
     apiData.package = employeeData.package;
   }
+  if (Array.isArray(employeeData.bonuses) && employeeData.bonuses.length > 0) {
+    apiData.bonuses = employeeData.bonuses;
+  }
+  if (Array.isArray(employeeData.loans) && employeeData.loans.length > 0) {
+    apiData.loans = employeeData.loans;
+  }
 
   Object.keys(apiData).forEach((key) => {
     if (
@@ -136,6 +142,12 @@ const transformEmployeeFromAPI = (apiEmployee: any): Employee => {
     probation_end_date: apiEmployee.probation_end_date,
     probation_status: apiEmployee.probation_status,
     dob: userData.date_of_birth ? String(userData.date_of_birth).slice(0, 10) : undefined,
+    leaving_date: apiEmployee.leaving_date ? String(apiEmployee.leaving_date).slice(0, 10) : undefined,
+    work_province: apiEmployee.work_province,
+    eobi_enrolled: Boolean(apiEmployee.eobi_enrolled),
+    eobi_number: apiEmployee.eobi_number,
+    social_security_enrolled: Boolean(apiEmployee.social_security_enrolled),
+    social_security_number: apiEmployee.social_security_number,
     leave_balances: apiEmployee.leave_balances,
     employee_allowances: apiEmployee.employee_allowances,
     created_at: apiEmployee.created_at || userData.created_at,
@@ -205,9 +217,7 @@ export const fetchEmployees = createAsyncThunk(
         }
       }
 
-      console.log('Fetching employees with params:', apiParams);
       const response = await apiClient.searchEmployees(apiParams);
-      console.log('Search employees response:', response);
       
       if (response && response.data) {
         // Handle both paginated and non-paginated responses
@@ -243,8 +253,15 @@ export const fetchEmployees = createAsyncThunk(
 
 export const fetchMyEmployee = createAsyncThunk(
   'employees/fetchMyEmployee',
-  async (_, { rejectWithValue }) => {
+  async (options: { fromUserProfile?: boolean } | undefined, { rejectWithValue }) => {
     try {
+      // GET /employee/me refuses HR managers, who read their own record from the user profile instead
+      if (options?.fromUserProfile) {
+        const { data } = await apiClient.get<any>('/user/profile');
+        const record = data?.employees_employees_user_idTousers;
+        const employee = Array.isArray(record) ? record[0] : record;
+        return employee ? { ...employee, users_employees_user_idTousers: data } : null;
+      }
       const response = await apiClient.getMyEmployee();
       // Return raw data so profile page can access all nested fields (cnic, dob, etc.)
       return response?.data ?? null;
@@ -382,7 +399,7 @@ export const bulkImportEmployees = createAsyncThunk(
 
     const message =
       failed === 0
-        ? `Successfully imported ${created} employee(s).`
+        ? `Imported ${created} employee(s).`
         : `Imported ${created} employee(s); ${failed} row(s) failed.`;
 
     if (created === 0 && failed > 0) {
@@ -404,7 +421,8 @@ const employeesSlice = createSlice({
       state.selectedEmployee = action.payload;
     },
     setFilters: (state, action: PayloadAction<EmployeeFilters>) => {
-      state.filters = { ...state.filters, ...action.payload };
+      // Replace, not merge: a cleared filter is simply missing from the payload
+      state.filters = action.payload;
     },
     clearFilters: (state) => {
       state.filters = {};

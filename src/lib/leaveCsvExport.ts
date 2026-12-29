@@ -1,5 +1,5 @@
 import type { HrLeaveRequestRow } from "@/types/leave.types";
-import { halfDayLabel } from "@/lib/leaveHalfDay";
+import { halfDayLabel, myLeaveDurationLabel } from "@/lib/leaveHalfDay";
 
 function csvCell(value: string): string {
   if (/[",\r\n]/.test(value)) {
@@ -76,7 +76,7 @@ export function myLeaveRequestsCsv(rows: MyLeaveRequestCsvRow[]): string {
       r.leave_types?.name ?? "",
       dateOnly(r.start_date),
       dateOnly(r.end_date),
-      halfDayLabel(r.half_day_session) ?? (r.days_taken == null ? "" : String(r.days_taken)),
+      halfDayLabel(r.half_day_session) ?? (r.days_taken == null ? myLeaveDurationLabel(r) : String(r.days_taken)),
       r.status ?? "",
       dateOnly(r.created_at),
       r.reason ?? "",

@@ -1,19 +1,19 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Building2, Users, Clock, Plus, Edit, Trash2, Save, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, Search, Filter, MoreHorizontal, Loader2, Check } from 'lucide-react';
+import { Building2, Users, Clock, Plus, Edit, Trash2, Save, AlertTriangle, Calculator, Calendar, CalendarDays, Settings, MoreHorizontal, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
+
 import { useToast } from '@/components/ui/use-toast';
 import { useConfirm } from '@/components/ui/confirm-provider';
 import { useShifts } from '@/hooks/useShifts';
@@ -30,16 +30,12 @@ import {
   createPenalty as createPenaltyThunk,
   updatePenalty as updatePenaltyThunk,
   deletePenalty as deletePenaltyThunk,
-  fetchTaxSlabs,
-  deleteTaxSlab as deleteTaxSlabThunk,
   fetchOrgEvents,
   createOrgEvent as createOrgEventThunk,
   updateOrgEvent as updateOrgEventThunk,
   deleteOrgEvent as deleteOrgEventThunk,
   CreatePenaltyDto,
-  UpdatePenaltyDto,
-  type TaxSlab,
-} from '@/store/slices/organizationSlice';
+  UpdatePenaltyDto } from '@/store/slices/organizationSlice';
 import { Holiday, OrgCalendarEvent } from '@/types/organization.types';
 import {
   EMPTY_ORG_EVENT_FORM,
@@ -47,20 +43,23 @@ import {
   orgEventEndDateError,
   orgEventFormFrom,
   toCreateOrgEventDto,
-  toUpdateOrgEventDto,
-} from '@/lib/orgEventForm';
-import { toErrorMessage } from '@/lib/utils';
-import { formatDateOnly, formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
+  toUpdateOrgEventDto } from '@/lib/orgEventForm';
+import { plural, toErrorMessage } from '@/lib/utils';
+import { formatDateOnlyRange, formatShiftTime, shiftTimeInputValue } from '@/lib/dateUtils';
 import { HolidayFormDialog } from '@/components/holidays/HolidayFormDialog';
 import { HolidayPager, holidayTotalPages, useHolidayPage } from '@/components/holidays/HolidayPager';
 import { GlobalHolidayActions, GlobalHolidayBadges } from '@/components/holidays/GlobalHolidayActions';
 import AddPolicyModal from '@/components/AddPolicyModal';
 import AddLeaveTypeModal from '@/components/AddLeaveTypeModal';
 import AddPenaltyModal from '@/components/AddPenaltyModal';
-import TaxSlabFormDialog from '@/components/payroll/TaxSlabFormDialog';
+import { TaxSlabsCard } from '@/components/payroll/TaxSlabsCard';
 import AddShiftModal, { type ShiftForm } from '@/components/AddShiftModal';
+import { shiftDepartmentId, shiftDepartmentName } from '@/lib/shift-department';
 import { CompanyProfileCard } from '@/components/organization/CompanyProfileCard';
 import { HOLIDAY_FEATURES, useAnyFeature, useFeature } from '@/lib/features';
+import { formatPKR } from '@/lib/format-pkr';
+import { StatusBadge } from "@/components/StatusBadge";
+import { ErrorState } from "@/components/ui/data-states";
 
 const ORGANIZATION_SETUP_TAB_IDS = [
   'profile',
@@ -96,25 +95,21 @@ export default function OrganizationSetup() {
   const {
     departments = [],
     penalties: apiPenalties,
-    taxSlabs: apiTaxSlabs,
     holidays: apiHolidays,
     holidaysLoading,
     holidaysTotal,
     holidaysError,
     orgEvents: apiOrgEvents,
     orgEventsLoading,
-    isLoading: organizationLoading,
-    error: organizationError,
+    orgEventsError,
+    isLoading: departmentsLoading,
+    error: departmentsError,
+    penaltiesLoading,
+    penaltiesError,
   } = useAppSelector((state) => ({
     ...state.organization,
     departments: state.organization.departments ?? [],
   }));
-  const departmentsLoading = organizationLoading;
-  const departmentsError = organizationError;
-  const penaltiesLoading = organizationLoading;
-  const penaltiesError = organizationError;
-  const taxSlabsLoading = organizationLoading;
-  const taxSlabsError = organizationError;
 
   useEffect(() => {
     dispatch(fetchDepartments({ page: 1, limit: 50 }));
@@ -124,7 +119,6 @@ export default function OrganizationSetup() {
   useEffect(() => {
     if (!payrollOn) return;
     dispatch(fetchPenalties(false));
-    dispatch(fetchTaxSlabs());
   }, [dispatch, payrollOn]);
 
   const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage(holidaysOn);
@@ -138,9 +132,9 @@ export default function OrganizationSetup() {
     leavePolicies: apiLeavePolicies,
     isLoading: leaveTypesLoading,
     error: leaveTypesError,
+    leavePoliciesLoading,
+    leavePoliciesError,
   } = useAppSelector((state) => state.leave);
-  const leavePoliciesLoading = leaveTypesLoading;
-  const leavePoliciesError = leaveTypesError;
 
   useEffect(() => {
     if (!leaveOn) return;
@@ -179,8 +173,6 @@ export default function OrganizationSetup() {
   const [editingLeaveType, setEditingLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);
   const [editingPolicy, setEditingPolicy] = useState<(typeof apiLeavePolicies)[number] | null>(null);
   const [showAddPenaltyModal, setShowAddPenaltyModal] = useState(false);
-  const [showAddTaxSlabModal, setShowAddTaxSlabModal] = useState(false);
-  const [editingTaxSlab, setEditingTaxSlab] = useState<TaxSlab | null>(null);
   const [showAddShiftModal, setShowAddShiftModal] = useState(false);
   const [editingShift, setEditingShift] = useState<ShiftForm | null>(null);
 
@@ -226,18 +218,20 @@ export default function OrganizationSetup() {
         setShowAddDepartment(false);
         toast({
           title: "Department Added",
-          description: `${departmentForm.name} department has been created successfully.`,
+          description: `${departmentForm.name} department has been created.`,
         });
       } catch (error) {
         toast({
           title: "Error",
           description: error instanceof Error ? error.message : "Failed to create department",
+          variant: "destructive",
         });
       }
     } else {
       toast({
         title: "Error",
         description: "Please enter a department name.",
+        variant: "destructive",
       });
     }
   };
@@ -268,18 +262,20 @@ export default function OrganizationSetup() {
         setDepartmentForm({ name: '', description: '' });
         toast({
           title: "Department Updated",
-          description: `${departmentForm.name} department has been updated successfully.`,
+          description: `${departmentForm.name} department has been updated.`,
         });
       } catch (error) {
         toast({
           title: "Error",
           description: error instanceof Error ? error.message : "Failed to update department",
+          variant: "destructive",
         });
       }
     } else {
       toast({
         title: "Error",
         description: "Please enter a department name.",
+        variant: "destructive",
       });
     }
   };
@@ -301,6 +297,7 @@ export default function OrganizationSetup() {
         toast({
           title: "Error",
           description: error instanceof Error ? error.message : "Failed to delete department",
+          variant: "destructive",
         });
       }
     }
@@ -330,7 +327,7 @@ export default function OrganizationSetup() {
       }
       toast({
         title: "Policy Deleted",
-        description: "Leave policy has been removed successfully.",
+        description: "Leave policy has been removed.",
       });
     } catch (error) {
       toast({
@@ -352,7 +349,7 @@ export default function OrganizationSetup() {
         }
         toast({
           title: "Leave Type Deleted",
-          description: `${leaveType.name} has been removed successfully.`,
+          description: `${leaveType.name} has been removed.`,
         });
       } catch (error) {
         toast({
@@ -373,7 +370,7 @@ export default function OrganizationSetup() {
       }
       toast({
         title: "Penalty Added",
-        description: `${penaltyData.name} has been created successfully.`,
+        description: `${penaltyData.name} has been created.`,
       });
     } catch (error) {
       toast({
@@ -387,7 +384,7 @@ export default function OrganizationSetup() {
 
   const toShiftForm = (shift: (typeof apiShifts)[number]): ShiftForm => ({
     id: shift.id,
-    department: shift.departments?.name || departments.find(dept => dept.id === shift.department_id)?.name || 'Unknown',
+    department: shiftDepartmentName(shift, departments),
     shiftName: shift.name,
     startTime: shiftTimeInputValue(shift.start_time),
     endTime: shiftTimeInputValue(shift.end_time),
@@ -401,14 +398,10 @@ export default function OrganizationSetup() {
   });
 
   const shiftPayload = (shiftData: Omit<ShiftForm, 'id'>) => {
-    const department = departments.find(dept => dept.name === shiftData.department);
-    if (!department) {
-      throw new Error('Department not found');
-    }
     const today = new Date().toISOString().split('T')[0];
     return {
       name: shiftData.shiftName,
-      department_id: department.id,
+      department_id: shiftDepartmentId(shiftData.department, departments),
       start_time: `${today}T${shiftData.startTime}:00Z`,
       end_time: `${today}T${shiftData.endTime}:00Z`,
       is_active: shiftData.isActive,
@@ -433,7 +426,8 @@ export default function OrganizationSetup() {
   };
 
   const addShift = async (shiftData: Omit<ShiftForm, 'id'>) => {
-    await createShiftApi(shiftPayload(shiftData));
+    const payload = shiftPayload(shiftData);
+    await createShiftApi({ ...payload, department_id: payload.department_id ?? undefined });
     await fetchShifts();
   };
 
@@ -459,7 +453,7 @@ export default function OrganizationSetup() {
       }
       setShowEditPenaltyModal(false);
       setEditingPenalty(null);
-      toast({ title: 'Penalty Updated', description: `${editPenaltyForm.name} has been updated successfully.` });
+      toast({ title: 'Penalty Updated', description: `${editPenaltyForm.name} has been updated.` });
     } catch (error) {
       toast({ title: 'Error', description: error instanceof Error ? error.message : 'Failed to update penalty', variant: 'destructive' });
     } finally {
@@ -538,32 +532,12 @@ export default function OrganizationSetup() {
       }
       toast({
         title: "Penalty Deleted",
-        description: "Penalty has been removed successfully.",
+        description: "Penalty has been removed.",
       });
     } catch (error) {
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to delete penalty",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleDeleteTaxSlab = async (taxSlabId: number) => {
-    if (!(await confirm({ title: 'Delete this tax slab?', description: 'Tax in future payroll calculations may change. This cannot be undone.', confirmLabel: 'Delete tax slab' }))) return;
-    try {
-      const result = await dispatch(deleteTaxSlabThunk(taxSlabId));
-      if (deleteTaxSlabThunk.rejected.match(result)) {
-        throw new Error(result.payload as string);
-      }
-      toast({
-        title: "Tax Slab Deleted",
-        description: "Tax slab has been removed successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete tax slab",
         variant: "destructive",
       });
     }
@@ -575,7 +549,7 @@ export default function OrganizationSetup() {
       await deleteShiftApi(shiftId);
       toast({
         title: "Shift Deleted",
-        description: "Shift has been removed successfully.",
+        description: "Shift has been removed.",
       });
     } catch (error) {
       toast({
@@ -607,94 +581,51 @@ export default function OrganizationSetup() {
   ];
   const activeStep = steps.some(step => step.id === currentStep) ? currentStep : steps[0].id;
 
-  const getStepStatus = (stepId: string, index: number) => {
-    const currentIndex = steps.findIndex(step => step.id === activeStep);
-    if (index < currentIndex) return 'completed';
-    if (index === currentIndex) return 'current';
-    return 'inactive';
-  };
+  const orgWideShifts = apiShifts.filter(shift => shift.department_id == null);
+  const shiftGroups = [
+    ...(orgWideShifts.length > 0 ? [{ key: 'org', title: 'Organization-wide shifts', shifts: orgWideShifts }] : []),
+    ...departments.map(dept => ({
+      key: `dept-${dept.id}`,
+      title: /department$/i.test(dept.name) ? dept.name : `${dept.name} Department`,
+      shifts: apiShifts.filter(shift => shift.department_id === dept.id),
+    })),
+  ];
 
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Organization Setup</h1>
+          <h1 className="text-2xl font-semibold text-foreground">Organization setup</h1>
           <p className="text-foreground/70 mt-2">Configure your company profile, departments, and policies</p>
         </div>
       </div>
 
-      <div className="flex gap-8 items-start">
-        {/* Vertical Step Navigation */}
-        <div className="w-64 flex-shrink-0">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle className="text-lg">Setup Steps</CardTitle>
-              <CardDescription>Complete each section to configure your organization</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {steps.map((step, index) => {
-                  const status = getStepStatus(step.id, index);
-                  const Icon = step.icon;
-                  
-                  return (
-                    <div key={step.id} className="flex items-center gap-4">
-                      {/* Step Indicator */}
-                      <div className="flex flex-col items-center">
-                        <button
-                          onClick={() => setCurrentStep(step.id)}
-                          className={`
-                            w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-200
-                            ${status === 'completed' 
-                              ? 'bg-primary text-primary-foreground' 
-                              : status === 'current' 
-                              ? 'bg-primary border-2 border-primary text-primary-foreground' 
-                              : 'bg-muted border-2 border-border text-muted-foreground'
-                            }
-                            hover:scale-105 cursor-pointer hover:brightness-110
-                          `}
-                        >
-                          {status === 'completed' ? (
-                            <Check className="w-4 h-4" />
-                          ) : (
-                            index + 1
-                          )}
-                        </button>
-                        
-                        {/* Connector Line */}
-                        {index < steps.length - 1 && (
-                          <div className={`
-                            w-0.5 h-8 mt-2
-                            ${status === 'completed' ? 'bg-primary' : 'bg-border'}
-                          `} />
-                        )}
-                      </div>
-                      
-                      {/* Step Label */}
-                      <div className="flex-1">
-                        <button
-                          onClick={() => setCurrentStep(step.id)}
-                          className={`
-                            text-left transition-all duration-200 hover:text-primary
-                            ${status === 'current' ? 'font-bold text-foreground' : 'font-normal text-muted-foreground'}
-                          `}
-                        >
-                          <div className="flex items-center gap-2">
-                            <Icon className={`w-4 h-4 ${status === 'current' ? 'text-primary' : 'text-muted-foreground'}`} />
-                            {step.label}
-                          </div>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <nav
+          aria-label="Organization settings"
+          className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-2 lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-visible"
+        >
+          {steps.map(({ id, label, icon: Icon }) => {
+            const current = id === activeStep;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={current ? 'page' : undefined}
+                onClick={() => setCurrentStep(id)}
+                className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  current ? 'bg-primary/10 font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
 
         {/* Content Area */}
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Tabs value={activeStep} onValueChange={setCurrentStep} className="space-y-6">
 
         {/* Company Profile Tab */}
@@ -704,7 +635,7 @@ export default function OrganizationSetup() {
 
         {/* Departments Tab */}
         <TabsContent value="departments" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Users className="w-5 h-5" />
@@ -720,15 +651,6 @@ export default function OrganizationSetup() {
                     Add Department
                   </Button>
                 </div>
-                
-                {departmentsError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {departmentsError}
-                    </AlertDescription>
-                  </Alert>
-                )}
                 
                 <div className="rounded-md border">
                   <Table>
@@ -749,6 +671,12 @@ export default function OrganizationSetup() {
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading departments...
                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : departmentsError ? (
+                        <TableRow>
+                          <TableCell colSpan={5}>
+                            <ErrorState title="Could not load departments." onRetry={() => dispatch(fetchDepartments({ page: 1, limit: 50 }))} />
                           </TableCell>
                         </TableRow>
                       ) : (departments || []).length === 0 ? (
@@ -784,18 +712,18 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="secondary">
-                                {dept._count?.employees || 0} employees
+                                {plural(dept._count?.employees || 0, 'employee')}
                               </Badge>
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">
-                                {dept._count?.jobs || 0} jobs
+                                {plural(dept._count?.jobs || 0, 'job')}
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${dept.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -830,7 +758,7 @@ export default function OrganizationSetup() {
         {/* Leave Types Tab */}
         {leaveOn && (
         <TabsContent value="leave-types" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="w-5 h-5" />
@@ -840,23 +768,12 @@ export default function OrganizationSetup() {
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-3">
-                  </div>
+                <div className="flex justify-end">
                   <Button onClick={() => { setEditingLeaveType(null); setShowAddLeaveTypeModal(true); }}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Leave Type
                   </Button>
                 </div>
-                
-                {leaveTypesError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {leaveTypesError}
-                    </AlertDescription>
-                  </Alert>
-                )}
                 
                 <div className="rounded-md border">
                   <Table>
@@ -879,6 +796,12 @@ export default function OrganizationSetup() {
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading leave types...
                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : leaveTypesError ? (
+                        <TableRow>
+                          <TableCell colSpan={7}>
+                            <ErrorState title="Could not load leave types." onRetry={() => dispatch(fetchLeaveTypes())} />
                           </TableCell>
                         </TableRow>
                       ) : leaveTypes.length === 0 ? (
@@ -934,7 +857,7 @@ export default function OrganizationSetup() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${leaveType.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -970,7 +893,7 @@ export default function OrganizationSetup() {
         {/* Leave Policies Tab */}
         {leaveOn && (
         <TabsContent value="leave-policies" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="w-5 h-5" />
@@ -988,15 +911,6 @@ export default function OrganizationSetup() {
                     Add Policy
                   </Button>
                 </div>
-                
-                {leavePoliciesError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {leavePoliciesError}
-                    </AlertDescription>
-                  </Alert>
-                )}
                 
                 <div className="rounded-md border">
                   <Table>
@@ -1018,6 +932,12 @@ export default function OrganizationSetup() {
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading leave policies...
                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : leavePoliciesError ? (
+                        <TableRow>
+                          <TableCell colSpan={6}>
+                            <ErrorState title="Could not load leave policies." onRetry={() => dispatch(fetchLeavePolicies())} />
                           </TableCell>
                         </TableRow>
                       ) : leavePolicies.length === 0 ? (
@@ -1074,7 +994,7 @@ export default function OrganizationSetup() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${policy.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -1110,7 +1030,7 @@ export default function OrganizationSetup() {
         {/* Penalties Tab */}
         {payrollOn && (
         <TabsContent value="penalties" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5" />
@@ -1120,24 +1040,12 @@ export default function OrganizationSetup() {
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-3">
-                    
-                  </div>
+                <div className="flex justify-end">
                   <Button onClick={() => setShowAddPenaltyModal(true)}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Penalty
                   </Button>
                 </div>
-                
-                {penaltiesError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {penaltiesError}
-                    </AlertDescription>
-                  </Alert>
-                )}
                 
                 <div className="rounded-md border">
                   <Table>
@@ -1159,6 +1067,12 @@ export default function OrganizationSetup() {
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading penalties...
                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : penaltiesError ? (
+                        <TableRow>
+                          <TableCell colSpan={6}>
+                            <ErrorState title="Could not load penalties." onRetry={() => dispatch(fetchPenalties(false))} />
                           </TableCell>
                         </TableRow>
                       ) : apiPenalties.length === 0 ? (
@@ -1189,21 +1103,19 @@ export default function OrganizationSetup() {
                             </TableCell>
                             <TableCell>
                               {penalty.amount ? (
-                                <Badge variant="destructive">Rs. {penalty.amount}</Badge>
+                                <Badge variant="destructive">{formatPKR(penalty.amount)}</Badge>
                               ) : (
                                 <span className="text-muted-foreground text-sm">-</span>
                               )}
                             </TableCell>
                             <TableCell>
-                              <Badge variant={penalty.is_active ? 'default' : 'secondary'}>
-                                {penalty.is_active ? 'Active' : 'Inactive'}
-                              </Badge>
+                              <StatusBadge status={penalty.is_active ? "active" : "inactive"} />
                             </TableCell>
                             <TableCell className="max-w-xs truncate">{penalty.description || '-'}</TableCell>
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${penalty.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -1239,119 +1151,14 @@ export default function OrganizationSetup() {
         {/* Tax Slabs Tab */}
         {payrollOn && (
         <TabsContent value="tax-slabs" className="space-y-6">
-          <Card className="frosted-glass">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calculator className="w-5 h-5" />
-                Tax Slab Management
-              </CardTitle>
-              <CardDescription>Configure income tax brackets and other deduction slabs for payroll processing</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-3">
-                  </div>
-                  <Button onClick={() => { setEditingTaxSlab(null); setShowAddTaxSlabModal(true); }}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Tax Slab
-                  </Button>
-                </div>
-                
-                {taxSlabsError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {taxSlabsError}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Income Range</TableHead>
-                        <TableHead>Tax Rate</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {taxSlabsLoading ? (
-                        <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8">
-                            <div className="flex items-center justify-center gap-2">
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              Loading tax slabs...
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ) : apiTaxSlabs.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8">
-                            <div className="flex flex-col items-center gap-2">
-                              <Calculator className="w-8 h-8 text-muted-foreground" />
-                              <p className="text-muted-foreground">No tax slabs found</p>
-                              <p className="text-sm text-muted-foreground">Create your first tax slab to get started</p>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        apiTaxSlabs.map((slab) => (
-                          <TableRow key={slab.id}>
-                            <TableCell>
-                              <div className="text-sm">
-                                <div className="font-medium">Rs. {Number(slab.min_income).toLocaleString()}</div>
-                                <div className="text-muted-foreground">
-                                  {slab.max_income ? `- Rs. ${Number(slab.max_income).toLocaleString()}` : '+'}
-                                </div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={Number(slab.tax_rate) === 0 ? 'secondary' : 'destructive'}>
-                                {Number(slab.tax_rate)}%
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem onClick={() => { setEditingTaxSlab(slab); setShowAddTaxSlabModal(true); }}>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    Edit Tax Slab
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem 
-                                    onClick={() => handleDeleteTaxSlab(slab.id)}
-                                    className="text-red-600"
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete Tax Slab
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <TaxSlabsCard />
         </TabsContent>
         )}
 
 
         {/* Department Shifts Tab */}
         {shiftsOn && <TabsContent value="shifts" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Settings className="w-5 h-5" />
@@ -1380,16 +1187,15 @@ export default function OrganizationSetup() {
                 )}
                 
                 <div className="space-y-6">
-                  {departments.map((dept) => {
-                    const deptShifts = apiShifts.filter(shift => shift.department_id === dept.id);
+                  {shiftGroups.map((group) => {
                     return (
-                      <Card key={dept.id} className="border-l-4 border-l-primary">
+                      <Card key={group.key}>
                         <CardHeader className="pb-3">
                           <CardTitle className="text-lg flex items-center gap-2">
                             <Users className="w-5 h-5" />
-                            {dept.name} Department
+                            {group.title}
                             <Badge variant="outline" className="ml-auto">
-                              {deptShifts.length} shifts
+                              {plural(group.shifts.length, 'shift')}
                             </Badge>
                           </CardTitle>
                         </CardHeader>
@@ -1398,7 +1204,7 @@ export default function OrganizationSetup() {
                             <div className="flex items-center justify-center py-8">
                               <Loader2 className="w-4 h-4 animate-spin" />
                             </div>
-                          ) : deptShifts.length > 0 ? (
+                          ) : group.shifts.length > 0 ? (
                             <div className="rounded-md border">
                               <Table>
                                 <TableHeader>
@@ -1410,7 +1216,7 @@ export default function OrganizationSetup() {
                                   </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                  {deptShifts.map((shift) => {
+                                  {group.shifts.map((shift) => {
                                     const startTime = formatShiftTime(shift.start_time);
                                     const endTime = formatShiftTime(shift.end_time);
                                     return (
@@ -1429,14 +1235,12 @@ export default function OrganizationSetup() {
                                           </Badge>
                                         </TableCell>
                                         <TableCell>
-                                          <Badge variant={shift.is_active ? 'default' : 'secondary'}>
-                                            {shift.is_active ? 'Active' : 'Inactive'}
-                                          </Badge>
+                                          <StatusBadge status={shift.is_active ? "active" : "inactive"} />
                                         </TableCell>
                                         <TableCell className="text-right">
                                           <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                              <Button variant="ghost" className="h-8 w-8 p-0">
+                                              <Button aria-label={`Actions for ${shift.name}`} variant="ghost" className="h-8 w-8 p-0">
                                                 <MoreHorizontal className="h-4 w-4" />
                                               </Button>
                                             </DropdownMenuTrigger>
@@ -1467,7 +1271,7 @@ export default function OrganizationSetup() {
                             <Alert>
                               <AlertTriangle className="h-4 w-4" />
                               <AlertDescription>
-                                No shifts configured for {dept.name} department. Add a shift to get started.
+                                No department-specific shifts.
                               </AlertDescription>
                             </Alert>
                           )}
@@ -1484,7 +1288,7 @@ export default function OrganizationSetup() {
         {/* Holidays Tab */}
         {holidaysOn && (
         <TabsContent value="holidays" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <CalendarDays className="w-5 h-5" />
@@ -1567,7 +1371,7 @@ export default function OrganizationSetup() {
                               ) : (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${holiday.name}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -1606,7 +1410,7 @@ export default function OrganizationSetup() {
 
         {/* Calendar Events Tab */}
         <TabsContent value="calendar" className="space-y-6">
-          <Card className="frosted-glass">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="w-5 h-5" />
@@ -1641,6 +1445,12 @@ export default function OrganizationSetup() {
                               <Loader2 className="w-4 h-4 animate-spin" />
                               Loading events...
                             </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : orgEventsError ? (
+                        <TableRow>
+                          <TableCell colSpan={5}>
+                            <ErrorState title="Could not load events." onRetry={() => dispatch(fetchOrgEvents())} />
                           </TableCell>
                         </TableRow>
                       ) : apiOrgEvents.length === 0 ? (
@@ -1680,7 +1490,7 @@ export default function OrganizationSetup() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <Button aria-label={`Actions for ${event.title}`} variant="ghost" className="h-8 w-8 p-0">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -1755,8 +1565,8 @@ export default function OrganizationSetup() {
             <Button variant="outline" onClick={() => setShowAddDepartment(false)}>
               Cancel
             </Button>
-            <Button onClick={() => submitLock.run(handleAddDepartment)} disabled={submitLock.pending || departmentsLoading}>
-              {departmentsLoading ? (
+            <Button onClick={() => submitLock.run(handleAddDepartment)} disabled={submitLock.pending}>
+              {submitLock.pending ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
                 <Plus className="w-4 h-4 mr-2" />
@@ -1809,8 +1619,8 @@ export default function OrganizationSetup() {
             <Button variant="outline" onClick={() => setShowEditDepartment(false)}>
               Cancel
             </Button>
-            <Button onClick={() => submitLock.run(handleUpdateDepartment)} disabled={submitLock.pending || departmentsLoading}>
-              {departmentsLoading ? (
+            <Button onClick={() => submitLock.run(handleUpdateDepartment)} disabled={submitLock.pending}>
+              {submitLock.pending ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
                 <Save className="w-4 h-4 mr-2" />
@@ -1825,7 +1635,7 @@ export default function OrganizationSetup() {
       <AddLeaveTypeModal
         isOpen={showAddLeaveTypeModal}
         onClose={() => { setShowAddLeaveTypeModal(false); setEditingLeaveType(null); }}
-        onAddLeaveType={fetchLeaveTypes}
+        onAddLeaveType={() => dispatch(fetchLeaveTypes())}
         existingLeaveTypes={leaveTypes}
         editingLeaveType={editingLeaveType}
       />
@@ -1847,11 +1657,6 @@ export default function OrganizationSetup() {
         existingPenalties={apiPenalties}
       />
 
-      <TaxSlabFormDialog
-        open={showAddTaxSlabModal}
-        editing={editingTaxSlab}
-        onOpenChange={setShowAddTaxSlabModal}
-      />
 
       {/* Edit Penalty Modal */}
       <Dialog open={showEditPenaltyModal} onOpenChange={setShowEditPenaltyModal}>
@@ -1865,20 +1670,20 @@ export default function OrganizationSetup() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Penalty Name</Label>
-              <Input
+              <Label htmlFor="organization-penalty-name">Penalty Name</Label>
+              <Input id="organization-penalty-name"
                 value={editPenaltyForm.name || ''}
                 onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, name: e.target.value })}
                 placeholder="Enter penalty name"
               />
             </div>
             <div className="space-y-2">
-              <Label>Type</Label>
+              <Label htmlFor="organization-type">Type</Label>
               <Select
                 value={editPenaltyForm.penalty_type || ''}
                 onValueChange={(v) => setEditPenaltyForm({ ...editPenaltyForm, penalty_type: v as UpdatePenaltyDto['penalty_type'] })}
               >
-                <SelectTrigger>
+                <SelectTrigger id="organization-type">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1889,8 +1694,8 @@ export default function OrganizationSetup() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Amount</Label>
-              <Input
+              <Label htmlFor="organization-amount">Amount</Label>
+              <Input id="organization-amount"
                 type="number"
                 value={editPenaltyForm.amount ?? ''}
                 onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, amount: e.target.value ? Number(e.target.value) : undefined })}
@@ -1898,8 +1703,8 @@ export default function OrganizationSetup() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Input
+              <Label htmlFor="organization-description">Description</Label>
+              <Input id="organization-description"
                 value={editPenaltyForm.description || ''}
                 onChange={(e) => setEditPenaltyForm({ ...editPenaltyForm, description: e.target.value })}
                 placeholder="Optional description"
@@ -1936,17 +1741,17 @@ export default function OrganizationSetup() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Title *</Label>
-              <Input placeholder="e.g. Company Picnic 2025" value={orgEventForm.title} onChange={(e) => setOrgEventForm({ ...orgEventForm, title: e.target.value })} />
+              <Label htmlFor="organization-title">Title *</Label>
+              <Input id="organization-title" placeholder="e.g. Company Picnic 2025" value={orgEventForm.title} onChange={(e) => setOrgEventForm({ ...orgEventForm, title: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Input placeholder="Optional description" value={orgEventForm.description} onChange={(e) => setOrgEventForm({ ...orgEventForm, description: e.target.value })} />
+              <Label htmlFor="organization-description-2">Description</Label>
+              <Input id="organization-description-2" placeholder="Optional description" value={orgEventForm.description} onChange={(e) => setOrgEventForm({ ...orgEventForm, description: e.target.value })} />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Start Date *</Label>
-                <Input type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
+                <Label htmlFor="organization-start-date">Start Date *</Label>
+                <Input id="organization-start-date" type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="org-event-end-date">End Date</Label>

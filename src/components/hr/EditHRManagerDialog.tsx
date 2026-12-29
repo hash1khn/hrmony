@@ -11,6 +11,7 @@ import { useAppDispatch } from '@/store/hooks';
 import { updateHRManager } from '@/store/slices/hrManagersSlice';
 import { HRManager } from '@/types/hrManager.types';
 import { Department } from '@/types/department.types';
+import { FieldError, errorProps } from "@/components/ui/field-error";
 
 interface EditHRManagerDialogProps {
   manager: HRManager | null;
@@ -77,7 +78,7 @@ export default function EditHRManagerDialog({ manager, departments, onClose }: E
               value={departmentId}
               onValueChange={(value) => { setDepartmentId(value); setErrors((prev) => ({ ...prev, department: '' })); }}
             >
-              <SelectTrigger id="edit-manager-department" className={errors.department ? 'border-red-500' : ''}>
+              <SelectTrigger id="edit-manager-department" {...errorProps("edit-manager-department-error", errors.department)} className={errors.department ? 'border-red-500' : ''}>
                 <SelectValue placeholder="Select a department" />
               </SelectTrigger>
               <SelectContent>
@@ -86,17 +87,17 @@ export default function EditHRManagerDialog({ manager, departments, onClose }: E
                 ))}
               </SelectContent>
             </Select>
-            {errors.department && <p className="text-sm text-red-500">{errors.department}</p>}
+            <FieldError id="edit-manager-department-error" message={errors.department} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="edit-manager-position">Position</Label>
             <Input
-              id="edit-manager-position"
+              id="edit-manager-position" {...errorProps("edit-manager-position-error", errors.position)}
               value={position}
               onChange={(e) => { setPosition(e.target.value); setErrors((prev) => ({ ...prev, position: '' })); }}
               className={errors.position ? 'border-red-500' : ''}
             />
-            {errors.position && <p className="text-sm text-red-500">{errors.position}</p>}
+            <FieldError id="edit-manager-position-error" message={errors.position} />
           </div>
         </div>
         <DialogFooter>

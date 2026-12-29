@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, CalendarDays, Calendar, Save, Edit, Trash2, MoreHorizontal, Loader2 } from "lucide-react";
+import { Plus, CalendarDays, Calendar, Edit, Trash2, MoreHorizontal, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +21,7 @@ import {
   deleteOrgEvent as deleteOrgEventThunk,
 } from "@/store/slices/organizationSlice";
 import type { Holiday, OrgCalendarEvent } from "@/types/organization.types";
-import { formatDateOnly, formatDateOnlyRange } from "@/lib/dateUtils";
+import { formatDateOnlyRange } from "@/lib/dateUtils";
 import {
   EMPTY_ORG_EVENT_FORM,
   OrgEventForm,
@@ -124,7 +124,7 @@ export default function HRManagerCalendarEventsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-foreground">Calendar Management</h1>
+        <h1 className="text-2xl font-semibold text-foreground">Calendar Management</h1>
         <p className="text-foreground/70 mt-2">Manage company holidays and organization-wide events</p>
       </div>
 
@@ -176,7 +176,7 @@ export default function HRManagerCalendarEventsPage() {
                             <GlobalHolidayActions holiday={h} />
                           ) : (
                           <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                            <DropdownMenuTrigger asChild><Button aria-label={`Actions for ${h.name}`} variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                               <DropdownMenuSeparator />
@@ -235,7 +235,7 @@ export default function HRManagerCalendarEventsPage() {
                         <TableCell className="max-w-xs truncate">{e.description || "-"}</TableCell>
                         <TableCell className="text-right">
                           <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                            <DropdownMenuTrigger asChild><Button aria-label={`Actions for ${e.title}`} variant="ghost" className="h-8 w-8 p-0"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                               <DropdownMenuSeparator />
@@ -265,17 +265,17 @@ export default function HRManagerCalendarEventsPage() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Title *</Label>
-              <Input placeholder="e.g. Company Picnic" value={orgEventForm.title} onChange={(e) => setOrgEventForm({ ...orgEventForm, title: e.target.value })} />
+              <Label htmlFor="calendar-events-title">Title *</Label>
+              <Input id="calendar-events-title" placeholder="e.g. Company Picnic" value={orgEventForm.title} onChange={(e) => setOrgEventForm({ ...orgEventForm, title: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Input placeholder="Optional" value={orgEventForm.description} onChange={(e) => setOrgEventForm({ ...orgEventForm, description: e.target.value })} />
+              <Label htmlFor="calendar-events-description">Description</Label>
+              <Input id="calendar-events-description" placeholder="Optional" value={orgEventForm.description} onChange={(e) => setOrgEventForm({ ...orgEventForm, description: e.target.value })} />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Start Date *</Label>
-                <Input type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
+                <Label htmlFor="calendar-events-start-date">Start Date *</Label>
+                <Input id="calendar-events-start-date" type="date" value={orgEventForm.start_date} onChange={(e) => setOrgEventForm({ ...orgEventForm, start_date: e.target.value })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="org-event-end-date">End Date</Label>

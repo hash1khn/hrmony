@@ -4,6 +4,7 @@ import type {
   Payroll,
   PayrollWithDetails,
   PayrollRun,
+  PayrollRunResult,
   RevertibleRunStatus,
   CreatePayrollDto,
   UpdatePayrollDto,
@@ -22,6 +23,8 @@ import type {
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
+export type PayrollRecordsPeriod = Pick<PayrollQueryDto, 'period_start' | 'period_end'>;
+
 export interface PayrollState {
   payrolls: Payroll[];
   myPayrolls: Payroll[];
@@ -35,6 +38,9 @@ export interface PayrollState {
   selectedRunRequestId: string | null;
   selectedRunError: { runId: number; message: string } | null;
   pagination: PayrollPagination | null;
+  recordsPeriod: PayrollRecordsPeriod;
+  recordsError: string | null;
+  recordsRequestId: string | null;
   myPagination: PayrollPagination | null;
   isLoading: boolean;
   runsLoading: boolean;
@@ -65,6 +71,9 @@ const initialState: PayrollState = {
   selectedRunRequestId: null,
   selectedRunError: null,
   pagination: null,
+  recordsPeriod: {},
+  recordsError: null,
+  recordsRequestId: null,
   myPagination: null,
   isLoading: false,
   runsLoading: false,
@@ -84,11 +93,20 @@ function toPage<T>(data: { items?: T[]; pagination?: PayrollPagination } | T[] |
 
 // ─── Payroll Thunks ───────────────────────────────────────────────────────────
 
+const PAYROLL_RECORDS_PAGE_SIZE = 100;
+
+/** Without a page, reloads the one on screen. Always keeps to the chosen pay period. */
 export const fetchPayrolls = createAsyncThunk(
   'payroll/fetchPayrolls',
-  async (query: PayrollQueryDto | undefined, { rejectWithValue }) => {
+  async (query: PayrollQueryDto | undefined, { getState, rejectWithValue }) => {
     try {
-      const response = await apiClient.getPayrolls(query);
+      const { payroll } = getState() as { payroll: PayrollState };
+      const response = await apiClient.getPayrolls({
+        page: payroll.pagination?.page ?? 1,
+        limit: PAYROLL_RECORDS_PAGE_SIZE,
+        ...payroll.recordsPeriod,
+        ...query,
+      });
       return toPage<Payroll>(response?.data);
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to fetch payrolls');
@@ -190,10 +208,23 @@ export const createPayrollRun = createAsyncThunk(
   async (data: CreateRunDto, { rejectWithValue }) => {
     try {
       const response = await apiClient.createPayrollRun(data);
-      if (response?.data) return response.data as PayrollRun;
+      if (response?.data) return response.data as PayrollRunResult;
       return rejectWithValue('No data returned from createPayrollRun');
     } catch (err: unknown) {
       return rejectWithValue(err instanceof Error ? err.message : 'Failed to create payroll run');
+    }
+  },
+);
+
+export const retryFailedEmployees = createAsyncThunk(
+  'payroll/retryFailedEmployees',
+  async (id: number, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.retryFailedEmployees(id);
+      if (response?.data) return response.data;
+      return rejectWithValue('No data returned from retryFailedEmployees');
+    } catch (err: unknown) {
+      return rejectWithValue(err instanceof Error ? err.message : 'Failed to retry employees');
     }
   },
 );
@@ -385,6 +416,9 @@ const payrollSlice = createSlice({
     clearPayrollError(state) {
       state.error = null;
     },
+    setRecordsPeriod(state, action: PayloadAction<PayrollRecordsPeriod>) {
+      state.recordsPeriod = action.payload;
+    },
     setSelectedRun(state, action) {
       state.selectedRun = action.payload;
     },
@@ -408,18 +442,22 @@ const payrollSlice = createSlice({
   extraReducers: (builder) => {
     // ── Payrolls ─────────────────────────────────────────────────────────
     builder
-      .addCase(fetchPayrolls.pending, (state) => {
+      .addCase(fetchPayrolls.pending, (state, action) => {
+        state.recordsRequestId = action.meta.requestId;
+        state.recordsError = null;
         state.isLoading = true;
         state.error = null;
       })
       .addCase(fetchPayrolls.fulfilled, (state, action) => {
+        if (state.recordsRequestId !== action.meta.requestId) return;
         state.isLoading = false;
         state.payrolls = action.payload.items;
         state.pagination = action.payload.pagination;
       })
       .addCase(fetchPayrolls.rejected, (state, action) => {
+        if (state.recordsRequestId !== action.meta.requestId) return;
         state.isLoading = false;
-        state.error = (action.payload as string) ?? 'Failed to fetch payrolls';
+        state.recordsError = (action.payload as string) ?? 'Failed to fetch payrolls';
       })
 
       .addCase(createPayroll.fulfilled, (state, action) => {
@@ -580,5 +618,5 @@ const payrollSlice = createSlice({
   },
 });
 
-export const { clearPayrollError, setSelectedRun, setRunsQuery, resetRunsQuery, clearRunsList } = payrollSlice.actions;
+export const { clearPayrollError, setRecordsPeriod, setSelectedRun, setRunsQuery, resetRunsQuery, clearRunsList } = payrollSlice.actions;
 export default payrollSlice.reducer;
