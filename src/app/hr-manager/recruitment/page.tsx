@@ -82,6 +82,7 @@ import {
 } from "@/types/job.types";
 import ApplicationStageHistory from "@/components/recruitment/ApplicationStageHistory";
 import ApplicationNotes from "@/components/recruitment/ApplicationNotes";
+import ResumeDownloadButton from "@/components/recruitment/ResumeDownloadButton";
 import JobDetailsFields from "@/components/recruitment/JobDetailsFields";
 import {
   EMPTY_JOB_DETAILS,
@@ -1289,6 +1290,11 @@ export default function HRManagerRecruitment() {
                       </div>
                     </DialogTitle>
                   </DialogHeader>
+
+                  <ResumeDownloadButton
+                    jobId={candidateDetail.job_id}
+                    applicationId={candidateDetail.id}
+                  />
 
                   <div className="space-y-6 pt-2">
                     {/* Score + Status row */}
