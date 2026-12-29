@@ -8,12 +8,16 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchDepartments } from "@/store/slices/organizationSlice";
 import { fetchPayrollRuns } from "@/store/slices/payrollSlice";
 import { useHrLeaves } from "@/hooks/useHrLeaves";
+import { useFeature } from "@/lib/features";
+import { LG_COLS } from "@/lib/grid";
 import type { PayrollRun } from "@/types/payroll.types";
 
 const LOAD_FAILED = "Could not load. Refresh to try again.";
 
 const KPIGrid: React.FC = () => {
   const dispatch = useAppDispatch();
+  const payrollOn = useFeature("payroll");
+  const leaveOn = useFeature("leave");
 
   // Real departments data
   const { departments, isLoading: deptsLoading, error: deptsError } = useAppSelector((s) => s.organization);
@@ -25,15 +29,16 @@ const KPIGrid: React.FC = () => {
   const [runsLoading, setRunsLoading] = useState(true);
   const [runsFailed, setRunsFailed] = useState(false);
   useEffect(() => {
+    if (!payrollOn) return;
     dispatch(fetchPayrollRuns({ page: 1, limit: 20 }))
       .unwrap()
       .then((result) => setRuns(result.items))
       .catch(() => setRunsFailed(true))
       .finally(() => setRunsLoading(false));
-  }, [dispatch]);
+  }, [dispatch, payrollOn]);
 
   // Only the server's total is needed, so one row is enough.
-  const { pagination: leavesPagination, error: leavesError } = useHrLeaves({ status: "pending", limit: 1 });
+  const { pagination: leavesPagination, error: leavesError } = useHrLeaves({ status: "pending", limit: 1 }, leaveOn);
   const activePayrollRun = useMemo(() => {
     const now = new Date();
     return runs.find(
@@ -61,7 +66,7 @@ const KPIGrid: React.FC = () => {
     <div className="w-full mx-auto space-y-6 sm:space-y-8">
 
       {/* KPI Cards Row - Zoom Stable Grid */}
-      <div className="stagger-in grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start lg:items-stretch">
+      <div className={`stagger-in grid grid-cols-2 ${LG_COLS[2 + Number(payrollOn) + Number(leaveOn)]} gap-3 sm:gap-6 items-start lg:items-stretch`}>
         {/* Total Employees - Donut Chart */}
         <TotalEmployeeCard />
 
@@ -74,20 +79,24 @@ const KPIGrid: React.FC = () => {
         />
 
         {/* Current Payroll Cycle */}
-        <StatTile
-          label="Current Payroll Cycle"
-          value={runsLoading ? "—" : payrollCycleLabel}
-          hint={payrollCycleDescription}
-          href="/admin/payroll"
-        />
+        {payrollOn && (
+          <StatTile
+            label="Current Payroll Cycle"
+            value={runsLoading ? "—" : payrollCycleLabel}
+            hint={payrollCycleDescription}
+            href="/admin/payroll"
+          />
+        )}
 
         {/* Leave Requests */}
-        <StatTile
-          label="Leave Requests"
-          value={leavesPagination?.total ?? "—"}
-          hint={leavesError ? LOAD_FAILED : leavesPagination ? "Pending approval" : "Loading…"}
-          href="/admin/leave-requests"
-        />
+        {leaveOn && (
+          <StatTile
+            label="Leave Requests"
+            value={leavesPagination?.total ?? "—"}
+            hint={leavesError ? LOAD_FAILED : leavesPagination ? "Pending approval" : "Loading…"}
+            href="/admin/leave-requests"
+          />
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,9 @@ import { useToast } from "@/components/ui/use-toast";
 import { StatusBadge } from "@/components/StatusBadge";
 import { OrganizationStatusActions } from "@/components/superadmin/OrganizationStatusActions";
 import { OrganizationStatusDialog } from "@/components/superadmin/OrganizationStatusDialog";
+import { useErrorToast } from "@/hooks/useErrorToast";
 import { apiClient } from "@/lib/api";
+import OrganizationFeaturesDialog from "@/components/superadmin/OrganizationFeaturesDialog";
 import {
   describeSubscription,
   ORGANIZATION_STATUS_LABELS,
@@ -39,21 +41,14 @@ export default function SuperAdminOrganizationsPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
+  const [featuresOrg, setFeaturesOrg] = useState<Organization | null>(null);
   const [statusFilter, setStatusFilter] = useState(ALL);
   const [planFilter, setPlanFilter] = useState(ALL);
   const [pendingCount, setPendingCount] = useState(0);
   const [reload, setReload] = useState(0);
   const [target, setTarget] = useState<{ org: Organization; action: StatusAction } | null>(null);
 
-  const showError = useCallback(
-    (title: string, err: unknown) =>
-      toast({
-        title,
-        description: err instanceof Error ? err.message : "Please try again.",
-        variant: "destructive",
-      }),
-    [toast]
-  );
+  const showError = useErrorToast();
 
   useEffect(() => {
     apiClient
@@ -266,6 +261,9 @@ export default function SuperAdminOrganizationsPage() {
                           idleVariant="outline"
                           onSelect={(action) => setTarget({ org, action })}
                         />
+                        <Button variant="outline" size="sm" aria-label={`Features for ${org.name}`} onClick={() => setFeaturesOrg(org)}>
+                          Features
+                        </Button>
                         <Button asChild size="sm" variant="ghost">
                           <Link href={`/superadmin/organizations/${org.id}`}>View</Link>
                         </Button>
@@ -293,6 +291,7 @@ export default function SuperAdminOrganizationsPage() {
         </CardContent>
       </Card>
 
+      <OrganizationFeaturesDialog organization={featuresOrg} onClose={() => setFeaturesOrg(null)} />
       <OrganizationStatusDialog
         organization={target?.org ?? null}
         action={target?.action ?? null}

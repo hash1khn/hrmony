@@ -39,12 +39,14 @@ import { fetchReport } from "@/store/slices/reportsSlice";
 import { apiClient } from "@/lib/api";
 import { REPORT_JOB_STATUSES, REPORT_LEAVE_STATUSES, type ReportSummaries, type ReportType } from "@/types/report.types";
 import type { PayrollRun } from "@/types/payroll.types";
+import { useEnabledReportTypes } from "@/lib/features";
+import { GRID_COLS, LG_COLS } from "@/lib/grid";
 import PayrollDepartmentCharts from "@/components/payroll/PayrollDepartmentCharts";
 import { getRange, type DatePreset } from "@/lib/report-range";
 import { formatPKR } from "@/lib/format-pkr";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const TAB_REPORTS: ReportType[] = ["attendance", "leave", "payroll", "recruitment"];
+const TAB_REPORTS: readonly ReportType[] = ["attendance", "leave", "payroll", "recruitment"];
 const capitalize = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, " ");
 
 function num(v: unknown, fallback = 0) { const n = Number(v); return Number.isFinite(n) ? n : fallback; }
@@ -54,6 +56,11 @@ type EmployeeOption = { id: number; name: string };
 export default function HRManagerReports() {
   const { toast } = useToast();
   const dispatch = useAppDispatch();
+  const tabReports = useEnabledReportTypes(TAB_REPORTS);
+  const reportOn = (type: ReportType) => tabReports.includes(type);
+  const leaveOn = reportOn("leave");
+  const payrollOn = reportOn("payroll");
+  const recruitmentOn = reportOn("recruitment");
 
   const departments = useAppSelector((s) => s.organization?.departments ?? []);
   const leaveTypes = useAppSelector((s) => s.leave?.leaveTypes ?? []);
@@ -97,18 +104,23 @@ export default function HRManagerReports() {
 
   useEffect(() => {
     dispatch(fetchDepartments({ page: 1, limit: 100 }));
-    dispatch(fetchLeaveTypes());
-    dispatch(fetchJobs({ page: 1, limit: 100 } as any));
   }, [dispatch]);
+  useEffect(() => {
+    if (leaveOn) dispatch(fetchLeaveTypes());
+  }, [dispatch, leaveOn]);
+  useEffect(() => {
+    if (recruitmentOn) dispatch(fetchJobs({ page: 1, limit: 100 }));
+  }, [dispatch, recruitmentOn]);
 
   useEffect(() => {
+    if (!payrollOn) return;
     let cancelled = false;
     dispatch(fetchPayrollRuns({ page: 1, limit: 100 }))
       .unwrap()
       .then((result) => { if (!cancelled) setPayrollRuns(result.items); })
       .catch(() => { if (!cancelled) setPayrollRuns([]); });
     return () => { cancelled = true; };
-  }, [dispatch]);
+  }, [dispatch, payrollOn]);
 
   // Async employee search (simple debounce)
   useEffect(() => {
@@ -166,13 +178,13 @@ export default function HRManagerReports() {
 
   // The quick-stat cards show all four reports, so every tab's report follows the filters.
   const loadReports = () => {
-    TAB_REPORTS.forEach((type) => dispatch(fetchReport({ type, query: queryFor(type) })));
+    tabReports.forEach((type) => dispatch(fetchReport({ type, query: queryFor(type) })));
   };
 
   useEffect(() => {
     loadReports();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseQuery, leaveTypeId, leaveStatus, attendanceStatus, payrollStatus, payrollRunId, recruitmentJobId, recruitmentStatus]);
+  }, [tabReports, baseQuery, leaveTypeId, leaveStatus, attendanceStatus, payrollStatus, payrollRunId, recruitmentJobId, recruitmentStatus]);
 
   const onPresetChange = (value: DatePreset) => {
     setDatePreset(value);
@@ -243,6 +255,7 @@ export default function HRManagerReports() {
     : employeeOptions.find((e) => String(e.id) === employeeId)?.name || `Employee #${employeeId}`;
   const buckets = { attendance: attendanceReport, leave: leaveReport, payroll: payrollReport, recruitment: recruitmentReport, employees: employeesReport };
   const reportLoading = (type: ReportType) => buckets[type].loading;
+  const currentTab: ReportType = tabReports.includes(activeTab) ? activeTab : (tabReports[0] ?? "employees");
   const reportError = (type: ReportType) => buckets[type].error;
 
   return (
@@ -254,22 +267,22 @@ export default function HRManagerReports() {
           <p className="text-xs text-muted-foreground mt-1">Period: {from} to {to}</p>
         </div>
         <div className="flex gap-3 flex-wrap">
-          <Button variant="outline" onClick={() => openExport(activeTab)}>
-            <Download className="w-4 h-4 mr-2" />Export {activeTab}
+          <Button variant="outline" onClick={() => openExport(currentTab)}>
+            <Download className="w-4 h-4 mr-2" />Export {currentTab}
           </Button>
-          <Button onClick={loadReports} disabled={reportLoading(activeTab)}>
-            <RefreshCw className={`w-4 h-4 mr-2 ${reportLoading(activeTab) ? "animate-spin" : ""}`} />Refresh
-          </Button>
+          {tabReports.length > 0 && <Button onClick={loadReports} disabled={reportLoading(currentTab)}>
+            <RefreshCw className={`w-4 h-4 mr-2 ${reportLoading(currentTab) ? "animate-spin" : ""}`} />Refresh
+          </Button>}
         </div>
       </div>
 
       {/* Quick stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-        <StatTile label="Attendance rate" value={attendanceRate ? `${attendanceRate}%` : "—"} hint={`${totalAttendance} records`} />
-        <StatTile label="Leave days" value={leaveDays} hint={`${leaveTotal} ${leaveStatusLabel} leaves`} />
-        <StatTile label="Net payroll" value={money(payroll?.total_net_salary)} hint="Selected period" />
-        <StatTile label="Applications" value={num(recruit?.applications_received_in_range)} hint="Selected period" />
-      </div>
+      {tabReports.length > 0 && <div className={`grid grid-cols-2 ${LG_COLS[tabReports.length]} gap-3 sm:gap-6`}>
+        {reportOn("attendance") && <StatTile label="Attendance rate" value={attendanceRate ? `${attendanceRate}%` : "—"} hint={`${totalAttendance} records`} />}
+        {leaveOn && <StatTile label="Leave days" value={leaveDays} hint={`${leaveTotal} ${leaveStatusLabel} leaves`} />}
+        {payrollOn && <StatTile label="Net payroll" value={money(payroll?.total_net_salary)} hint="Selected period" />}
+        {recruitmentOn && <StatTile label="Applications" value={num(recruit?.applications_received_in_range)} hint="Selected period" />}
+      </div>}
 
       {/* Filters */}
       <Card>
@@ -314,9 +327,9 @@ export default function HRManagerReports() {
                 <Filter className="w-4 h-4 mr-2" />{showFilters ? "Hide Filters" : "Advanced Filters"}
               </Button>
               <Button variant="outline" onClick={resetFilters}><X className="w-4 h-4 mr-2" />Reset</Button>
-              <Button onClick={loadReports} disabled={reportLoading(activeTab)}>
+              {tabReports.length > 0 && <Button onClick={loadReports} disabled={reportLoading(currentTab)}>
                 <Search className="w-4 h-4 mr-2" />Apply
-              </Button>
+              </Button>}
             </div>
           </div>
 
@@ -343,6 +356,7 @@ export default function HRManagerReports() {
                 )}
               </div>
 
+              {leaveOn && (<>
               {/* Leave-specific */}
               <div className="space-y-2">
                 <Label htmlFor="reports-leave-type-leave-tab">Leave type (leave tab)</Label>
@@ -365,6 +379,8 @@ export default function HRManagerReports() {
                 </Select>
               </div>
 
+              </>)}
+              {reportOn("attendance") && (<>
               {/* Attendance-specific */}
               <div className="space-y-2">
                 <Label htmlFor="reports-attendance-status-attendance-tab">Attendance status (attendance tab)</Label>
@@ -381,6 +397,8 @@ export default function HRManagerReports() {
                 </Select>
               </div>
 
+              </>)}
+              {payrollOn && (<>
               {/* Payroll-specific */}
               <div className="space-y-2">
                 <Label htmlFor="reports-payroll-status-payroll-tab">Payroll status (payroll tab)</Label>
@@ -405,6 +423,8 @@ export default function HRManagerReports() {
                 </Select>
               </div>
 
+              </>)}
+              {recruitmentOn && (<>
               {/* Recruitment-specific */}
               <div className="space-y-2">
                 <Label htmlFor="reports-job-recruitment-tab">Job (recruitment tab)</Label>
@@ -426,18 +446,27 @@ export default function HRManagerReports() {
                   </SelectContent>
                 </Select>
               </div>
+              </>)}
             </div>
           )}
         </CardContent>
       </Card>
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ReportType)} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="attendance">Attendance</TabsTrigger>
-          <TabsTrigger value="leave">Leave</TabsTrigger>
-          <TabsTrigger value="payroll">Payroll</TabsTrigger>
-          <TabsTrigger value="recruitment">Recruitment</TabsTrigger>
+      {tabReports.length === 0 && (
+        <Card className="frosted-glass">
+          <CardContent className="p-6 text-sm text-muted-foreground">
+            Attendance, leave, payroll and recruitment are turned off for your organization. You can still export the employees report.
+          </CardContent>
+        </Card>
+      )}
+      {tabReports.length > 0 && <Tabs value={currentTab} onValueChange={(v) => setActiveTab(v as ReportType)} className="space-y-6">
+        <TabsList className={`grid w-full ${GRID_COLS[tabReports.length]}`}>
+          {reportOn("attendance") && <TabsTrigger value="attendance">Attendance</TabsTrigger>}
+          {leaveOn && <TabsTrigger value="leave">Leave</TabsTrigger>}
+          {payrollOn && <TabsTrigger value="payroll">Payroll</TabsTrigger>}
+          {recruitmentOn && <TabsTrigger value="recruitment">Recruitment</TabsTrigger>}
         </TabsList>
 
+        {reportOn("attendance") && (
         <TabsContent value="attendance" className="space-y-6">
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("attendance")}><Download className="w-4 h-4 mr-2" />Export attendance</Button></div>
           {reportError("attendance") && <p className="text-sm text-destructive">{reportError("attendance")}</p>}
@@ -470,7 +499,9 @@ export default function HRManagerReports() {
             </Card>
           </div>
         </TabsContent>
+        )}
 
+        {leaveOn && (
         <TabsContent value="leave" className="space-y-6">
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("leave")}><Download className="w-4 h-4 mr-2" />Export leave</Button></div>
           {reportError("leave") && <p className="text-sm text-destructive">{reportError("leave")}</p>}
@@ -502,7 +533,9 @@ export default function HRManagerReports() {
             </Card>
           </div>
         </TabsContent>
+        )}
 
+        {payrollOn && (
         <TabsContent value="payroll" className="space-y-6">
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("payroll")}><Download className="w-4 h-4 mr-2" />Export payroll</Button></div>
           {reportError("payroll") && <p className="text-sm text-destructive">{reportError("payroll")}</p>}
@@ -527,7 +560,9 @@ export default function HRManagerReports() {
             </Card>
           )}
         </TabsContent>
+        )}
 
+        {recruitmentOn && (
         <TabsContent value="recruitment" className="space-y-6">
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => openExport("recruitment")}><Download className="w-4 h-4 mr-2" />Export recruitment</Button></div>
           {reportError("recruitment") && <p className="text-sm text-destructive">{reportError("recruitment")}</p>}
@@ -546,7 +581,8 @@ export default function HRManagerReports() {
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
+        )}
+      </Tabs>}
 
       <Dialog open={showExportDialog} onOpenChange={(open) => { if (!isExporting) setShowExportDialog(open); }}>
         <DialogContent className="max-w-md">
@@ -561,10 +597,9 @@ export default function HRManagerReports() {
                 <SelectTrigger id="reports-report-type"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="employees">Employees</SelectItem>
-                  <SelectItem value="attendance">Attendance</SelectItem>
-                  <SelectItem value="leave">Leave</SelectItem>
-                  <SelectItem value="payroll">Payroll</SelectItem>
-                  <SelectItem value="recruitment">Recruitment</SelectItem>
+                  {tabReports.map((type) => (
+                    <SelectItem key={type} value={type}>{capitalize(type)}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

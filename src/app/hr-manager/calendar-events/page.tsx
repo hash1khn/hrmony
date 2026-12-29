@@ -34,19 +34,22 @@ import { toErrorMessage } from "@/lib/utils";
 import { HolidayFormDialog } from "@/components/holidays/HolidayFormDialog";
 import { HolidayPager, holidayTotalPages, useHolidayPage } from "@/components/holidays/HolidayPager";
 import { GlobalHolidayActions, GlobalHolidayBadges } from "@/components/holidays/GlobalHolidayActions";
+import { HOLIDAY_FEATURES, useAnyFeature } from "@/lib/features";
 
 export default function HRManagerCalendarEventsPage() {
   const confirm = useConfirm();
   const { toast } = useToast();
   const dispatch = useAppDispatch();
   const { holidays: apiHolidays, holidaysLoading, holidaysTotal, holidaysError, orgEvents: apiOrgEvents, orgEventsLoading } = useAppSelector((s) => s.organization);
-  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage();
+  const holidaysOn = useAnyFeature(...HOLIDAY_FEATURES);
+  const { page: holidayPage, setPage: setHolidayPage, removeHoliday } = useHolidayPage(holidaysOn);
 
   useEffect(() => {
     dispatch(fetchOrgEvents());
   }, [dispatch]);
 
   // Holiday state
+  const [selectedTab, setSelectedTab] = useState("holidays");
   const [showHolidayModal, setShowHolidayModal] = useState(false);
   const [editingHoliday, setEditingHoliday] = useState<Holiday | null>(null);
 
@@ -125,12 +128,13 @@ export default function HRManagerCalendarEventsPage() {
         <p className="text-foreground/70 mt-2">Manage company holidays and organization-wide events</p>
       </div>
 
-      <Tabs defaultValue="holidays">
+      <Tabs value={holidaysOn ? selectedTab : "events"} onValueChange={setSelectedTab}>
         <TabsList>
-          <TabsTrigger value="holidays" className="gap-2"><CalendarDays className="w-4 h-4" />Holidays</TabsTrigger>
+          {holidaysOn && <TabsTrigger value="holidays" className="gap-2"><CalendarDays className="w-4 h-4" />Holidays</TabsTrigger>}
           <TabsTrigger value="events" className="gap-2"><Calendar className="w-4 h-4" />Org Events</TabsTrigger>
         </TabsList>
 
+        {holidaysOn && (
         <TabsContent value="holidays" className="mt-6">
           <Card>
             <CardHeader>
@@ -193,6 +197,7 @@ export default function HRManagerCalendarEventsPage() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
         <TabsContent value="events" className="mt-6">
           <Card>

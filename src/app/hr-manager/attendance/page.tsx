@@ -47,6 +47,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useShifts } from '@/hooks/useShifts';
+import { useFeature } from '@/lib/features';
 import { Attendance, AttendanceQueryDto, AttendanceStatus, UpdateAttendanceDto } from '@/types/attendance.types';
 import { useToast } from '@/components/ui/use-toast';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -108,7 +109,8 @@ export default function HRManagerAttendance() {
   // Fetch departments from Redux & shifts from hook
   const departments = useAppSelector((state) => state.organization.departments) ?? [];
   const rosterEmployees = useAppSelector((state) => state.employees.employees) ?? [];
-  const { shifts } = useShifts();
+  const shiftsOn = useFeature('shifts');
+  const { shifts } = useShifts(undefined, shiftsOn);
 
   const employeesForAttendanceFilter = useMemo(
     () =>
@@ -440,7 +442,7 @@ export default function HRManagerAttendance() {
                     </select>
                   </div>
 
-                  <div className="space-y-1.5">
+                  {shiftsOn && <div className="space-y-1.5">
                     <Label htmlFor="attendance-shift" className="text-sm">Shift</Label>
                     <select id="attendance-shift"
                       className="w-full h-10 px-3 py-2 text-base md:text-sm border border-foreground/10 rounded-md bg-background/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
@@ -452,7 +454,7 @@ export default function HRManagerAttendance() {
                         <option key={shift.id} value={shift.id}>{shift.name}</option>
                       ))}
                     </select>
-                  </div>
+                  </div>}
 
                   <div className="space-y-1.5">
                     <Label htmlFor="attendance-from" className="text-sm">From</Label>
@@ -770,7 +772,7 @@ export default function HRManagerAttendance() {
                 onChange={(e) => setUpdateCheckOut(e.target.value ? new Date(e.target.value).toISOString() : "")}
               />
             </div>
-            <div className="space-y-2">
+            {shiftsOn && <div className="space-y-2">
               <Label htmlFor="shiftUpdate" >Shift</Label>
               <select
                 id="shiftUpdate"
@@ -783,7 +785,7 @@ export default function HRManagerAttendance() {
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
               </select>
-            </div>
+            </div>}
             <div className="space-y-2">
               <Label htmlFor="reason">Reason for Update *</Label>
               <Textarea

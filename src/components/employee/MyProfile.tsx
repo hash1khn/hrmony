@@ -47,6 +47,7 @@ import { fetchMyPayrolls } from '@/store/slices/payrollSlice';
 import { fetchMyEmployee } from '@/store/slices/employeesSlice';
 import { fetchMyLeaveBalances, fetchMyLeaves } from '@/store/slices/leaveSlice';
 import { apiClient } from '@/lib/api';
+import { useFeature } from '@/lib/features';
 import { payrollGross, payrollPeriod } from '@/lib/payroll-mapper';
 import { useToast } from '@/components/ui/use-toast';
 import { ChangePasswordForm } from '@/components/settings/ChangePasswordForm';
@@ -281,12 +282,17 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
     dispatch(fetchMyEmployee(payrollHref ? undefined : { fromUserProfile: true }));
   }, [dispatch, payrollHref]);
 
+  const leaveOn = useFeature("leave");
+  const payrollOn = useFeature("payroll") && !!payrollHref;
+
   useEffect(() => {
     loadEmployee();
-    dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
-    dispatch(fetchMyLeaves(undefined));
-    if (payrollHref) dispatch(fetchMyPayrolls(undefined));
-  }, [dispatch, loadEmployee, payrollHref]);
+    if (leaveOn) {
+      dispatch(fetchMyLeaveBalances(new Date().getFullYear()));
+      dispatch(fetchMyLeaves(undefined));
+    }
+    if (payrollOn) dispatch(fetchMyPayrolls(undefined));
+  }, [dispatch, loadEmployee, leaveOn, payrollOn]);
 
   const employee: Employee | undefined = useMemo(
     () => rawEmployee ? mapApiToEmployee(rawEmployee, user) : undefined,
@@ -487,7 +493,7 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
         </div>
 
         {/* ── Column 2: Leave Balances + Recent Requests ───────────────────── */}
-        <div
+        {leaveOn && <div
           className="lg:col-span-3 space-y-6"
         >
           {/* Leave balance bars */}
@@ -538,14 +544,14 @@ export function MyProfile({ leaveHref, payrollHref }: MyProfileProps) {
               </div>
             )}
           </GlassPanel>
-        </div>
+        </div>}
 
         {/* ── Column 3: Payroll + Security + Documents ─────────────────────── */}
         <div
-          className="lg:col-span-2 space-y-6"
+          className={`${leaveOn ? "lg:col-span-2" : "lg:col-span-5"} space-y-6`}
         >
           {/* Payroll summary */}
-          {payrollHref && <GlassPanel>
+          {payrollOn && <GlassPanel>
             <SectionHeader
               icon={CreditCard}
               title="Payroll Summary"

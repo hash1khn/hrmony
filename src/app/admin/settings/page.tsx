@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import AiUsagePanel from "@/components/admin/AiUsagePanel";
 import { UserRole } from "@/types/auth.types";
+import { useFeature } from "@/lib/features";
 import { ChangePasswordForm } from "@/components/settings/ChangePasswordForm";
 import { NotificationPreferencesCard } from "@/components/settings/NotificationPreferencesCard";
 import { ProbationDefaultCard } from "@/components/settings/ProbationDefaultCard";
@@ -23,12 +24,16 @@ export default function Settings() {
   const { user } = useAuth();
   const hasOrganization = user?.role !== UserRole.SUPER_ADMIN;
   const showEmployees = user?.role === UserRole.ADMIN;
+  const ticketsOn = useFeature("tickets");
+  const showTickets = hasOrganization && ticketsOn;
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [orgDefaultsVersion, setOrgDefaultsVersion] = useState(0);
+  const [selectedTab, setSelectedTab] = useState("account");
+  const activeTab = selectedTab === "tickets" && !showTickets ? "account" : selectedTab;
 
   useEffect(() => {
     if (user) {
@@ -48,7 +53,7 @@ export default function Settings() {
           <p className="text-muted-foreground">Manage your account and application preferences</p>
         </div>
 
-        <Tabs defaultValue="account" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={setSelectedTab} className="space-y-6">
           <TabsList className="rounded-full p-1 max-w-full overflow-x-auto justify-start">
             <TabsTrigger value="account" className="rounded-full">
               <User className="mr-2 h-4 w-4" />
@@ -58,7 +63,7 @@ export default function Settings() {
               <Bell className="mr-2 h-4 w-4" />
               Notifications
             </TabsTrigger>
-            {hasOrganization && (
+            {showTickets && (
               <TabsTrigger value="tickets" className="rounded-full">
                 <Ticket className="mr-2 h-4 w-4" />
                 Tickets
@@ -163,7 +168,7 @@ export default function Settings() {
             </div>
           </TabsContent>
 
-          {hasOrganization && (
+          {showTickets && (
             <TabsContent value="tickets">
               <TicketQuestionsCard />
             </TabsContent>

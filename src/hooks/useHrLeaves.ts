@@ -144,7 +144,7 @@ const refetchAll = async () => {
   await Promise.all([...mountedFetchers].map((fetchList) => fetchList()));
 };
 
-export function useHrLeaves(query: LeaveListQueryParams) {
+export function useHrLeaves(query: LeaveListQueryParams, enabled = true) {
   const [rows, setRows] = useState<HrLeaveRequestRow[]>([]);
   const [pagination, setPagination] = useState<LeaveListPaginationMeta | null>(
     null
@@ -231,15 +231,16 @@ export function useHrLeaves(query: LeaveListQueryParams) {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     mountedFetchers.add(fetchLeaves);
     return () => {
       mountedFetchers.delete(fetchLeaves);
     };
-  }, [fetchLeaves]);
+  }, [fetchLeaves, enabled]);
 
   useEffect(() => {
-    void fetchLeaves();
-  }, [querySig, fetchLeaves]);
+    if (enabled) void fetchLeaves();
+  }, [querySig, fetchLeaves, enabled]);
 
   return {
     rows,

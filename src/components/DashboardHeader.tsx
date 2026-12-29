@@ -15,6 +15,7 @@ import { SkipLink, MAIN_CONTENT_ID } from "@/components/SkipLink";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchMyEmployee } from "@/store/slices/employeesSlice";
+import { isPathEnabled } from "@/lib/features";
 
 const HEADER_BUTTON =
   "h-11 w-11 rounded-full border border-white/30 bg-white/60 text-foreground shadow-[0_2px_4px_-1px_rgba(0,0,0,0.1)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-white/80 hover:text-foreground motion-reduce:transition-none motion-reduce:hover:scale-100 [&_svg]:size-5 [&_svg]:stroke-[2.5]";
@@ -25,6 +26,7 @@ const SLIDE_HIDDEN = "xl:pointer-events-none xl:scale-95 xl:opacity-0";
 
 const DashboardHeader = () => {
   const pathname = usePathname();
+  const { user } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<"notifications" | "account" | null>(null);
   const [isHidden, setIsHidden] = useState(false);
@@ -152,7 +154,10 @@ const DashboardHeader = () => {
 
   const routeMap = getRouteMap();
   // Only show items that have a route, so no link can fall back to the wrong page (UI-10)
-  const navItems = getNavItems().filter((item) => routeMap[item]);
+  const navItems = getNavItems().filter((item) => {
+    if (!routeMap[item]) return false;
+    return isPathEnabled(user, routeMap[item]);
+  });
   const settingsRoute = (() => {
     switch (role) {
       case "admin":

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, BarChart3, Clock, Settings, UserPlus, Users } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { isPathEnabled } from "@/lib/features";
 
 const QUICK_ACTIONS = [
   { title: "Create HR manager", description: "Add a new HR manager account", icon: UserPlus, href: "/admin/hr-management" },
@@ -10,13 +12,15 @@ const QUICK_ACTIONS = [
 ];
 
 export default function QuickActionBar() {
+  const { user } = useAuth();
+  const actions = QUICK_ACTIONS.filter((action) => isPathEnabled(user, action.href));
   return (
     <section aria-labelledby="quick-actions" className="flex h-full flex-col rounded-xl border bg-card p-4">
       <h2 id="quick-actions" className="mb-4 text-lg font-semibold text-foreground">
         Quick actions
       </h2>
       <ul className="flex-1 divide-y">
-        {QUICK_ACTIONS.map(({ title, description, icon: Icon, href }) => (
+        {actions.map(({ title, description, icon: Icon, href }) => (
           <li key={title}>
             <Link
               href={href}

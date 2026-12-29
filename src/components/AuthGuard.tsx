@@ -2,10 +2,11 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { getDashboardRoute } from '@/lib/dashboard-route';
+import { isPathEnabled } from '@/lib/features';
 import { UserRole } from '@/types/auth.types';
 
 interface AuthGuardProps {
@@ -27,9 +28,10 @@ export default function AuthGuard({
 }: AuthGuardProps) {
   const { isAuthenticated, user, isLoading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   const deniedHome =
-    !isLoading && isAuthenticated && user && !hasRequiredRole(user.role, requiredRole)
+    !isLoading && isAuthenticated && user && (!hasRequiredRole(user.role, requiredRole) || !isPathEnabled(user, pathname))
       ? getDashboardRoute(user.role)
       : null;
 

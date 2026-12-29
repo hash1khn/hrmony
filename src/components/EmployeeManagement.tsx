@@ -39,6 +39,7 @@ import { useSubmitLock } from '@/hooks/useSubmitLock';
 import { WORK_MODEL_OPTIONS, workModelLabel } from "@/constants/employee.constant";
 import { fetchEmployees, createEmployee, deleteEmployee, setFilters, clearFilters, setCurrentPage, bulkImportEmployees } from '@/store/slices/employeesSlice';
 import { apiClient } from '@/lib/api';
+import { useFeature } from '@/lib/features';
 import { localDateString } from '@/lib/dateUtils';
 import { plural } from '@/lib/utils';
 import { formatDateOnly } from '@/lib/dateUtils';
@@ -60,6 +61,7 @@ export default function EmployeeManagement({
   showStats = true 
 }: EmployeeManagementProps) {
   const { user } = useAuth();
+  const payrollOn = useFeature('payroll');
   const confirm = useConfirm();
   const { toast } = useToast();
   const router = useRouter();
@@ -828,7 +830,7 @@ export default function EmployeeManagement({
             {user?.role !== UserRole.SUPER_ADMIN && (
               <ProbationOnHireField value={probationOnHire} onChange={setProbationOnHire} />
             )}
-            <EmployeeAddonsFields value={addons} onChange={setAddons} showPackage={user?.role === UserRole.ADMIN} />
+            {payrollOn && <EmployeeAddonsFields value={addons} onChange={setAddons} showPackage={user?.role === UserRole.ADMIN} />}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddEmployee(false)}>

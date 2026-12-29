@@ -57,9 +57,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
       clearSessionData();
     });
 
+    let featuresReload: Promise<void> | null = null;
+    const unsubscribeFeatures = apiClient.onFeatureDisabled(() => {
+      featuresReload ??= apiClient
+        .getCurrentUser()
+        .then((response) => {
+          const features = response.data?.features;
+          if (!cancelled && features) {
+            setUser((prev) => (prev && prev.features?.join() !== features.join() ? { ...prev, features } : prev));
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          featuresReload = null;
+        });
+    });
+
     return () => {
       cancelled = true;
       unsubscribe();
+      unsubscribeFeatures();
     };
   }, [clearSessionData]);
 

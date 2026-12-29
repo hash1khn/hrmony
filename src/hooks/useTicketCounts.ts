@@ -29,11 +29,12 @@ export async function fetchTicketCounts(scope: TicketCountScope): Promise<Ticket
 }
 
 /** Ticket totals per status; null until loaded or when the request fails. Reloads after any ticket change. */
-export function useTicketCounts(scope: TicketCountScope): TicketCounts | null {
+export function useTicketCounts(scope: TicketCountScope, enabled = true): TicketCounts | null {
   const changes = useAppSelector((state) => state.tickets.changes);
   const [counts, setCounts] = useState<TicketCounts | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let current = true;
     fetchTicketCounts(scope)
       .then((next) => current && setCounts(next))
@@ -41,7 +42,7 @@ export function useTicketCounts(scope: TicketCountScope): TicketCounts | null {
     return () => {
       current = false;
     };
-  }, [scope, changes]);
+  }, [scope, changes, enabled]);
 
   return counts;
 }
