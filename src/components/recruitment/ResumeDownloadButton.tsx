@@ -44,7 +44,6 @@ export default function ResumeDownloadButton({
       variant="outline"
       size="sm"
       className="mt-1 w-fit justify-self-start font-normal"
-      aria-label="Download resume"
       disabled={downloading}
       onClick={download}
     >
