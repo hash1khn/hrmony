@@ -188,6 +188,11 @@ export type LeaveOverride = {
   updated_at: string;
 };
 
+export type DownloadUrlResponse = {
+  url: string;
+  expires_in: number;
+};
+
 interface RawTicketComment {
   id: number;
   body: string;
@@ -903,8 +908,8 @@ export class ApiClient {
   async getEmployeeDocumentDownloadUrl(
     id: number,
     documentId: number
-  ): Promise<ApiResponse<{ url: string; expires_in: number }>> {
-    return this.request<{ url: string; expires_in: number }>(`/employee/documents/${id}/${documentId}/download`, {
+  ): Promise<ApiResponse<DownloadUrlResponse>> {
+    return this.request<DownloadUrlResponse>(`/employee/documents/${id}/${documentId}/download`, {
       method: "GET",
     });
   }
@@ -2203,8 +2208,8 @@ export class ApiClient {
   async getResumeDownloadUrl(
     jobId: number,
     applicationId: number,
-  ): Promise<ApiResponse<{ url: string; expires_in: number }>> {
-    return this.request<{ url: string; expires_in: number }>(
+  ): Promise<ApiResponse<DownloadUrlResponse>> {
+    return this.request<DownloadUrlResponse>(
       `/jobs/${jobId}/candidates/${applicationId}/resume/download`,
       { method: "GET" },
     );

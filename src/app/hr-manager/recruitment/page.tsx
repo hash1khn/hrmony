@@ -1291,12 +1291,10 @@ export default function HRManagerRecruitment() {
                     </DialogTitle>
                   </DialogHeader>
 
-                  {selectedJob && (
-                    <ResumeDownloadButton
-                      jobId={selectedJob.id}
-                      applicationId={candidateDetail.id}
-                    />
-                  )}
+                  <ResumeDownloadButton
+                    jobId={candidateDetail.job_id}
+                    applicationId={candidateDetail.id}
+                  />
 
                   <div className="space-y-6 pt-2">
                     {/* Score + Status row */}
