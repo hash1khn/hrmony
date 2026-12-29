@@ -2200,6 +2200,16 @@ export class ApiClient {
     );
   }
 
+  async getResumeDownloadUrl(
+    jobId: number,
+    applicationId: number,
+  ): Promise<ApiResponse<{ url: string; expires_in: number }>> {
+    return this.request<{ url: string; expires_in: number }>(
+      `/jobs/${jobId}/candidates/${applicationId}/resume/download`,
+      { method: "GET" },
+    );
+  }
+
   async createApplicationNote(
     jobId: number,
     applicationId: number,
