@@ -189,6 +189,18 @@ export default function HRManagerRecruitment() {
     if (activeTab === "candidates") loadCandidates();
   }, [activeTab, loadCandidates]);
 
+  const hasPendingCandidates = candidates.some(
+    (c) => c.status === APPLICATION_STATUS.QUEUED || c.status === APPLICATION_STATUS.PROCESSING,
+  );
+
+  useEffect(() => {
+    if (activeTab !== "candidates" || !selectedJob || !hasPendingCandidates) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) loadCandidates();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [activeTab, selectedJob, hasPendingCandidates, loadCandidates]);
+
   // ── Handlers ────────────────────────────────────────────────────────────────
 
   const handleCreate = async () => {
@@ -760,7 +772,7 @@ export default function HRManagerRecruitment() {
                         Loading candidates...
                       </TableCell>
                     </TableRow>
-                  ) : candidatesError ? (
+                  ) : candidatesError && candidates.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6}>
                         <ErrorState title="Could not load candidates." onRetry={loadCandidates} />
